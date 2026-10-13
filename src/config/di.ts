@@ -30,6 +30,10 @@ import { InterviewQuotaRepository } from '../repositories/interview-quota.reposi
 
 import { SkillNodeRepository } from '../repositories/skill-node.repository';
 
+import { CandidateProfileRepository } from '../repositories/candidate-profile.repository';
+
+import { JobRequirementProfileRepository } from '../repositories/job-requirement-profile.repository';
+
 // Services
 
 import { RoleService } from '../services/role.service';
@@ -60,6 +64,7 @@ import { AdminUserService } from '../services/admin-user.service';
 import { AuditService } from '../services/audit.service';
 
 import { EvaluateAnswersJobHandler } from '../domain/jobs/handlers/EvaluateAnswersJobHandler';
+import { TaxonomyProposalJobHandler } from '../domain/jobs/handlers/TaxonomyProposalJobHandler';
 import { InterviewOperationProcessor } from '../services/InterviewOperationProcessor';
 import { OutboxDispatcher } from '../infrastructure/jobs/OutboxDispatcher';
 
@@ -99,6 +104,14 @@ container.register('IInterviewQuotaRepository', {
 
 container.register('ISkillNodeRepository', {
   useClass: SkillNodeRepository
+});
+
+container.register('ICandidateProfileRepository', {
+  useClass: CandidateProfileRepository
+});
+
+container.register('IJobRequirementProfileRepository', {
+  useClass: JobRequirementProfileRepository
 });
 
 // Register AI Provider based on .env
@@ -142,6 +155,10 @@ container.registerSingleton(
 
 container.registerSingleton(
   EvaluateAnswersJobHandler
+);
+
+container.registerSingleton(
+  TaxonomyProposalJobHandler
 );
 
 // Event Bus

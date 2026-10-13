@@ -8,10 +8,11 @@ export const events = [
   'http.error.authorization', 'http.error.conflict', 'http.error.internal', 'http.error.request',
   'server.started', 'server.stopping', 'server.closed', 'server.startup_failed',
   'database.connected', 'database.connection_failed', 'scheduler.waiting', 'scheduler.started',
-  'scheduler.stopped', 'job.queued', 'job.started', 'job.completed', 'job.failed', 'job.skipped',
+  'scheduler.stopped', 'scheduler.recurring_registered', 'job.queued', 'job.started', 'job.completed', 'job.failed', 'job.skipped',
   'ai.generating', 'ai.generated', 'ai.evaluating', 'ai.provider_failed', 'ai.prompt_debug',
   'interview.generating', 'interview.submitting', 'interview.saving',
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
+  'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';
@@ -28,6 +29,11 @@ export interface LogFields {
   attempt?: number;
   promptLength?: number;
   promptHash?: string;
+  interval?: string;
+  scanned?: number;
+  created?: number;
+  updated?: number;
+  skippedKnown?: number;
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const hashActorId = (id: string): string | undefined =>
@@ -42,7 +48,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt', 'promptLength']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }
@@ -52,7 +58,8 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       actorIdHash: /^[a-f0-9]{64}$/,
       resourceId: /^[a-f0-9]{24}$/i,
       resourceType: /^(user|role|level|technology|interview)$/,
-      jobName: /^(GENERATE_QUESTIONS|EVALUATE_ANSWERS)$/,
+      jobName: /^(GENERATE_QUESTIONS|EVALUATE_ANSWERS|TAXONOMY_PROPOSAL_SCAN)$/,
+      interval: /^[0-9]+ (second|seconds|minute|minutes|hour|hours|day|days)$/,
       promptHash: /^[a-f0-9]{64}$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {

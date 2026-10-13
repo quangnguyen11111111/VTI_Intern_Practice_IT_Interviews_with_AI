@@ -10,6 +10,7 @@ import { container } from "./config/di";
 import { IJobScheduler } from "./domain/jobs/IJobScheduler";
 import { GenerateQuestionJobHandler } from "./domain/jobs/handlers/GenerateQuestionJobHandler";
 import { EvaluateAnswersJobHandler } from "./domain/jobs/handlers/EvaluateAnswersJobHandler";
+import { TaxonomyProposalJobHandler } from "./domain/jobs/handlers/TaxonomyProposalJobHandler";
 import { AgendaJobScheduler } from "./infrastructure/jobs/AgendaJobScheduler";
 import { OutboxDispatcher } from "./infrastructure/jobs/OutboxDispatcher";
 
@@ -26,9 +27,13 @@ const startServer = async () => {
     // Register Handlers
     jobScheduler.registerHandler(container.resolve(GenerateQuestionJobHandler));
     jobScheduler.registerHandler(container.resolve(EvaluateAnswersJobHandler));
+    jobScheduler.registerHandler(container.resolve(TaxonomyProposalJobHandler));
     
     // Start Queue
     await jobScheduler.start();
+
+    // P0-13: gom unmappedTerms thanh SkillNode PENDING_REVIEW moi ngay.
+    await jobScheduler.scheduleRecurring("24 hours", "TAXONOMY_PROPOSAL_SCAN", {});
     const outboxDispatcher = container.resolve(OutboxDispatcher);
     await outboxDispatcher.start();
 

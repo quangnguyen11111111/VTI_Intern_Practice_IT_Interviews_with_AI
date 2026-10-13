@@ -12,6 +12,7 @@ export class AgendaJobScheduler implements IJobScheduler {
   private agenda!: Agenda;
   private handlers = new Map<string, IJobHandler>();
   private isStarted = false;
+  private pendingRecurring: Array<{ interval: string; jobName: string; data: any }> = [];
 
   constructor(@inject('AppEnv') private readonly env: AppEnv) {
     // Agenda will be instantiated in start() because it requires mongo connection
@@ -60,6 +61,13 @@ export class AgendaJobScheduler implements IJobScheduler {
 
     await this.agenda.start();
     this.isStarted = true;
+
+    for (const recurring of this.pendingRecurring) {
+      await this.agenda.every(recurring.interval, recurring.jobName, recurring.data);
+      logger.info('scheduler.recurring_registered', { jobName: recurring.jobName, interval: recurring.interval });
+    }
+    this.pendingRecurring = [];
+
     logger.info('scheduler.started');
   }
 
@@ -79,5 +87,21 @@ export class AgendaJobScheduler implements IJobScheduler {
     const job = this.agenda.create(jobName, safeData);
     await job.save();
     logger.info('job.queued', { jobName });
+  }
+
+  // Recurring jobs are scheduled at boot with fixed, non-user-controlled data, so they
+  // skip schedulerJobData — that guard only validates the interview/operation job shapes
+  // that enqueue() accepts from request-driven code paths.
+  public async scheduleRecurring<T>(interval: string, jobName: string, data: T): Promise<void> {
+    if (!this.handlers.has(jobName)) {
+      throw new Error(`Job handler for ${jobName} not registered`);
+    }
+
+    if (!this.isStarted) {
+      this.pendingRecurring.push({ interval, jobName, data });
+      return;
+    }
+    await this.agenda.every(interval, jobName, data as any);
+    logger.info('scheduler.recurring_registered', { jobName, interval });
   }
 }
