@@ -9,6 +9,7 @@ import profileRoutes from './profile.routes';
 import adminUserRoutes from './admin-user.route';
 import adminSystemPromptRoutes from './admin-system-prompt.route';
 import adminMetricsRoutes from './admin-metrics.route';
+import adminSkillNodeRoutes from './admin-skill-node.route';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/interviews', interviewRoutes);
 router.use('/admin', adminMetricsRoutes);
 router.use('/admin', adminUserRoutes);
 router.use('/admin/prompts', adminSystemPromptRoutes);
+router.use('/admin/skill-nodes', adminSkillNodeRoutes);
 
 export default router;

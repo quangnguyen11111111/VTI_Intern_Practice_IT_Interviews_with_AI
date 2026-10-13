@@ -16,9 +16,11 @@ export type AuditAction =
   | 'DELETE_TECHNOLOGY'
   | 'CREATE_PROMPT_DRAFT'
   | 'PUBLISH_PROMPT'
-  | 'ROLLBACK_PROMPT';
+  | 'ROLLBACK_PROMPT'
+  | 'UPDATE_SKILL_NODE'
+  | 'APPROVE_SKILL_NODE';
 
-export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY';
+export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE';
 export type AuditTargetType = 'USER' | 'SYSTEM_PROMPT';
 
 export interface IAuditLog extends Document {
@@ -56,7 +58,7 @@ const auditLogSchema = new Schema<IAuditLog>(
     },
     resourceType: {
       type: String,
-      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY'],
+      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY', 'SKILL_NODE'],
       required: false,
       immutable: true,
     },
@@ -77,6 +79,8 @@ const auditLogSchema = new Schema<IAuditLog>(
         'CREATE_PROMPT_DRAFT',
         'PUBLISH_PROMPT',
         'ROLLBACK_PROMPT',
+        'UPDATE_SKILL_NODE',
+        'APPROVE_SKILL_NODE',
       ],
       required: true,
       immutable: true,

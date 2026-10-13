@@ -33,6 +33,7 @@ import { SkillNodeRepository } from '../repositories/skill-node.repository';
 // Services
 
 import { RoleService } from '../services/role.service';
+import { SkillNodeService } from '../services/skill-node.service';
 
 import { LevelService } from '../services/level.service';
 
@@ -167,6 +168,10 @@ container.register('IAdminMetricsRepository', {
 });
 
 // Register Services
+
+container.register('ISkillNodeService', {
+  useClass: SkillNodeService
+});
 
 container.register('IRoleService', {
   useClass: RoleService

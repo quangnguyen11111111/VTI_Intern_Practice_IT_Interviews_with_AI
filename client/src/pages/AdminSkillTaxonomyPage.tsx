@@ -1,0 +1,117 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useSkillNodes } from '../features/AdminSkillTaxonomy/hooks/useSkillNodes';
+import { useSkillNodeMutations } from '../features/AdminSkillTaxonomy/hooks/useSkillNodeMutations';
+import { SkillNodeFilter } from '../features/AdminSkillTaxonomy/components/SkillNodeFilter';
+import { SkillNodeList } from '../features/AdminSkillTaxonomy/components/SkillNodeList';
+import { SkillNodeEditModal } from '../features/AdminSkillTaxonomy/components/SkillNodeEditModal';
+import type { SkillNode, SkillNodeKind, SkillNodeStatus, UpdateSkillNodeDto } from '../features/AdminSkillTaxonomy/types';
+
+const AdminSkillTaxonomyPage: React.FC = () => {
+  const { skillNodes, pagination, loading, error: fetchError, fetchSkillNodes } = useSkillNodes();
+  const { updateSkillNode, approveSkillNode, isMutating, error: mutationError } = useSkillNodeMutations();
+
+  const [filters, setFilters] = useState<{ status?: SkillNodeStatus | ''; kind?: SkillNodeKind | ''; search?: string }>({});
+  const [page, setPage] = useState(1);
+  const [editingNode, setEditingNode] = useState<SkillNode | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const cleanFilters = () => ({
+    page,
+    limit: 20,
+    status: (filters.status || undefined) as SkillNodeStatus | undefined,
+    kind: (filters.kind || undefined) as SkillNodeKind | undefined,
+    search: filters.search || undefined,
+  });
+
+  useEffect(() => {
+    fetchSkillNodes(cleanFilters());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchSkillNodes, filters, page]);
+
+  const handleFilterChange = (key: 'status' | 'kind' | 'search', value: string) => {
+    setPage(1);
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleEdit = (node: SkillNode) => {
+    setEditingNode(node);
+    setIsModalOpen(true);
+  };
+
+  const handleEditSubmit = async (payload: UpdateSkillNodeDto) => {
+    if (!editingNode) return;
+    const result = await updateSkillNode(editingNode._id, payload);
+    if (result) {
+      setIsModalOpen(false);
+      fetchSkillNodes(cleanFilters());
+    }
+  };
+
+  const handleApprove = async (node: SkillNode) => {
+    if (!window.confirm(`Duyệt "${node.name.en}" thành SkillNode ACTIVE?`)) return;
+    const result = await approveSkillNode(node._id);
+    if (result) fetchSkillNodes(cleanFilters());
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-7xl">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Quản trị Taxonomy kỹ năng</h1>
+          <p className="text-gray-500 mt-1 text-sm">
+            Danh sách SkillNode, chỉnh alias và duyệt các đề xuất tự động (PENDING_REVIEW).
+          </p>
+        </div>
+        <Link
+          to="/admin/metrics"
+          className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-md font-medium text-sm hover:bg-indigo-50"
+        >
+          ← Về Dashboard
+        </Link>
+      </div>
+
+      {(fetchError || mutationError) && (
+        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+          <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
+        </div>
+      )}
+
+      <SkillNodeFilter filters={filters} onFilterChange={handleFilterChange} />
+
+      <SkillNodeList skillNodes={skillNodes} loading={loading} onEdit={handleEdit} onApprove={handleApprove} />
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex justify-center items-center gap-3 mt-4 text-sm text-slate-600">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40"
+          >
+            ← Trước
+          </button>
+          <span>
+            Trang {pagination.page} / {pagination.totalPages} ({pagination.total} SkillNode)
+          </span>
+          <button
+            disabled={page >= pagination.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40"
+          >
+            Sau →
+          </button>
+        </div>
+      )}
+
+      <SkillNodeEditModal
+        isOpen={isModalOpen}
+        node={editingNode}
+        isSubmitting={isMutating}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleEditSubmit}
+      />
+    </div>
+  );
+};
+
+export default AdminSkillTaxonomyPage;
