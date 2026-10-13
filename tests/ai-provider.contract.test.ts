@@ -135,7 +135,7 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
   });
   it('logs only prompt length and a sha256 hash through logger.debug, never raw prompt content (P0-1)',async()=>{
     sdk.generate.mockResolvedValue(response(generated()));
-    await provider().generateQuestions({jdText:'SENTINEL_RAW_PROMPT_TEXT'});
+    await provider({ NODE_ENV: 'development' }).generateQuestions({jdText:'SENTINEL_RAW_PROMPT_TEXT'});
     expect(loggerMock.debug).toHaveBeenCalledWith('ai.prompt_debug', expect.objectContaining({
       promptLength: expect.any(Number),
       promptHash: expect.stringMatching(/^[a-f0-9]{64}$/),

@@ -72,11 +72,11 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     sink(JSON.stringify(safe) + '\n');
   }
   return {
-    // Dev-only: never emitted in production/test, so prompt-length/hash telemetry can't leak there.
-    debug: (event: LogEvent, fields?: LogFields) => {
-      if (process.env.NODE_ENV !== 'development') return;
-      write('debug', event, fields);
-    },
+    // Dev-only by convention: callers must check AppEnv.NODE_ENV themselves
+    // (see GeminiAiProvider) so this module stays out of the raw environment
+    // object — only src/config/env.ts may read it directly (see
+    // tests/runtime-env-boundary.unit.test.ts).
+    debug: (event: LogEvent, fields?: LogFields) => write('debug', event, fields),
     info: (event: LogEvent, fields?: LogFields) => write('info', event, fields),
     warn: (event: LogEvent, fields?: LogFields) => write('warn', event, fields),
     error: (event: LogEvent, fields?: LogFields) => write('error', event, fields),

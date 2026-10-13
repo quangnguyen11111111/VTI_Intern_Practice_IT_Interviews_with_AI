@@ -39,10 +39,12 @@ export class GeminiAiProvider implements IAiProvider {
 
   private async request(systemInstruction: string, userContent: string, kind: RequestKind) {
     // Dev-only visibility into prompt size without ever writing prompt content to a log sink.
-    logger.debug('ai.prompt_debug', {
-      promptLength: systemInstruction.length + userContent.length,
-      promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
-    });
+    if (this.env.NODE_ENV === 'development') {
+      logger.debug('ai.prompt_debug', {
+        promptLength: systemInstruction.length + userContent.length,
+        promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
+      });
+    }
     const model = this.genAI.getGenerativeModel({
       model: this.env.GEMINI_MODEL,
       systemInstruction,
