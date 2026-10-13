@@ -9,6 +9,7 @@ import { ProgressBar } from './components/ProgressBar';
 import { InterviewLoadingScreen } from './components/InterviewLoadingScreen';
 import { QuestionNavigator } from './components/QuestionNavigator';
 import { QuestionCard } from './components/QuestionCard';
+import { computeSessionTimerSeconds } from './constants';
 
 export const InterviewRoom: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -67,8 +68,8 @@ export const InterviewRoom: React.FC = () => {
       | { questionId: string; state: 'SKIPPED' }
     >;
   } | null>(null);
-  // Timer: 20 minutes (1200 seconds)
-  const { formattedTime, progressRatio, stopTimer } = useInterviewTimer(1200, session?.createdAt || null, async () => {
+  const totalSeconds = computeSessionTimerSeconds(session?.setupData?.secondsPerQuestion, totalQuestions);
+  const { formattedTime, progressRatio, stopTimer } = useInterviewTimer(totalSeconds, session?.createdAt || null, async () => {
     // Auto-submit when time is up
     if (submitRef.current) { await submitRef.current(true); }
   });

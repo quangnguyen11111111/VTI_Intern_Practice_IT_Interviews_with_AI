@@ -30,6 +30,7 @@ export interface InterviewSession {
     jobPosition?: string;
     level?: string;
     techStacks?: string[];
+    secondsPerQuestion?: number;
   };
   questions?: Question[];
   dimensions?: { name: string; score: number; reasoning: string }[];
