@@ -151,6 +151,9 @@ export class InterviewService {
   private async validateSetupTaxonomy(
     setupData: InterviewSetupPayload,
   ): Promise<void> {
+    // P0-8: keep the ADAPTIVE option in the setup contract, but fail closed until
+    // P4-7 wires the real follow-up/probe behavior. See the P4-7 entry in
+    // docs/ke-hoach-phase-checklist.md before flipping this on.
     if (setupData.strategy === 'ADAPTIVE') {
       throw new AppError(
         'Chiến lược ADAPTIVE chưa được bật',
@@ -305,6 +308,11 @@ export class InterviewService {
     );
   }
 
+  /**
+   * @deprecated Legacy Agenda/State path, used only when the client omits
+   * `Idempotency-Key`. ADR 003 keeps `InterviewWorkflowService` (Outbox) as the
+   * standard path; this method stays until every caller sends the header.
+   */
   async generateQuestions(
     id: string,
     userId: string,
@@ -364,6 +372,10 @@ export class InterviewService {
     );
   }
 
+  /**
+   * @deprecated Legacy Agenda/State path, used only when the client omits
+   * `Idempotency-Key` and `expectedVersion`. See ADR 003.
+   */
   async submitAnswers(
     id: string,
     answers: AnswerPayload[],
@@ -443,6 +455,10 @@ export class InterviewService {
     );
   }
 
+  /**
+   * @deprecated Legacy Agenda/State path, used only when the client omits
+   * `expectedVersion`. See ADR 003.
+   */
   async saveProgress(
     id: string,
     answers: AnswerPayload[],
