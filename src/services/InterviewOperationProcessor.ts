@@ -11,6 +11,7 @@ import { OperationAction, OperationRecordModel } from '../models/OperationRecord
 import { OutboxEventModel } from '../models/OutboxEvent';
 import { ProviderUsageAttemptModel } from '../models/ProviderUsageAttempt';
 import { UserQuotaLedgerModel } from '../models/UserQuotaLedger';
+import { QUESTION_COUNT } from '../domain/interview/constants';
 import { classifyProviderError } from './ai/provider-errors';
 import { validateEvaluationResult, validateGeneratedQuestions } from './ai/output-validation';
 import { evaluateThroughBoundary, generateThroughBoundary } from './ai/prompt-security';
@@ -126,7 +127,7 @@ export class InterviewOperationProcessor {
         const questions = await InterviewQuestionModel.find({ sessionId: operation.targetId })
           .sort({ order: 1 })
           .lean();
-        if (!submission || questions.length !== 5) throw new Error('Missing accepted submission snapshot');
+        if (!submission || questions.length !== QUESTION_COUNT) throw new Error('Missing accepted submission snapshot');
         await this.startUsageAttempt(operation._id, operation.attempts, now);
         const answers = submission.answers.map((answer) => ({
           questionId: answer.questionId.toString(),

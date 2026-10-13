@@ -3,6 +3,7 @@ import { inject, injectable } from 'tsyringe';
 import mongoose, { ClientSession } from 'mongoose';
 import { IInterviewRepository } from '../repositories/IInterviewRepository';
 import { AnswerPayload, InterviewSetupPayload } from '../domain/interview/types';
+import { QUESTION_COUNT } from '../domain/interview/constants';
 import { AppError } from '../utils/AppError';
 import { InterviewSessionModel } from '../models/InterviewSession';
 import { InterviewQuestionModel } from '../models/InterviewQuestion';
@@ -245,8 +246,8 @@ export class InterviewWorkflowService {
         const persistedIds = questions.map((question) => question._id.toString()).sort();
         const submittedIds = normalizedAnswers.map((answer) => answer.questionId).sort();
         if (
-          questions.length !== 5 ||
-          submittedIds.length !== 5 ||
+          questions.length !== QUESTION_COUNT ||
+          submittedIds.length !== QUESTION_COUNT ||
           submittedIds.some((questionId, index) => questionId !== persistedIds[index])
         ) {
           throw new AppError('Câu trả lời không khớp bộ câu hỏi của phiên', 400, 'VALIDATION_ERROR');

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { QUESTION_COUNT } from '../domain/interview/constants';
 import { emptyQuerySchema, idParamsSchema, objectIdSchema, resourceQuerySchema } from './common.validator';
 
 const uniqueObjectIds = z
@@ -38,7 +39,7 @@ const answerSchema = z
 const answersSchema = z
   .array(answerSchema)
   .min(1, 'Cần có ít nhất một câu trả lời')
-  .max(5, 'Chỉ chấp nhận tối đa 5 câu trả lời')
+  .max(QUESTION_COUNT, `Chỉ chấp nhận tối đa ${QUESTION_COUNT} câu trả lời`)
   .refine(
     (answers) => new Set(answers.map((answer) => answer.questionId)).size === answers.length,
     'Mỗi câu hỏi chỉ được xuất hiện một lần'
@@ -76,7 +77,7 @@ const submitAnswerSchema = z.discriminatedUnion('state', [
 const submitBodySchema = z.object({
   expectedVersion: z.number().int().nonnegative(),
   answers: z.array(submitAnswerSchema)
-    .length(5, 'Phải nộp snapshot đúng 5 câu hỏi')
+    .length(QUESTION_COUNT, `Phải nộp snapshot đúng ${QUESTION_COUNT} câu hỏi`)
     .refine(
       (answers) => new Set(answers.map((answer) => answer.questionId)).size === answers.length,
       'Mỗi câu hỏi chỉ được xuất hiện một lần'

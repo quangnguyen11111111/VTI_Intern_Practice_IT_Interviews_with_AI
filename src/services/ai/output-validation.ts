@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EvaluationResult, GeneratedQuestion } from '../../domain/interview/types';
+import { QUESTION_COUNT } from '../../domain/interview/constants';
 import { AiProviderContractError } from './provider-errors';
 
 const localizedSchema = z.object({
@@ -8,18 +9,18 @@ const localizedSchema = z.object({
 }).strict();
 
 const generatedQuestionSchema = z.object({
-  order: z.number().int().min(1).max(5),
+  order: z.number().int().min(1).max(QUESTION_COUNT),
   difficulty: z.enum(['Easy', 'Medium', 'Hard']),
   category: z.string().trim().min(1).max(200).optional(),
   content: localizedSchema
 }).strict();
 
-const generatedQuestionsSchema = z.array(generatedQuestionSchema).length(5).superRefine((questions, ctx) => {
+const generatedQuestionsSchema = z.array(generatedQuestionSchema).length(QUESTION_COUNT).superRefine((questions, ctx) => {
   const orders = questions.map((question) => question.order).sort((a, b) => a - b);
   if (orders.some((order, index) => order !== index + 1)) {
     ctx.addIssue({
       code: 'custom',
-      message: 'Question orders must be unique and cover 1 through 5'
+      message: `Question orders must be unique and cover 1 through ${QUESTION_COUNT}`
     });
   }
 });
@@ -43,7 +44,7 @@ const evaluationResultSchema = z.object({
     questionId: z.string().regex(/^[a-f\d]{24}$/i),
     feedback: localizedSchema,
     score: z.number().min(0).max(10)
-  }).strict()).length(5),
+  }).strict()).length(QUESTION_COUNT),
   overallScore: z.number().min(0).max(10),
   dimensions: z.array(z.object({
     name: dimensionNameSchema,
