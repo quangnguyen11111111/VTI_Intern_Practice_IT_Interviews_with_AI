@@ -118,6 +118,12 @@ export const AdminMetricsPage = () => {
             <Link to="/admin/users" className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-lg font-medium shadow-sm hover:bg-indigo-50 transition">
               Quản lý Users
             </Link>
+            <Link to="/admin/skill-taxonomy" className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-lg font-medium shadow-sm hover:bg-indigo-50 transition">
+              Taxonomy Kỹ Năng
+            </Link>
+            <Link to="/admin/taxonomy" className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-lg font-medium shadow-sm hover:bg-indigo-50 transition">
+              Danh Mục Taxonomy
+            </Link>
             <button
               onClick={handleReload}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-indigo-600 transition-all active:scale-95"

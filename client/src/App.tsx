@@ -26,6 +26,8 @@ import { ResultPage } from './pages/ResultPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import AdminSystemPromptsPage from './pages/AdminSystemPromptsPage';
+import AdminSkillTaxonomyPage from './pages/AdminSkillTaxonomyPage';
+import AdminTaxonomyPage from './pages/AdminTaxonomyPage';
 import { MainLayout } from './components/layout/MainLayout';
 
 function App() {
@@ -103,6 +105,16 @@ function App() {
               <Route
                 path="/admin/system-prompts"
                 element={<AdminSystemPromptsPage />}
+              />
+
+              <Route
+                path="/admin/skill-taxonomy"
+                element={<AdminSkillTaxonomyPage />}
+              />
+
+              <Route
+                path="/admin/taxonomy"
+                element={<AdminTaxonomyPage />}
               />
             </Route>
 
