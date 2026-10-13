@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';
@@ -15,23 +16,40 @@ import {
 } from '../prompt-security';
 import { providerRetry } from '../provider-retry';
 
+type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION';
+
 @injectable()
 export class GeminiAiProvider implements IAiProvider {
   private readonly genAI: GoogleGenerativeAI;
 
-  constructor(@inject('AppEnv') env: AppEnv) {
+  constructor(@inject('AppEnv') private readonly env: AppEnv) {
     this.genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
   }
 
-  private async request(systemInstruction: string, userContent: string) {
-    console.log('\n--- AI PROMPT ---\n[SYSTEM]:', systemInstruction, '\n[USER]:', userContent, '\n-----------------\n');
+  private maxOutputTokensFor(kind: RequestKind): number {
+    switch (kind) {
+      case 'GENERATION':
+        return this.env.GEMINI_MAX_OUTPUT_TOKENS_GENERATION;
+      case 'EVALUATION':
+        return this.env.GEMINI_MAX_OUTPUT_TOKENS_EVALUATION;
+      case 'EXTRACTION':
+        return this.env.GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION;
+    }
+  }
+
+  private async request(systemInstruction: string, userContent: string, kind: RequestKind) {
+    // Dev-only visibility into prompt size without ever writing prompt content to a log sink.
+    logger.debug('ai.prompt_debug', {
+      promptLength: systemInstruction.length + userContent.length,
+      promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
+    });
     const model = this.genAI.getGenerativeModel({
-      model: 'gemini-3.6-flash',
+      model: this.env.GEMINI_MODEL,
       systemInstruction,
       generationConfig: {
-        temperature: 0.5,
+        temperature: this.env.GEMINI_TEMPERATURE,
         responseMimeType: 'application/json',
-        maxOutputTokens: 8192,
+        maxOutputTokens: this.maxOutputTokensFor(kind),
       },
     });
     const result = await providerRetry(
@@ -64,14 +82,14 @@ export class GeminiAiProvider implements IAiProvider {
   async generateQuestions(setupData: InterviewSetupPayload) {
     const prompt = generationPrompt(setupData);
     logger.info('ai.generating');
-    const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent);
+    const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'GENERATION');
     return { data: validateGeneration(value), audit };
   }
 
   async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[]) {
     const prompt = evaluationPrompt(questions, answers);
     logger.info('ai.evaluating');
-    const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent);
+    const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'EVALUATION');
     return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };
   }
 }

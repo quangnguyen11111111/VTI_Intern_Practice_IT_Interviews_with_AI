@@ -121,6 +121,51 @@ const envSchema = z
       .min(1, 'MONGODB_URI is required')
       .default('mongodb://127.0.0.1:27017/ai_interview_practice'),
     GEMINI_API_KEY: z.string().optional().default(''),
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.6-flash'),
+    GEMINI_TEMPERATURE: z
+      .string()
+      .optional()
+      .default('0.5')
+      .transform((val) => {
+        const temperature = Number(val);
+        if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) {
+          throw new Error('GEMINI_TEMPERATURE must be a number between 0 and 2');
+        }
+        return temperature;
+      }),
+    GEMINI_MAX_OUTPUT_TOKENS_GENERATION: z
+      .string()
+      .optional()
+      .default('4096')
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 1) {
+          throw new Error('GEMINI_MAX_OUTPUT_TOKENS_GENERATION must be a positive integer');
+        }
+        return tokens;
+      }),
+    GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: z
+      .string()
+      .optional()
+      .default('3072')
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 1) {
+          throw new Error('GEMINI_MAX_OUTPUT_TOKENS_EVALUATION must be a positive integer');
+        }
+        return tokens;
+      }),
+    GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: z
+      .string()
+      .optional()
+      .default('1024')
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 1) {
+          throw new Error('GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION must be a positive integer');
+        }
+        return tokens;
+      }),
     RETENTION_MUTATION_ENABLED: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
     RETENTION_APPROVAL_ID: z.string().regex(/^(?:|POLICY-[A-Z0-9-]{3,60})$/).default(''),
     JWT_ACCESS_SECRET: z
@@ -515,6 +560,11 @@ export interface AppEnv {
   PORT: number;
   MONGODB_URI: string;
   GEMINI_API_KEY: string;
+  GEMINI_MODEL: string;
+  GEMINI_TEMPERATURE: number;
+  GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
+  GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
+  GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;
   RETENTION_MUTATION_ENABLED: boolean;
   RETENTION_APPROVAL_ID: string;
   JWT_ACCESS_SECRET: string;

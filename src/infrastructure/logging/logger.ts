@@ -9,12 +9,12 @@ export const events = [
   'server.started', 'server.stopping', 'server.closed', 'server.startup_failed',
   'database.connected', 'database.connection_failed', 'scheduler.waiting', 'scheduler.started',
   'scheduler.stopped', 'job.queued', 'job.started', 'job.completed', 'job.failed', 'job.skipped',
-  'ai.generating', 'ai.generated', 'ai.evaluating', 'ai.provider_failed',
+  'ai.generating', 'ai.generated', 'ai.evaluating', 'ai.provider_failed', 'ai.prompt_debug',
   'interview.generating', 'interview.submitting', 'interview.saving',
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
 ] as const;
 export type LogEvent = typeof events[number];
-type Level = 'info' | 'warn' | 'error';
+type Level = 'debug' | 'info' | 'warn' | 'error';
 export interface LogFields {
   requestId?: string;
   route?: string;
@@ -26,6 +26,8 @@ export interface LogFields {
   resourceId?: string;
   jobName?: string;
   attempt?: number;
+  promptLength?: number;
+  promptHash?: string;
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const hashActorId = (id: string): string | undefined =>
@@ -40,7 +42,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }
@@ -51,17 +53,23 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       resourceId: /^[a-f0-9]{24}$/i,
       resourceType: /^(user|role|level|technology|interview)$/,
       jobName: /^(GENERATE_QUESTIONS|EVALUATE_ANSWERS)$/,
+      promptHash: /^[a-f0-9]{64}$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {
       const value = scalar(key);
       if (typeof value === 'string' && value.length <= 160 && pattern.test(value)) {
         // IDs/hashes have already been constrained and may contain long numeric runs.
-        safe[key] = ['actorIdHash', 'resourceId'].includes(key) ? value : redact(value);
+        safe[key] = ['actorIdHash', 'resourceId', 'promptHash'].includes(key) ? value : redact(value);
       }
     }
     sink(JSON.stringify(safe) + '\n');
   }
   return {
+    // Dev-only: never emitted in production/test, so prompt-length/hash telemetry can't leak there.
+    debug: (event: LogEvent, fields?: LogFields) => {
+      if (process.env.NODE_ENV !== 'development') return;
+      write('debug', event, fields);
+    },
     info: (event: LogEvent, fields?: LogFields) => write('info', event, fields),
     warn: (event: LogEvent, fields?: LogFields) => write('warn', event, fields),
     error: (event: LogEvent, fields?: LogFields) => write('error', event, fields),

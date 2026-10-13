@@ -71,13 +71,23 @@ describe('AIP-56 AI provider output contract', () => {
 
 const sdk = vi.hoisted(() => ({ generate:vi.fn(), model:vi.fn() }));
 vi.mock('@google/generative-ai',()=>({GoogleGenerativeAI:class {getGenerativeModel(config:unknown) {sdk.model(config);return {generateContent:sdk.generate};}}}));
+const loggerMock = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
+vi.mock('../src/infrastructure/logging/logger', () => ({ logger: loggerMock }));
 import { GeminiAiProvider } from '../src/services/ai/providers/GeminiAiProvider';
 import { GENERATION_SYSTEM, EVALUATION_SYSTEM } from '../src/services/ai/prompt-security';
 import { generated, evaluation, questions, answers } from './helpers/ai-fixtures';
-const provider=()=>new GeminiAiProvider({GEMINI_API_KEY:'inert-test-placeholder'} as never);
+const baseEnv = {
+  GEMINI_API_KEY: 'inert-test-placeholder',
+  GEMINI_MODEL: 'gemini-3.6-flash',
+  GEMINI_TEMPERATURE: 0.5,
+  GEMINI_MAX_OUTPUT_TOKENS_GENERATION: 4096,
+  GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: 3072,
+  GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: 1024,
+};
+const provider=(envOverrides: Partial<typeof baseEnv> = {})=>new GeminiAiProvider({ ...baseEnv, ...envOverrides } as never);
 const response=(data:unknown)=>({response:{candidates:[{finishReason:'STOP'}],text:()=>JSON.stringify(data),
   usageMetadata:{promptTokenCount:1,candidatesTokenCount:2,totalTokenCount:3}}});
-beforeEach(()=>vi.clearAllMocks());
+beforeEach(()=>{vi.clearAllMocks();});
 describe('SEC-03 actual Gemini adapter contract without network',()=>{
   it('passes fixed system instruction separately from minimized user data; no tools/history/secrets',async()=>{
     sdk.generate.mockResolvedValue(response(generated()));
@@ -109,5 +119,28 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
     const paths=walk('src').filter(p=>p.endsWith('.ts')&&/\b(?:provider|aiProvider)\.(?:generateQuestions|evaluateAnswers)\(/.test(readFileSync(p,'utf8')))
       .map(p=>p.replaceAll('\\','/'));
     expect(paths).toEqual(['src/services/ai/prompt-security.ts']);
+  });
+  it('reads model, temperature and a generation-sized token cap from env/config (P0-2/P0-6)',async()=>{
+    sdk.generate.mockResolvedValue(response(generated()));
+    await provider({ GEMINI_MODEL:'gemini-custom-model', GEMINI_TEMPERATURE:0.9, GEMINI_MAX_OUTPUT_TOKENS_GENERATION:4096 }).generateQuestions({});
+    const config=sdk.model.mock.calls[0][0];
+    expect(config.model).toBe('gemini-custom-model');
+    expect(config.generationConfig.temperature).toBe(0.9);
+    expect(config.generationConfig.maxOutputTokens).toBe(4096);
+  });
+  it('caps evaluation requests at their own, smaller token budget (P0-6)',async()=>{
+    sdk.generate.mockResolvedValue(response(evaluation()));
+    await provider({ GEMINI_MAX_OUTPUT_TOKENS_EVALUATION:3072 }).evaluateAnswers(questions(),answers());
+    expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(3072);
+  });
+  it('logs only prompt length and a sha256 hash through logger.debug, never raw prompt content (P0-1)',async()=>{
+    sdk.generate.mockResolvedValue(response(generated()));
+    await provider().generateQuestions({jdText:'SENTINEL_RAW_PROMPT_TEXT'});
+    expect(loggerMock.debug).toHaveBeenCalledWith('ai.prompt_debug', expect.objectContaining({
+      promptLength: expect.any(Number),
+      promptHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+    }));
+    const fields = loggerMock.debug.mock.calls[0][1];
+    expect(JSON.stringify(fields)).not.toContain('SENTINEL_RAW_PROMPT_TEXT');
   });
 });
