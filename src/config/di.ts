@@ -28,6 +28,8 @@ import { ApiRateLimitRepository } from '../repositories/api-rate-limit.repositor
 
 import { InterviewQuotaRepository } from '../repositories/interview-quota.repository';
 
+import { SkillNodeRepository } from '../repositories/skill-node.repository';
+
 // Services
 
 import { RoleService } from '../services/role.service';
@@ -43,6 +45,8 @@ import { SystemPromptService } from '../services/system-prompt.service';
 import { AdminMetricsService } from '../services/admin-metrics.service';
 
 import { InterviewQuotaService } from '../services/interview-quota.service';
+
+import { SkillNormalizer } from '../services/taxonomy/SkillNormalizer';
 
 // AI Providers
 
@@ -90,6 +94,10 @@ container.register('IApiRateLimitRepository', {
 
 container.register('IInterviewQuotaRepository', {
   useClass: InterviewQuotaRepository
+});
+
+container.register('ISkillNodeRepository', {
+  useClass: SkillNodeRepository
 });
 
 // Register AI Provider based on .env
@@ -191,5 +199,7 @@ container.register('IAdminMetricsService', {
 container.register('IInterviewQuotaService', {
   useClass: InterviewQuotaService
 });
+
+container.registerSingleton(SkillNormalizer);
 
 export { container };
