@@ -27,12 +27,21 @@ import { AdminMetricsRepository } from '../repositories/admin-metrics.repository
 import { ApiRateLimitRepository } from '../repositories/api-rate-limit.repository';
 
 import { InterviewQuotaRepository } from '../repositories/interview-quota.repository';
+import { IntakeQuotaRepository } from '../repositories/intake-quota.repository';
 
 import { SkillNodeRepository } from '../repositories/skill-node.repository';
 
 import { CandidateProfileRepository } from '../repositories/candidate-profile.repository';
 
 import { JobRequirementProfileRepository } from '../repositories/job-requirement-profile.repository';
+
+import { FitPolicyRepository } from '../repositories/fit-policy.repository';
+
+import { FitAssessmentRepository } from '../repositories/fit-assessment.repository';
+
+import { QuestionBankItemRepository } from '../repositories/question-bank-item.repository';
+
+import { InterviewBlueprintRepository } from '../repositories/interview-blueprint.repository';
 
 // Services
 
@@ -50,14 +59,36 @@ import { SystemPromptService } from '../services/system-prompt.service';
 import { AdminMetricsService } from '../services/admin-metrics.service';
 
 import { InterviewQuotaService } from '../services/interview-quota.service';
+import { IntakeQuotaService } from '../services/intake-quota.service';
 
 import { SkillNormalizer } from '../services/taxonomy/SkillNormalizer';
+
+import { DocumentExtractionService } from '../services/intake/DocumentExtractionService';
+
+import { CvQualityLinter } from '../services/fit/CvQualityLinter';
+
+import { FitAssessmentService } from '../services/fit/FitAssessmentService';
+
+import { DemonstratedSkillDetector } from '../services/discovery/DemonstratedSkillDetector';
+
+import { InterviewBlueprintService } from '../services/interview-blueprint.service';
+import { QuestionReviewService } from '../services/question/QuestionReviewService';
+import { QuestionAuthoringService } from '../services/question/QuestionAuthoringService';
+import { QuestionBankAdminService } from '../services/question/QuestionBankAdminService';
+import { AiAvailabilityService } from '../services/ai/AiAvailabilityService';
+
+import { UserSkillProfileService } from '../services/selection/UserSkillProfileService';
+import { CvGroundedQuestionBuilder } from '../services/selection/CvGroundedQuestionBuilder';
+import { QuestionSelectionService } from '../services/selection/QuestionSelectionService';
+import { AdaptivePlanner } from '../services/selection/AdaptivePlanner';
+
 
 // AI Providers
 
 import { MockAiProvider } from '../services/ai/providers/MockAiProvider';
 
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
+import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
 
 import { AdminUserService } from '../services/admin-user.service';
 
@@ -102,6 +133,10 @@ container.register('IInterviewQuotaRepository', {
   useClass: InterviewQuotaRepository
 });
 
+container.register('IIntakeQuotaRepository', {
+  useClass: IntakeQuotaRepository
+});
+
 container.register('ISkillNodeRepository', {
   useClass: SkillNodeRepository
 });
@@ -114,6 +149,22 @@ container.register('IJobRequirementProfileRepository', {
   useClass: JobRequirementProfileRepository
 });
 
+container.register('IFitPolicyRepository', {
+  useClass: FitPolicyRepository
+});
+
+container.register('IFitAssessmentRepository', {
+  useClass: FitAssessmentRepository
+});
+
+container.register('IQuestionBankItemRepository', {
+  useClass: QuestionBankItemRepository
+});
+
+container.register('IInterviewBlueprintRepository', {
+  useClass: InterviewBlueprintRepository
+});
+
 // Register AI Provider based on .env
 
 const env = getEnv();
@@ -123,6 +174,10 @@ container.register('AppEnv', { useValue: env });
 if (env.NODE_ENV === 'test') {
   container.register('IAiProvider', {
     useClass: MockAiProvider
+  });
+} else if (env.AI_PROVIDER === 'ollama') {
+  container.register('IAiProvider', {
+    useClass: OllamaAiProvider
   });
 } else {
   container.register('IAiProvider', {
@@ -222,6 +277,42 @@ container.register('IInterviewQuotaService', {
   useClass: InterviewQuotaService
 });
 
+container.register('IIntakeQuotaService', {
+  useClass: IntakeQuotaService
+});
+
 container.registerSingleton(SkillNormalizer);
+
+container.registerSingleton(DocumentExtractionService);
+
+container.registerSingleton(CvQualityLinter);
+
+container.registerSingleton(FitAssessmentService);
+
+container.registerSingleton(DemonstratedSkillDetector);
+
+container.register('IInterviewBlueprintService', {
+  useClass: InterviewBlueprintService
+});
+
+container.register('IQuestionAuthoringService', {
+  useClass: QuestionAuthoringService
+});
+
+container.register('IQuestionReviewService', {
+  useClass: QuestionReviewService
+});
+
+container.register('IQuestionBankAdminService', {
+  useClass: QuestionBankAdminService
+});
+
+container.registerSingleton(AiAvailabilityService);
+
+container.registerSingleton(UserSkillProfileService);
+container.registerSingleton(CvGroundedQuestionBuilder);
+container.registerSingleton(QuestionSelectionService);
+container.registerSingleton(AdaptivePlanner);
+
 
 export { container };

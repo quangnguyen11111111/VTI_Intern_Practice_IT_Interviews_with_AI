@@ -55,6 +55,8 @@ export default defineConfig({
         'src/validators/interview.validator.ts',
         'src/validators/profile.validator.ts',
         'src/validators/taxonomy.validator.ts',
+        'src/services/fit/**/*.ts',
+        'src/services/intake/**/*.ts',
       ],
       thresholds: {
         lines: 70,
@@ -72,6 +74,12 @@ export default defineConfig({
         },
         'src/validators/**/*.ts': {
           branches: 85,
+        },
+        'src/services/fit/**/*.ts': {
+          branches: 90,
+        },
+        'src/services/intake/**/*.ts': {
+          branches: 90,
         },
       },
     },

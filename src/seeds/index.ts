@@ -6,6 +6,9 @@ import { seedLevels } from './level.seed';
 import { seedTechnologies } from './technology.seed';
 import { seedSystemPrompts } from './system-prompt.seed';
 import { seedSkillNodes } from './skill-node.seed';
+import { seedFitPolicy } from './fit-policy.seed';
+import { seedQuestionBank } from './question-bank.seed';
+import { seedInterviewBlueprints } from './interview-blueprint.seed';
 
 dotenv.config();
 
@@ -25,6 +28,9 @@ const runSeeder = async () => {
     await seedTechnologies(); // Chạy sau role để lấy ID của role
     await seedSystemPrompts();
     await seedSkillNodes();
+    await seedFitPolicy();
+    await seedQuestionBank();
+    await seedInterviewBlueprints();
     console.log('====================================');
 
     console.log(' Đã hoàn tất toàn bộ quá trình Seed!');

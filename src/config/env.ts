@@ -166,6 +166,42 @@ const envSchema = z
         }
         return tokens;
       }),
+    AI_PROVIDER: z.enum(['gemini', 'ollama']).default('gemini'),
+    OLLAMA_BASE_URL: z.string().trim().min(1).default('http://127.0.0.1:11434'),
+    OLLAMA_MODEL: z.string().trim().min(1).default('qwen2.5:3b-instruct'),
+    OLLAMA_TEMPERATURE: z
+      .string()
+      .optional()
+      .default('0.3')
+      .transform((val) => {
+        const temperature = Number(val);
+        if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) {
+          throw new Error('OLLAMA_TEMPERATURE must be a number between 0 and 2');
+        }
+        return temperature;
+      }),
+    OLLAMA_NUM_CTX: z
+      .string()
+      .optional()
+      .default('8192')
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 1) {
+          throw new Error('OLLAMA_NUM_CTX must be a positive integer');
+        }
+        return tokens;
+      }),
+    OLLAMA_MAX_OUTPUT_TOKENS: z
+      .string()
+      .optional()
+      .default('3072')
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 1) {
+          throw new Error('OLLAMA_MAX_OUTPUT_TOKENS must be a positive integer');
+        }
+        return tokens;
+      }),
     RETENTION_MUTATION_ENABLED: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
     RETENTION_APPROVAL_ID: z.string().regex(/^(?:|POLICY-[A-Z0-9-]{3,60})$/).default(''),
     JWT_ACCESS_SECRET: z
@@ -236,6 +272,19 @@ const envSchema = z
       .trim()
       .min(1, 'QUOTA_TIMEZONE cannot be empty')
       .default('Asia/Ho_Chi_Minh'),
+
+    // P1-26: Separate daily AI quota for document intake (JD/CV extraction)
+    DAILY_INTAKE_QUOTA: z
+      .string()
+      .optional()
+      .default('10')
+      .transform((val) => {
+        const limit = parseInt(val, 10);
+        if (isNaN(limit) || limit < 1) {
+          throw new Error('DAILY_INTAKE_QUOTA must be a positive integer');
+        }
+        return limit;
+      }),
 
     // QUO-01: Technical rate limiting
     RATE_LIMIT_LOGIN_MAX: z
@@ -372,6 +421,30 @@ const envSchema = z
         const window = parseInt(val, 10);
         if (isNaN(window) || window < 1000) {
           throw new Error('RATE_LIMIT_PROGRESS_WINDOW_MS must be at least 1000');
+        }
+        return window;
+      }),
+
+    // P1-26: Document intake (JD/CV upload, fit assessment creation)
+    RATE_LIMIT_INTAKE_MAX: z
+      .string()
+      .optional()
+      .default('10')
+      .transform((val) => {
+        const limit = parseInt(val, 10);
+        if (isNaN(limit) || limit < 1) {
+          throw new Error('RATE_LIMIT_INTAKE_MAX must be a positive integer');
+        }
+        return limit;
+      }),
+    RATE_LIMIT_INTAKE_WINDOW_MS: z
+      .string()
+      .optional()
+      .default('60000')
+      .transform((val) => {
+        const window = parseInt(val, 10);
+        if (isNaN(window) || window < 1000) {
+          throw new Error('RATE_LIMIT_INTAKE_WINDOW_MS must be at least 1000');
         }
         return window;
       }),
@@ -565,6 +638,12 @@ export interface AppEnv {
   GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;
+  AI_PROVIDER: 'gemini' | 'ollama';
+  OLLAMA_BASE_URL: string;
+  OLLAMA_MODEL: string;
+  OLLAMA_TEMPERATURE: number;
+  OLLAMA_NUM_CTX: number;
+  OLLAMA_MAX_OUTPUT_TOKENS: number;
   RETENTION_MUTATION_ENABLED: boolean;
   RETENTION_APPROVAL_ID: string;
   JWT_ACCESS_SECRET: string;
@@ -585,6 +664,9 @@ export interface AppEnv {
   DAILY_INTERVIEW_QUOTA: number;
   QUOTA_TIMEZONE: string;
 
+  // P1-26: Separate daily AI quota for document intake
+  DAILY_INTAKE_QUOTA: number;
+
   // QUO-01: Rate limiting
   RATE_LIMIT_LOGIN_MAX: number;
   RATE_LIMIT_LOGIN_WINDOW_MS: number;
@@ -603,6 +685,9 @@ export interface AppEnv {
 
   RATE_LIMIT_PROGRESS_MAX: number;
   RATE_LIMIT_PROGRESS_WINDOW_MS: number;
+
+  RATE_LIMIT_INTAKE_MAX: number;
+  RATE_LIMIT_INTAKE_WINDOW_MS: number;
 }
 
 let dotenvLoaded = false;
