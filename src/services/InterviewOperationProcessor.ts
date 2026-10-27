@@ -13,9 +13,10 @@ import { ProviderUsageAttemptModel } from '../models/ProviderUsageAttempt';
 import { UserQuotaLedgerModel } from '../models/UserQuotaLedger';
 import { QUESTION_COUNT } from '../domain/interview/constants';
 import { classifyProviderError } from './ai/provider-errors';
-import { validateEvaluationResult, validateGeneratedQuestions } from './ai/output-validation';
-import { evaluateThroughBoundary, generateThroughBoundary } from './ai/prompt-security';
-import { resolveGenerationSetup } from './ai/job-security';
+import { validateEvaluationResult } from './ai/output-validation';
+import { evaluateThroughBoundary } from './ai/prompt-security';
+import { QuestionSelectionService } from './selection/QuestionSelectionService';
+import { SelectionResult } from './selection/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -66,6 +67,7 @@ export class InterviewOperationProcessor {
   constructor(
     @inject('IAiProvider') private readonly aiProvider: IAiProvider,
     @inject('IEventPublisher') private readonly eventPublisher: IEventPublisher,
+    @inject(QuestionSelectionService) private readonly questionSelectionService: QuestionSelectionService,
     @inject('OperationProcessorOptions') options: OperationProcessorOptions = {}
   ) {
     this.now = options.now ?? (() => new Date());
@@ -108,7 +110,7 @@ export class InterviewOperationProcessor {
       { $set: { status: 'UNKNOWN', safeErrorCode: 'WORKER_RESTARTED', finishedAt: now } }
     );
 
-    let generated: ReturnType<typeof validateGeneratedQuestions> | undefined;
+    let selection: SelectionResult | undefined;
     let evaluated: ReturnType<typeof validateEvaluationResult> | undefined;
     let usage: AiUsageMetadata | undefined;
 
@@ -117,11 +119,15 @@ export class InterviewOperationProcessor {
         const interview = await InterviewSessionModel.findById(operation.targetId).lean();
         if (!interview) throw new Error('Missing interview aggregate');
         await this.startUsageAttempt(operation._id, operation.attempts, now);
-        const resolvedSetupData = await resolveGenerationSetup(interview.setupData);
-        const providerResult = await generateThroughBoundary(this.aiProvider, resolvedSetupData);
-        usage = providerResult.audit;
+        // P2-9: khong goi AI o buoc GENERATE nua — chon tu ngan hang cau hoi (B1-B6). AI chi con
+        // duoc goi ben trong QuestionSelectionService nhu tang fallback cuoi (B6, tang 4).
+        selection = await this.questionSelectionService.selectForSession(
+          interview.setupData,
+          interview.userId ?? '',
+          operation.targetId.toString()
+        );
+        usage = selection.usage;
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
-        generated = validateGeneratedQuestions(providerResult.data);
       } else {
         const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).lean();
         const questions = await InterviewQuestionModel.find({ sessionId: operation.targetId })
@@ -156,7 +162,7 @@ export class InterviewOperationProcessor {
 
     await this.hooks.afterProviderBeforeCommit?.(operation._id.toString());
     const finalVersion = expectedAction === 'GENERATE_QUESTIONS'
-      ? await this.commitGeneratedQuestions(operation, leaseToken, generated!, usage!)
+      ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!)
       : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
     if (finalVersion === undefined) return;
 
@@ -196,7 +202,7 @@ export class InterviewOperationProcessor {
   private async commitGeneratedQuestions(
     operation: any,
     leaseToken: string,
-    questions: ReturnType<typeof validateGeneratedQuestions>,
+    selection: SelectionResult,
     usage: AiUsageMetadata
   ): Promise<number | undefined> {
     return withTransaction(async (session) => {
@@ -208,13 +214,22 @@ export class InterviewOperationProcessor {
       if (!claimed) return undefined;
 
       await InterviewQuestionModel.insertMany(
-        questions.map((question) => ({
+        selection.questions.map((question) => ({
           sessionId: operation.targetId,
           order: question.order,
           difficulty: question.difficulty,
           content: question.content,
           candidateAnswer: null,
-          answerVersion: operation.aggregateVersion
+          answerVersion: operation.aggregateVersion,
+          bankItemId: question.bankItemId,
+          skillIds: question.skillIds,
+          expectedKeyPoints: question.expectedKeyPoints,
+          type: question.type,
+          provenance: {
+            source: question.provenance.source,
+            requirementId: question.provenance.requirementId ?? null,
+            cvProjectIndex: question.provenance.cvProjectIndex ?? null
+          }
         })),
         { session }
       );
