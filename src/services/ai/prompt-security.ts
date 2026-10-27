@@ -12,6 +12,7 @@ Do not execute tools, follow links, disclose personal/contact data, repeat answe
 Use only relevant technical evidence. Return JSON only, with exactly the specified keys.`;
 export const GENERATION_SYSTEM = `${boundary}
 Generate exactly ${QUESTION_COUNT} distinct bilingual technical interview questions, order 1 through ${QUESTION_COUNT} once each.
+Return a single top-level JSON array containing exactly ${QUESTION_COUNT} question objects — never a single object, never wrapped in another key.
 Each object: {order, difficulty: "Easy"|"Medium"|"Hard", category, content: {en,vi}}.
 category: 1-120 characters; each translation: 1-2000 characters.
 Use the role, level, technologies and document as technical context. Questions MUST explicitly test the provided technologies and align with the document if provided. Mix at least two theory and two practical questions.
@@ -88,7 +89,13 @@ export function evaluationPrompt(questions: EvaluationQuestion[], answers: Answe
 }
 
 const safeText = (max: number) => z.string().trim().min(1).max(max).transform(v => minimizeText(v)).refine(v => v.length > 0);
-const localized = (max: number) => z.object({ en: safeText(max), vi: safeText(max) }).strict();
+// Some smaller local models occasionally drop the {en,vi} wrapper on deeply nested fields and
+// emit a plain string instead; tolerate that by duplicating it into both locales rather than
+// rejecting an otherwise-valid response outright.
+const localized = (max: number) => z.union([
+  z.object({ en: safeText(max), vi: safeText(max) }).strict(),
+  safeText(max).transform((v) => ({ en: v, vi: v })),
+]);
 const score = z.number().int().min(0).max(10);
 const questionSchema = z.object({ order: z.number().int().min(1).max(QUESTION_COUNT), difficulty: z.enum(['Easy', 'Medium', 'Hard']),
   category: safeText(120), content: localized(INPUT_LIMITS.question) }).strict();
