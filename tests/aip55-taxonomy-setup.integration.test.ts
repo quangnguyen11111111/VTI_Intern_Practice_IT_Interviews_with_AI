@@ -21,6 +21,7 @@ import RefreshToken from '../src/models/refresh-token.model';
 import { InterviewSessionModel } from '../src/models/InterviewSession';
 import { InterviewQuestionModel } from '../src/models/InterviewQuestion';
 import { PdfParser } from '../src/utils/parsers/PdfParser';
+import FitAssessment from '../src/models/FitAssessment';
 import {
   createTaxonomyFixture,
   createUserFixture,
@@ -64,6 +65,7 @@ beforeEach(async () => {
     Technology.deleteMany({}),
     InterviewSessionModel.deleteMany({}),
     InterviewQuestionModel.deleteMany({}),
+    FitAssessment.deleteMany({}),
   ]);
 
   [candidate, secondCandidate, admin, taxonomy] = await Promise.all([
@@ -420,5 +422,71 @@ describe('AIP-55 interview setup and ownership contracts', () => {
       .set(bearer(candidate))
       .expect(400);
     expect(response.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('P1-20 fit gate enforced through the real HTTP API (not just the unit-stubbed service)', () => {
+  const createFitAssessment = (overrides: Partial<Record<string, unknown>> = {}) =>
+    FitAssessment.create({
+      userId: candidate.user._id,
+      candidateProfileId: new mongoose.Types.ObjectId(),
+      jobProfileId: new mongoose.Types.ObjectId(),
+      fitPolicyVersion: 1,
+      inputsHash: `test-hash-${new mongoose.Types.ObjectId().toString()}`,
+      score: 72,
+      band: 'MODERATE',
+      mustCoverage: 0.8,
+      niceCoverage: 0.5,
+      seniorityDelta: 0,
+      hasBlocker: false,
+      recommendedMode: 'CALIBRATED',
+      engineVersion: 'test-v1',
+      acknowledgedAt: null,
+      ...overrides,
+    });
+
+  it('rejects session creation with FIT_NOT_ACKNOWLEDGED when the linked assessment has not been acknowledged', async () => {
+    const assessment = await createFitAssessment();
+
+    const response = await request(app)
+      .post('/api/v1/interviews')
+      .set(bearer(candidate))
+      .send({ ...validSetup(), fitAssessmentId: assessment._id.toString() })
+      .expect(409);
+
+    expect(response.body.code).toBe('FIT_NOT_ACKNOWLEDGED');
+    expect(
+      await InterviewSessionModel.countDocuments(),
+      'blocked fit gate must have no persistence side effect'
+    ).toBe(0);
+  });
+
+  it('rejects with FIT_ASSESSMENT_NOT_FOUND when the assessment belongs to another user', async () => {
+    const assessment = await createFitAssessment({
+      userId: secondCandidate.user._id,
+      acknowledgedAt: new Date(),
+    });
+
+    const response = await request(app)
+      .post('/api/v1/interviews')
+      .set(bearer(candidate))
+      .send({ ...validSetup(), fitAssessmentId: assessment._id.toString() })
+      .expect(404);
+
+    expect(response.body.code).toBe('FIT_ASSESSMENT_NOT_FOUND');
+    expect(await InterviewSessionModel.countDocuments()).toBe(0);
+  });
+
+  it('creates the session once the linked assessment has been acknowledged', async () => {
+    const assessment = await createFitAssessment({ acknowledgedAt: new Date() });
+
+    const response = await request(app)
+      .post('/api/v1/interviews')
+      .set(bearer(candidate))
+      .send({ ...validSetup(), fitAssessmentId: assessment._id.toString() })
+      .expect(201);
+
+    const stored = await InterviewSessionModel.findById(response.body.data.id).lean();
+    expect(stored?.setupData?.fitAssessmentId).toBe(assessment._id.toString());
   });
 });

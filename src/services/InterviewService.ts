@@ -41,6 +41,7 @@ import { IJobScheduler } from '../domain/jobs/IJobScheduler';
 import { IEventPublisher } from '../domain/events/IEventPublisher';
 import { AppEnv } from '../config/env';
 import { ISystemPromptService } from './interfaces/ISystemPromptService';
+import { IFitAssessmentRepository } from '../repositories/interfaces/IFitAssessmentRepository';
 
 @injectable()
 export class InterviewService {
@@ -68,6 +69,9 @@ export class InterviewService {
 
     @inject('ISystemPromptService')
     private readonly systemPromptService?: ISystemPromptService,
+
+    @inject('IFitAssessmentRepository')
+    private readonly fitAssessmentRepo?: IFitAssessmentRepository,
   ) {}
 
   /**
@@ -121,11 +125,18 @@ export class InterviewService {
   }
 
   async createInterviewSession(setupData: InterviewSetupPayload, userId: string) {
+    if (setupData.fitAssessmentId) {
+      await this.assertFitAssessmentAcknowledged(setupData.fitAssessmentId, userId);
+    }
     if (!setupData.jdText) {
       await this.validateSetupTaxonomy(setupData);
     }
     const safeSetupData = {
       ...generationPrompt(setupData).data,
+
+      ...(setupData.fitAssessmentId !== undefined
+        ? { fitAssessmentId: setupData.fitAssessmentId }
+        : {}),
 
       ...(setupData.language !== undefined
         ? { language: setupData.language }
@@ -146,6 +157,17 @@ export class InterviewService {
     return this.interviewRepo
       .forOwner(userId)
       .create(safeSetupData, userId);
+  }
+
+  private async assertFitAssessmentAcknowledged(fitAssessmentId: string, userId: string): Promise<void> {
+    if (!this.fitAssessmentRepo) return;
+    const assessment = await this.fitAssessmentRepo.findOwned(fitAssessmentId, userId);
+    if (!assessment) {
+      throw new AppError('Không tìm thấy đánh giá độ phù hợp', 404, 'FIT_ASSESSMENT_NOT_FOUND');
+    }
+    if (!assessment.acknowledgedAt) {
+      throw new AppError('Cần xác nhận đã đọc báo cáo độ phù hợp trước khi bắt đầu phỏng vấn', 409, 'FIT_NOT_ACKNOWLEDGED');
+    }
   }
 
   private async validateSetupTaxonomy(

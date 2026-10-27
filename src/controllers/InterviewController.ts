@@ -77,7 +77,7 @@ export class InterviewController {
    * POST /api/interviews
    */
   createSession = catchAsync(async (req: Request, res: Response): Promise<void> => {
-    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy } = req.body;
+    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy, fitAssessmentId } = req.body;
 
     const setupData = {
       jobPosition,
@@ -85,7 +85,8 @@ export class InterviewController {
       techStacks,
       language,
       secondsPerQuestion,
-      strategy
+      strategy,
+      fitAssessmentId
     };
 
     const session = await this.interviewService.createInterviewSession(

@@ -88,7 +88,8 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
       jdText: { type: String, maxlength: 10000 },
       language: { type: String, enum: ['VI', 'EN'], default: 'VI' },
       secondsPerQuestion: { type: Number, min: 60, max: 600, default: 300 },
-      strategy: { type: String, enum: ['STANDARD', 'ADAPTIVE'], default: 'STANDARD' }
+      strategy: { type: String, enum: ['STANDARD', 'ADAPTIVE'], default: 'STANDARD' },
+      fitAssessmentId: { type: String, default: null }
     },
     overallScore: {
       type: Number,
