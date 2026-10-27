@@ -18,9 +18,17 @@ export type AuditAction =
   | 'PUBLISH_PROMPT'
   | 'ROLLBACK_PROMPT'
   | 'UPDATE_SKILL_NODE'
-  | 'APPROVE_SKILL_NODE';
+  | 'APPROVE_SKILL_NODE'
+  | 'CREATE_QUESTION_DRAFT'
+  | 'UPDATE_QUESTION_BANK_ITEM'
+  | 'PUBLISH_QUESTION_BANK_ITEM'
+  | 'RETIRE_QUESTION_BANK_ITEM'
+  | 'CREATE_BLUEPRINT'
+  | 'UPDATE_BLUEPRINT'
+  | 'PUBLISH_BLUEPRINT'
+  | 'ARCHIVE_BLUEPRINT';
 
-export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE';
+export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE' | 'QUESTION_BANK_ITEM' | 'INTERVIEW_BLUEPRINT';
 export type AuditTargetType = 'USER' | 'SYSTEM_PROMPT';
 
 export interface IAuditLog extends Document {
@@ -58,7 +66,7 @@ const auditLogSchema = new Schema<IAuditLog>(
     },
     resourceType: {
       type: String,
-      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY', 'SKILL_NODE'],
+      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY', 'SKILL_NODE', 'QUESTION_BANK_ITEM', 'INTERVIEW_BLUEPRINT'],
       required: false,
       immutable: true,
     },
@@ -81,6 +89,14 @@ const auditLogSchema = new Schema<IAuditLog>(
         'ROLLBACK_PROMPT',
         'UPDATE_SKILL_NODE',
         'APPROVE_SKILL_NODE',
+        'CREATE_QUESTION_DRAFT',
+        'UPDATE_QUESTION_BANK_ITEM',
+        'PUBLISH_QUESTION_BANK_ITEM',
+        'RETIRE_QUESTION_BANK_ITEM',
+        'CREATE_BLUEPRINT',
+        'UPDATE_BLUEPRINT',
+        'PUBLISH_BLUEPRINT',
+        'ARCHIVE_BLUEPRINT',
       ],
       required: true,
       immutable: true,
