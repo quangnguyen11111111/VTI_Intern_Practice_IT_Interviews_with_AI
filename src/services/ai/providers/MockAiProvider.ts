@@ -66,4 +66,11 @@ export class MockAiProvider implements IAiProvider {
       audit: { promptTokenCount: 20, candidatesTokenCount: 100, totalTokenCount: 120 },
     };
   }
+
+  async extractDocument(_kind: 'CV' | 'JD') {
+    return {
+      data: {},
+      audit: { promptTokenCount: 5, candidatesTokenCount: 15, totalTokenCount: 20 },
+    };
+  }
 }

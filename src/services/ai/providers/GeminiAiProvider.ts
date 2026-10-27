@@ -94,4 +94,9 @@ export class GeminiAiProvider implements IAiProvider {
     const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'EVALUATION');
     return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };
   }
+
+  async extractDocument(kind: 'CV' | 'JD', systemInstruction: string, userContent: string) {
+    const { value, audit } = await this.request(systemInstruction, userContent, 'EXTRACTION');
+    return { data: value, audit };
+  }
 }

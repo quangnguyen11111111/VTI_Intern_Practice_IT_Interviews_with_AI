@@ -6,6 +6,7 @@ export interface InterviewSetupPayload {
   language?: 'VI' | 'EN';
   secondsPerQuestion?: number;
   strategy?: 'STANDARD' | 'ADAPTIVE';
+  fitAssessmentId?: string;
 }
 
 export interface LocalizedContent {
@@ -98,6 +99,18 @@ export interface IAiProvider {
     systemPrompt?: SystemPromptContext
   ): Promise<{
     data: LearningPathResult;
+    audit: AiUsageMetadata;
+  }>;
+
+  /** Structured extraction for intake (P1-5/P1-6): turns sanitized JD/CV text into
+   * the fields validated by cvExtractionSchema / jdExtractionSchema. Optional so
+   * existing providers/tests that only cover question generation keep compiling. */
+  extractDocument?(
+    kind: 'CV' | 'JD' | 'QUESTION_DRAFT' | 'QUESTION_REVIEW',
+    systemInstruction: string,
+    userContent: string
+  ): Promise<{
+    data: unknown;
     audit: AiUsageMetadata;
   }>;
 }

@@ -128,10 +128,14 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
     expect(config.generationConfig.temperature).toBe(0.9);
     expect(config.generationConfig.maxOutputTokens).toBe(4096);
   });
-  it('caps evaluation requests at their own, smaller token budget (P0-6)',async()=>{
+  it('caps evaluation and extraction requests at their own, smaller token budgets (P0-6)',async()=>{
     sdk.generate.mockResolvedValue(response(evaluation()));
     await provider({ GEMINI_MAX_OUTPUT_TOKENS_EVALUATION:3072 }).evaluateAnswers(questions(),answers());
     expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(3072);
+    vi.clearAllMocks();
+    sdk.generate.mockResolvedValue(response({ok:true}));
+    await provider({ GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION:1024 }).extractDocument('CV','system','user');
+    expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(1024);
   });
   it('logs only prompt length and a sha256 hash through logger.debug, never raw prompt content (P0-1)',async()=>{
     sdk.generate.mockResolvedValue(response(generated()));
