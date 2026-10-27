@@ -14,6 +14,7 @@ export interface InterviewSetupPayload {
   language?: 'VI' | 'EN';
   secondsPerQuestion?: number;
   strategy?: 'STANDARD' | 'ADAPTIVE';
+  fitAssessmentId?: string;
 }
 
 export type InterviewHistoryStatus =

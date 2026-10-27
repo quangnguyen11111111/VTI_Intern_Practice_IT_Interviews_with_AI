@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { InterviewSetupForm } from '../InterviewSetupForm';
 import { interviewApi } from '../../../services/api/interviewApi';
+import { intakeApi } from '../../../services/api/intakeApi';
 
-// Mock the API calls
 vi.mock('../../../services/api/interviewApi', () => ({
   interviewApi: {
     fetchRoles: vi.fn(),
@@ -13,7 +13,18 @@ vi.mock('../../../services/api/interviewApi', () => ({
     fetchTechnologies: vi.fn(),
     setupInterview: vi.fn().mockResolvedValue({ _id: 'mock-session-id' }),
     uploadJdInterview: vi.fn().mockResolvedValue({ _id: 'mock-session-id' }),
-  }
+  },
+}));
+
+vi.mock('../../../services/api/intakeApi', () => ({
+  intakeApi: {
+    listJobProfiles: vi.fn().mockResolvedValue([]),
+    listCandidateProfiles: vi.fn().mockResolvedValue([]),
+    createJobProfile: vi.fn(),
+    createCandidateProfile: vi.fn(),
+    updateJobProfile: vi.fn(),
+    updateCandidateProfile: vi.fn(),
+  },
 }));
 
 const mockRoles = [
@@ -36,10 +47,7 @@ const renderForm = () =>
     <MemoryRouter initialEntries={['/']}>
       <Routes>
         <Route path="/" element={<InterviewSetupForm />} />
-        <Route
-          path="/interview/:id"
-          element={<div>Interview session opened</div>}
-        />
+        <Route path="/interview/:id" element={<div>Interview session opened</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -48,127 +56,87 @@ describe('InterviewSetupForm', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
-    
-    // Default mocks to resolve with data
+
     vi.mocked(interviewApi.fetchRoles).mockResolvedValue(mockRoles);
     vi.mocked(interviewApi.fetchLevels).mockResolvedValue(mockLevels);
     vi.mocked(interviewApi.fetchTechnologies).mockResolvedValue(mockTechnologies);
     vi.mocked(interviewApi.setupInterview).mockResolvedValue({ _id: 'mock-session-id' });
     vi.mocked(interviewApi.uploadJdInterview).mockResolvedValue({ _id: 'mock-session-id' });
+    vi.mocked(intakeApi.listJobProfiles).mockResolvedValue([]);
+    vi.mocked(intakeApi.listCandidateProfiles).mockResolvedValue([]);
   });
 
-  it('renders loading state initially and then displays the manual setup tab by default', async () => {
+  it('shows the JD + CV stepper by default with an escape hatch to manual setup', async () => {
     renderForm();
-    
-    // Initially shows loading state
-    expect(screen.getByText('Đang tải cấu hình hệ thống...')).toBeInTheDocument();
-    
-    // Wait for the data to load
+
+    expect(await screen.findByText('Bước 1 — Tải Job Description (JD)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Bỏ qua, chọn thủ công/i })).toBeInTheDocument();
+  });
+
+  it('switches to manual setup and validates required fields', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await screen.findByText('Bước 1 — Tải Job Description (JD)');
+    await user.click(screen.getByRole('button', { name: /Bỏ qua, chọn thủ công/i }));
+
     await waitFor(() => {
       expect(screen.queryByText('Đang tải cấu hình hệ thống...')).not.toBeInTheDocument();
     });
-    
-    // Should display Tabs
-    expect(screen.getByRole('button', { name: /Tùy Chỉnh Thủ Công/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Tải Lên JD/i })).toBeInTheDocument();
-    
-    // Manual setup should be visible by default
+
     expect(screen.getByText('Chức danh ứng tuyển')).toBeInTheDocument();
     expect(screen.getByText('Trình độ chuyên môn')).toBeInTheDocument();
-    
-    // Assert API calls
-    expect(interviewApi.fetchRoles).toHaveBeenCalledTimes(1);
-    expect(interviewApi.fetchLevels).toHaveBeenCalledTimes(1);
-  });
-
-  it('switches to JD Upload tab when clicking the tab button', async () => {
-    const user = userEvent.setup();
-    renderForm();
-    
-    await waitFor(() => {
-      expect(screen.queryByText('Đang tải cấu hình hệ thống...')).not.toBeInTheDocument();
-    });
-    
-    // Click JD Upload tab
-    const jdTabButton = screen.getByRole('button', { name: /Tải Lên JD/i });
-    await user.click(jdTabButton);
-    
-    // Verify JD Upload UI is visible
-    expect(screen.getByText('Upload Job Description (JD)')).toBeInTheDocument();
-    expect(screen.getByText(/Click để tải lên/i)).toBeInTheDocument();
-    
-    // The Manual setup UI should not be in the document
-    expect(screen.queryByText('Chức danh ứng tuyển')).not.toBeInTheDocument();
-  });
-
-  it('validates manual setup form fields', async () => {
-    const user = userEvent.setup();
-    renderForm();
-    
-    await waitFor(() => {
-      expect(screen.queryByText('Đang tải cấu hình hệ thống...')).not.toBeInTheDocument();
-    });
 
     const submitBtn = screen.getByRole('button', { name: /Bắt Đầu Phỏng Vấn Ngay/i });
     await user.click(submitBtn);
 
-    // Form errors should appear for required fields
     expect(await screen.findByText('Vui lòng chọn chức danh')).toBeInTheDocument();
     expect(screen.getByText('Vui lòng chọn cấp độ')).toBeInTheDocument();
 
-    // Now fill the required fields to trigger the custom tech stack validation
     await user.selectOptions(screen.getByLabelText(/Chức danh ứng tuyển/i), 'r1');
     await user.click(screen.getByLabelText('Junior'));
-    
     await user.click(submitBtn);
-    
-    // Custom tech stack validation error should appear
+
     expect(await screen.findByText('Vui lòng chọn ít nhất một công nghệ (Tech Stack).')).toBeInTheDocument();
   });
 
-  it('handles JD Upload file selection and submission', async () => {
+  it('uploads a JD file and moves to the extraction review step', async () => {
     const user = userEvent.setup();
-    renderForm();
-    
-    await waitFor(() => {
-      expect(screen.queryByText('Đang tải cấu hình hệ thống...')).not.toBeInTheDocument();
+    vi.mocked(intakeApi.createJobProfile).mockResolvedValue({
+      _id: 'jd-1',
+      userId: 'u1',
+      label: 'JD',
+      sourceHash: 'hash',
+      sourceFormat: 'PDF',
+      parseQuality: { charCount: 1000, hasTextLayer: true, interleavingScore: 0, languageDetected: 'VI', confidence: 0.9, warnings: [] },
+      roleId: null,
+      levelId: null,
+      domain: null,
+      employmentType: null,
+      location: null,
+      requirements: [
+        { id: 'req-1', rawLabel: '3 năm React', skillIds: [], necessity: 'MUST', minYears: 3, weight: 0.8, category: 'TECH' },
+      ],
+      responsibilities: [],
+      benefits: [],
+      unmappedTerms: [],
+      extractorVersion: 'v1',
+      extractionMode: 'AI',
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     });
-    
-    // Go to JD Upload tab
-    await user.click(screen.getByRole('button', { name: /Tải Lên JD/i }));
-    
-    // The input should be present (hidden)
-    const fileInput = document.getElementById('jdFile') as HTMLInputElement;
-    expect(fileInput).toBeInTheDocument();
-    
-    // Submit button should be disabled initially
-    const submitBtn = screen.getByRole('button', { name: /Phân Tích JD & Bắt Đầu Phỏng Vấn/i });
-    expect(submitBtn).toBeDisabled();
-    
-    // Create a mock file
-    const file = new File(['mock content'], 'job-description.pdf', { type: 'application/pdf' });
-    
-    // Upload file
+
+    renderForm();
+    await screen.findByText('Bước 1 — Tải Job Description (JD)');
+
+    const fileInput = document.getElementById('document-dropzone-file-input') as HTMLInputElement;
+    const file = new File(['mock jd content'], 'jd.pdf', { type: 'application/pdf' });
     await user.upload(fileInput, file);
-    
-    // Assert UI updates
-    expect(await screen.findByText(/Đã chọn file: job-description.pdf/i)).toBeInTheDocument();
-    
-    // Submit button should be enabled
-    expect(submitBtn).not.toBeDisabled();
-    
-    // Submit the form
-    await user.click(submitBtn);
-    
-    // Assert API call
-    expect(interviewApi.uploadJdInterview).toHaveBeenCalledTimes(1);
-    // Extract formData argument and assert
-    const formDataArg = vi.mocked(interviewApi.uploadJdInterview).mock.calls[0][0];
-    expect(formDataArg instanceof FormData).toBe(true);
-    expect(formDataArg.get('jdFile')).toBe(file);
-    expect(formDataArg.has('userId')).toBe(false);
-    
-    // Successful setup navigates to the newly created interview session.
-    expect(await screen.findByText('Interview session opened')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Phân tích tài liệu/i }));
+
+    expect(await screen.findByText(/Đã trích xuất/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('3 năm React')).toBeInTheDocument();
   });
 });

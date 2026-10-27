@@ -14,7 +14,8 @@ export const Header: React.FC = () => {
 
   const navLinks = [
     { name: 'Trang chủ', path: '/' },
-    { name: 'Phỏng vấn', path: '/setup' },
+    { name: 'Đối chiếu CV & JD', path: '/setup' },
+    { name: 'CV của tôi', path: '/cv' },
     { name: 'Lịch sử', path: '/history' },
     { name: 'Thống kê', path: '/analytics' },
   ];
@@ -93,6 +94,13 @@ export const Header: React.FC = () => {
                           className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
                         >
                           Bảng điều khiển Admin
+                        </Link>
+                        <Link
+                          to="/admin/fit-policy"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
+                        >
+                          Quản trị FitPolicy
                         </Link>
                       </>
                     )}
@@ -179,6 +187,7 @@ export const Header: React.FC = () => {
                     Hồ sơ cá nhân
                   </Link>
                   {user.role === 'ADMIN' && (
+                    <>
                     <Link
                       to="/admin/metrics"
                       onClick={() => setIsMenuOpen(false)}
@@ -186,6 +195,14 @@ export const Header: React.FC = () => {
                     >
                       Bảng điều khiển Admin
                     </Link>
+                    <Link
+                      to="/admin/fit-policy"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block px-3 py-3 rounded-lg text-base font-medium text-slate-600 hover:bg-slate-50"
+                    >
+                      Quản trị FitPolicy
+                    </Link>
+                    </>
                   )}
                   <button
                     onClick={async () => {

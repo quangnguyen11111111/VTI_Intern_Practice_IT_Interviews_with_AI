@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { getProfile, logout, updateProfile } from '../auth/apiClient';
+import { getProfile, logout, setCvConsent, updateProfile } from '../auth/apiClient';
 import { useAuthStore } from '../auth/authStore';
 import {
   PROFILE_LEVEL_OPTIONS,
@@ -62,6 +62,8 @@ export function ProfilePage() {
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [isTogglingConsent, setIsTogglingConsent] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   const {
     register,
@@ -105,6 +107,19 @@ export function ProfilePage() {
       await logout();
     } finally {
       navigate('/login', { replace: true });
+    }
+  };
+
+  const handleToggleConsent = async (granted: boolean) => {
+    setIsTogglingConsent(true);
+    setConsentError(null);
+    try {
+      const profile = await setCvConsent(granted);
+      setUser(profile);
+    } catch (error) {
+      setConsentError(toApiError(error).message);
+    } finally {
+      setIsTogglingConsent(false);
     }
   };
 
@@ -287,6 +302,46 @@ export function ProfilePage() {
                   </button>
                 </div>
               </form>
+            )}
+          </div>
+        </section>
+
+        <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8" aria-labelledby="cv-consent-title">
+          <h2 id="cv-consent-title" className="text-xl font-bold text-slate-900">Dữ liệu CV &amp; quyền riêng tư</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Khi bạn đồng ý, hệ thống được xử lý nội dung CV (kỹ năng, kinh nghiệm) để tính độ phù hợp với JD. Thông tin liên hệ nhạy cảm
+            trong CV luôn được ẩn danh hóa trước khi lưu.
+          </p>
+
+          {consentError &&  <p role="alert" className="mt-3 text-sm text-red-700">{consentError}</p>}
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold text-slate-700">
+                {authUser?.cvConsentAt ? 'Đã đồng ý xử lý dữ liệu CV' : 'Chưa đồng ý xử lý dữ liệu CV'}
+              </p>
+              {authUser?.cvConsentAt && (
+                <p className="text-xs text-slate-400">Từ: {new Date(authUser.cvConsentAt).toLocaleString('vi-VN')}</p>
+              )}
+            </div>
+            {authUser?.cvConsentAt ? (
+              <button
+                type="button"
+                onClick={() => void handleToggleConsent(false)}
+                disabled={isTogglingConsent}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-5 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
+              >
+                {isTogglingConsent ? 'Đang thu hồi…' : 'Thu hồi đồng ý'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleToggleConsent(true)}
+                disabled={isTogglingConsent}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {isTogglingConsent ? 'Đang lưu…' : 'Đồng ý xử lý dữ liệu CV'}
+              </button>
             )}
           </div>
         </section>

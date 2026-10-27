@@ -14,14 +14,14 @@ export const HomePage: React.FC = () => {
         </div>
         
         <h1 className="text-5xl font-extrabold text-slate-900 tracking-tight sm:text-6xl lg:text-7xl mb-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-          <span className="block">Phỏng Vấn IT Thông Minh</span>
+          <span className="block">Đối Chiếu CV Với JD</span>
           <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 mt-2 bg-300% animate-gradient">
-            Với Trí Tuệ Nhân Tạo
+            Trước Khi Phỏng Vấn
           </span>
         </h1>
         
         <p className="mt-6 text-xl text-slate-600 max-w-2xl mx-auto font-medium animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-          Trải nghiệm môi trường phỏng vấn sát thực tế, nhận phản hồi chi tiết từ AI và nâng cao cơ hội trúng tuyển vào các công ty công nghệ hàng đầu.
+          Tải JD bạn muốn ứng tuyển và CV của bạn lên. Hệ thống chỉ ra bạn đã đạt bao nhiêu phần yêu cầu, CV cần sửa chỗ nào, cần học thêm gì — rồi phỏng vấn bạn đúng vào những chỗ đó.
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up" style={{ animationDelay: '300ms' }}>
@@ -30,7 +30,7 @@ export const HomePage: React.FC = () => {
             className="inline-flex justify-center items-center px-8 py-4 rounded-xl text-lg font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 hover:-translate-y-1 transition-all group relative overflow-hidden"
           >
             <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
-            Bắt đầu phỏng vấn ngay
+            Đối chiếu CV với JD ngay
             <svg className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
           </Link>
           
@@ -98,8 +98,8 @@ export const HomePage: React.FC = () => {
       <section className="py-24 bg-slate-50 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">Cách thức hoạt động</h2>
-            <p className="mt-4 text-lg text-slate-600">Chỉ với 3 bước đơn giản để trải nghiệm công nghệ AI.</p>
+            <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">Đối chiếu → Phỏng vấn → Cải thiện</h2>
+            <p className="mt-4 text-lg text-slate-600">Ba bước để biết bạn đang đứng ở đâu trước khi phỏng vấn, chứ không chỉ đoán.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 relative">
@@ -110,8 +110,8 @@ export const HomePage: React.FC = () => {
               <div className="w-24 h-24 bg-white rounded-full border-4 border-indigo-100 flex items-center justify-center mb-6 shadow-md shadow-indigo-100">
                 <span className="text-3xl font-bold text-indigo-600">1</span>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Tạo phòng phỏng vấn</h3>
-              <p className="text-slate-600">Cung cấp Job Description (JD) hoặc tùy chọn level kỹ năng mong muốn.</p>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Đối chiếu CV với JD</h3>
+              <p className="text-slate-600">Tải JD và CV lên, hệ thống chỉ ra bạn đạt bao nhiêu phần yêu cầu và CV cần sửa gì.</p>
             </div>
 
             {/* Step 2 */}
@@ -119,8 +119,8 @@ export const HomePage: React.FC = () => {
               <div className="w-24 h-24 bg-white rounded-full border-4 border-indigo-100 flex items-center justify-center mb-6 shadow-md shadow-indigo-100">
                 <span className="text-3xl font-bold text-indigo-600">2</span>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Tham gia trả lời</h3>
-              <p className="text-slate-600">Hệ thống AI sẽ đặt câu hỏi và bạn trả lời như trong một buổi phỏng vấn thật.</p>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Phỏng vấn đúng chỗ cần</h3>
+              <p className="text-slate-600">AI đặt câu hỏi bám vào đúng phần giao giữa JD và CV của bạn, không hỏi lan man.</p>
             </div>
 
             {/* Step 3 */}
@@ -128,8 +128,8 @@ export const HomePage: React.FC = () => {
               <div className="w-24 h-24 bg-white rounded-full border-4 border-indigo-100 flex items-center justify-center mb-6 shadow-md shadow-indigo-100">
                 <span className="text-3xl font-bold text-indigo-600">3</span>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Nhận kết quả</h3>
-              <p className="text-slate-600">Nhận báo cáo chi tiết, điểm số và gợi ý học tập từ AI ngay lập tức.</p>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Cải thiện & học thêm</h3>
+              <p className="text-slate-600">Nhận lộ trình học cụ thể, độ phù hợp ước tính được cập nhật lại sau mỗi buổi.</p>
             </div>
           </div>
         </div>

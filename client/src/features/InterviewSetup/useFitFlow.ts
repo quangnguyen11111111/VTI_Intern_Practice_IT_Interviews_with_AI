@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useState } from 'react';
+import { intakeApi } from '../../services/api/intakeApi';
+import { fitApi } from '../../services/api/fitApi';
+import type {
+  CandidateProfile,
+  FitAssessment,
+  ICandidateSkill,
+  IJobRequirement,
+  InterviewPracticeMode,
+  JobRequirementProfile,
+} from '../../types/intake';
+
+export type FitFlowStep = 1 | 2 | 3 | 4;
+
+export const useFitFlow = () => {
+  const [step, setStep] = useState<FitFlowStep>(1);
+
+  const [savedJobProfiles, setSavedJobProfiles] = useState<JobRequirementProfile[]>([]);
+  const [savedCandidateProfiles, setSavedCandidateProfiles] = useState<CandidateProfile[]>([]);
+  const [isLoadingSaved, setIsLoadingSaved] = useState(true);
+
+  const [jobProfile, setJobProfile] = useState<JobRequirementProfile | null>(null);
+  const [candidateProfile, setCandidateProfile] = useState<CandidateProfile | null>(null);
+  const [fitAssessment, setFitAssessment] = useState<FitAssessment | null>(null);
+  const [mode, setMode] = useState<InterviewPracticeMode>('TARGET');
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      setIsLoadingSaved(true);
+      try {
+        const [jobProfiles, candidateProfiles] = await Promise.all([
+          intakeApi.listJobProfiles(),
+          intakeApi.listCandidateProfiles(),
+        ]);
+        setSavedJobProfiles(jobProfiles);
+        setSavedCandidateProfiles(candidateProfiles);
+      } catch {
+        // Saved-document picker is a convenience; silently fall back to upload-only.
+      } finally {
+        setIsLoadingSaved(false);
+      }
+    })();
+  }, []);
+
+  const runSubmission = useCallback(async <T,>(task: () => Promise<T>): Promise<T | null> => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      return await task();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, []);
+
+  const submitJdFile = useCallback(
+    (file: File) =>
+      runSubmission(async () => {
+        const profile = await intakeApi.createJobProfile({ file });
+        setJobProfile(profile);
+        return profile;
+      }),
+    [runSubmission]
+  );
+
+  const submitJdText = useCallback(
+    (text: string) =>
+      runSubmission(async () => {
+        const profile = await intakeApi.createJobProfile({ text });
+        setJobProfile(profile);
+        return profile;
+      }),
+    [runSubmission]
+  );
+
+  const selectSavedJobProfile = useCallback(
+    (id: string) => {
+      const found = savedJobProfiles.find((item) => item._id === id);
+      if (found) setJobProfile(found);
+    },
+    [savedJobProfiles]
+  );
+
+  const confirmJdRequirements = useCallback(
+    (requirements: IJobRequirement[]) =>
+      runSubmission(async () => {
+        if (!jobProfile) return null;
+        const updated = await intakeApi.updateJobProfile(jobProfile._id, { requirements });
+        setJobProfile(updated);
+        setStep(2);
+        return updated;
+      }),
+    [jobProfile, runSubmission]
+  );
+
+  const submitCvFile = useCallback(
+    (file: File) =>
+      runSubmission(async () => {
+        const profile = await intakeApi.createCandidateProfile({ file });
+        setCandidateProfile(profile);
+        return profile;
+      }),
+    [runSubmission]
+  );
+
+  const submitCvText = useCallback(
+    (text: string) =>
+      runSubmission(async () => {
+        const profile = await intakeApi.createCandidateProfile({ text });
+        setCandidateProfile(profile);
+        return profile;
+      }),
+    [runSubmission]
+  );
+
+  const selectSavedCandidateProfile = useCallback(
+    (id: string) => {
+      const found = savedCandidateProfiles.find((item) => item._id === id);
+      if (found) setCandidateProfile(found);
+    },
+    [savedCandidateProfiles]
+  );
+
+  const confirmCvSkills = useCallback(
+    (skills: ICandidateSkill[]) =>
+      runSubmission(async () => {
+        if (!candidateProfile) return null;
+        const updated = await intakeApi.updateCandidateProfile(candidateProfile._id, { skills });
+        setCandidateProfile(updated);
+        return updated;
+      }),
+    [candidateProfile, runSubmission]
+  );
+
+  const computeFitAssessment = useCallback(
+    () =>
+      runSubmission(async () => {
+        if (!jobProfile || !candidateProfile) return null;
+        const assessment = await fitApi.create(candidateProfile._id, jobProfile._id);
+        setFitAssessment(assessment);
+        setMode(assessment.recommendedMode);
+        setStep(3);
+        return assessment;
+      }),
+    [candidateProfile, jobProfile, runSubmission]
+  );
+
+  const acknowledgeFitAssessment = useCallback(
+    () =>
+      runSubmission(async () => {
+        if (!fitAssessment) return null;
+        const updated = await fitApi.acknowledge(fitAssessment._id);
+        setFitAssessment(updated);
+        return updated;
+      }),
+    [fitAssessment, runSubmission]
+  );
+
+  return {
+    step,
+    setStep,
+    savedJobProfiles,
+    savedCandidateProfiles,
+    isLoadingSaved,
+    jobProfile,
+    candidateProfile,
+    fitAssessment,
+    mode,
+    setMode,
+    isSubmitting,
+    error,
+    submitJdFile,
+    submitJdText,
+    selectSavedJobProfile,
+    confirmJdRequirements,
+    submitCvFile,
+    submitCvText,
+    selectSavedCandidateProfile,
+    confirmCvSkills,
+    computeFitAssessment,
+    acknowledgeFitAssessment,
+  };
+};
+
+export type UseFitFlowReturn = ReturnType<typeof useFitFlow>;

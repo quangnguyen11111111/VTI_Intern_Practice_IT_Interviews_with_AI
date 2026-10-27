@@ -28,6 +28,9 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import AdminSystemPromptsPage from './pages/AdminSystemPromptsPage';
 import AdminSkillTaxonomyPage from './pages/AdminSkillTaxonomyPage';
 import AdminTaxonomyPage from './pages/AdminTaxonomyPage';
+import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
+import { FitReportPage } from './pages/FitReportPage';
+import { CvHubPage } from './pages/CvHubPage';
 import { MainLayout } from './components/layout/MainLayout';
 
 function App() {
@@ -116,6 +119,11 @@ function App() {
                 path="/admin/taxonomy"
                 element={<AdminTaxonomyPage />}
               />
+
+              <Route
+                path="/admin/fit-policy"
+                element={<AdminFitPolicyPage />}
+              />
             </Route>
 
             <Route
@@ -151,6 +159,16 @@ function App() {
               <Route
                 path="/interview/:sessionId/result"
                 element={<ResultPage />}
+              />
+
+              <Route
+                path="/fit/:id"
+                element={<FitReportPage />}
+              />
+
+              <Route
+                path="/cv"
+                element={<CvHubPage />}
               />
             </Route>
           </Route>
