@@ -20,6 +20,7 @@ import { validateGeneratedQuestions } from '../ai/output-validation';
 import { UserSkillProfileService } from './UserSkillProfileService';
 import { CvGroundedQuestionBuilder, CvGroundedCvInput, SkillLabel } from './CvGroundedQuestionBuilder';
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
+import { mapLegacyDifficulty } from './difficulty-mapping';
 import {
   DEFAULT_PRIORITY_WEIGHTS,
   SelectionClassificationContext,
@@ -87,12 +88,6 @@ function toEngineCandidate(item: IQuestionBankItem): EngineCandidate {
 function averageDifficulty(slots: SlotSpec[]): number {
   if (slots.length === 0) return 3;
   return Math.round(slots.reduce((sum, s) => sum + s.targetDifficulty, 0) / slots.length);
-}
-
-function mapLegacyDifficulty(value: string): number {
-  if (value === 'Easy') return 2;
-  if (value === 'Hard') return 4;
-  return 3;
 }
 
 @injectable()

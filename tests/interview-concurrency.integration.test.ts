@@ -23,6 +23,11 @@ import { UserQuotaLedgerModel } from '../src/models/UserQuotaLedger';
 import { ProviderUsageAttemptModel } from '../src/models/ProviderUsageAttempt';
 import { generateAuthTokens } from '../src/utils/token';
 import { InterviewOperationProcessor } from '../src/services/InterviewOperationProcessor';
+import { resolveGenerationSetup } from '../src/services/ai/job-security';
+import { generateThroughBoundary } from '../src/services/ai/prompt-security';
+import { validateGeneratedQuestions } from '../src/services/ai/output-validation';
+import { mapLegacyDifficulty } from '../src/services/selection/difficulty-mapping';
+import { SelectionResult } from '../src/services/selection/types';
 import { OutboxDispatcher } from '../src/infrastructure/jobs/OutboxDispatcher';
 import { IJobScheduler } from '../src/domain/jobs/IJobScheduler';
 import { IEventPublisher } from '../src/domain/events/IEventPublisher';
@@ -43,6 +48,33 @@ class FakeScheduler implements IJobScheduler {
       throw new Error('simulated Agenda publish failure');
     }
     this.jobs.push({ name, data: data as { operationId: string } });
+  }
+}
+
+class FakeQuestionSelectionService {
+  constructor(private readonly aiProvider: ScriptedAiProvider) {}
+
+  async selectForSession(setupData: any): Promise<SelectionResult> {
+    const resolvedSetup = await resolveGenerationSetup(setupData);
+    const providerResult = await generateThroughBoundary(this.aiProvider, resolvedSetup);
+    const generated = validateGeneratedQuestions(providerResult.data);
+    return {
+      questions: generated.map((q) => ({
+        bankItemId: null,
+        order: q.order,
+        content: q.content,
+        difficulty: mapLegacyDifficulty(q.difficulty),
+        type: "THEORY" as const,
+        skillIds: [],
+        expectedKeyPoints: [],
+        provenance: { source: "AI_DRAFT" as const }
+      })),
+      requestedCount: generated.length,
+      degraded: false,
+      fallbackTier: 0,
+      warnings: [],
+      usage: providerResult.audit
+    };
   }
 }
 
@@ -114,7 +146,7 @@ const createInterview = async (
     ? await InterviewQuestionModel.insertMany(Array.from({ length: 5 }, (_, index) => ({
         sessionId: interview._id,
         order: index + 1,
-        difficulty: index < 3 ? 'Easy' : 'Medium',
+        difficulty: index < 3 ? 2 : 3,
         content: { en: `Question ${index + 1}`, vi: `Câu hỏi ${index + 1}` },
         answerVersion: version
       })))
@@ -142,8 +174,8 @@ const submit = (
   .set('Idempotency-Key', key)
   .send(body);
 
-const processor = (provider: ScriptedAiProvider, options: ConstructorParameters<typeof InterviewOperationProcessor>[2] = {}) =>
-  new InterviewOperationProcessor(provider, new FakeEvents(), options);
+const processor = (provider: ScriptedAiProvider, options: ConstructorParameters<typeof InterviewOperationProcessor>[3] = {}) =>
+  new InterviewOperationProcessor(provider, new FakeEvents(), new FakeQuestionSelectionService(provider) as any, options);
 
 describe('AIP-56 queue, idempotency, and race contracts', () => {
   it('allows exactly one concurrent generate transition and commits exactly five questions', async () => {

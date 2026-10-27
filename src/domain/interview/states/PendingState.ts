@@ -5,6 +5,7 @@ import { InvalidStateTransitionException } from '../exceptions/InvalidStateTrans
 import { GeneratePayload, SubmitPayload, SaveProgressPayload } from '../types';
 import { generateSafely } from '../../../services/ai/prompt-security';
 import { resolveGenerationSetup } from '../../../services/ai/job-security';
+import { mapLegacyDifficulty } from '../../../services/selection/difficulty-mapping';
 import { logger } from '../../../infrastructure/logging/logger';
 
 export class PendingState
@@ -50,7 +51,12 @@ export class PendingState
           .getRepository()
           .createQuestions(
             context.getInterviewId(),
-            generatedQuestions
+            // Legacy Agenda/State path (ADR 003): the bank-backed Number difficulty (P2-10)
+            // replaced the Easy/Medium/Hard string the AI provider still returns here.
+            generatedQuestions.map((question) => ({
+              ...question,
+              difficulty: mapLegacyDifficulty(question.difficulty),
+            }))
           );
 
         await context

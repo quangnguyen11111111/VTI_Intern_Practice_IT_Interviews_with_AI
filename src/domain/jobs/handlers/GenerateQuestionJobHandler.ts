@@ -12,6 +12,7 @@ import {
   operationJobData,
   resolveGenerationSetup,
 } from '../../../services/ai/job-security';
+import { mapLegacyDifficulty } from '../../../services/selection/difficulty-mapping';
 
 type GenerateQuestionData =
   | { operationId: string; requestId?: string | null }
@@ -68,7 +69,12 @@ export class GenerateQuestionJobHandler
         provider,
         await resolveGenerationSetup(session.setupData),
       );
-      await repository.createQuestions(normalized.interviewId, generatedQuestions);
+      // Legacy Agenda path (ADR 003): Number difficulty (P2-10) replaced the
+      // Easy/Medium/Hard string the AI provider still returns here.
+      await repository.createQuestions(
+        normalized.interviewId,
+        generatedQuestions.map((question) => ({ ...question, difficulty: mapLegacyDifficulty(question.difficulty) }))
+      );
       await repository.updateTokenUsage(normalized.interviewId, audit);
 
       const context = new InterviewContext(

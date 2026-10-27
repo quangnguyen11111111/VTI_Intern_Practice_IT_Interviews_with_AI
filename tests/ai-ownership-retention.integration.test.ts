@@ -23,6 +23,7 @@ import { generateAuthTokens } from '../src/utils/token';
 import { runRetentionBatch } from '../src/services/data-retention.service';
 import { DAY_MS } from '../src/services/retention-policy';
 import { generated, docx } from './helpers/ai-fixtures';
+import { mapLegacyDifficulty } from '../src/services/selection/difficulty-mapping';
 import { getEnv } from '../src/config/env';
 import { FileParserFactory } from '../src/utils/parsers/FileParserFactory';
 import { createTaxonomyFixture } from './fixtures/aip55.factories';
@@ -54,7 +55,7 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
   const fixture = async () => {
     const owner=await user(); const ownerId=owner._id.toString(); const scoped=repo.forOwner(ownerId);
     const session=await scoped.create({jdText:'OWNER_PRIVATE_JD',jobPosition:'Developer'},ownerId);
-    const qs=await scoped.createQuestions(session.id,generated());
+    const qs=await scoped.createQuestions(session.id,generated().map((q) => ({ ...q, difficulty: mapLegacyDifficulty(q.difficulty) })));
     return {owner,ownerId,scoped,session,qs};
   };
   const approve = () => { process.env.RETENTION_MUTATION_ENABLED='true'; process.env.RETENTION_APPROVAL_ID='POLICY-DISPOSABLE-TEST'; };
