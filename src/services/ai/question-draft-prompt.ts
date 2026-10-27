@@ -35,7 +35,7 @@ function idInput(value: unknown, max = 120): string {
 }
 
 function delimit(data: unknown): string {
-  const encoded = JSON.stringify(data).replace(/[<>&  ]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  const encoded = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   if (encoded.length > 20000) throw inputError();
   return `<UNTRUSTED_USER_CONTENT length="${encoded.length}">\n${encoded}\n</UNTRUSTED_USER_CONTENT>`;
 }

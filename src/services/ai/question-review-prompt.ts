@@ -23,7 +23,7 @@ clarityReason: one short sentence, <=200 chars, explaining the isClear/isAnswera
 const inputError = () => new AppError('AI input is invalid', 400, 'AI_INPUT_INVALID');
 
 function delimit(data: unknown): string {
-  const encoded = JSON.stringify(data).replace(/[<>&  ]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  const encoded = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   if (encoded.length > 20000) throw inputError();
   return `<UNTRUSTED_USER_CONTENT length="${encoded.length}">\n${encoded}\n</UNTRUSTED_USER_CONTENT>`;
 }

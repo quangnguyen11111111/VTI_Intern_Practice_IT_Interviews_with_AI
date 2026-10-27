@@ -203,7 +203,11 @@ const questionBankItemSchema = new Schema<IQuestionBankItem>(
 );
 
 // code is implicitly indexed by unique: true
-questionBankItemSchema.index({ status: 1, roleIds: 1, levelIds: 1, technologyIds: 1 });
+// MongoDB only allows one array field per compound index ("parallel arrays"),
+// so roleIds/levelIds/technologyIds/skillIds each get their own index with status.
+questionBankItemSchema.index({ status: 1, roleIds: 1 });
+questionBankItemSchema.index({ status: 1, levelIds: 1 });
+questionBankItemSchema.index({ status: 1, technologyIds: 1 });
 questionBankItemSchema.index({ status: 1, skillIds: 1 });
 questionBankItemSchema.index({ 'stats.discriminationIndex': 1 });
 
