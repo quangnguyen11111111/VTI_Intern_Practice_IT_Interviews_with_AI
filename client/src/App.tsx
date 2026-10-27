@@ -29,6 +29,8 @@ import AdminSystemPromptsPage from './pages/AdminSystemPromptsPage';
 import AdminSkillTaxonomyPage from './pages/AdminSkillTaxonomyPage';
 import AdminTaxonomyPage from './pages/AdminTaxonomyPage';
 import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
+import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
+import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
 import { FitReportPage } from './pages/FitReportPage';
 import { CvHubPage } from './pages/CvHubPage';
 import { MainLayout } from './components/layout/MainLayout';
@@ -123,6 +125,16 @@ function App() {
               <Route
                 path="/admin/fit-policy"
                 element={<AdminFitPolicyPage />}
+              />
+
+              <Route
+                path="/admin/question-bank"
+                element={<AdminQuestionBankPage />}
+              />
+
+              <Route
+                path="/admin/blueprints"
+                element={<AdminInterviewBlueprintPage />}
               />
             </Route>
 

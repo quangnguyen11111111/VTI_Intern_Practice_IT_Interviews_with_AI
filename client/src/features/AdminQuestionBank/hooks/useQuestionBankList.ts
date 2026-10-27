@@ -1,0 +1,26 @@
+import { useCallback, useState } from 'react';
+import { adminQuestionBankApi } from '../../../services/api/adminQuestionBankApi';
+import type { GetQuestionBankParams, QuestionBankItem, QuestionBankPagination } from '../types';
+
+export const useQuestionBankList = () => {
+  const [items, setItems] = useState<QuestionBankItem[]>([]);
+  const [pagination, setPagination] = useState<QuestionBankPagination | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchItems = useCallback(async (params: GetQuestionBankParams) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await adminQuestionBankApi.list(params);
+      setItems(result.items);
+      setPagination(result.pagination);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải danh sách câu hỏi.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return { items, pagination, loading, error, fetchItems };
+};

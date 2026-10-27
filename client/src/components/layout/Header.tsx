@@ -102,6 +102,20 @@ export const Header: React.FC = () => {
                         >
                           Quản trị FitPolicy
                         </Link>
+                        <Link
+                          to="/admin/question-bank"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
+                        >
+                          Ngân hàng câu hỏi
+                        </Link>
+                        <Link
+                          to="/admin/blueprints"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
+                        >
+                          Blueprint phỏng vấn
+                        </Link>
                       </>
                     )}
                     <div className="border-t border-slate-100 my-1"></div>
@@ -201,6 +215,20 @@ export const Header: React.FC = () => {
                       className="block px-3 py-3 rounded-lg text-base font-medium text-slate-600 hover:bg-slate-50"
                     >
                       Quản trị FitPolicy
+                    </Link>
+                    <Link
+                      to="/admin/question-bank"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block px-3 py-3 rounded-lg text-base font-medium text-slate-600 hover:bg-slate-50"
+                    >
+                      Ngân hàng câu hỏi
+                    </Link>
+                    <Link
+                      to="/admin/blueprints"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block px-3 py-3 rounded-lg text-base font-medium text-slate-600 hover:bg-slate-50"
+                    >
+                      Blueprint phỏng vấn
                     </Link>
                     </>
                   )}
