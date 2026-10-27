@@ -11,7 +11,7 @@ export interface InterviewQuestionEntity {
   id: string;
   sessionId: string;
   order: number;
-  difficulty: string;
+  difficulty: string | number;
   content: LocalizedContent;
   candidateAnswer: string | null;
   answerVersion?: number;

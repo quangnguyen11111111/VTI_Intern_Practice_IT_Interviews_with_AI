@@ -8,6 +8,31 @@ interface QuestionCardProps {
   index: number;
 }
 
+// difficulty la so 1-5 tu ngan hang cau hoi (P2-10), hoac chuoi Easy/Medium/Hard tu duong AI cu.
+function difficultyTier(difficulty: string | number): 'easy' | 'medium' | 'hard' {
+  if (typeof difficulty === 'number') {
+    if (difficulty >= 4) return 'hard';
+    if (difficulty >= 3) return 'medium';
+    return 'easy';
+  }
+  const normalized = difficulty.toLowerCase();
+  if (normalized === 'hard') return 'hard';
+  if (normalized === 'medium') return 'medium';
+  return 'easy';
+}
+
+function difficultyBadgeClass(difficulty: string | number): string {
+  const tier = difficultyTier(difficulty);
+  if (tier === 'hard') return 'bg-red-100 text-red-700';
+  if (tier === 'medium') return 'bg-amber-100 text-amber-700';
+  return 'bg-emerald-100 text-emerald-700';
+}
+
+function difficultyLabel(difficulty: string | number): string {
+  if (typeof difficulty === 'number') return `${difficulty}/5`;
+  return difficulty;
+}
+
 export const QuestionCard: React.FC<QuestionCardProps> = ({
   question,
   currentAnswer,
@@ -30,12 +55,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             Câu hỏi {index + 1}
           </h2>
           <div className="flex flex-wrap items-center gap-2 mt-3">
-            <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${
-              question.difficulty.toLowerCase() === 'hard' ? 'bg-red-100 text-red-700' :
-              question.difficulty.toLowerCase() === 'medium' ? 'bg-amber-100 text-amber-700' :
-              'bg-emerald-100 text-emerald-700'
-            }`}>
-              {question.difficulty}
+            <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${difficultyBadgeClass(question.difficulty)}`}>
+              {difficultyLabel(question.difficulty)}
             </span>
             {question.category && (
               <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">

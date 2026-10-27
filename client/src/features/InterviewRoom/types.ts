@@ -7,7 +7,7 @@ export interface Question {
   id?: string;
   _id?: string;
   order: number;
-  difficulty: string;
+  difficulty: string | number;
   category?: string;
   content: LocalizedContent;
   candidateAnswer?: string;
