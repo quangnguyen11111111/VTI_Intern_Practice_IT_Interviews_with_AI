@@ -73,8 +73,21 @@ const questionBankCreateBodySchema = z
   })
   .strict();
 
-const questionBankUpdateBodySchema = questionBankCreateBodySchema
-  .partial()
+const questionBankUpdateBodySchema = z
+  .object({
+    content: localizedSchema.optional(),
+    roleIds: z.array(objectIdSchema).min(1).max(20).optional(),
+    levelIds: z.array(objectIdSchema).min(1).max(20).optional(),
+    technologyIds: z.array(objectIdSchema).max(20).optional(),
+    skillIds: z.array(objectIdSchema).max(20).optional(),
+    difficulty: z.number().int().min(1).max(5).optional(),
+    type: questionTypeSchema.optional(),
+    estimatedSeconds: z.number().int().min(10).max(3600).optional(),
+    expectedKeyPoints: z.array(expectedKeyPointSchema).max(10).optional(),
+    followUps: z.array(followUpSchema).max(10).optional(),
+    mcqOptions: z.array(mcqOptionSchema).max(10).optional(),
+    modelAnswer: localizedSchema.optional(),
+  })
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'Dữ liệu cập nhật không được để trống');
 

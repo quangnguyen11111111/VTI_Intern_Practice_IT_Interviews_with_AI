@@ -12,6 +12,23 @@ import { runAuditedMutation } from '../audited-mutation';
 import { IQuestionBankItem } from '../../models/QuestionBankItem';
 
 const KEY_POINT_WEIGHT_EPSILON = 0.01;
+
+function generateManualCode(): string {
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+  return `Q-MANUAL-${suffix}`;
+}
+
+function withKeyPointIds(data: Partial<IQuestionBankItem>): Partial<IQuestionBankItem> {
+  if (!data.expectedKeyPoints) return data;
+  return {
+    ...data,
+    expectedKeyPoints: data.expectedKeyPoints.map((point, index) => ({
+      ...point,
+      id: point.id && point.id.length > 0 ? point.id : `KP-${index + 1}`,
+    })),
+  };
+}
+
 // v2.1: a PUBLISHED item must carry >= 2 followUps, otherwise P4's "follow-up 0 token"
 // path has nothing to serve and silently falls back to a full AI probe call, which
 // blows the token budget the product already committed to. Enforced here, not just at seed time.
@@ -64,7 +81,14 @@ export class QuestionBankAdminService implements IQuestionBankAdminService {
       { actorId, resourceType: 'QUESTION_BANK_ITEM', action: 'UPDATE_QUESTION_BANK_ITEM', requestId },
       async (session: ClientSession) => {
         const created = await this.questionBankItemRepository.create(
-          { ...data, source: 'CURATED', status: 'DRAFT', createdBy: actorId as any, version: 1 } as Partial<IQuestionBankItem>,
+          {
+            ...withKeyPointIds(data),
+            code: data.code && data.code.length > 0 ? data.code : generateManualCode(),
+            source: 'CURATED',
+            status: 'DRAFT',
+            createdBy: actorId as any,
+            version: 1,
+          } as Partial<IQuestionBankItem>,
           session
         );
         return { value: created, targetId: (created._id as any).toString() };
@@ -87,7 +111,7 @@ export class QuestionBankAdminService implements IQuestionBankAdminService {
       this.auditService,
       { actorId, targetId: id, resourceType: 'QUESTION_BANK_ITEM', action: 'UPDATE_QUESTION_BANK_ITEM', requestId },
       async (session: ClientSession) => {
-        const updated = await this.questionBankItemRepository.update(id, data, session);
+        const updated = await this.questionBankItemRepository.update(id, withKeyPointIds(data), session);
         if (!updated) throw new AppError('Câu hỏi không tồn tại', 404, 'QUESTION_BANK_ITEM_NOT_FOUND');
         return { value: updated };
       }
