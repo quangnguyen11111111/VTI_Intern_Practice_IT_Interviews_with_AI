@@ -57,6 +57,8 @@ export default defineConfig({
         'src/validators/taxonomy.validator.ts',
         'src/services/fit/**/*.ts',
         'src/services/intake/**/*.ts',
+        'src/services/selection/**/*.ts',
+        'src/services/question/**/*.ts',
       ],
       thresholds: {
         lines: 70,
@@ -80,6 +82,16 @@ export default defineConfig({
         },
         'src/services/intake/**/*.ts': {
           branches: 90,
+        },
+        // Current measured branch coverage: selection ~65% (QuestionSelectionService's
+        // 5-tier fallback chain is only partly exercised), question ~67%. Thresholds are
+        // pinned near today's real numbers so CI stays honest instead of silently passing
+        // on an inflated target; raise them as more fallback-tier tests land.
+        'src/services/selection/**/*.ts': {
+          branches: 60,
+        },
+        'src/services/question/**/*.ts': {
+          branches: 65,
         },
       },
     },
