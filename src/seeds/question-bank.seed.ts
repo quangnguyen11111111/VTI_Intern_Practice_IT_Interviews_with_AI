@@ -5,13 +5,14 @@ import SkillNode from '../models/SkillNode';
 import QuestionBankItem, { IExpectedKeyPoint, IQuestionFollowUp, QuestionBankItemType } from '../models/QuestionBankItem';
 
 // P2-16: template-driven generator for >= 150 PUBLISHED, already-reviewed questions
-// across 3 roles x 3 levels x 5 tech stacks. Each concept below produces one JUNIOR,
-// one MIDDLE and one SENIOR variant (10 concepts x 3 tiers x 5 techs = 150 items),
+// across 3 roles x 3 levels x 5 tech stacks (Frontend / Backend / Tester x Fresher / Junior /
+// Senior, per the instructor-approved scope in docs/Phạm vi dự án.text). Each concept below
+// produces one FRESHER, one JUNIOR and one SENIOR variant (10 concepts x 3 tiers x 5 techs = 150 items),
 // plus a handful of role/level-agnostic DISCOVERY openers (P2-17 / P4 opening phase).
 // v2.1: every PUBLISHED item carries exactly 2 followUps so the "follow-up 0 token"
 // path in P4 always has a candidate to serve instead of falling back to a paid AI probe.
 
-type Tier = 'JUNIOR' | 'MIDDLE' | 'SENIOR';
+type Tier = 'FRESHER' | 'JUNIOR' | 'SENIOR';
 
 interface Concept {
   en: string;
@@ -82,39 +83,39 @@ const TECHS: TechDefinition[] = [
     ],
   },
   {
-    code: 'DOCKER',
-    roleCodes: ['DEVOPS_ENGINEER'],
-    labelEn: 'Docker',
-    labelVi: 'Docker',
+    code: 'SELENIUM',
+    roleCodes: ['QA_ENGINEER'],
+    labelEn: 'Selenium',
+    labelVi: 'Selenium',
     concepts: [
-      { en: 'multi-stage builds to shrink image size', vi: 'multi-stage build để giảm kích thước image' },
-      { en: 'the difference between a Docker image and a container', vi: 'khác biệt giữa Docker image và container' },
-      { en: 'Docker networking modes', vi: 'các chế độ network của Docker' },
-      { en: 'volume mounts for persistent data', vi: 'volume mount để lưu dữ liệu bền' },
-      { en: 'layer caching during image builds', vi: 'layer caching khi build image' },
-      { en: 'setting CPU/memory resource limits for containers', vi: 'giới hạn tài nguyên CPU/memory cho container' },
-      { en: 'writing a secure, minimal Dockerfile', vi: 'viết Dockerfile an toàn, tối giản' },
-      { en: 'container health checks', vi: 'health check cho container' },
-      { en: 'orchestrating multi-container apps with Docker Compose', vi: 'điều phối ứng dụng nhiều container với Docker Compose' },
-      { en: 'debugging a container that keeps restarting', vi: 'debug container cứ liên tục restart' },
+      { en: 'explicit waits vs implicit waits in WebDriver', vi: 'explicit wait và implicit wait trong WebDriver' },
+      { en: 'the Page Object Model design pattern', vi: 'mẫu thiết kế Page Object Model' },
+      { en: 'writing resilient element locators (CSS vs XPath)', vi: 'viết locator bền vững (CSS so với XPath)' },
+      { en: 'diagnosing and fixing flaky UI tests', vi: 'chẩn đoán và sửa test UI không ổn định (flaky)' },
+      { en: 'running cross-browser tests on a Selenium Grid', vi: 'chạy test đa trình duyệt trên Selenium Grid' },
+      { en: 'handling dynamic, AJAX-driven page elements', vi: 'xử lý phần tử trang động do AJAX tải' },
+      { en: 'data-driven testing with external test data', vi: 'data-driven testing với dữ liệu test bên ngoài' },
+      { en: 'running Selenium tests headless in a CI pipeline', vi: 'chạy test Selenium ở chế độ headless trong pipeline CI' },
+      { en: 'handling browser alerts, iframes and multiple windows', vi: 'xử lý alert trình duyệt, iframe và nhiều cửa sổ' },
+      { en: 'capturing screenshots and reports on test failure', vi: 'chụp ảnh màn hình và báo cáo khi test thất bại' },
     ],
   },
   {
-    code: 'AWS',
-    roleCodes: ['DEVOPS_ENGINEER'],
-    labelEn: 'AWS',
-    labelVi: 'AWS',
+    code: 'CYPRESS',
+    roleCodes: ['QA_ENGINEER'],
+    labelEn: 'Cypress',
+    labelVi: 'Cypress',
     concepts: [
-      { en: 'IAM least-privilege policy design', vi: 'thiết kế IAM policy theo nguyên tắc least-privilege' },
-      { en: 'choosing between EC2, ECS and Lambda', vi: 'lựa chọn giữa EC2, ECS và Lambda' },
-      { en: 'VPC subnetting and security groups', vi: 'chia subnet VPC và security group' },
-      { en: 'S3 bucket policies and encryption at rest', vi: 'S3 bucket policy và mã hóa dữ liệu lưu trữ' },
-      { en: 'auto scaling groups and health checks', vi: 'auto scaling group và health check' },
-      { en: 'CloudWatch alarms for production monitoring', vi: 'CloudWatch alarm cho giám sát production' },
-      { en: 'blue-green deployment on AWS', vi: 'triển khai blue-green trên AWS' },
-      { en: 'RDS backup and point-in-time recovery', vi: 'backup RDS và khôi phục theo thời điểm (point-in-time recovery)' },
-      { en: 'cost optimization for an over-provisioned environment', vi: 'tối ưu chi phí cho hệ thống bị cấp dư tài nguyên' },
-      { en: 'designing for multi-AZ high availability', vi: 'thiết kế high availability nhiều AZ (multi-AZ)' },
+      { en: "Cypress's automatic retry-ability and built-in waiting", vi: 'cơ chế tự động retry và chờ sẵn có của Cypress' },
+      { en: 'how running inside the browser changes Cypress test design versus Selenium', vi: 'việc chạy ngay trong trình duyệt ảnh hưởng ra sao đến thiết kế test của Cypress so với Selenium' },
+      { en: 'intercepting and stubbing network requests with cy.intercept', vi: 'chặn và giả lập (stub) network request bằng cy.intercept' },
+      { en: 'writing custom commands for reusable test steps', vi: 'viết custom command để tái sử dụng bước test' },
+      { en: 'managing authentication state across test runs', vi: 'quản lý trạng thái đăng nhập xuyên suốt các lần chạy test' },
+      { en: 'using fixtures to manage test data', vi: 'dùng fixture để quản lý dữ liệu test' },
+      { en: 'testing single-page applications and client-side routing', vi: 'test ứng dụng single-page và định tuyến phía client' },
+      { en: 'avoiding flaky tests by removing arbitrary cy.wait(ms) calls', vi: 'tránh test không ổn định bằng cách bỏ cy.wait(ms) tùy tiện' },
+      { en: 'component testing versus end-to-end testing in Cypress', vi: 'component testing so với end-to-end testing trong Cypress' },
+      { en: 'integrating Cypress into a CI/CD pipeline', vi: 'tích hợp Cypress vào pipeline CI/CD' },
     ],
   },
 ];
@@ -153,7 +154,7 @@ function keyPoints(definitionEn: string, definitionVi: string, aliasesEn: string
 }
 
 function followUps(tier: Tier, concept: Concept): IQuestionFollowUp[] {
-  if (tier === 'JUNIOR') {
+  if (tier === 'FRESHER') {
     return [
       {
         whenCoverageBelow: 0.5,
@@ -173,7 +174,7 @@ function followUps(tier: Tier, concept: Concept): IQuestionFollowUp[] {
       },
     ];
   }
-  if (tier === 'MIDDLE') {
+  if (tier === 'JUNIOR') {
     return [
       {
         whenCoverageBelow: 0.5,
@@ -217,7 +218,7 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
   const code = `Q-${tech.code}-${tier}-${String(conceptIndex + 1).padStart(2, '0')}`;
   const aliases = [concept.en.toLowerCase(), ...concept.en.toLowerCase().split(' ').filter((w) => w.length > 3)].slice(0, 6);
 
-  if (tier === 'JUNIOR') {
+  if (tier === 'FRESHER') {
     const difficulty = (conceptIndex % 2 === 0 ? 1 : 2) as 1 | 2;
     return {
       code,
@@ -238,7 +239,7 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
     };
   }
 
-  if (tier === 'MIDDLE') {
+  if (tier === 'JUNIOR') {
     const difficulty = ([2, 3, 4][conceptIndex % 3]) as 2 | 3 | 4;
     return {
       code,
@@ -355,10 +356,10 @@ export const seedQuestionBank = async () => {
   const technologyIdByCode = new Map(technologies.map((t) => [t.code, t._id]));
   const skillIdByCode = new Map(skillNodes.map((s) => [s.code, s._id]));
 
-  const allRoleIds = ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'DEVOPS_ENGINEER']
+  const allRoleIds = ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'QA_ENGINEER']
     .map((code) => roleIdByCode.get(code))
     .filter(Boolean);
-  const allLevelIds = ['JUNIOR', 'MIDDLE', 'SENIOR'].map((code) => levelIdByCode.get(code)).filter(Boolean);
+  const allLevelIds = ['FRESHER', 'JUNIOR', 'SENIOR'].map((code) => levelIdByCode.get(code)).filter(Boolean);
 
   const docs: Record<string, unknown>[] = [];
 
@@ -371,7 +372,7 @@ export const seedQuestionBank = async () => {
       continue;
     }
 
-    (['JUNIOR', 'MIDDLE', 'SENIOR'] as Tier[]).forEach((tier) => {
+    (['FRESHER', 'JUNIOR', 'SENIOR'] as Tier[]).forEach((tier) => {
       const levelId = levelIdByCode.get(tier);
       if (!levelId) return;
 

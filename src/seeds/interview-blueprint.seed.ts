@@ -5,28 +5,33 @@ import InterviewBlueprint, { IDifficultyMatrix, ITypeQuota } from '../models/Int
 // P2-17: default blueprint per role/level pair. Every blueprint reserves one
 // DISCOVERY slot so the interview can open with a rapport-building question
 // (P4) before moving into the difficulty-matrix-driven technical questions.
+//
+// Role/level scope is pinned to the instructor-approved decision in
+// `docs/Phạm vi dự án.text` ("ĐÃ DUYỆT 13/10/2026"): question bank + blueprint
+// coverage is limited to Frontend / Backend / Tester × Fresher / Junior / Senior.
+// Do not add roles/levels here without updating that approval record first.
 const QUESTION_COUNT = 8;
 
 const LEVEL_PROFILE: Record<
-  'JUNIOR' | 'MIDDLE' | 'SENIOR',
+  'FRESHER' | 'JUNIOR' | 'SENIOR',
   { difficultyMatrix: IDifficultyMatrix; typeQuota: ITypeQuota }
 > = {
-  JUNIOR: {
-    difficultyMatrix: { 1: 3, 2: 3, 3: 1, 4: 0, 5: 0 },
-    typeQuota: { DISCOVERY: 1, THEORY: 4, PRACTICAL: 2, DEBUG: 1 },
+  FRESHER: {
+    difficultyMatrix: { 1: 4, 2: 3, 3: 1, 4: 0, 5: 0 },
+    typeQuota: { DISCOVERY: 1, THEORY: 5, PRACTICAL: 2 },
   },
-  MIDDLE: {
-    difficultyMatrix: { 1: 0, 2: 2, 3: 3, 4: 2, 5: 0 },
-    typeQuota: { DISCOVERY: 1, THEORY: 2, PRACTICAL: 3, SCENARIO: 1, DEBUG: 1 },
+  JUNIOR: {
+    difficultyMatrix: { 1: 1, 2: 3, 3: 3, 4: 1, 5: 0 },
+    typeQuota: { DISCOVERY: 1, THEORY: 3, PRACTICAL: 3, DEBUG: 1 },
   },
   SENIOR: {
-    difficultyMatrix: { 1: 0, 2: 0, 3: 2, 4: 3, 5: 2 },
-    typeQuota: { DISCOVERY: 1, PRACTICAL: 2, SCENARIO: 2, SYSTEM_DESIGN: 2 },
+    difficultyMatrix: { 1: 0, 2: 0, 3: 2, 4: 4, 5: 2 },
+    typeQuota: { DISCOVERY: 1, PRACTICAL: 2, SCENARIO: 2, SYSTEM_DESIGN: 2, DEBUG: 1 },
   },
 };
 
-const ROLE_CODES = ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'DEVOPS_ENGINEER'];
-const LEVEL_CODES: Array<'JUNIOR' | 'MIDDLE' | 'SENIOR'> = ['JUNIOR', 'MIDDLE', 'SENIOR'];
+const ROLE_CODES = ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'QA_ENGINEER'];
+const LEVEL_CODES: Array<'FRESHER' | 'JUNIOR' | 'SENIOR'> = ['FRESHER', 'JUNIOR', 'SENIOR'];
 
 export const seedInterviewBlueprints = async () => {
   console.log('🔄 Đang seed dữ liệu InterviewBlueprint...');
