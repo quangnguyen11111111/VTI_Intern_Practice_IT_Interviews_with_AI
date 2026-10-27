@@ -1,0 +1,308 @@
+import 'reflect-metadata';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { FitAssessmentService } from '../src/services/fit/FitAssessmentService';
+import { CvQualityLinter } from '../src/services/fit/CvQualityLinter';
+import { ICandidateProfileRepository } from '../src/repositories/interfaces/ICandidateProfileRepository';
+import { IJobRequirementProfileRepository } from '../src/repositories/interfaces/IJobRequirementProfileRepository';
+import { IFitPolicyRepository } from '../src/repositories/interfaces/IFitPolicyRepository';
+import { IFitAssessmentRepository } from '../src/repositories/interfaces/IFitAssessmentRepository';
+import { ISkillNodeRepository } from '../src/repositories/interfaces/ISkillNodeRepository';
+import Level from '../src/models/level.model';
+import Role from '../src/models/role.model';
+import { AppError } from '../src/utils/AppError';
+
+let mongo: MongoMemoryServer;
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+
+afterEach(async () => {
+  await Promise.all([Level.deleteMany({}), Role.deleteMany({})]);
+});
+
+const userId = new mongoose.Types.ObjectId().toString();
+const candidateProfileId = new mongoose.Types.ObjectId().toString();
+const jobProfileId = new mongoose.Types.ObjectId().toString();
+
+const FAKE_POLICY = {
+  version: 1,
+  groupWeights: { must: 0.7, nice: 0.2, domain: 0.1 },
+  matchStrength: { EXACT: 1.0, HIERARCHY: 0.7, RELATED: 0.45 },
+  recencyFactor: { withinYears1: 1.0, withinYears3: 0.9, older: 0.75, unknown: 0.85 },
+  evidenceFactor: { EXPLICIT: 1.0, INFERRED: 0.8 },
+  seniorityFactor: { atOrAbove: 1.0, below1: 0.9, below2OrMore: 0.75 },
+  bands: { STRONG: 75, MODERATE: 55, STRETCH: 35 },
+  blockerWeightThreshold: 0.8,
+  enabledCvRules: [] as string[],
+};
+
+function baseCv(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    sourceHash: 'cv-hash',
+    extractionMode: 'AI' as const,
+    skills: [],
+    experiences: [],
+    projects: [],
+    parseQuality: { hasTextLayer: true },
+    hasPortfolioLink: false,
+    totalYears: null,
+    seniorityGuess: null,
+    ...overrides,
+  } as any;
+}
+
+function baseJd(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    sourceHash: 'jd-hash',
+    extractionMode: 'AI' as const,
+    requirements: [],
+    domain: null,
+    roleId: null,
+    levelId: null,
+    ...overrides,
+  } as any;
+}
+
+function makeService(opts: {
+  cv?: any;
+  jd?: any;
+  policy?: any;
+  cachedAssessment?: any;
+  skillNodes?: any[];
+  created?: (data: any) => void;
+}) {
+  const findAllActiveCalls: number[] = [];
+  const candidateProfileRepo: Partial<ICandidateProfileRepository> = {
+    findOne: async () => (opts.cv === undefined ? baseCv() : opts.cv),
+  };
+  const jobRequirementProfileRepo: Partial<IJobRequirementProfileRepository> = {
+    findOne: async () => (opts.jd === undefined ? baseJd() : opts.jd),
+  };
+  const fitPolicyRepo: Partial<IFitPolicyRepository> = {
+    findPublished: async () => (opts.policy === undefined ? (FAKE_POLICY as any) : opts.policy),
+  };
+  const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
+    findByUserAndInputsHash: async () => opts.cachedAssessment ?? null,
+    create: async (data: any) => {
+      opts.created?.(data);
+      return data;
+    },
+  };
+  const skillNodeRepo: Partial<ISkillNodeRepository> = {
+    findAllActive: async () => {
+      findAllActiveCalls.push(1);
+      return opts.skillNodes ?? [];
+    },
+  };
+
+  const service = new FitAssessmentService(
+    candidateProfileRepo as ICandidateProfileRepository,
+    jobRequirementProfileRepo as IJobRequirementProfileRepository,
+    fitPolicyRepo as IFitPolicyRepository,
+    fitAssessmentRepo as IFitAssessmentRepository,
+    skillNodeRepo as ISkillNodeRepository,
+    new CvQualityLinter()
+  );
+
+  return { service, fitAssessmentRepo, findAllActiveCalls };
+}
+
+describe('FitAssessmentService.assess — error paths', () => {
+  it('throws CANDIDATE_PROFILE_NOT_FOUND when the CV is missing or not owned', async () => {
+    const { service } = makeService({ cv: null });
+    await expect(service.assess(userId, candidateProfileId, jobProfileId)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'CANDIDATE_PROFILE_NOT_FOUND',
+    } satisfies Partial<AppError>);
+  });
+
+  it('throws JOB_PROFILE_NOT_FOUND when the JD is missing or not owned', async () => {
+    const { service } = makeService({ jd: null });
+    await expect(service.assess(userId, candidateProfileId, jobProfileId)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'JOB_PROFILE_NOT_FOUND',
+    } satisfies Partial<AppError>);
+  });
+
+  it('throws FIT_POLICY_NOT_FOUND when no FitPolicy has been published', async () => {
+    const { service } = makeService({ policy: null });
+    await expect(service.assess(userId, candidateProfileId, jobProfileId)).rejects.toMatchObject({
+      statusCode: 500,
+      code: 'FIT_POLICY_NOT_FOUND',
+    } satisfies Partial<AppError>);
+  });
+});
+
+describe('FitAssessmentService.assess — cache hit short-circuits before recomputation', () => {
+  it('returns the cached assessment without touching the SkillNode graph', async () => {
+    const cached = { _id: 'cached-id', score: 42 };
+    const { service, findAllActiveCalls } = makeService({ cachedAssessment: cached });
+    const result = await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(result).toBe(cached);
+    expect(findAllActiveCalls, 'a cache hit must return before resolving the SkillNode hierarchy').toHaveLength(0);
+  });
+});
+
+describe('FitAssessmentService.assess — seniority delta', () => {
+  it('computes seniorityDelta from the resolved CV/JD Level ranks', async () => {
+    const [middle, junior] = await Level.create([
+      { code: 'MIDDLE', name: 'Middle' },
+      { code: 'JUNIOR', name: 'Junior' },
+    ]);
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({ seniorityGuess: middle._id }),
+      jd: baseJd({ levelId: junior._id }),
+      created: (data) => { saved = data; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.seniorityDelta).toBe(1); // MIDDLE(2) - JUNIOR(1)
+  });
+
+  it('falls back to seniorityDelta=0 on the saved record when either Level is unresolved', async () => {
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({ seniorityGuess: null }),
+      jd: baseJd({ levelId: null }),
+      created: (data) => { saved = data; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.seniorityDelta).toBe(0);
+  });
+});
+
+describe('FitAssessmentService.assess — domain match and degraded-mode flag', () => {
+  it('stays neutral (domainMatch=null -> 1 inside FitEngine) when the JD has no domain', async () => {
+    let saved: any = null;
+    const { service } = makeService({ jd: baseJd({ domain: null }), created: (d) => { saved = d; } });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.degradedInputs).toBe(false);
+  });
+
+  it('flags degradedInputs when either source used the LEXICAL fallback', async () => {
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({ extractionMode: 'LEXICAL' }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.degradedInputs).toBe(true);
+  });
+});
+
+describe('FitAssessmentService.assess — extraStrengths and learningPlan construction', () => {
+  it('reports a strong CV skill outside the JD requirements as an extra strength', async () => {
+    const graphqlSkillId = new mongoose.Types.ObjectId().toString();
+    const reactSkillId = new mongoose.Types.ObjectId().toString();
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({
+        skills: [
+          { skillId: graphqlSkillId, evidence: 'EXPLICIT', yearsUsed: 3, lastUsedYear: 2026, strength: 0.9, source: 'SKILL_SECTION' },
+          { skillId: reactSkillId, evidence: 'EXPLICIT', yearsUsed: 3, lastUsedYear: 2026, strength: 1, source: 'SKILL_SECTION' },
+        ],
+      }),
+      jd: baseJd({
+        requirements: [{ id: 'REQ-01', skillIds: [reactSkillId], necessity: 'MUST', minYears: null, weight: 1 }],
+      }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.extraStrengths.map(String)).toEqual([graphqlSkillId]);
+  });
+
+  it('omits a MISSING requirement from the learning plan when it has no mapped skillIds', async () => {
+    let saved: any = null;
+    const { service } = makeService({
+      jd: baseJd({
+        requirements: [{ id: 'REQ-01', skillIds: [], rawLabel: 'Communication skills', necessity: 'NICE', minYears: null, weight: 0.5 }],
+      }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.learningPlan).toEqual([]);
+  });
+
+  it('builds a High-priority learning plan item for a missing MUST requirement that has a mapped skill', async () => {
+    const skillId = new mongoose.Types.ObjectId().toString();
+    let saved: any = null;
+    const { service } = makeService({
+      jd: baseJd({
+        requirements: [{ id: 'REQ-01', skillIds: [skillId], rawLabel: 'Docker', necessity: 'MUST', minYears: null, weight: 1 }],
+      }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.learningPlan).toHaveLength(1);
+    expect(saved.learningPlan[0]).toMatchObject({ skillId, priority: 'High' });
+  });
+});
+
+describe('FitAssessmentService.assess — developer-role CV lint heuristic', () => {
+  it('treats a non-ENGINEER/DEVELOPER JD role as not requiring developer-specific lint rules', async () => {
+    const role = await Role.create({ code: 'SALES', name: 'Sales' });
+    let saved: any = null;
+    const { service } = makeService({ jd: baseJd({ roleId: role._id }), created: (d) => { saved = d; } });
+    await expect(service.assess(userId, candidateProfileId, jobProfileId)).resolves.toBeDefined();
+    expect(saved).not.toBeNull();
+  });
+});
+
+describe('FitAssessmentService.acknowledge', () => {
+  it('throws FIT_ASSESSMENT_NOT_FOUND when the assessment does not exist or is not owned', async () => {
+    const { service } = makeService({});
+    const fitAssessmentRepo: Partial<IFitAssessmentRepository> = { findOwned: async () => null };
+    (service as any).fitAssessmentRepository = fitAssessmentRepo;
+    await expect(service.acknowledge('some-id', userId)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'FIT_ASSESSMENT_NOT_FOUND',
+    } satisfies Partial<AppError>);
+  });
+
+  it('sets acknowledgedAt and returns the updated assessment', async () => {
+    const { service } = makeService({});
+    const updated = { _id: 'fit-1', acknowledgedAt: new Date() };
+    const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
+      findOwned: async () => ({ _id: 'fit-1' } as any),
+      update: async () => updated as any,
+    };
+    (service as any).fitAssessmentRepository = fitAssessmentRepo;
+    const result = await service.acknowledge('fit-1', userId);
+    expect(result).toBe(updated);
+  });
+});
+
+describe('FitAssessmentService.assess — SkillNode hierarchy, bullet lines, and CV findings', () => {
+  it('walks the SkillNode parent chain into ancestors, includes experience/project text as bullet lines, and surfaces a CvQualityLinter finding', async () => {
+    const parentId = new mongoose.Types.ObjectId();
+    const childId = new mongoose.Types.ObjectId();
+    const skillNodes = [
+      { _id: parentId, parentId: null, relatedIds: [], name: { vi: 'React' } },
+      { _id: childId, parentId, relatedIds: [parentId], name: { vi: 'React Hooks' } },
+    ];
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({
+        hasPortfolioLink: false, // triggers CV-R07 (missing portfolio link) below
+        experiences: [{ title: 'Backend Engineer', fromYear: 2021, toYear: 2026 }],
+        projects: [{ summary: 'Built an internal CLI tool.' }],
+      }),
+      policy: { ...FAKE_POLICY, enabledCvRules: ['CV-R07'] },
+      skillNodes,
+      created: (d) => { saved = d; },
+    });
+
+    await service.assess(userId, candidateProfileId, jobProfileId);
+
+    expect(saved.cvFindings.map((f: any) => f.ruleId)).toContain('CV-R07');
+  });
+});

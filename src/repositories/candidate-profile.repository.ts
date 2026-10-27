@@ -16,8 +16,12 @@ export class CandidateProfileRepository
     return CandidateProfile.findOne({ userId, sourceHash, status: 'ACTIVE' }).exec();
   }
 
+  /** Populated with SkillNode `name` so the FE can render skill labels without a separate lookup. */
   async findActiveForUser(userId: string): Promise<ICandidateProfile[]> {
-    return CandidateProfile.find({ userId, status: 'ACTIVE' }).sort({ updatedAt: -1 }).exec();
+    return CandidateProfile.find({ userId, status: 'ACTIVE' })
+      .sort({ updatedAt: -1 })
+      .populate('skills.skillId', 'name')
+      .exec();
   }
 
   async deleteForUser(userId: string): Promise<void> {

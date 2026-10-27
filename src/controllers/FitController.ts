@@ -1,0 +1,38 @@
+import { Request, Response } from 'express';
+import { injectable, inject } from 'tsyringe';
+import { FitAssessmentService } from '../services/fit/FitAssessmentService';
+import { IFitAssessmentRepository } from '../repositories/interfaces/IFitAssessmentRepository';
+import { AppError } from '../utils/AppError';
+import { catchAsync } from '../utils/catchAsync';
+
+@injectable()
+export class FitController {
+  constructor(
+    @inject(FitAssessmentService) private readonly fitAssessmentService: FitAssessmentService,
+    @inject('IFitAssessmentRepository') private readonly fitAssessmentRepository: IFitAssessmentRepository
+  ) {}
+
+  create = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    const { candidateProfileId, jobProfileId } = req.body;
+    const assessment = await this.fitAssessmentService.assess(userId, candidateProfileId, jobProfileId);
+    // Re-fetch through findOwned so the response carries populated skill names
+    // (the service may return a raw cached doc on a cache hit).
+    const populated = await this.fitAssessmentRepository.findOwned((assessment._id as { toString(): string }).toString(), userId);
+    res.status(201).json({ success: true, message: 'Đánh giá độ phù hợp thành công', data: populated ?? assessment });
+  });
+
+  getById = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    const assessment = await this.fitAssessmentRepository.findOwned(req.params.id as string, userId);
+    if (!assessment) throw new AppError('Không tìm thấy đánh giá độ phù hợp', 404, 'FIT_ASSESSMENT_NOT_FOUND');
+    res.status(200).json({ success: true, message: 'Chi tiết đánh giá độ phù hợp', data: assessment });
+  });
+
+  acknowledge = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    await this.fitAssessmentService.acknowledge(req.params.id as string, userId);
+    const populated = await this.fitAssessmentRepository.findOwned(req.params.id as string, userId);
+    res.status(200).json({ success: true, message: 'Đã xác nhận đọc báo cáo độ phù hợp', data: populated });
+  });
+}
