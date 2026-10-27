@@ -85,3 +85,134 @@ erDiagram
 3. **Cơ chế Soft Delete**:
    - Hiện tại hệ thống ưu tiên cập nhật trạng thái `status: 'INACTIVE'` cho Users thay vì xoá cứng (hard delete).
    - Với `SystemPrompts`, trường `isActive` dùng để vô hiệu hoá một prompt khi nó không còn phù hợp với version mới của LLM.
+
+## Phase 1 — JD_CV Fit Assessment (bổ sung)
+
+Các Collection mới phục vụ luồng tải JD + CV lên để nhận báo cáo độ phù hợp (`mode = JD_CV`), bổ sung vào sơ đồ ở trên. `FitPolicy` không gắn với User — nó là cấu hình chấm điểm dùng chung do Admin publish.
+
+```mermaid
+erDiagram
+    USERS ||--o{ CANDIDATE_PROFILES : "uploads CV"
+    USERS ||--o{ JOB_REQUIREMENT_PROFILES : "uploads JD"
+    USERS ||--o{ FIT_ASSESSMENTS : "requests"
+    CANDIDATE_PROFILES ||--o{ FIT_ASSESSMENTS : "scored against"
+    JOB_REQUIREMENT_PROFILES ||--o{ FIT_ASSESSMENTS : "scored against"
+    SKILL_NODES ||--o{ CANDIDATE_PROFILES : "skills[].skillId"
+    SKILL_NODES ||--o{ JOB_REQUIREMENT_PROFILES : "requirements[].skillIds"
+    SKILL_NODES ||--o{ SKILL_NODES : "parentId / relatedIds"
+    FIT_POLICIES ||--o{ FIT_ASSESSMENTS : "fitPolicyVersion"
+
+    CANDIDATE_PROFILES {
+        ObjectId _id PK
+        ObjectId userId FK "Ref: Users"
+        String label
+        String sourceHash "SHA-256 of sanitized text, Indexed — cache key (P1-8)"
+        String sourceFormat "Enum: PDF, DOCX, PASTED"
+        Object parseQuality "hasTextLayer, interleavingScore, confidence, warnings"
+        Number totalYears "Optional"
+        Boolean hasPortfolioLink
+        ObjectId seniorityGuess FK "Ref: Level, optional"
+        Array skills "Sub-document: skillId, evidence, source, yearsUsed, lastUsedYear, strength, mentions"
+        Array experiences "Sub-document: title, company(=[REDACTED]), fromYear, toYear, skillIds"
+        Array projects "Sub-document: title, summary, skillIds, role"
+        Array educations
+        Array certifications
+        Object cvQuality "score, findings"
+        Array unmappedTerms "String[]"
+        String extractorVersion
+        String extractionMode "Enum: AI, LEXICAL — LEXICAL when the AI provider is unavailable (P1-7)"
+        Date rawTextTtlAt "Optional — raw text is not retained, see privacy policy §9 S2"
+        String status "Enum: ACTIVE, ARCHIVED"
+        Date createdAt
+        Date updatedAt
+    }
+
+    JOB_REQUIREMENT_PROFILES {
+        ObjectId _id PK
+        ObjectId userId FK "Ref: Users"
+        String label
+        String sourceHash "SHA-256 of sanitized text, Indexed"
+        String sourceFormat "Enum: PDF, DOCX, PASTED"
+        Object parseQuality
+        ObjectId roleId FK "Ref: Role, optional"
+        ObjectId levelId FK "Ref: Level, optional"
+        String domain "Optional"
+        String employmentType "Optional"
+        String location "Optional"
+        Array requirements "Sub-document: id, rawLabel, skillIds[], necessity(MUST/NICE/PLUS), minYears, weight, category"
+        Array responsibilities "String[]"
+        Array benefits "String[]"
+        Array unmappedTerms "String[]"
+        String extractorVersion
+        String extractionMode "Enum: AI, LEXICAL"
+        String status "Enum: ACTIVE, ARCHIVED"
+        Date createdAt
+        Date updatedAt
+    }
+
+    FIT_ASSESSMENTS {
+        ObjectId _id PK
+        ObjectId userId FK "Ref: Users"
+        ObjectId candidateProfileId FK "Ref: CandidateProfiles"
+        ObjectId jobProfileId FK "Ref: JobRequirementProfiles"
+        Number fitPolicyVersion "Ref: FitPolicies.version"
+        String inputsHash "SHA-256(cv.sourceHash:jd.sourceHash:policyVersion:engineVersion), unique per (userId, inputsHash) — recompute cache"
+        Number score "0-100"
+        String band "Enum: STRONG, MODERATE, STRETCH, MISMATCH"
+        Number mustCoverage "0-1"
+        Number niceCoverage "0-1"
+        Number seniorityDelta
+        Boolean hasBlocker
+        Array breakdown "Sub-document: requirementId, status(MET/PARTIAL/WEAK_EVIDENCE/MISSING), matchedSkillId, matchVia, matchStrength, contribution, reasonCode — one row per JD requirement (P1 traceability)"
+        Array extraStrengths "SkillNode[] ids — CV skills beyond what the JD asked for"
+        Array cvFindings "Sub-document: ruleId(CV-R01..R11), severity, message, suggestion"
+        Array learningPlan "Sub-document: skillId, priority(High/Medium/Low), gapScore, resourceIds"
+        String recommendedMode "Enum: TARGET, CALIBRATED, GAP_FOCUSED"
+        Boolean degradedInputs "true when CV or JD extraction fell back to LEXICAL (P1-7 banner)"
+        Date acknowledgedAt "Optional — NULL blocks creating an interview session with mode=JD_CV (409 FIT_NOT_ACKNOWLEDGED, P1-24)"
+        Date computedAt
+        String engineVersion
+        Date createdAt
+        Date updatedAt
+    }
+
+    FIT_POLICIES {
+        ObjectId _id PK
+        Number version "Unique"
+        String status "Enum: DRAFT, PUBLISHED, ARCHIVED"
+        Object groupWeights "must, nice, domain"
+        Object necessityDefaultWeight "MUST, NICE, PLUS"
+        Object matchStrength "EXACT, HIERARCHY, RELATED"
+        Object recencyFactor "withinYears1, withinYears3, older, unknown"
+        Object evidenceFactor "EXPLICIT, INFERRED"
+        Object seniorityFactor "atOrAbove, below1, below2OrMore"
+        Object bands "STRONG, MODERATE, STRETCH thresholds"
+        Number blockerWeightThreshold
+        Array enabledCvRules "String[] of CV-R01..R11"
+        ObjectId createdBy FK "Ref: Users, optional"
+        Date publishedAt "Optional"
+        Date createdAt
+        Date updatedAt
+    }
+
+    SKILL_NODES {
+        ObjectId _id PK
+        String code "Unique, uppercase"
+        Object name "en, vi"
+        String kind "Enum: LANGUAGE, FRAMEWORK, LIBRARY, TOOL, PLATFORM, CONCEPT, DATABASE, METHODOLOGY, SOFT_SKILL, DOMAIN"
+        Array aliases "String[] — matched by SkillNormalizer (exact / n-gram / fuzzy)"
+        ObjectId parentId FK "Ref: SkillNodes, optional — hierarchy for HIERARCHY matches"
+        Array relatedIds "SkillNode[] ids, symmetric — RELATED matches"
+        Number marketWeight "0-1"
+        String status "Enum: ACTIVE, PENDING_REVIEW, INACTIVE"
+        Date createdAt
+        Date updatedAt
+    }
+```
+
+### Lưu ý thiết kế riêng cho JD_CV
+
+- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản *sau sanitize*, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.sourceHash, jd.sourceHash, fitPolicyVersion, engineVersion)`.
+- **Không lưu văn bản CV/JD gốc:** chỉ `rawTextTtlAt` (hiện luôn `null` — chưa bật TTL retention) được giữ lại làm placeholder; nội dung thô không được persist (xem `docs/data-retention.md`).
+- **Cascade delete (P1-3):** xóa `CandidateProfile` hoặc `JobRequirementProfile` phải xóa theo mọi `FitAssessment` tham chiếu tới nó — xem `IntakeController.deleteCandidateProfile/deleteJobProfile` và `tests/intake-cascade-delete.integration.test.ts`.
+- **Cổng acknowledge (P1-20/P1-24):** `InterviewSession` với `setupData.fitAssessmentId` chỉ được tạo khi `FitAssessment.acknowledgedAt != null` — thực thi tại `InterviewService.assertFitAssessmentAcknowledged`, trả 409 `FIT_NOT_ACKNOWLEDGED`.

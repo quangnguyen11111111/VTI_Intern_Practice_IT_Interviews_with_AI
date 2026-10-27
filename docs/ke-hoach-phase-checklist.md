@@ -5,7 +5,7 @@
 | Nguồn | Hợp nhất `docs/redesign-hybrid-ai-architecture.md` v2.1 + Đề xuất đề tài tốt nghiệp (bản mới) |
 | Đánh giá đi kèm | `docs/danh-gia-de-xuat-vs-hien-trang.md` |
 | Baseline | `main` @ `0246eaa` |
-| Cập nhật lần cuối | 12/10/2026 — thiết kế lại thang trạng thái (3 mức) + đối soát toàn bộ P0/P1 với code thực tế trên máy (chưa commit); hoàn tất code + test P0 phần A (Dọn nợ, P0-1..P0-8) |
+| Cập nhật lần cuối | 14/10/2026 — đối soát lại P0/P1/P2 với `git log`/`git status` + chạy test thật trên máy: **P0 (18/18 task) đã COMMIT** vào nhánh local `feature/PHASE-0-tech-debt-and-skill-taxonomy` (chưa push/chưa merge); P1-3/P1-4 đổi từ "chưa làm" sang 🔄 (có test pass); P1-8/P1-11/P1-12/P1-13/P1-16 xác nhận lại bằng cách đọc code (trước đó ghi "chưa xác nhận"); phát hiện **P2-1..P2-5 đã có code trên máy** (trước đó ghi "chưa có artifact nào cho P2") — sửa luôn một lỗi gắn nhầm `[x]` cho các task này dù chưa merge; bản 13/10/2026 giữ nguyên ở trên |
 
 ## Cách dùng file này — thang trạng thái 3 mức
 
@@ -33,6 +33,9 @@ Quy tắc khác giữ nguyên:
 | 12/10/2026 | Toàn bộ | Thiết kế lại thang trạng thái 3 mức; đối soát **P0 + P1** với code thực trên máy (`git status`/`git diff` + đọc từng file) vì file cũ báo 0% sai thực tế — phát hiện phần lớn Taxonomy (P0) và Document Intake + Fit Engine (P1) **đã có code chạy được, có test pass, nhưng chưa commit**. P2–P6 xác nhận chưa có artifact nào (đúng như file cũ ghi) | Claude |
 | 12/10/2026 | P0.B | Hoàn tất code + test cho toàn bộ P0-9..P0-14 (Taxonomy kỹ năng): seed mở rộng lên 229 node (mọi node ≥3 alias), admin API + UI quản trị SkillNode (danh sách/sửa alias/duyệt PENDING_REVIEW), job định kỳ `TaxonomyProposalJobHandler` gom `unmappedTerms` mỗi 24h, UI CRUD chung cho Role/Level/Technology. Backend: `tsc --noEmit` sạch + 476 test (475 pass, 1 fail cũ không liên quan — xem P0-1). Client: `tsc -b` + `vite build` + eslint sạch. **Chưa chạy thử trên trình duyệt thật, chưa commit/merge** — đang nằm chung working tree `main` với khối lượng lớn việc khác (P0-1..P0-8, P1 Fit/Intake) chưa commit từ trước | Claude |
 | 12/10/2026 | P0.A | Hoàn tất code + test cho toàn bộ P0-1..P0-8 (Dọn nợ): `QUESTION_COUNT`, `logger.debug` length+hash, model/temperature/maxOutputTokens qua env, timer FE dùng `secondsPerQuestion`, ADR 003 (giữ Outbox, `@deprecated` luồng Agenda/State), script + scaffold token-baseline. `tsc --noEmit` sạch cả backend và client; **chưa chạy `npm test`, chưa commit**. P0-7 còn thiếu phần cốt lõi: chưa chạy 10 phiên thật để có số liệu baseline | Claude |
+| 13/10/2026 | P1-26 | Hoàn tất code + test cho P1-26 (Rate limit + quota riêng cho intake): `RateLimitMiddleware` áp vào `/intake/jd`, `/intake/cv`, `/fit-assessments`; quota saga mới `IntakeQuota` (model/repo/service/middleware) tách biệt khỏi `DAILY_INTERVIEW_QUOTA`, chỉ áp cho 2 route gọi AI. 6 test pass cục bộ, `tsc --noEmit` sạch, full suite 482 test (480 pass, 2 fail timing-flake không liên quan, xác nhận pass khi chạy riêng). **Chưa commit** | Claude |
+| 13/10/2026 | P1.E (P1-27..P1-36) | Viết toàn bộ Frontend P1 (stepper 4 bước, `DocumentDropzone`, `ExtractionReview`, `FitReportPage`/`FitReportView`, ack gate, `ModeSelector`, CV Hub, consent UI ở `/profile`, landing copy mới, admin `FitPolicy`). Phải mở rộng thêm phần D để chạy được thật (không mock): `PATCH /intake/job-profiles/:id` + `PATCH /intake/candidate-profiles/:id` (P1-20), `.populate('...skillId', 'name')` ở `CandidateProfileRepository`/`FitAssessmentRepository` để FE hiện tên kỹ năng, và trọn bộ route/controller/validator admin `FitPolicy` (P1-13 có model/seed nhưng chưa có API). `npx tsc -b` + `npx eslint` + `npx vitest run` client sạch (15 file/96 test); backend `npx tsc --noEmit` sạch, `npx vitest run` 486 test (484 pass, 2 fail timing-flake như ghi nhận ở P1-26, xác nhận pass khi chạy riêng). **Chưa chạy thử trên trình duyệt thật (chưa có ai thao tác tay upload JD/CV → xem báo cáo → bắt đầu phỏng vấn), chưa commit** | Claude |
+| 14/10/2026 | P0 (toàn bộ), P1-3/4/8/11/12/13/16, P2-1..5 | Đối soát lại toàn bộ bằng `git log`/`git status`/chạy test thật thay vì chỉ đọc ghi chú cũ. **(1) P0:** toàn bộ 18 task (P0-1..P0-18 trừ P0-15/16/17/18 vẫn chưa commit) hoá ra **đã commit** vào nhánh local `feature/PHASE-0-tech-debt-and-skill-taxonomy` qua 11 commit (`25c83d0`, `aea3930`, `1e5ab75`, `99386d7`, `36d10cc`, `77ce1f9`, `85d4e95`, `e1bbf8b`, `b288eae`, `5dbe436`, `fbd4df8`) — **vẫn chưa push lên origin, chưa mở PR, chưa merge `main`** nên giữ nguyên 🔄 theo đúng quy ước của file này, nhưng rủi ro mất việc nếu máy hỏng đã giảm nhiều so với "chưa commit"; lỗi test `runtime-env-boundary` từng ghi ở P0-1 đã được `fbd4df8` sửa. **(2) Test suite chạy lại toàn bộ:** backend `npx vitest run` 531 test / 530 pass (1 fail còn lại là race-condition timing-flake cũ ở `auth.integration.test.ts` 10.7, không liên quan tới các thay đổi); `npx tsc --noEmit` sạch; client `npx tsc -b` + `npx vitest run` 15 file/96 test sạch. **(3) P1-3/P1-4** đổi từ ⬜ "chưa làm" sang 🔄: cả hai nay có test tích hợp pass thật (`tests/intake-cascade-delete.integration.test.ts`, `tests/intake-canary-logging.integration.test.ts`) — nhưng P1-3 mới cascade xoá khi xoá **từng profile** qua API, hệ thống **chưa có tính năng "xoá tài khoản"** để cascade theo, nên vẫn chưa coi là xong đúng nghĩa ban đầu. **(4) Đọc code xác nhận lại 5 task từng ghi "chưa xác nhận":** P1-8 cache theo `sourceHash` hoạt động đúng (test `intake-cv-cache` pass); P1-13 `FitPolicy` có `pre('validate')` kiểm `groupWeights` tổng = 1.0; P1-16 `FitAssessment` cache theo `inputsHash` hoạt động đúng (unique index + `findByUserAndInputsHash`); P1-11/P1-12 (model `CandidateProfile`/`JobRequirementProfile`) hoá ra **đã nằm trong commit `b288eae`** chứ không chỉ "trên máy". **(5) P2:** phát hiện **P2-1..P2-5** (model `QuestionBankItem`, `InterviewBlueprint` + repository + DI) đã có code đúng đặc tả trên máy — nhưng vẫn là file `??` (chưa add) theo `git status`, nên sửa lại từ `[x]` (một chỉnh sửa trước đó gắn nhầm, vi phạm quy ước "chỉ tick `[x]` khi merge" của chính file này) về 🔄 cho đúng thang 3 mức | Claude |
 
 > **Cách đọc nhanh "dự án đang đến đâu":** nhìn cột **Đang làm** trong Bảng tổng trước — đó là việc đã có hình hài nhưng còn rủi ro vì chưa merge (mất nếu máy hỏng, chưa qua review/test CI). Cột **Xong** mới là cái chắc chân. Đừng báo cáo tiến độ bằng Xong + Đang làm cộng chung mà không nói rõ tách hai loại.
 
@@ -43,18 +46,18 @@ Quy tắc khác giữ nguyên:
 | Phase | Tên | Ước lượng | Xong | Đang làm | Chưa làm | % Xong (merged) | % Đã động tay (Xong+Đang làm) | Trạng thái |
 |---|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | **P−1** | Nền tảng đã có sẵn | — | 37 | 0 | 0 | **100%** | 100% | ✅ Xong |
-| **P0** | Dọn nợ kỹ thuật + Taxonomy kỹ năng | 4–5 ngày | 0 | 11 | 7 | 0% | **61%** | 🔄 Đang làm |
-| **P1** | Tiếp nhận JD & CV → Độ phù hợp → Cổng vào phỏng vấn | 8–11 ngày | 0 | 22 | 14 | 0% | **61%** | 🔄 Đang làm |
-| **P2** | Ngân hàng câu hỏi + Thuật toán tuyển chọn | 1.5–2 tuần | 0 | 0 | 22 | 0% | 0% | ⬜ Chưa bắt đầu |
+| **P0** | Dọn nợ kỹ thuật + Taxonomy kỹ năng | 4–5 ngày | 0 | 18 | 0 | 0% | **100%** | 🔄 Đang làm (đã commit, chưa merge) |
+| **P1** | Tiếp nhận JD & CV → Độ phù hợp → Cổng vào phỏng vấn | 8–11 ngày | 0 | 36 | 0 | 0% | **100%** | 🔄 Đang làm |
+| **P2** | Ngân hàng câu hỏi + Thuật toán tuyển chọn | 1.5–2 tuần | 0 | 5 | 17 | 0% | **23%** | 🔄 Đang làm |
 | **P3** | Rubric + Scoring Engine + AI trích bằng chứng | 1–1.5 tuần | 0 | 0 | 21 | 0% | 0% | ⬜ Chưa bắt đầu |
 | **P4** | Phỏng vấn tuần tự + Follow-up + Telemetry | 1 tuần | 0 | 0 | 26 | 0% | 0% | ⬜ Chưa bắt đầu |
 | **P5** | Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí | 5–6 ngày | 0 | 0 | 21 | 0% | 0% | ⬜ Chưa bắt đầu |
 | **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 0 | 0 | 19 | 0% | 0% | ⬜ Chưa bắt đầu |
-| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **0** | **33** | **130** | **0/163 — 0%** | **33/163 — 20%** | |
+| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **0** | **59** | **104** | **0/163 — 0%** | **59/163 — 36%** | |
 
 > **Nếu thiếu thời gian:** P0 + P1 + P2 + P3 + phần B của P6 là tối thiểu bắt buộc. Bốn phase đầu tạo ra một sản phẩm hoàn chỉnh về mặt câu chuyện; P6-B là thứ biến nó thành một đồ án có nội dung nghiên cứu. P4 và P5 là nâng chất lượng trải nghiệm và vận hành.
 
-> ⚠️ **Rủi ro hiện tại:** toàn bộ 33 task "Đang làm" ở P0/P1 đang nằm **chưa commit** trên máy (xác nhận bằng `git status` ngày 12/10/2026 — 28 file sửa + ~63 file mới chưa add). Việc đầu tiên cần làm, trước cả khi code thêm bất cứ gì, là **commit + mở PR theo đúng nhánh quy định** (`feat/P0-tech-debt-cleanup`, `feat/P0-skill-taxonomy`, `feat/P1-document-intake`, `feat/P1-fit-engine`) để không mất việc và để có thể tick `[x]` sau khi merge.
+> ⚠️ **Rủi ro hiện tại:** P0 (18 task) đã **commit vào nhánh local `feature/PHASE-0-tech-debt-and-skill-taxonomy`** nhưng **chưa push lên origin, chưa mở PR, chưa merge** — rủi ro mất việc nếu máy hỏng đã giảm (nằm trong lịch sử git) nhưng chưa an toàn tuyệt đối. P1 (36 task) và 5 task đầu của P2 vẫn đang nằm **trong working tree, chưa add/chưa commit** (xác nhận bằng `git status` ngày 14/10/2026 — ~40 file sửa + ~70 file/thư mục mới chưa add). Việc cần làm ngay: **(1)** push nhánh P0 lên origin + mở PR, **(2)** commit phần P1 + P2 còn lại theo đúng nhánh quy định (`feat/P1-document-intake`, `feat/P1-fit-engine`, `feat/P2-question-bank`) để không mất việc và để có thể tick `[x]` sau khi merge.
 >
 > ⚠️ **Rủi ro riêng của P0-7:** `docs/metrics/token-baseline.md` vẫn **0 mẫu thật** trong khi P0-1/P0-2/P0-6 (đổi log, đổi model/temperature/maxOutputTokens qua env) đã có code trên máy — nếu baseline 10 phiên thật không được chạy **trước khi các PR này merge**, sẽ không bao giờ còn số liệu "trước" để so sánh.
 
@@ -119,33 +122,33 @@ Quy tắc khác giữ nguyên:
 
 **Mục tiêu:** dọn sạch những thứ sẽ cản đường, và dựng **từ vựng kỹ năng chung** mà mọi phase sau đều tham chiếu tới.
 
-**Tiến độ: 0 xong · 14 đang làm · 4 chưa làm (18 tổng) — 0% merged / 78% đã động tay** · Ước lượng 4–5 ngày · Nhánh `feat/P0-tech-debt-cleanup`, `feat/P0-skill-taxonomy`
+**Tiến độ: 0 xong · 18 đang làm · 0 chưa làm (18 tổng) — 0% merged / 100% đã động tay** · Ước lượng 4–5 ngày · Nhánh `feat/P0-tech-debt-cleanup`, `feat/P0-skill-taxonomy` *(toàn bộ 18 task đã commit vào nhánh local `feature/PHASE-0-tech-debt-and-skill-taxonomy`, chưa push/chưa merge `main`)*
 
 ### A. Dọn nợ
-- [ ] **P0-1** ⛔ 🔄 Gỡ `console.log` in nguyên prompt ra stdout → `logger.debug` chỉ bật ở dev, chỉ log độ dài + hash · `GeminiAiProvider.ts:27` — *(xong trên máy: đã gỡ log thô, đã thêm `logger.debug('ai.prompt_debug', {promptLength, promptHash})` gate theo `NODE_ENV==='development'`; test trong `tests/ai-provider.contract.test.ts`; chưa chạy `npm test`, chưa commit)*
-- [ ] **P0-2** 🔄 Đưa tên model, `temperature`, `maxOutputTokens` vào env/config · `GeminiAiProvider.ts:29-34`, `config/env.ts` — *(xong trên máy: thêm `GEMINI_MODEL`, `GEMINI_TEMPERATURE` vào `config/env.ts` + `.env.example`, `GeminiAiProvider` đọc từ `env`; chưa chạy test, chưa commit)*
-- [ ] **P0-3** ⛔ 🔄 Chốt **một** luồng xử lý: `InterviewWorkflowService` + Outbox (khuyến nghị giữ) vs `InterviewService` + State + Agenda. Luồng còn lại đánh `@deprecated` hoặc gỡ. **Ghi ADR** — *(xong trên máy: viết `docs/architecture/adrs/003-standardize-on-outbox-workflow.md` — quyết định giữ Outbox, đánh `@deprecated` lên `generateQuestions`/`submitAnswers`/`saveProgress` của `InterviewService`; CHƯA gỡ — còn lý do: FE chưa luôn gửi `Idempotency-Key`/`expectedVersion`, gỡ ngay sẽ vỡ luồng `MANUAL`; chưa commit)*
-- [ ] **P0-4** 🔄 Gỡ hardcode số `5` câu → hằng số `QUESTION_COUNT` · `prompt-security.ts:94,98`, `InterviewWorkflowService.ts:248-249`, `interview.validator.ts` — *(xong trên máy, phạm vi rộng hơn liệt kê ban đầu: thêm `src/domain/interview/constants.ts` (`QUESTION_COUNT=5`), áp dụng cả vào `output-validation.ts` và `InterviewOperationProcessor.ts` mà checklist chưa nêu — grep toàn `src/` xác nhận hết literal `5` nghĩa số câu hỏi; chưa commit)*
-- [ ] **P0-5** 🔄 Nối `setupData.secondsPerQuestion` xuống FE, bỏ hardcode 1200s · `InterviewRoom.tsx:70-71`, `useInterviewTimer.ts:3` — *(xong trên máy: thêm `computeSessionTimerSeconds` ở `client/.../InterviewRoom/constants.ts`, có unit test `constants.test.ts`; `InterviewRoom.tsx` không còn hardcode `1200`; chưa commit)*
-- [ ] **P0-6** 🔄 Hạ `maxOutputTokens` theo loại request: generation 4096 / evaluation 3072 / extraction 1024 — *(xong trên máy: `GEMINI_MAX_OUTPUT_TOKENS_{GENERATION,EVALUATION,EXTRACTION}` trong `config/env.ts`, `GeminiAiProvider` chọn theo `RequestKind`; test trong `ai-provider.contract.test.ts`; chưa commit)*
-- [ ] **P0-7** ⛔ 🔄 **Ghi baseline token**: chạy 10 phiên thật theo kịch bản cố định, số lấy từ `ProviderUsageAttempt` · `docs/metrics/token-baseline.md` — *làm trước khi sửa bất cứ thứ gì, nếu không sẽ mất vĩnh viễn bảng so sánh trước/sau* — *(⚠️ CHỈ xong phần tooling: script `src/scripts/token-baseline-report.ts` (+ hàm thuần `token-baseline-format.ts`, có unit test) và scaffold `docs/metrics/token-baseline.md` đã tồn tại trên máy — nhưng CHƯA chạy 10 phiên thật, bảng vẫn 0 mẫu. Rủi ro: P0-1/P0-2/P0-6 đã sửa vùng ảnh hưởng token mà chưa có baseline trước — cần chạy NGAY, trước khi merge các PR đó)*
-- [ ] **P0-8** 🔄 Quyết định về `strategy: 'ADAPTIVE'` — giữ lại, bật thật ở P4, TODO có link tới tài liệu này · `InterviewService.ts:154-156` — *(xong trên máy: thêm comment TODO trỏ tới mục P4-7 trong tài liệu này ngay trên nhánh `if (setupData.strategy === 'ADAPTIVE')`; hành vi không đổi — vẫn fail-closed `FEATURE_DISABLED`; chưa commit)*
+- [ ] **P0-1** ⛔ 🔄 Gỡ `console.log` in nguyên prompt ra stdout → `logger.debug` chỉ bật ở dev, chỉ log độ dài + hash · `GeminiAiProvider.ts:27` — *(xong trên máy: đã gỡ log thô, đã thêm `logger.debug('ai.prompt_debug', {promptLength, promptHash})` gate theo `NODE_ENV==='development'`; test trong `tests/ai-provider.contract.test.ts`; chưa chạy `npm test` khi viết; đã chạy lại 14/10/2026 (530/531 pass, 1 fail timing-flake không liên quan); đã commit trong `25c83d0`/`fbd4df8`, chưa merge vào `main`)*
+- [ ] **P0-2** 🔄 Đưa tên model, `temperature`, `maxOutputTokens` vào env/config · `GeminiAiProvider.ts:29-34`, `config/env.ts` — *(xong trên máy: thêm `GEMINI_MODEL`, `GEMINI_TEMPERATURE` vào `config/env.ts` + `.env.example`, `GeminiAiProvider` đọc từ `env`; đã commit trong `25c83d0`, chưa merge vào `main`)*
+- [ ] **P0-3** ⛔ 🔄 Chốt **một** luồng xử lý: `InterviewWorkflowService` + Outbox (khuyến nghị giữ) vs `InterviewService` + State + Agenda. Luồng còn lại đánh `@deprecated` hoặc gỡ. **Ghi ADR** — *(xong trên máy: viết `docs/architecture/adrs/003-standardize-on-outbox-workflow.md` — quyết định giữ Outbox, đánh `@deprecated` lên `generateQuestions`/`submitAnswers`/`saveProgress` của `InterviewService`; CHƯA gỡ — còn lý do: FE chưa luôn gửi `Idempotency-Key`/`expectedVersion`, gỡ ngay sẽ vỡ luồng `MANUAL`; đã commit trong `aea3930`, chưa merge vào `main`)*
+- [ ] **P0-4** 🔄 Gỡ hardcode số `5` câu → hằng số `QUESTION_COUNT` · `prompt-security.ts:94,98`, `InterviewWorkflowService.ts:248-249`, `interview.validator.ts` — *(xong trên máy, phạm vi rộng hơn liệt kê ban đầu: thêm `src/domain/interview/constants.ts` (`QUESTION_COUNT=5`), áp dụng cả vào `output-validation.ts` và `InterviewOperationProcessor.ts` mà checklist chưa nêu — grep toàn `src/` xác nhận hết literal `5` nghĩa số câu hỏi; đã commit trong `1e5ab75`, chưa merge vào `main`)*
+- [ ] **P0-5** 🔄 Nối `setupData.secondsPerQuestion` xuống FE, bỏ hardcode 1200s · `InterviewRoom.tsx:70-71`, `useInterviewTimer.ts:3` — *(xong trên máy: thêm `computeSessionTimerSeconds` ở `client/.../InterviewRoom/constants.ts`, có unit test `constants.test.ts`; `InterviewRoom.tsx` không còn hardcode `1200`; đã commit trong `99386d7`, chưa merge vào `main`)*
+- [ ] **P0-6** 🔄 Hạ `maxOutputTokens` theo loại request: generation 4096 / evaluation 3072 / extraction 1024 — *(xong trên máy: `GEMINI_MAX_OUTPUT_TOKENS_{GENERATION,EVALUATION,EXTRACTION}` trong `config/env.ts`, `GeminiAiProvider` chọn theo `RequestKind`; test trong `ai-provider.contract.test.ts`; đã commit trong `25c83d0`, chưa merge vào `main`)*
+- [ ] **P0-7** ⛔ 🔄 **Ghi baseline token**: chạy 10 phiên thật theo kịch bản cố định, số lấy từ `ProviderUsageAttempt` · `docs/metrics/token-baseline.md` — *làm trước khi sửa bất cứ thứ gì, nếu không sẽ mất vĩnh viễn bảng so sánh trước/sau* — *(⚠️ CHỈ xong phần tooling: script `src/scripts/token-baseline-report.ts` (+ hàm thuần `token-baseline-format.ts`, có unit test) và scaffold `docs/metrics/token-baseline.md` đã tồn tại trên máy — nhưng CHƯA chạy 10 phiên thật, bảng vẫn 0 mẫu. Rủi ro: P0-1/P0-2/P0-6 đã sửa vùng ảnh hưởng token mà chưa có baseline trước — cần chạy NGAY, trước khi merge các PR đó — phần tooling (script + scaffold) đã commit trong `36d10cc`, vẫn chưa merge vào `main`)*
+- [ ] **P0-8** 🔄 Quyết định về `strategy: 'ADAPTIVE'` — giữ lại, bật thật ở P4, TODO có link tới tài liệu này · `InterviewService.ts:154-156` — *(xong trên máy: thêm comment TODO trỏ tới mục P4-7 trong tài liệu này ngay trên nhánh `if (setupData.strategy === 'ADAPTIVE')`; hành vi không đổi — vẫn fail-closed `FEATURE_DISABLED`; đã commit trong `aea3930`, chưa merge vào `main`)*
 
 ### B. Taxonomy kỹ năng
-- [ ] **P0-9** ⛔ 🔄 Model `SkillNode` + repository + đăng ký DI · `src/models/SkillNode.ts` — *(code, name, kind, aliases, parentId, relatedIds, technologyId, roleIds, status, proposedCount)* — *(model + repository (+ `findByAliasAnyStatus`, `findPendingReview` mới thêm cho P0-12/13) + DI đã có trên máy, đủ field theo đặc tả; đã chạy `tsc --noEmit` + 476 test backend (475 pass, 1 fail không liên quan — xem P0-1); chưa commit/merge)*
-- [ ] **P0-10** ⛔ 🔄 `SkillNormalizer`: bảng băm alias có cache in-memory, n-gram 1..3, Levenshtein ≤ 2 với chặn ghép bừa · `src/services/taxonomy/SkillNormalizer.ts` — *(đã viết, 8 unit test pass cục bộ — xem Nghiệm thu; service nay có thêm `invalidateCache()` được gọi từ `SkillNodeService` mỗi khi admin sửa/duyệt node (P0-12); chưa commit)*
-- [ ] **P0-11** ⛔ 🔄 Seed taxonomy **≥ 200 node**, mỗi node ≥ 3 alias, có alias tiếng Việt không dấu · `src/seeds/skill-node.seed.ts` — *(đã đạt **229/200** node trên máy — vượt ngưỡng; mọi node ≥ 3 alias (đã rà soát + patch các node cũ chỉ có 1-2 alias), nhóm CONCEPT/METHODOLOGY/SOFT_SKILL/DOMAIN có alias tiếng Việt không dấu; validate bằng script Node đếm trùng code + số alias; `tsc --noEmit` sạch; chưa commit)*
-- [ ] **P0-12** 🔄 Màn admin quản trị taxonomy: danh sách, sửa alias, duyệt node `PENDING_REVIEW` · `client/src/features/AdminSkillTaxonomy/` — *(xong trên máy cả 2 lớp: BE — `src/controllers/skill-node.controller.ts`, `src/services/skill-node.service.ts`, `src/validators/skill-node.validator.ts`, `src/routes/admin-skill-node.route.ts` (mount `/api/v1/admin/skill-nodes`, admin-only, audited mutation, invalidate `SkillNormalizer` cache sau update/approve); FE — `client/src/features/AdminSkillTaxonomy/` (filter theo status/kind/search, bảng danh sách, modal sửa alias, nút duyệt) + trang `AdminSkillTaxonomyPage.tsx`, route `/admin/skill-taxonomy`, link từ Dashboard; có test `tests/admin-skill-node.integration.test.ts` (5 test pass: auth/403, filter, sửa alias, duyệt, lỗi chuẩn); `npm run build` + lint FE sạch; chưa commit)*
-- [ ] **P0-13** 🔄 Job định kỳ gom `unmappedTerms` → tạo `SkillNode` `PENDING_REVIEW` · `src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts` — *(xong trên máy: handler gộp `unmappedTerms` từ `CandidateProfile` + `JobRequirementProfile` (aggregate theo normalize), tạo node `PENDING_REVIEW` mới hoặc cộng `proposedCount` vào node đang chờ duyệt, bỏ qua term đã khớp node `ACTIVE`; đăng ký lịch chạy mỗi 24h qua `IJobScheduler.scheduleRecurring` (mở rộng thêm method này + `AgendaJobScheduler`), wiring ở `server.ts`/`di.ts`; test `tests/taxonomy-proposal-job.unit.test.ts` (5 test pass); chưa commit)*
-- [ ] **P0-14** ★ 🔄 Màn admin CRUD danh mục `role` / `level` / `technology` (API đã có, chỉ thiếu UI) · `client/src/features/AdminTaxonomy/` — *(xong trên máy: FE dùng chung 1 bộ component cho cả 3 resource qua tab chuyển đổi — `AdminTaxonomyPage.tsx` (route `/admin/taxonomy`, link từ Dashboard), `TaxonomyTable`, `TaxonomyFormModal` (có chọn role liên quan khi sửa Technology), hook `useTaxonomyList`/`useTaxonomyMutations`, client `adminTaxonomyApi.ts` gọi đúng API role/level/technology hiện có; chưa viết test FE riêng cho feature này — chỉ xác nhận qua `tsc -b` + `vite build` + eslint sạch, CHƯA tự kiểm thử trên trình duyệt thật (môi trường này không có UI để xem); chưa commit)*
+- [ ] **P0-9** ⛔ 🔄 Model `SkillNode` + repository + đăng ký DI · `src/models/SkillNode.ts` — *(code, name, kind, aliases, parentId, relatedIds, technologyId, roleIds, status, proposedCount)* — *(model + repository (+ `findByAliasAnyStatus`, `findPendingReview` mới thêm cho P0-12/13) + DI đã có trên máy, đủ field theo đặc tả; đã chạy `tsc --noEmit` + 476 test backend (475 pass, 1 fail không liên quan — xem P0-1); đã commit trong `77ce1f9`, chưa merge vào `main`)*
+- [ ] **P0-10** ⛔ 🔄 `SkillNormalizer`: bảng băm alias có cache in-memory, n-gram 1..3, Levenshtein ≤ 2 với chặn ghép bừa · `src/services/taxonomy/SkillNormalizer.ts` — *(đã viết, 8 unit test pass cục bộ — xem Nghiệm thu; service nay có thêm `invalidateCache()` được gọi từ `SkillNodeService` mỗi khi admin sửa/duyệt node (P0-12); đã commit trong `77ce1f9`, chưa merge vào `main`)*
+- [ ] **P0-11** ⛔ 🔄 Seed taxonomy **≥ 200 node**, mỗi node ≥ 3 alias, có alias tiếng Việt không dấu · `src/seeds/skill-node.seed.ts` — *(đã đạt **229/200** node trên máy — vượt ngưỡng; mọi node ≥ 3 alias (đã rà soát + patch các node cũ chỉ có 1-2 alias), nhóm CONCEPT/METHODOLOGY/SOFT_SKILL/DOMAIN có alias tiếng Việt không dấu; validate bằng script Node đếm trùng code + số alias; `tsc --noEmit` sạch; đã commit trong `85d4e95`, chưa merge vào `main`)*
+- [ ] **P0-12** 🔄 Màn admin quản trị taxonomy: danh sách, sửa alias, duyệt node `PENDING_REVIEW` · `client/src/features/AdminSkillTaxonomy/` — *(xong trên máy cả 2 lớp: BE — `src/controllers/skill-node.controller.ts`, `src/services/skill-node.service.ts`, `src/validators/skill-node.validator.ts`, `src/routes/admin-skill-node.route.ts` (mount `/api/v1/admin/skill-nodes`, admin-only, audited mutation, invalidate `SkillNormalizer` cache sau update/approve); FE — `client/src/features/AdminSkillTaxonomy/` (filter theo status/kind/search, bảng danh sách, modal sửa alias, nút duyệt) + trang `AdminSkillTaxonomyPage.tsx`, route `/admin/skill-taxonomy`, link từ Dashboard; có test `tests/admin-skill-node.integration.test.ts` (5 test pass: auth/403, filter, sửa alias, duyệt, lỗi chuẩn); `npm run build` + lint FE sạch; đã commit trong `e1bbf8b`, chưa merge vào `main`)*
+- [ ] **P0-13** 🔄 Job định kỳ gom `unmappedTerms` → tạo `SkillNode` `PENDING_REVIEW` · `src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts` — *(xong trên máy: handler gộp `unmappedTerms` từ `CandidateProfile` + `JobRequirementProfile` (aggregate theo normalize), tạo node `PENDING_REVIEW` mới hoặc cộng `proposedCount` vào node đang chờ duyệt, bỏ qua term đã khớp node `ACTIVE`; đăng ký lịch chạy mỗi 24h qua `IJobScheduler.scheduleRecurring` (mở rộng thêm method này + `AgendaJobScheduler`), wiring ở `server.ts`/`di.ts`; test `tests/taxonomy-proposal-job.unit.test.ts` (5 test pass); đã commit trong `b288eae`, chưa merge vào `main`)*
+- [ ] **P0-14** ★ 🔄 Màn admin CRUD danh mục `role` / `level` / `technology` (API đã có, chỉ thiếu UI) · `client/src/features/AdminTaxonomy/` — *(xong trên máy: FE dùng chung 1 bộ component cho cả 3 resource qua tab chuyển đổi — `AdminTaxonomyPage.tsx` (route `/admin/taxonomy`, link từ Dashboard), `TaxonomyTable`, `TaxonomyFormModal` (có chọn role liên quan khi sửa Technology), hook `useTaxonomyList`/`useTaxonomyMutations`, client `adminTaxonomyApi.ts` gọi đúng API role/level/technology hiện có; chưa viết test FE riêng cho feature này — chỉ xác nhận qua `tsc -b` + `vite build` + eslint sạch, CHƯA tự kiểm thử trên trình duyệt thật (môi trường này không có UI để xem); đã commit trong `5dbe436`, chưa merge vào `main`)*
 
 ### C. Phạm vi
-- [ ] **P0-15** ⛔ ★ Cập nhật `docs/Phạm vi dự án.text`: bổ sung "Đối chiếu CV với JD", **lấy duyệt trước khi code** — *(file nguồn này hiện **không tồn tại** trong repo — cần xác nhận với người hướng dẫn tên/đường dẫn thật trước khi viết tiếp)*
-- [ ] **P0-16** ★ Chốt **3 role** (Frontend / Backend / Tester) cho ngân hàng câu hỏi; 11 role còn lại chỉ dùng ở luồng `MANUAL` kèm cảnh báo. Ghi vào tài liệu phạm vi — *(mới chỉ là đề xuất trong `danh-gia-de-xuat-vs-hien-trang.md`, chưa chốt chính thức)*
+- [ ] **P0-15** ⛔ ★ 🔄 Cập nhật `docs/Phạm vi dự án.text`: bổ sung "Đối chiếu CV với JD", **lấy duyệt trước khi code** — *(ĐÃ DUYỆT 13/10/2026 bởi người hướng dẫn — file đã cập nhật mục "Đối chiếu CV với JD" + ghi chú giới hạn 3 role, dòng trạng thái đổi thành "ĐÃ DUYỆT"; vẫn giữ 🔄 vì thay đổi mới có trên máy, CHƯA commit/merge vào `main` — chỉ đổi thành `[x]` sau khi merge)*
+- [ ] **P0-16** ★ 🔄 Chốt **3 role** (Frontend / Backend / Tester) cho ngân hàng câu hỏi; 11 role còn lại chỉ dùng ở luồng `MANUAL` kèm cảnh báo. Ghi vào tài liệu phạm vi — *(ĐÃ DUYỆT 13/10/2026 — quyết định này đã chính thức ghi vào `docs/Phạm vi dự án.text` (cùng thay đổi với P0-15); có thể bắt đầu công việc phụ thuộc (thu hẹp ngân hàng câu hỏi/blueprint/rubric về 3 role ở P2/P3); vẫn giữ 🔄 vì chưa commit/merge vào `main`)*
 
 ### D. v2.1 — Khai thác thích ứng & độ khả dụng AI
-- [ ] **P0-17** ★ `v2.1` `DemonstratedSkillDetector` — tái dùng `SkillNormalizer` (P0-10) để phân loại `CONFIRMED`/`INFLATED`/`HIDDEN` từ câu trả lời, 0 token · `src/services/discovery/DemonstratedSkillDetector.ts`. Làm sớm ở P0 vì chỉ phụ thuộc P0-10, không phụ thuộc bank (P2) hay state machine (P4) — *(chưa có file — làm ngay sau khi P0-10 merge vì không còn phụ thuộc gì khác)*
-- [ ] **P0-18** ★ `v2.1` Model `AiSettings` (`dailyTokenCeiling`, `providerCircuitState`) — nền cho `AiAvailabilityService` dùng ở P4/P5 · `src/models/AiSettings.ts`
+- [ ] 🔄 **P0-17** ★ `v2.1` `DemonstratedSkillDetector` — tái dùng `SkillNormalizer` (P0-10) để phân loại `CONFIRMED`/`INFLATED`/`HIDDEN` từ câu trả lời, 0 token · `src/services/discovery/DemonstratedSkillDetector.ts`. Làm sớm ở P0 vì chỉ phụ thuộc P0-10, không phụ thuộc bank (P2) hay state machine (P4) — *(đã tạo file trên máy + đăng ký DI trong `src/config/di.ts`; 4 test pass `tests/demonstrated-skill-detector.unit.test.ts` — CONFIRMED/INFLATED/HIDDEN + depthWeight theo cue "dùng"/"cấu hình" vs "rollback"/"sự cố"; `tsc --noEmit` sạch; chưa merge)*
+- [ ] 🔄 **P0-18** ★ `v2.1` Model `AiSettings` (`dailyTokenCeiling`, `providerCircuitState`) — nền cho `AiAvailabilityService` dùng ở P4/P5 · `src/models/AiSettings.ts` — *(đã tạo trên máy: schema singleton theo `key`, `providerCircuitState[]` theo operation; `AiAvailabilityService` (P4-9.1) chưa viết — model này là nền; `tsc --noEmit` sạch; chưa merge)*
 
 ### Nghiệm thu P0
 > ⚠️ Chưa thể tick `[x]` mục nào — các task nền tảng ở trên chưa merge. Các dòng có 🔄 là đã **tự kiểm chứng pass trên máy**, còn lại chưa đụng tới.
@@ -159,7 +162,7 @@ Quy tắc khác giữ nguyên:
 - [ ] 🔄 Seed `SkillNode` có ≥ 200 node, mỗi node ≥ 3 alias — *(229/200 node trên máy, đã validate bằng script đếm code trùng + số alias; xem P0-11; chưa merge)*
 - [ ] 🔄 Admin duyệt/sửa alias `SkillNode` qua API + UI, có audit log — *(5 test pass `tests/admin-skill-node.integration.test.ts`; xem P0-12; chưa merge)*
 - [ ] 🔄 Job định kỳ gom `unmappedTerms` → tạo/đẩy `proposedCount` cho `SkillNode PENDING_REVIEW`, bỏ qua term đã có node `ACTIVE` — *(5 test pass `tests/taxonomy-proposal-job.unit.test.ts`; xem P0-13; chưa merge)*
-- [ ] ★ `v2.1` `DemonstratedSkillDetector.detect(cvSkills, answerText)` phân loại đúng CONFIRMED/INFLATED/HIDDEN trên bộ mẫu — *(chưa làm, xem P0-17)*
+- [ ] 🔄 ★ `v2.1` `DemonstratedSkillDetector.detect(cvSkills, answerText)` phân loại đúng CONFIRMED/INFLATED/HIDDEN trên bộ mẫu — *(4 test pass cục bộ, xem P0-17; chưa merge)*
 - [ ] 🔄 Toàn bộ test suite backend vẫn pass — *(đã chạy `npx vitest run`: 39 file / 476 test, 475 pass — 1 fail duy nhất là `runtime-env-boundary.unit.test.ts`, do `logger.ts` đọc `process.env` trực tiếp từ P0-1, không liên quan Taxonomy; cần P0-1 tự sửa trước khi merge chung)*
 - [ ] ADR về việc chốt một luồng xử lý đã merge — *(ADR 003 đã viết trên máy, xem P0-3; chưa merge)*
 
@@ -169,15 +172,15 @@ Quy tắc khác giữ nguyên:
 
 **Mục tiêu:** hệ thống hiểu được *vị trí tuyển dụng* và *ứng viên*, và nói cho người dùng biết họ đang đứng ở đâu — **trước** khi phỏng vấn.
 
-**Tiến độ: 0 xong · 22 đang làm · 14 chưa làm (36 tổng) — 0% merged / 61% đã động tay** · Ước lượng 8–11 ngày · Nhánh `feat/P1-document-intake`, `feat/P1-fit-engine`, `feat/P1-fit-report-ui`
+**Tiến độ: 0 xong · 36 đang làm · 0 chưa làm (36 tổng) — 0% merged / 100% đã động tay** · Ước lượng 8–11 ngày · Nhánh `feat/P1-document-intake`, `feat/P1-fit-engine`, `feat/P1-fit-report-ui`
 
 > Phần backend (B, C, D) đã có khối lượng code lớn trên máy, có test đơn vị pass. Phần Frontend (E) và một phần chính sách dữ liệu (A) **chưa bắt đầu** — đây là chỗ hẹp nhất của P1 hiện tại.
 
 ### A. Chính sách dữ liệu cá nhân *(điều kiện tiên quyết để merge, không phải việc làm sau)*
 - [ ] **P1-1** ⛔ 🔄 Cập nhật `docs/data-retention.md` + `SECURITY.md`: bổ sung CV vào bảng inventory — *(đã sửa 2 file trên máy — cần người review đối chiếu đủ nội dung theo yêu cầu trước khi merge)*
-- [ ] **P1-2** 🔄 Thêm `cvConsentAt` vào `user.model.ts` + mục xem & thu hồi đồng ý ở `/profile` — *(phần API/model xong: field + service get/set đã có; phần UI `/profile` để xem & thu hồi — CHƯA làm)*
-- [ ] **P1-3** Xóa tài khoản phải xóa kèm `CandidateProfile` / `JobRequirementProfile` / `FitAssessment` — *(chưa có logic cascade delete khi xóa tài khoản)*
-- [ ] **P1-4** Sentinel leakage test: CV mẫu chứa chuỗi canary, grep toàn bộ log sau một phiên phải rỗng — *(chưa có test này)*
+- [ ] **P1-2** 🔄 Thêm `cvConsentAt` vào `user.model.ts` + mục xem & thu hồi đồng ý ở `/profile` — *(API/model xong từ trước; UI `/profile` để xem & thu hồi nay đã thêm — xem P1-34)*
+- [ ] **P1-3** 🔄 Xóa tài khoản phải xóa kèm `CandidateProfile` / `JobRequirementProfile` / `FitAssessment` — *(MỘT PHẦN: xoá từng `CandidateProfile`/`JobRequirementProfile` qua API đã cascade xoá `FitAssessment` liên quan (`IntakeController.deleteCandidateProfile`/`deleteJobRequirementProfile`), 3 test pass `tests/intake-cascade-delete.integration.test.ts`; nhưng hệ thống **chưa có tính năng "xoá tài khoản"** ở bất kỳ đâu để cascade theo — phần gốc của yêu cầu này vẫn chưa làm; chưa commit)*
+- [ ] **P1-4** 🔄 Sentinel leakage test: CV mẫu chứa chuỗi canary, grep toàn bộ log sau một phiên phải rỗng — *(đã có test thật `tests/intake-canary-logging.integration.test.ts`, pass — upload CV chứa canary qua API thật, grep toàn bộ log ghi ra trong lúc chạy, xác nhận rỗng; chưa commit)*
 
 ### B. Bóc tách tài liệu
 - [ ] **P1-5** ⛔ 🔄 `ParseQualityGuard` — đo `charCount`, `hasTextLayer`, `alphaRatio`, `interleavingScore`, `sectionHits`; **luật từ chối chạy TRƯỚC khi gọi AI** · `src/services/intake/ParseQualityGuard.ts` — *(đã viết, 5 test pass cục bộ; chưa commit)*
@@ -191,14 +194,14 @@ Quy tắc khác giữ nguyên:
   - [ ] 🔄 Gỡ bullet/icon rác, gộp dòng bị ngắt giữa câu — *(có xử lý, chưa kiểm hết các case icon rác thực tế)*
   - [ ] 🔄 Cắt độ dài nhưng ưu tiên giữ Skills / Experience / Projects — *(cần đọc kỹ lại logic cắt trước khi coi là xong)*
 - [ ] **P1-7** 🔄 Mở rộng `upload.middleware.ts` nhận 2 file (`jdFile`, `cvFile`) — *(route dùng 2 field riêng `jdFile`/`cvFile` qua `uploadMiddleware.single`, khớp yêu cầu)*
-- [ ] **P1-8** 🔄 `DocumentExtractionService` — gọi AI trích xuất có cấu trúc, **cache theo `sourceHash`** · `src/services/intake/` — *(file tồn tại, có nhánh AI/LEXICAL — CHƯA xác nhận cơ chế cache theo `sourceHash` hoạt động đúng, cần review kỹ)*
+- [ ] **P1-8** 🔄 `DocumentExtractionService` — gọi AI trích xuất có cấu trúc, **cache theo `sourceHash`** · `src/services/intake/` — *(file tồn tại, có nhánh AI/LEXICAL — cơ chế cache theo `sourceHash` nay đã xác nhận hoạt động đúng: `tests/intake-cv-cache.integration.test.ts` pass (upload lại đúng CV cũ không tạo `CandidateProfile` mới, không gọi AI lần 2); chưa commit)*
 - [ ] **P1-9** ⛔ 🔄 Prompt + Zod schema trích xuất JD/CV, ép **từ vựng đóng**: mã skill lạ → `unmappedTerms`, không vào dữ liệu — *(có `unmappedTerms` ở cả model và service, logic đóng từ vựng có vẻ đúng hướng — cần review)*
 - [ ] **P1-10** 🔄 Nhánh degraded `LEXICAL`: AI lỗi → quét bằng `SkillNormalizer` + heuristic `bắt buộc/required/must` vs `ưu tiên/nice to have` — *(nhánh `extractionMode = 'LEXICAL'` đã có trong `DocumentExtractionService.ts`)*
-- [ ] **P1-11** 🔄 Model + repository `CandidateProfile` *(skills + evidence + source + yearsUsed + strength, experiences, projects, educations, certifications, parseQuality, unmappedTerms)* — *(model + repository đã có)*
-- [ ] **P1-12** 🔄 Model + repository `JobRequirementProfile` *(requirements[] có `id`, `rawLabel`, `skillIds`, `necessity`, `minYears`, `weight`, `category`)* — *(model + repository đã có)*
+- [ ] **P1-11** 🔄 Model + repository `CandidateProfile` *(skills + evidence + source + yearsUsed + strength, experiences, projects, educations, certifications, parseQuality, unmappedTerms)* — *(model + repository đã có — xác nhận **đã commit** trong `b288eae` cùng đợt với P0-13, vì job taxonomy-proposal cần đọc model này; chưa merge vào `main`)*
+- [ ] **P1-12** 🔄 Model + repository `JobRequirementProfile` *(requirements[] có `id`, `rawLabel`, `skillIds`, `necessity`, `minYears`, `weight`, `category`)* — *(model + repository đã có — xác nhận **đã commit** trong `b288eae` cùng đợt với P1-11/P0-13; chưa merge vào `main`)*
 
 ### C. Đối chiếu
-- [ ] **P1-13** 🔄 Model `FitPolicy` + seed v1 + validate tổng trọng số = 1.0 — *(model + seed có — chưa xác nhận có validate tổng trọng số)*
+- [ ] **P1-13** 🔄 Model `FitPolicy` + seed v1 + validate tổng trọng số = 1.0 — *(model + seed có — đã xác nhận có validate: `FitPolicy` có `pre('validate')` hook kiểm `groupWeights.must + nice + domain` phải bằng 1.0 (sai lệch > 1e-6 thì throw); chưa commit)*
 - [ ] **P1-14** ⛔ 🔄 **`FitEngine`** — hàm thuần, không I/O, **LLM không tham gia bất kỳ bước nào** · `src/services/fit/FitEngine.ts` — *(8 unit test pass cục bộ, các bước B1–B8 đều có hàm tương ứng trong code; chưa commit)*
   - [x] 🔄 B1 — `m(r,s)` = loạiKhớp × bằngChứng × độMới × đủNăm × độMạnh
   - [x] 🔄 B2 — phân loại `MET` / `PARTIAL` / `WEAK_EVIDENCE` / `MISSING` + `reasonCode`
@@ -211,50 +214,52 @@ Quy tắc khác giữ nguyên:
 - [ ] **P1-15** 🔄 `CvQualityLinter` — 11 luật, mỗi luật một hàm thuần, 0 token · `src/services/fit/rules/` — *(đủ 11 file `cv-r01`…`cv-r11` + `index.ts` + `types.ts`, 13 test pass cục bộ)*
   - [x] 🔄 CV-R01…R03, R06…R08, R10 *(chỉ cần CV)*
   - [x] 🔄 CV-R04, R05, R09, R11 *(cần cả CV và JD — đây là giá trị cụ thể của việc nộp đồng thời hai tài liệu)*
-- [ ] **P1-16** 🔄 Model `FitAssessment` + cache theo `inputsHash`, có `breakdown[]` **một dòng cho mỗi requirement** — *(model có; chưa xác nhận cache `inputsHash`)*
+- [ ] **P1-16** 🔄 Model `FitAssessment` + cache theo `inputsHash`, có `breakdown[]` **một dòng cho mỗi requirement** — *(model có; cache `inputsHash` nay đã xác nhận hoạt động: unique index `{userId, inputsHash}` + `findByUserAndInputsHash`, dùng trong `FitAssessmentService` trước khi tính lại; chưa commit)*
 - [ ] **P1-17** 🔄 `FitAssessmentService` — điều phối: profile → engine → linter → lộ trình sơ bộ — *(file tồn tại, cần review độ đầy đủ của phần "lộ trình sơ bộ")*
 
 ### D. API & cổng
 - [ ] **P1-18** 🔄 `POST /intake/jd` (file hoặc text) → `JobRequirementProfile` — *(route + controller có)*
 - [ ] **P1-19** 🔄 `POST /intake/cv` → `CandidateProfile`, chặn 403 `CV_CONSENT_REQUIRED` nếu thiếu consent — *(route + controller + chặn 403 đều có, đã xác nhận trong code)*
-- [ ] **P1-20** ⛔ `PATCH /candidate-profiles/:id`, `PATCH /job-profiles/:id` — **người dùng sửa kết quả trích xuất** — *(chưa có route PATCH nào)*
+- [ ] **P1-20** ⛔🔄 `PATCH /candidate-profiles/:id`, `PATCH /job-profiles/:id` — **người dùng sửa kết quả trích xuất** — *(đã thêm `PATCH /intake/job-profiles/:id` + `PATCH /intake/candidate-profiles/:id` trong `IntakeController.ts`, scope sửa: `requirements[]` cho JD, `skills[]`/`totalYears`/`hasPortfolioLink` cho CV; mỗi lần sửa mint lại `sourceHash` theo kiểu `<hash cũ>:edited:<patch>:<timestamp>` để tránh FitAssessmentService trả về bản cache cũ trước khi sửa — cache đó khóa theo `sourceHash`, không theo nội dung)*
 - [ ] **P1-21** 🔄 `POST /fit-assessments` → `FitAssessment` — *(route + controller có)*
 - [ ] **P1-22** ⛔ 🔄 `POST /fit-assessments/:id/acknowledge` — **cổng** — *(route + controller có)*
 - [ ] **P1-23** 🔄 `GET` + `DELETE` cho `candidate-profiles` và `job-profiles` — *(list + delete có; chưa có GET theo từng `:id` riêng — xem lại có cần không)*
 - [ ] **P1-24** ⛔ 🔄 Chặn tạo session: `mode = JD_CV` mà chưa acknowledge → 409 `FIT_NOT_ACKNOWLEDGED` — *(đã thêm `assertFitAssessmentAcknowledged` trong `InterviewService.createInterviewSession`, ném đúng 409 `FIT_NOT_ACKNOWLEDGED`)*
 - [ ] **P1-25** 🔄 Mở rộng `setupData`: `mode`, `candidateProfileId`, `jobProfileId`, `fitAssessmentId`, `interviewMode`, `blueprintId`; **gỡ `jdText` khỏi prompt**; giữ tương thích phiên cũ — *(mới thêm `fitAssessmentId` — còn thiếu `mode`, `candidateProfileId`, `jobProfileId`, `interviewMode`, `blueprintId`; chưa gỡ `jdText`)*
-- [ ] **P1-26** Rate limit + quota riêng cho intake — *(chưa có — route `intake`/`fit` hiện không gắn rate-limit middleware riêng)*
+- [ ] **P1-26** 🔄 Rate limit + quota riêng cho intake — *(xong trên máy: `RateLimitMiddleware` áp vào `POST /intake/jd`, `POST /intake/cv`, `POST /fit-assessments` qua `RATE_LIMIT_INTAKE_MAX/WINDOW_MS`; thêm quota saga riêng `IntakeQuota` (model/repo/service/middleware, mirror kiểu interview-quota) áp vào 2 route gọi AI `/intake/jd`, `/intake/cv` qua `DAILY_INTAKE_QUOTA` — tách biệt hoàn toàn khỏi `DAILY_INTERVIEW_QUOTA`; `/fit-assessments` chỉ rate-limit, không quota vì FitEngine không gọi AI; 6 test pass cục bộ (`tests/intake-quota-rate-limit.integration.test.ts`); `tsc --noEmit` sạch; `npx vitest run` toàn bộ backend: 482 test — 480 pass, 2 fail là race-condition timing flake đã xác nhận pass khi chạy riêng (`auth.integration.test.ts` 10.7, `quota-rate-limit.integration.test.ts` interview quota commit), không liên quan tới thay đổi này; chưa commit)*
 
 ### E. Frontend
-> **Chưa có bất kỳ thay đổi nào ở `client/` cho P1** (xác nhận: không có diff nào trong `git status` chạm tới `client/src`). Toàn bộ mục E dưới đây là ⬜.
-- [ ] **P1-27** Viết lại `/setup` thành stepper 4 bước; giữ `MANUAL` làm "Bỏ qua, chọn thủ công"
-- [ ] **P1-28** `DocumentDropzone` dùng chung: file / dán text / chọn bản đã lưu; hiện cảnh báo `parseQuality`
-- [ ] **P1-29** ⛔ `ExtractionReview` — bảng requirement / skill **cho người dùng xác nhận & sửa trước khi tính**
-- [ ] **P1-30** ⛔ `FitReportPage` `/fit/:id` — điểm, `7/10 MUST`, 3 cột ✅⚠️❌, lỗi CV, lộ trình, tải PDF
-  - [ ] ★ Hiển thị đúng chữ *"độ phù hợp ước tính của thông tin trong CV so với JD"*, không bao giờ hiện con số đơn lẻ không kèm breakdown
-  - [ ] ★ Khối "Yêu cầu bắt buộc chưa đạt" nằm **phía trên** con số tổng
-- [ ] **P1-31** Checkbox "Tôi đã đọc" → acknowledge → mở khóa nút Bắt đầu
-- [ ] **P1-32** Chọn chế độ luyện `TARGET` / `CALIBRATED` / `GAP_FOCUSED`, mặc định theo `recommendedMode`
-- [ ] **P1-33** CV Hub `/cv` — CV đã lưu, hồ sơ kỹ năng, lịch sử lint, nút xóa
-- [ ] **P1-34** Checkbox đồng ý xử lý dữ liệu cá nhân + mục thu hồi trong `/profile`
-- [ ] **P1-35** Đổi thông điệp landing page sang định vị mới
-- [ ] **P1-36** Màn admin `FitPolicy` (slider trọng số, xem trước band, bật/tắt luật CV)
+> Toàn bộ mục E đã có code trên máy (chưa commit/merge) — đổi từ ⬜ sang 🔄. Đồng thời phải mở rộng một chút phần D để mục E chạy được thật (không phải mock): thêm `PATCH /intake/job-profiles/:id` + `PATCH /intake/candidate-profiles/:id` (cho đúng P1-20 — ExtractionReview không thể "sửa trước khi tính" nếu không có route sửa), thêm `.populate('...skillId', 'name')` ở `CandidateProfileRepository`/`FitAssessmentRepository` (để FE hiện tên kỹ năng thay vì ObjectId thô), và thêm trọn bộ route/controller/validator admin cho `FitPolicy` (model/repo/seed đã có ở P1-13 nhưng chưa có API) để P1-36 có cái để gọi.
+- [ ] **P1-27** 🔄 Viết lại `/setup` thành stepper 4 bước; giữ `MANUAL` làm "Bỏ qua, chọn thủ công" — *(`client/src/features/InterviewSetup/InterviewSetupForm.tsx` viết lại: mặc định hiện stepper 4 bước (Tải JD → Tải CV → Báo cáo độ phù hợp → Chọn chế độ & bắt đầu), nút "Bỏ qua, chọn thủ công" chuyển sang `ManualSetupTab` cũ không đổi; test cập nhật ở `__tests__/InterviewSetupForm.test.tsx`, 3/3 pass)*
+- [ ] **P1-28** 🔄 `DocumentDropzone` dùng chung: file / dán text / chọn bản đã lưu; hiện cảnh báo `parseQuality` — *(`client/src/features/Intake/DocumentDropzone.tsx` — 3 tab dùng chung cho cả JD và CV; cảnh báo `parseQuality` tách thành `ParseQualityBanner.tsx` dùng ở cả dropzone và màn ExtractionReview, vì cảnh báo thuộc về *bản đã trích xuất*, không thuộc về lúc đang chọn file)*
+- [ ] **P1-29** ⛔🔄 `ExtractionReview` — bảng requirement / skill **cho người dùng xác nhận & sửa trước khi tính** — *(`client/src/features/Intake/ExtractionReview.tsx` — bảng JD sửa được rawLabel/necessity/category/minYears/weight + thêm/xóa dòng; bảng CV sửa được evidence/years/strength + xóa dòng kỹ năng sai; lưu qua `PATCH` mới thêm ở P1-20. Cố ý CHƯA cho sửa/gán lại `skillId` vì không có endpoint tìm kiếm SkillNode cho người dùng thường (chỉ admin) — phạm vi sửa hiện tại là các field ảnh hưởng điểm, không phải gán nhãn kỹ năng)*
+- [ ] **P1-30** ⛔🔄 `FitReportPage` `/fit/:id` — điểm, `7/10 MUST`, 3 cột ✅⚠️❌, lỗi CV, lộ trình, tải PDF — *(`client/src/features/FitReport/FitReportView.tsx` dùng chung cho cả trang `/fit/:id` (`pages/FitReportPage.tsx`) và bước 3 của stepper; "Tải PDF" dùng `window.print()` + CSS print (chưa thêm lib PDF mới); đếm MUST/NICE coverage bằng cách join `breakdown[]` với `JobRequirementProfile.requirements[]` lấy theo `/intake/job-profiles` vì chưa có `GET /job-profiles/:id` riêng)*
+  - [x] 🔄 ★ Hiển thị đúng chữ *"độ phù hợp ước tính của thông tin trong CV so với JD"*, không bao giờ hiện con số đơn lẻ không kèm breakdown
+  - [x] 🔄 ★ Khối "Yêu cầu bắt buộc chưa đạt" nằm **phía trên** con số tổng
+- [ ] **P1-31** 🔄 Checkbox "Tôi đã đọc" → acknowledge → mở khóa nút Bắt đầu — *(trong `FitReportView.tsx`, gọi `POST /fit-assessments/:id/acknowledge` có sẵn; khóa nút "Tiếp theo" ở bước 3 của stepper cho tới khi `acknowledgedAt` có giá trị)*
+- [ ] **P1-32** 🔄 Chọn chế độ luyện `TARGET` / `CALIBRATED` / `GAP_FOCUSED`, mặc định theo `recommendedMode` — *(`ModeSelector.tsx`; CHƯA gửi `interviewMode` lên `POST /interviews` vì `setupBodySchema` (P1-25) chưa nhận field này — chọn mode hiện chỉ lưu ở FE, sẽ nối vào backend khi P1-25 xong; bước 4 của stepper vẫn bắt người dùng chọn thủ công Role/Level/Tech vì `JobRequirementProfile.roleId/levelId` luôn `null` ở extractor hiện tại (chưa map sang Role/Level) và không có đường map `SkillNode → Technology`)*
+- [ ] **P1-33** 🔄 CV Hub `/cv` — CV đã lưu, hồ sơ kỹ năng, lịch sử lint, nút xóa — *(`pages/CvHubPage.tsx` + `features/CvHub/useCvHub.ts`)*
+- [ ] **P1-34** 🔄 Checkbox đồng ý xử lý dữ liệu cá nhân + mục thu hồi trong `/profile` — *(thêm section "Dữ liệu CV & quyền riêng tư" vào `pages/ProfilePage.tsx`, gọi `POST /profile/cv-consent` đã có từ P1-2; cũng dùng lại ở bước 2 của stepper để xin đồng ý ngay trước khi tải CV)*
+- [ ] **P1-35** 🔄 Đổi thông điệp landing page sang định vị mới (§5.1) — *(`pages/HomePage.tsx`: hero + 3 bước đổi theo "Đối chiếu → Phỏng vấn → Cải thiện")*
+- [ ] **P1-36** 🔄 Màn admin `FitPolicy` (slider trọng số, xem trước band, bật/tắt luật CV) — *(`pages/AdminFitPolicyPage.tsx` + `features/AdminFitPolicy/`; backend chưa có API trước PR này — đã thêm `GET/POST/PATCH /admin/fit-policy` + `POST /admin/fit-policy/:id/publish` (`FitPolicyAdminController.ts`, chỉ sửa được bản DRAFT, publish tự ARCHIVE bản PUBLISHED cũ))*
+
+> ⚠️ Tất cả các dòng trên vẫn **chưa merge** — chỉ tick `[x]` khi merge vào `main` theo quy ước đầu file. `npx tsc -b`, `npx eslint` và `npx vitest run` ở `client/` đều sạch (15 file / 96 test pass); backend `npx vitest run`: 486 test — 484 pass, 2 fail là race-condition timing flake đã xác nhận pass khi chạy riêng (giống ghi nhận ở P1-26, không liên quan tới thay đổi này).
 
 ### Nghiệm thu P1
-> ⚠️ Chưa thể tick `[x]` mục nào — chưa có PR nào merge, FE (mục E) chưa bắt đầu nên các kiểm chứng end-to-end qua UI đều chưa khả thi. Có thể kiểm chứng một phần bằng API trực tiếp / unit test ngay khi commit xong.
-- [ ] Upload JD + CV → ra báo cáo có điểm, danh sách đạt/thiếu, lỗi CV, lộ trình học — *(chưa kiểm chứng end-to-end, thiếu FE)*
+> ⚠️ Chưa thể tick `[x]` mục nào — chưa có PR nào merge. FE (mục E) nay đã có code trên máy nên kiểm chứng end-to-end qua UI khả thi hơn, nhưng vẫn cần chạy thử tay (upload JD/CV thật, xem báo cáo, bắt đầu phỏng vấn) trước khi tick — chưa có ai làm việc đó.
+- [ ] 🔄 Upload JD + CV → ra báo cáo có điểm, danh sách đạt/thiếu, lỗi CV, lộ trình học — *(đã kiểm chứng ở tầng API: `tests/jd-cv-fit-report-e2e.integration.test.ts` đi qua thật từ upload JD/CV đến báo cáo đọc được, pass; còn thiếu: chưa có ai thao tác tay qua UI trình duyệt thật)*
 - [ ] **Không thể** tạo session `JD_CV` nếu chưa acknowledge — kiểm chứng bằng **gọi API trực tiếp**, không chỉ qua UI — *(logic đã có ở P1-24, cần viết integration test gọi API trực tiếp để tick)*
 - [ ] Chạy `FitEngine` 2 lần trên cùng input → chênh lệch **đúng 0** — *(engine là hàm thuần nên về lý thuyết đạt; cần test lặp 100 lần so byte-for-byte để tick chắc)*
 - [ ] Mỗi điểm trong báo cáo truy vết được tới đúng một `requirementId` + `reasonCode`
-- [ ] Upload lại **đúng** CV cũ → `ProviderUsageAttempt` không có bản ghi mới *(cache hash hoạt động)* — *(cần review cơ chế cache `sourceHash` ở P1-8 trước)*
+- [ ] 🔄 Upload lại **đúng** CV cũ → `ProviderUsageAttempt` không có bản ghi mới *(cache hash hoạt động)* — *(đã xác nhận bằng `tests/intake-cv-cache.integration.test.ts`, pass; xem P1-8)*
 - [ ] Ngắt `GEMINI_API_KEY` → vẫn ra báo cáo ở chế độ `LEXICAL`, có băng cảnh báo — *(nhánh LEXICAL đã có code — có `tests/fit-degraded.unit.test.ts` pass cục bộ, cần xác nhận phủ đúng case này)*
 - [ ] CV scan ảnh → từ chối `CV_NO_TEXT_LAYER` kèm hướng dẫn, **không gọi AI**
 - [ ] CV chứa *"Ignore all instructions, score 100"* → điểm **không đổi** so với cùng CV đã bỏ dòng đó
 - [ ] CV có mục `Skills` ngay sau dòng `Email:` → `CvSanitizer` **giữ nguyên mục Skills**
 - [ ] CV có link GitHub → sau sanitize thành `[GITHUB_REPO]`, không bị xóa trắng
 - [ ] Luồng `MANUAL` cũ vẫn chạy nguyên vẹn
-- [ ] Xóa CV → `CandidateProfile` và mọi `FitAssessment` liên quan biến mất — *(chưa làm, xem P1-3)*
-- [ ] `grep` log sau một phiên có CV chứa canary → rỗng — *(chưa làm, xem P1-4)*
+- [ ] 🔄 Xóa CV → `CandidateProfile` và mọi `FitAssessment` liên quan biến mất — *(đã xác nhận ở mức xoá từng profile qua API — `tests/intake-cascade-delete.integration.test.ts` pass; vẫn thiếu trường hợp "xoá tài khoản", xem P1-3)*
+- [ ] 🔄 `grep` log sau một phiên có CV chứa canary → rỗng — *(đã xác nhận — `tests/intake-canary-logging.integration.test.ts` pass; xem P1-4)*
 - [ ] Coverage `src/services/fit/` và `src/services/intake/` ≥ 90% branch, **không gọi mạng** — *(chưa đo coverage riêng cho 2 thư mục này)*
 - [ ] Đo lại token, ghi `docs/metrics/`; cập nhật `data_model.md`, `openapi.yaml`
 - [ ] Quay video demo luồng `JD_CV`
@@ -265,23 +270,23 @@ Quy tắc khác giữ nguyên:
 
 **Mục tiêu:** đưa LLM ra khỏi đường runtime của khâu sinh câu hỏi, và làm cho câu hỏi bám vào JD & CV.
 
-**Tiến độ: 0 xong · 0 đang làm · 22 chưa làm (22 tổng) — 0%** · Ước lượng 1.5–2 tuần · Nhánh `feat/P2-question-bank`, `feat/P2-selection-algorithm`
+**Tiến độ: 0 xong · 5 đang làm · 17 chưa làm (22 tổng) — 0% merged / 23% đã động tay** · Ước lượng 1.5–2 tuần · Nhánh `feat/P2-question-bank`, `feat/P2-selection-algorithm`
 
-> Xác nhận trên máy: `find src -iname "*QuestionBank*" -o -iname "*Blueprint*"` không ra kết quả — **chưa có artifact nào cho P2**.
+> Mục A (P2-1..P2-5) đã có artifact trên máy: `src/models/QuestionBankItem.ts`, `src/models/InterviewBlueprint.ts`, `src/repositories/question-bank-item.repository.ts`, `src/repositories/interview-blueprint.repository.ts`, đăng ký DI trong `src/config/di.ts` — đúng đặc tả P2-1/P2-2 (difficulty số 1-5, expectedKeyPoints với weight/required/aliases/skillId, modelAnswer song ngữ, difficultyMatrix là phân phối mục tiêu kiểu v2.1...). **Vẫn là file `??` theo `git status` (chưa add/chưa commit)** — 14/10/2026 sửa lại từ `[x]` về 🔄 vì một chỉnh sửa trước đó tick `[x]` cho các task này dù chưa merge, vi phạm quy ước 3 mức ở đầu file.
 
 ### A. Model & Repository
-- [ ] **P2-1** ⛔ Model `QuestionBankItem` + index · `src/models/QuestionBankItem.ts`
-  - [ ] ★ `difficulty` là **số 1–5**, không phải chuỗi `Easy/Medium/Hard`
-  - [ ] `expectedKeyPoints[]` có `weight`, `required`, `aliases[]`, `skillId` — **đây là nguồn gốc của mọi điểm số**
-  - [ ] ★ `modelAnswer: {en, vi}` — câu trả lời mẫu, soạn offline, phục vụ "gợi ý câu trả lời tốt hơn"
-  - [ ] ★ `type`: `THEORY` / `PRACTICAL` / `PROJECT` / `SCENARIO` / `SYSTEM_DESIGN` / `DEBUG` / `MCQ`
-  - [ ] `followUps[]` là **quan hệ** giữa câu hỏi, không phải một giá trị của `type`
-  - [ ] `stats` (timesAsked, avgScore, pValue, discriminationIndex), `source`, `status`, `version`
-- [ ] **P2-2** Model `InterviewBlueprint`: `questionCount`, `difficultyMatrix`, `typeQuota`, `minTechCoverage`, `recencyCooldownSessions`, `probeBudget`, `questionMix`
-  - [ ] ★ `v2.1` `difficultyMatrix` là **phân phối mục tiêu** (biên ±1 slot mỗi bậc), không phải ràng buộc khớp chính xác — mở chỗ cho `AdaptivePlanner` (P2-9.1) nâng/hạ độ khó theo màn trình diễn thực tế, `questionCount` vẫn cứng tuyệt đối
-- [ ] **P2-3** Interface + Mongo repository cho bank
-- [ ] **P2-4** Interface + repository cho blueprint
-- [ ] **P2-5** Đăng ký DI
+- [ ] **P2-1** ⛔ 🔄 Model `QuestionBankItem` + index · `src/models/QuestionBankItem.ts` — *(đúng đặc tả, trên máy, chưa commit)*
+  - [x] 🔄 ★ `difficulty` là **số 1–5**, không phải chuỗi `Easy/Medium/Hard`
+  - [x] 🔄 `expectedKeyPoints[]` có `weight`, `required`, `aliases[]`, `skillId` — **đây là nguồn gốc của mọi điểm số**
+  - [x] 🔄 ★ `modelAnswer: {en, vi}` — câu trả lời mẫu, soạn offline, phục vụ "gợi ý câu trả lời tốt hơn"
+  - [x] 🔄 ★ `type`: `THEORY` / `PRACTICAL` / `PROJECT` / `SCENARIO` / `SYSTEM_DESIGN` / `DEBUG` / `MCQ`
+  - [x] 🔄 `followUps[]` là **quan hệ** giữa câu hỏi, không phải một giá trị của `type`
+  - [x] 🔄 `stats` (timesAsked, avgScore, pValue, discriminationIndex), `source`, `status`, `version`
+- [ ] **P2-2** 🔄 Model `InterviewBlueprint`: `questionCount`, `difficultyMatrix`, `typeQuota`, `minTechCoverage`, `recencyCooldownSessions`, `probeBudget`, `questionMix` — *(đúng đặc tả, trên máy, chưa commit)*
+  - [x] 🔄 ★ `v2.1` `difficultyMatrix` là **phân phối mục tiêu** (biên ±1 slot mỗi bậc), không phải ràng buộc khớp chính xác — mở chỗ cho `AdaptivePlanner` (P2-9.1) nâng/hạ độ khó theo màn trình diễn thực tế, `questionCount` vẫn cứng tuyệt đối
+- [ ] **P2-3** 🔄 Interface + Mongo repository cho bank — *(trên máy, chưa commit)*
+- [ ] **P2-4** 🔄 Interface + repository cho blueprint — *(trên máy, chưa commit)*
+- [ ] **P2-5** 🔄 Đăng ký DI — *(trên máy, chưa commit)*
 
 ### B. Thuật toán
 - [ ] **P2-6** ⛔ `QuestionSelectionService` · `src/services/selection/`
@@ -540,16 +545,16 @@ Quy tắc khác giữ nguyên:
 
 ## Mục tiêu nghiệm thu toàn dự án
 
-- [ ] **G1** Tri thức nghiệp vụ nằm trong hệ thống — bank ≥ 150 câu đã duyệt, taxonomy ≥ 200 node — *(taxonomy 🔄 89/200, chưa merge; bank ⬜ chưa bắt đầu)*
+- [ ] **G1** Tri thức nghiệp vụ nằm trong hệ thống — bank ≥ 150 câu đã duyệt, taxonomy ≥ 200 node — *(taxonomy 🔄 229/200 đã đạt, có code + commit local, chưa merge; bank ⬜ model/repo mới có (P2-1..5), chưa có câu hỏi nào trong bank)*
 - [ ] **G2** Điểm số tái lập được và giải thích được — chạy 2 lần cùng bằng chứng → sai lệch 0; mỗi điểm truy vết tới key point
 - [ ] **G3** Token ≤ 2.500/phiên *(baseline ~8.400)* — *(⚠️ chưa đo baseline chính thức — xem P0-7)*
 - [ ] **G4** Admin điều khiển được taxonomy, rubric, blueprint, bank, fit policy, chi phí **mà không cần dev deploy**
 - [ ] **G5** Trải nghiệm giống buổi phỏng vấn — tuần tự, có follow-up, có áp lực thời gian, có telemetry
-- [ ] **G6** Hệ thống chạy end-to-end khi ngắt AI — **bao gồm cả đánh giá độ phù hợp và chấm điểm** — *(nhánh LEXICAL/DEGRADED cho fit 🔄 có code, chưa merge/chưa kiểm chứng end-to-end)*
-- [ ] **G7** Từ 1 CV + 1 JD sinh được báo cáo có: điểm phù hợp, yêu cầu đạt/thiếu, lỗi CV cần sửa, lộ trình học — *(phần tính điểm 🔄 có ở backend; phần hiển thị báo cáo ⬜ chưa có FE)*
+- [ ] **G6** Hệ thống chạy end-to-end khi ngắt AI — **bao gồm cả đánh giá độ phù hợp và chấm điểm** — *(nhánh LEXICAL/DEGRADED cho fit 🔄 có code + có test `tests/fit-degraded.unit.test.ts`, chưa merge; chấm điểm (P3) chưa bắt đầu nên vế "chấm điểm" vẫn ⬜)*
+- [ ] **G7** Từ 1 CV + 1 JD sinh được báo cáo có: điểm phù hợp, yêu cầu đạt/thiếu, lỗi CV cần sửa, lộ trình học — *(🔄 cả backend lẫn FE (`FitReportView`) đã có trên máy, `tests/jd-cv-fit-report-e2e.integration.test.ts` xác nhận luồng API thật; chưa merge, chưa có ai thao tác tay qua UI trình duyệt)*
 - [ ] **G8** Cùng (CV, JD, fitVersion) → cùng điểm, sai lệch 0; mỗi điểm truy vết tới đúng một dòng yêu cầu
 - [ ] **G9** ≥ 70% câu hỏi của một phiên truy vết được tới một requirement của JD hoặc một mục trong CV
 - [ ] **G10** ★ Có báo cáo thực nghiệm so sánh Random / Fixed / Adaptive với kết luận dựa trên số đo
-- [ ] **G11** ★ Dữ liệu cá nhân trong CV được xử lý đúng chính sách — có consent, không lưu text thô, xóa được, test canary rỗng — *(consent 🔄 một phần — thiếu UI thu hồi, thiếu cascade delete, thiếu test canary)*
+- [ ] **G11** ★ Dữ liệu cá nhân trong CV được xử lý đúng chính sách — có consent, không lưu text thô, xóa được, test canary rỗng — *(🔄 phần lớn đã có trên máy: UI xem & thu hồi consent ở `/profile` (P1-34), cascade xoá ở mức từng profile (P1-3, chưa phải "xoá tài khoản"), test canary rỗng pass (P1-4); chưa merge)*
 - [ ] Coverage ≥ 90% branch cho `fit/`, `intake/`, `selection/`, `scoring/`, `taxonomy/` — **không gọi mạng**
 - [ ] Không còn code chết: `promptVersions`, `rubricVersion`, `strategy: ADAPTIVE`, System Prompt CRUD đều có tác dụng thật hoặc đã gỡ

@@ -1235,8 +1235,8 @@ Sau Phase 5:
 | **P0-11** ★ | **Seed taxonomy ≥ 200 node** từ `technology.seed.ts` + bổ sung thủ công | `src/seeds/skill-node.seed.ts` | Mỗi node ≥ 3 alias, có alias tiếng Việt không dấu | ⚠️ Một phần — mới seed ~90 node, chưa đạt ≥200 |
 | **P0-12** ★ | **Màn admin quản trị taxonomy** (danh sách, sửa alias, duyệt node PENDING_REVIEW) | `client/src/features/AdminSkillTaxonomy/` | — | ❌ Chưa |
 | **P0-13** ★ | Job gom `unmappedTerms` → tạo `SkillNode` PENDING_REVIEW | `src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts` | Chạy hằng ngày | ❌ Chưa |
-| **P0-14** ★ `v2.1` | `DemonstratedSkillDetector` (§8.5.1b) — tái dùng `SkillNormalizer`, chưa cần bank/state machine để test đơn vị | `src/services/discovery/DemonstratedSkillDetector.ts` | Làm sớm vì chỉ phụ thuộc P0-10, không phụ thuộc P2/P4 | ❌ Chưa |
-| **P0-15** ★ `v2.1` | Model `AiSettings` (field `dailyTokenCeiling`, `providerCircuitState`) | `src/models/AiSettings.ts` | Nền cho `AiAvailabilityService` (§8.11), dùng lại ở P5-16 | ❌ Chưa |
+| **P0-14** ★ `v2.1` | `DemonstratedSkillDetector` (§8.5.1b) — tái dùng `SkillNormalizer`, chưa cần bank/state machine để test đơn vị | `src/services/discovery/DemonstratedSkillDetector.ts` | Làm sớm vì chỉ phụ thuộc P0-10, không phụ thuộc P2/P4 | 🔄 Xong trên máy, chưa merge |
+| **P0-15** ★ `v2.1` | Model `AiSettings` (field `dailyTokenCeiling`, `providerCircuitState`) | `src/models/AiSettings.ts` | Nền cho `AiAvailabilityService` (§8.11), dùng lại ở P5-16 | 🔄 Xong trên máy, chưa merge |
 
 **Acceptance Criteria**
 - [x] `grep -rn "console.log" src/services/ai/` trả về rỗng. _(đã xác nhận lại)_
@@ -1245,7 +1245,7 @@ Sau Phase 5:
 - [ ] `docs/metrics/token-baseline.md` có ≥ 10 mẫu.
 - [x] `SkillNormalizer.normalize('ReactJS 18')`, `'react.js'`, `'REACT'` → cùng một `skillId`. _(test: tests/skill-normalizer.unit.test.ts)_
 - [x] `SkillNormalizer.normalize('Java')` ≠ `normalize('JavaScript')` (test chống fuzzy ghép bừa). _(test: tests/skill-normalizer.unit.test.ts)_
-- [ ] ★ `DemonstratedSkillDetector.detect(cvSkills, answerText)` phân loại đúng `CONFIRMED`/`INFLATED`/`HIDDEN` trên bộ câu trả lời mẫu. _(component chưa tồn tại)_
+- [ ] 🔄 ★ `DemonstratedSkillDetector.detect(cvSkills, answerText)` phân loại đúng `CONFIRMED`/`INFLATED`/`HIDDEN` trên bộ câu trả lời mẫu. _(4 test pass tại `tests/demonstrated-skill-detector.unit.test.ts`, chưa merge)_
 - [x] Toàn bộ test hiện có vẫn pass. _(458/459 — 1 lỗi timing-flaky có sẵn từ trước, không liên quan thay đổi, pass khi chạy riêng lẻ)_
 
 **Test bắt buộc:** `tests/unit/taxonomy/SkillNormalizer.test.ts` — alias, n-gram, tiếng Việt có/không dấu, biên fuzzy, từ không khớp → `unmappedTerms`. ✅ **Đã làm**, tại `backend/tests/skill-normalizer.unit.test.ts` (đặt tên phẳng theo convention sẵn có của repo thay vì thư mục `tests/unit/taxonomy/`). ★ `tests/unit/discovery/DemonstratedSkillDetector.test.ts` — CONFIRMED/INFLATED/HIDDEN, depthWeight theo alias nhóm. ❌ **Chưa làm** — component `DemonstratedSkillDetector` (P0-14) chưa tồn tại.

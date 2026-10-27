@@ -86,6 +86,206 @@ components:
         feedbackVi:
           type: string
 
+    FitBreakdownItem:
+      type: object
+      properties:
+        requirementId:
+          type: string
+        status:
+          type: string
+          enum: [MET, PARTIAL, WEAK_EVIDENCE, MISSING]
+        matchedSkillId:
+          type: string
+          nullable: true
+        matchVia:
+          type: string
+          enum: [EXACT, HIERARCHY, RELATED, NONE]
+        matchStrength:
+          type: number
+        contribution:
+          type: number
+        reasonCode:
+          type: string
+          enum: [MATCHED, NOT_FOUND, YEARS_SHORT, RELATED_ONLY, STALE_SKILL, ONLY_LISTED_NOT_USED]
+
+    CvFinding:
+      type: object
+      properties:
+        ruleId:
+          type: string
+          example: "CV-R07"
+        severity:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        message:
+          type: string
+        suggestion:
+          type: string
+
+    LearningPlanItem:
+      type: object
+      properties:
+        skillId:
+          type: string
+        priority:
+          type: string
+          enum: [High, Medium, Low]
+        gapScore:
+          type: number
+        resourceIds:
+          type: array
+          items:
+            type: string
+
+    CandidateProfile:
+      type: object
+      properties:
+        _id:
+          type: string
+        userId:
+          type: string
+        label:
+          type: string
+        sourceHash:
+          type: string
+          description: SHA-256 của văn bản CV sau sanitize — khóa cache (P1-8)
+        sourceFormat:
+          type: string
+          enum: [PDF, DOCX, PASTED]
+        totalYears:
+          type: number
+          nullable: true
+        hasPortfolioLink:
+          type: boolean
+        extractionMode:
+          type: string
+          enum: [AI, LEXICAL]
+          description: LEXICAL khi AI provider không khả dụng hoặc output không hợp lệ (P1-7)
+        status:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+        createdAt:
+          type: string
+          format: date-time
+
+    JobRequirement:
+      type: object
+      properties:
+        id:
+          type: string
+        rawLabel:
+          type: string
+        skillIds:
+          type: array
+          items:
+            type: string
+        necessity:
+          type: string
+          enum: [MUST, NICE, PLUS]
+        minYears:
+          type: number
+          nullable: true
+        weight:
+          type: number
+        category:
+          type: string
+          enum: [TECH, EXPERIENCE, EDUCATION, SOFT, LANGUAGE, OTHER]
+
+    JobRequirementProfile:
+      type: object
+      properties:
+        _id:
+          type: string
+        userId:
+          type: string
+        label:
+          type: string
+        sourceHash:
+          type: string
+        sourceFormat:
+          type: string
+          enum: [PDF, DOCX, PASTED]
+        domain:
+          type: string
+          nullable: true
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobRequirement'
+        extractionMode:
+          type: string
+          enum: [AI, LEXICAL]
+        status:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+        createdAt:
+          type: string
+          format: date-time
+
+    FitAssessment:
+      type: object
+      properties:
+        _id:
+          type: string
+        userId:
+          type: string
+        candidateProfileId:
+          type: string
+        jobProfileId:
+          type: string
+        fitPolicyVersion:
+          type: number
+        inputsHash:
+          type: string
+          description: SHA-256(cv.sourceHash:jd.sourceHash:fitPolicyVersion:engineVersion) — khóa cache tái tính
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        band:
+          type: string
+          enum: [STRONG, MODERATE, STRETCH, MISMATCH]
+        mustCoverage:
+          type: number
+        niceCoverage:
+          type: number
+        seniorityDelta:
+          type: number
+        hasBlocker:
+          type: boolean
+        breakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/FitBreakdownItem'
+        extraStrengths:
+          type: array
+          items:
+            type: string
+        cvFindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/CvFinding'
+        learningPlan:
+          type: array
+          items:
+            $ref: '#/components/schemas/LearningPlanItem'
+        recommendedMode:
+          type: string
+          enum: [TARGET, CALIBRATED, GAP_FOCUSED]
+        degradedInputs:
+          type: boolean
+          description: true khi CV hoặc JD rơi về LEXICAL — FE hiển thị băng cảnh báo độ chính xác giảm (P1-7)
+        acknowledgedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: NULL thì không thể tạo InterviewSession với mode=JD_CV (409 FIT_NOT_ACKNOWLEDGED)
+        computedAt:
+          type: string
+          format: date-time
+        engineVersion:
+          type: string
+
 paths:
   /auth/login:
     post:
@@ -278,3 +478,272 @@ paths:
                         type: integer
                       totalPages:
                         type: integer
+
+  /intake/jd:
+    post:
+      summary: Trích xuất JD từ file (PDF/DOCX) hoặc văn bản dán vào
+      description: >
+        Chấp nhận multipart/form-data với field `jdFile`, hoặc JSON body với field `text`.
+        Dùng AI provider để trích xuất requirements; tự động rơi về LEXICAL nếu AI không khả dụng
+        hoặc output không hợp lệ (xem `extractionMode` trong response).
+      tags:
+        - Intake
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                text:
+                  type: string
+                  minLength: 50
+                  maxLength: 20000
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                jdFile:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Trích xuất JD thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/JobRequirementProfile'
+        '400':
+          description: Thiếu file/text, hoặc lỗi Zod validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Chưa xác thực (Unauthorized)
+
+  /intake/cv:
+    post:
+      summary: Trích xuất CV từ file (PDF/DOCX) hoặc văn bản dán vào
+      description: >
+        Yêu cầu user đã đồng ý xử lý dữ liệu CV (`cvConsentAt`), ngược lại trả `403 CV_CONSENT_REQUIRED`.
+        CV được chạy qua `ParseQualityGuard` trước — ảnh scan không có text layer bị chặn với
+        `422 CV_NO_TEXT_LAYER` **trước khi** gọi AI provider. Nội dung được sanitize (ẩn PII, gắn nhãn
+        link GitHub/LinkedIn) trước khi gửi cho AI. Tải lại đúng nội dung CV (theo `sourceHash`) sẽ
+        trúng cache, không tạo `CandidateProfile` mới và không gọi lại AI provider (P1-8).
+      tags:
+        - Intake
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                text:
+                  type: string
+                  minLength: 50
+                  maxLength: 20000
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                cvFile:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Trích xuất CV thành công (hoặc cache hit, trả lại profile đã có)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/CandidateProfile'
+        '403':
+          description: Chưa đồng ý xử lý dữ liệu CV (CV_CONSENT_REQUIRED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            CV không đọc được: CV_NO_TEXT_LAYER (ảnh scan), CV_UNREADABLE, CV_LAYOUT_COMPLEX,
+            hoặc CV_NOT_A_CV — không có lệnh gọi AI provider nào xảy ra trong các trường hợp này.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /intake/candidate-profiles/{id}:
+    delete:
+      summary: Xóa một CandidateProfile (CV) đã tải lên
+      description: Cascade xóa mọi FitAssessment tham chiếu tới CandidateProfile này (P1-3).
+      tags:
+        - Intake
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Đã xóa CandidateProfile và các FitAssessment liên quan
+        '404':
+          description: Không tìm thấy hồ sơ ứng viên
+
+  /intake/job-profiles/{id}:
+    delete:
+      summary: Xóa một JobRequirementProfile (JD) đã tải lên
+      description: Cascade xóa mọi FitAssessment tham chiếu tới JobRequirementProfile này (P1-3).
+      tags:
+        - Intake
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Đã xóa JobRequirementProfile và các FitAssessment liên quan
+        '404':
+          description: Không tìm thấy yêu cầu công việc
+
+  /fit-assessments:
+    post:
+      summary: Chấm điểm độ phù hợp CV với JD (FitEngine, thuần hàm & xác định)
+      description: >
+        Chạy FitEngine trên CandidateProfile + JobRequirementProfile đã thuộc user hiện tại và
+        FitPolicy đang PUBLISHED. Kết quả được cache theo `inputsHash` — gọi lại với cùng
+        CV/JD/policy/engineVersion trả lại đúng FitAssessment cũ, không tính lại.
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                candidateProfileId:
+                  type: string
+                jobProfileId:
+                  type: string
+              required:
+                - candidateProfileId
+                - jobProfileId
+      responses:
+        '201':
+          description: Đánh giá độ phù hợp thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/FitAssessment'
+        '404':
+          description: CANDIDATE_PROFILE_NOT_FOUND hoặc JOB_PROFILE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fit-assessments/{id}:
+    get:
+      summary: Lấy chi tiết một báo cáo độ phù hợp
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chi tiết đánh giá độ phù hợp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/FitAssessment'
+        '404':
+          description: Không tìm thấy đánh giá độ phù hợp (hoặc thuộc user khác)
+
+  /fit-assessments/{id}/acknowledge:
+    post:
+      summary: Xác nhận đã đọc báo cáo độ phù hợp — mở khóa việc tạo phiên phỏng vấn mode=JD_CV
+      description: >
+        Bắt buộc gọi trước khi tạo InterviewSession với `setupData.fitAssessmentId` trỏ tới báo cáo
+        này — chưa acknowledge thì `POST /interviews` trả `409 FIT_NOT_ACKNOWLEDGED` (P1-20/P1-24).
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Đã xác nhận đọc báo cáo độ phù hợp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/FitAssessment'
+        '404':
+          description: Không tìm thấy đánh giá độ phù hợp
