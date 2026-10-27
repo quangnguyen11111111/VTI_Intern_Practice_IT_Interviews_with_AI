@@ -49,3 +49,6 @@ export const updateProfileBodySchema = z
 
 export const updateProfileSchema = z.object({ body: updateProfileBodySchema });
 export type UpdateProfileInput = z.infer<typeof updateProfileBodySchema>;
+
+export const cvConsentBodySchema = z.object({ granted: z.boolean() }).strict();
+export const cvConsentSchema = z.object({ body: cvConsentBodySchema });

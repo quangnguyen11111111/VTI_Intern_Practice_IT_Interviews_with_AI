@@ -9,6 +9,7 @@ export interface SafeUser {
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   bio?: string | null;
+  cvConsentAt?: Date | string | null;
   createdAt: Date | string;
   updatedAt?: Date | string;
 }

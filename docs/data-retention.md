@@ -16,6 +16,7 @@ Provider requests contain a fixed trusted system instruction plus bounded `UNTRU
 |---|---|---|---|---|
 | Original upload bytes and filename | Candidate | Request memory only; filename is used transiently to validate extension | Request lifetime | Buffer is overwritten and reference released; never written to MongoDB, logs, jobs, or artifacts |
 | Extracted JD/CV text | Candidate/session | `InterviewSession.setupData`; question context | Terminal state + 30 days | `$unset` only `setupData.jdText`, legacy `setupData.cvText`, and any legacy provider payload/response fields; summary/session survives |
+| Extracted JD/CV text (intake, Phase 1) | Candidate | `CandidateProfile`, `JobRequirementProfile` — structured extraction only, not raw text. `FitAssessment` derived from both | Until the user deletes the profile or the account is deleted | `DELETE /intake/candidate-profiles/:id` and `DELETE /intake/job-profiles/:id` hard-delete the record. `candidateProfileRepository.deleteForUser`/`jobRequirementProfileRepository.deleteForUser`/`fitAssessmentRepository.deleteForUser` exist but are **not yet wired into account deletion** — tracked as a Phase 1 follow-up, see §9.2 of the redesign doc |
 | Questions, answers, feedback, evaluation and session | Candidate/session | Interview records in MongoDB | Terminal state + 365 days | Exact session and child-question deletion in a bounded transaction after approval |
 | Provider transport request/response | Candidate/session | In process only | Provider call lifetime | Never persisted or logged; only bounded token counts remain |
 | AI token usage and non-sensitive summary | Candidate/session | Session metadata | 365 days with session record | Removed by approved record purge |
@@ -24,6 +25,17 @@ Provider requests contain a fixed trusted system instruction plus bounded `UNTRU
 | Backups | Database owner | Disaster recovery | Maximum 90 days, subject to approved platform policy | This job never edits backups; expired live data must not be selectively restored except during disaster recovery |
 
 `terminalAt` is set only the first time a session enters `COMPLETED` or terminal `FAILED`. `contentPurgeAt` is `terminalAt + 30 days`; `recordPurgeAt` is `terminalAt + 365 days`. A later terminal transition preserves the original clock. TTL indexes are not used on `InterviewSession`, because content purge must preserve the parent record.
+
+## CV data (Phase 1 intake)
+
+CV is higher-sensitivity personal data than JD, so it gets stricter defaults (redesign doc §9):
+
+- Original CV bytes are never persisted — same memory-only/worker-isolated parse path as JD, see Scope above.
+- No raw CV text is stored by default. `DocumentExtractionService` only persists the structured `CandidateProfile` (skills, experiences, projects — company names kept, contact info redacted by `CvSanitizer`).
+- Upload is gated on explicit consent: `POST /api/v1/intake/cv` returns `403 CV_CONSENT_REQUIRED` unless `user.cvConsentAt` is set. Users grant/revoke consent via `POST /api/v1/profile/cv-consent`.
+- `CvSanitizer` strips the contact header block and redacts email/phone before any text reaches a prompt or is persisted; URLs are relabeled (`[GITHUB_REPO]`, `[LINKEDIN]`, ...) instead of blanked, preserving the portfolio signal without the identifying link.
+- Admin APIs do not expose `CandidateProfile`/`JobRequirementProfile` content (no admin route reads them in this phase).
+- **Not yet done** (tracked for the next Phase 1 iteration): wiring `CandidateProfile`/`JobRequirementProfile`/`FitAssessment` deletion into the account-deletion flow (`admin-user.service.ts`), and the CV sentinel-leakage regression test called out in redesign doc §9.2.
 
 ## Runtime gate and operation
 

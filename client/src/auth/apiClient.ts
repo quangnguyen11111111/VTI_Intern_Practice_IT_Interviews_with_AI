@@ -152,3 +152,6 @@ export const getProfile = () => request<User>('profile');
 
 export const updateProfile = (body: unknown) =>
   request<User>('profile', { method: 'PATCH', body: JSON.stringify(body) });
+
+export const setCvConsent = (granted: boolean) =>
+  request<User>('profile/cv-consent', { method: 'POST', body: JSON.stringify({ granted }) });

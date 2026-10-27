@@ -1,13 +1,14 @@
 import { Router } from 'express';
-import { getProfileHandler, updateProfileHandler } from '../controllers/profile.controller';
+import { getProfileHandler, updateProfileHandler, setCvConsentHandler } from '../controllers/profile.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
-import { updateProfileSchema } from '../validators/profile.validator';
+import { updateProfileSchema, cvConsentSchema } from '../validators/profile.validator';
 import { catchAsync } from '../utils/catchAsync';
 
 const router = Router();
 
 router.get('/', authenticate, catchAsync(getProfileHandler));
 router.patch('/', authenticate, validate(updateProfileSchema), catchAsync(updateProfileHandler));
+router.post('/cv-consent', authenticate, validate(cvConsentSchema), catchAsync(setCvConsentHandler));
 
 export default router;

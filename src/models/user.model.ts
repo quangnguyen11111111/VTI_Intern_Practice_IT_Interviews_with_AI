@@ -17,6 +17,7 @@ export interface IUser extends Document {
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   bio?: string | null;
+  cvConsentAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -98,6 +99,10 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
       maxlength: 500,
+      default: null,
+    },
+    cvConsentAt: {
+      type: Date,
       default: null,
     },
   },

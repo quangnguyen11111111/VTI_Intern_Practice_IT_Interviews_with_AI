@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { getCurrentProfile, updateCurrentProfile } from '../services/profile.service';
+import { getCurrentProfile, updateCurrentProfile, setCvConsent } from '../services/profile.service';
 import { ApiResponse } from '../types/response.type';
 import { SafeUser } from '../types/auth.type';
 
@@ -14,6 +14,16 @@ export const updateProfileHandler = async (req: Request, res: Response): Promise
   const response: ApiResponse<SafeUser> = {
     success: true,
     message: 'Cập nhật hồ sơ thành công',
+    data: profile,
+  };
+  res.status(200).json(response);
+};
+
+export const setCvConsentHandler = async (req: Request, res: Response): Promise<void> => {
+  const profile = await setCvConsent(req.user!._id.toString(), req.body.granted);
+  const response: ApiResponse<SafeUser> = {
+    success: true,
+    message: req.body.granted ? 'Đã ghi nhận đồng ý xử lý dữ liệu CV' : 'Đã thu hồi đồng ý xử lý dữ liệu CV',
     data: profile,
   };
   res.status(200).json(response);

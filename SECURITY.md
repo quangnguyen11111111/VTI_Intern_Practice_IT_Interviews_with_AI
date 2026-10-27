@@ -37,3 +37,8 @@ Nếu bạn phát hiện bất kỳ rủi ro hay lỗ hổng bảo mật nào (v
 - **AI Prompts**: 
   - Có cơ chế chặn (Sanitize) Injection Prompt (e.g. "Ignore previous instructions").
   - Validation dữ liệu gắt gao bằng Schema `zod` trước khi nhận JSON từ Gemini API.
+- **Dữ liệu CV (cá nhân, nhạy cảm hơn JD)**:
+  - Yêu cầu đồng ý tường minh (`user.cvConsentAt`) trước khi upload CV; thiếu đồng ý → `403 CV_CONSENT_REQUIRED`.
+  - Không lưu text CV thô, chỉ lưu `CandidateProfile` đã trích xuất có cấu trúc.
+  - `CvSanitizer` xóa khối thông tin liên hệ (email/SĐT) và gắn nhãn URL (thay vì xóa trắng) trước khi text CV đi vào prompt AI.
+  - AI chỉ nhận text đã qua `CvSanitizer`; nội dung CV được gửi tới nhà cung cấp mô hình ngôn ngữ để trích xuất kỹ năng, không chứa thông tin liên hệ định danh.

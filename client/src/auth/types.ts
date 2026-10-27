@@ -13,6 +13,7 @@ export interface User {
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   bio?: string | null;
+  cvConsentAt?: string | null;
   createdAt: string;
   updatedAt?: string;
 }
