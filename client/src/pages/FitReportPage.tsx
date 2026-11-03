@@ -5,7 +5,7 @@ import { FitReportView } from '../features/FitReport/FitReportView';
 
 export const FitReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { assessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
+  const { assessment, setAssessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
 
   return (
     <div className="w-full flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
@@ -46,6 +46,7 @@ export const FitReportPage: React.FC = () => {
             jobProfile={jobProfile}
             onAcknowledge={() => void acknowledge()}
             isAcknowledging={isAcknowledging}
+            onAssessmentChange={setAssessment}
           />
         )}
       </div>

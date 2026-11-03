@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FIT_BAND_LABEL, skillRefId, skillRefLabel } from '../../types/intake';
 import type { FitAssessment, FitBand, IFitBreakdownItem, JobRequirementProfile, NecessityLevel } from '../../types/intake';
+import { CvImprovementPanel } from './CvImprovementPanel';
+import { FitComparisonPanel } from './FitComparisonPanel';
 
 interface FitReportViewProps {
   assessment: FitAssessment;
@@ -8,6 +10,8 @@ interface FitReportViewProps {
   onAcknowledge?: () => void;
   isAcknowledging?: boolean;
   onDownloadPdf?: () => void;
+  /** Called with the updated assessment after a CV-tailoring confirmation. */
+  onAssessmentChange?: (assessment: FitAssessment) => void;
 }
 
 const STATUS_BADGE: Record<IFitBreakdownItem['status'], { icon: string; className: string; label: string }> = {
@@ -15,6 +19,7 @@ const STATUS_BADGE: Record<IFitBreakdownItem['status'], { icon: string; classNam
   PARTIAL: { icon: '⚠️', className: 'bg-amber-50 border-amber-200 text-amber-700', label: 'Có nhưng thiếu bằng chứng' },
   WEAK_EVIDENCE: { icon: '⚠️', className: 'bg-amber-50 border-amber-200 text-amber-700', label: 'Có nhưng thiếu bằng chứng' },
   MISSING: { icon: '❌', className: 'bg-rose-50 border-rose-200 text-rose-700', label: 'Còn thiếu' },
+  UNVERIFIABLE: { icon: '❔', className: 'bg-slate-50 border-slate-200 text-slate-600', label: 'Chưa kiểm chứng được từ CV' },
 };
 
 const SEVERITY_BADGE: Record<string, string> = {
@@ -41,7 +46,19 @@ function countByNecessity(jobProfile: JobRequirementProfile | null, necessity: N
   return { total, met };
 }
 
-export const FitReportView: React.FC<FitReportViewProps> = ({ assessment, jobProfile, onAcknowledge, isAcknowledging, onDownloadPdf }) => {
+export const FitReportView: React.FC<FitReportViewProps> = ({
+  assessment: assessmentProp,
+  jobProfile,
+  onAcknowledge,
+  isAcknowledging,
+  onDownloadPdf,
+  onAssessmentChange,
+}) => {
+  // Without a parent handler, keep confirmation updates locally so the panel still reflects them.
+  const [localAssessment, setLocalAssessment] = useState<FitAssessment | null>(null);
+  const assessment =
+    !onAssessmentChange && localAssessment?._id === assessmentProp._id ? localAssessment : assessmentProp;
+  const handleAssessmentChange = onAssessmentChange ?? setLocalAssessment;
   const reqMap = new Map((jobProfile?.requirements ?? []).map((r) => [r.id, r]));
   const must = countByNecessity(jobProfile, 'MUST', assessment.breakdown);
   const nice = countByNecessity(jobProfile, 'NICE', assessment.breakdown);
@@ -56,7 +73,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({ assessment, jobPro
   const columns: Array<{ key: IFitBreakdownItem['status'][]; title: string; icon: string }> = [
     { key: ['MET'], title: 'Đã đạt', icon: '✅' },
     { key: ['PARTIAL', 'WEAK_EVIDENCE'], title: 'Có nhưng thiếu bằng chứng', icon: '⚠️' },
-    { key: ['MISSING'], title: 'Còn thiếu', icon: '❌' },
+    { key: ['MISSING', 'UNVERIFIABLE'], title: 'Còn thiếu / chưa kiểm chứng', icon: '❌' },
   ];
 
   return (
@@ -71,6 +88,8 @@ export const FitReportView: React.FC<FitReportViewProps> = ({ assessment, jobPro
           </p>
         </div>
       )}
+      {assessment.previousAssessmentId && <FitComparisonPanel assessmentId={assessment._id} />}
+
       {missingMustRequirements.length > 0 && (
         <div className="p-5 rounded-2xl border-2 border-rose-200 bg-rose-50">
           <h3 className="font-bold text-rose-700 flex items-center gap-2">
@@ -161,6 +180,15 @@ export const FitReportView: React.FC<FitReportViewProps> = ({ assessment, jobPro
             );
           })}
         </div>
+      </div>
+
+      <div className="print:hidden">
+        <CvImprovementPanel
+          key={assessment._id}
+          assessment={assessment}
+          jobProfile={jobProfile}
+          onAssessmentChange={handleAssessmentChange}
+        />
       </div>
 
       {assessment.cvFindings.length > 0 && (

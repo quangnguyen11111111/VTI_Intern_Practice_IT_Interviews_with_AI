@@ -200,7 +200,8 @@ export interface CandidateProfile {
   updatedAt: string;
 }
 
-export type FitBreakdownStatus = 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING';
+// UNVERIFIABLE: the CV gives no way to check it (soft skill, term outside the taxonomy); not scored.
+export type FitBreakdownStatus = 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING' | 'UNVERIFIABLE';
 export type FitBand = 'STRONG' | 'MODERATE' | 'STRETCH' | 'MISMATCH';
 export type InterviewPracticeMode = 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';
 
@@ -228,6 +229,70 @@ export interface ILearningPlanItem {
   resourceIds: string[];
 }
 
+// CV tailoring (backend: services/fit/GapClassifier.ts, CvTailoringService.ts).
+export type GapActionType = 'SURFACE' | 'RENAME' | 'QUANTIFY' | 'CONFIRM' | 'LEARN';
+export type RewriteActionType = 'SURFACE' | 'RENAME' | 'QUANTIFY';
+export type ConfirmationAnswer = 'HAVE' | 'NOT_HAVE';
+
+export interface IGapLocation {
+  kind: 'EXPERIENCE' | 'PROJECT' | 'SKILL_SECTION';
+  index: number;
+  title: string;
+}
+
+export interface IGapAction {
+  requirementId: string;
+  type: GapActionType;
+  necessity: NecessityLevel;
+  reasonCode: string;
+  targetSkillId: SkillRef | null;
+  matchedSkillId: SkillRef | null;
+  locations: IGapLocation[];
+  estimatedGain: number;
+  projectedScore: number;
+  projectedBand: FitBand;
+  confirmation: ConfirmationAnswer | null;
+}
+
+export interface IRewriteSuggestionItem {
+  original: string;
+  suggested: string;
+  rationale: string;
+  placeholders: string[];
+}
+
+export interface IRewriteSuggestion {
+  requirementId: string;
+  actionType: RewriteActionType;
+  mode: 'AI' | 'TEMPLATE';
+  items: IRewriteSuggestionItem[];
+  rejectedCount: number;
+  createdAt: string;
+}
+
+export type RequirementChangeKind = 'IMPROVED' | 'REGRESSED' | 'UNCHANGED';
+
+export interface AssessmentComparison {
+  previousAssessmentId: string;
+  previousComputedAt: string;
+  scoreBefore: number;
+  scoreAfter: number;
+  scoreDelta: number;
+  bandBefore: FitBand;
+  bandAfter: FitBand;
+  mustCoverageBefore: number;
+  mustCoverageAfter: number;
+  improvedCount: number;
+  regressedCount: number;
+  items: Array<{
+    requirementId: string;
+    label: string;
+    before: { status: FitBreakdownStatus; matchStrength: number } | null;
+    after: { status: FitBreakdownStatus; matchStrength: number } | null;
+    change: RequirementChangeKind;
+  }>;
+}
+
 export interface FitAssessment {
   _id: string;
   userId: string;
@@ -245,6 +310,13 @@ export interface FitAssessment {
   extraStrengths: SkillRef[];
   cvFindings: ICvFinding[];
   learningPlan: ILearningPlanItem[];
+  // Absent on assessments computed before FIT-v2.
+  plusCoverage?: number | null;
+  domainMatch?: number | null;
+  gapActions?: IGapAction[];
+  confirmations?: Array<{ requirementId: string; answer: ConfirmationAnswer; answeredAt: string }>;
+  rewriteSuggestions?: IRewriteSuggestion[];
+  previousAssessmentId?: string | null;
   recommendedMode: InterviewPracticeMode;
   degradedInputs: boolean;
   acknowledgedAt: string | null;

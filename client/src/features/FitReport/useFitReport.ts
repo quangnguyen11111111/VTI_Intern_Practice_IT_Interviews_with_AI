@@ -43,5 +43,5 @@ export const useFitReport = (id: string | undefined) => {
     }
   }, [assessment]);
 
-  return { assessment, jobProfile, isLoading, isAcknowledging, error, acknowledge, reload: load };
+  return { assessment, setAssessment, jobProfile, isLoading, isAcknowledging, error, acknowledge, reload: load };
 };

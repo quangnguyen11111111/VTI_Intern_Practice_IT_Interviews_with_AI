@@ -170,6 +170,7 @@ export const useFitFlow = () => {
     jobProfile,
     candidateProfile,
     fitAssessment,
+    setFitAssessment,
     mode,
     setMode,
     isSubmitting,

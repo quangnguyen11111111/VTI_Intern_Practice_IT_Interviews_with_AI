@@ -7,7 +7,8 @@ interface Step3FitReportProps {
 }
 
 export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
-  const { fitAssessment, jobProfile, isSubmitting, error, computeFitAssessment, acknowledgeFitAssessment, setStep } = flow;
+  const { fitAssessment, setFitAssessment, jobProfile, isSubmitting, error, computeFitAssessment, acknowledgeFitAssessment, setStep } =
+    flow;
 
   useEffect(() => {
     if (!fitAssessment && !isSubmitting) {
@@ -29,7 +30,13 @@ export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
 
   return (
     <div className="space-y-6">
-      <FitReportView assessment={fitAssessment} jobProfile={jobProfile} onAcknowledge={() => void acknowledgeFitAssessment()} isAcknowledging={isSubmitting} />
+      <FitReportView
+        assessment={fitAssessment}
+        jobProfile={jobProfile}
+        onAcknowledge={() => void acknowledgeFitAssessment()}
+        isAcknowledging={isSubmitting}
+        onAssessmentChange={setFitAssessment}
+      />
 
       <button
         type="button"
