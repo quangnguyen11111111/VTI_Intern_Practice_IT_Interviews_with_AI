@@ -11,7 +11,8 @@
     "test:coverage": "vitest run --coverage",
     "prepare": "husky",
     "db:seed": "tsx src/seeds/index.ts",
-    "metrics:token-baseline": "tsx src/scripts/token-baseline-report.ts"
+    "metrics:token-baseline": "tsx src/scripts/token-baseline-report.ts",
+    "metrics:fit-calibration": "tsx src/scripts/fit-calibration.ts"
   },
   "keywords": [],
   "author": "",

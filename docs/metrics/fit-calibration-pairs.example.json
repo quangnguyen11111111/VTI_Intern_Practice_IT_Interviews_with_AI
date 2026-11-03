@@ -1,0 +1,18 @@
+{
+  "pairs": [
+    {
+      "pairId": "P01-backend-junior",
+      "userId": "000000000000000000000001",
+      "candidateProfileId": "000000000000000000000002",
+      "jobProfileId": "000000000000000000000003",
+      "humanScores": [70, 65]
+    },
+    {
+      "pairId": "P02-frontend-mismatch",
+      "userId": "000000000000000000000001",
+      "candidateProfileId": "000000000000000000000004",
+      "jobProfileId": "000000000000000000000005",
+      "humanScores": [30, 35, 25]
+    }
+  ]
+}
