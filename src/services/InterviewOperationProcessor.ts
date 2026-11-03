@@ -161,9 +161,18 @@ export class InterviewOperationProcessor {
     }
 
     await this.hooks.afterProviderBeforeCommit?.(operation._id.toString());
-    const finalVersion = expectedAction === 'GENERATE_QUESTIONS'
-      ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!)
-      : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
+    let finalVersion: number | undefined;
+    try {
+      finalVersion = expectedAction === 'GENERATE_QUESTIONS'
+        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!)
+        : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
+    } catch (error) {
+      // Commit errors (e.g. schema validation) must settle the operation too; otherwise it stays
+      // PROCESSING, the lease expires and the outbox redelivers it forever.
+      console.error('OperationProcessor commit error caught:', error);
+      await this.handleProviderFailure(operation, leaseToken, error, usage);
+      return;
+    }
     if (finalVersion === undefined) return;
 
     this.eventPublisher.publish('STATE_CHANGED', {
