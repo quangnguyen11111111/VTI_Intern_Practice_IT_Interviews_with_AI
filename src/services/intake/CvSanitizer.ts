@@ -8,6 +8,11 @@ const EMAIL_PHONE_REGEX =
 
 const CONTACT_LABEL_LINE =
   /^.*(?:e-?mail|phone|telephone|điện thoại|địa chỉ|address|contact|liên hệ)\s*[:：].*$/gim;
+// Only short lines are treated as a pure contact line; on a long line (e.g. a PDF whose text came out
+// without line breaks) just the label and its value are redacted so the rest of the CV survives.
+const CONTACT_LINE_MAX = 200;
+const CONTACT_LABEL_SPAN =
+  /(?:e-?mail|phone|telephone|điện thoại|sđt|địa chỉ|address|contact|liên hệ)\s*[:：]\s*[^|\n]{0,80}?(?=\s*(?:\||\n|$))/gi;
 
 const GITHUB_REPO = /https?:\/\/(?:www\.)?github\.com\/([\w-]+)\/([\w.-]+)\/?\S*/gi;
 const GITHUB_PROFILE = /https?:\/\/(?:www\.)?github\.com\/([\w-]+)\/?(?:\s|$)/gi;
@@ -56,7 +61,7 @@ function removeContactHeaderBlock(text: string): string {
   const lines = text.split('\n');
   const headLines = Math.min(5, lines.length);
   const keep = lines.map((line, index) => {
-    if (index < headLines && (EMAIL_PHONE_REGEX.test(line) || CONTACT_LABEL_LINE.test(line))) {
+    if (index < headLines && line.length <= CONTACT_LINE_MAX && (EMAIL_PHONE_REGEX.test(line) || CONTACT_LABEL_LINE.test(line))) {
       EMAIL_PHONE_REGEX.lastIndex = 0;
       CONTACT_LABEL_LINE.lastIndex = 0;
       return null;
@@ -117,7 +122,15 @@ export class CvSanitizer {
     text = mergeBrokenLines(text);
     text = removeContactHeaderBlock(text);
     text = labelUrls(text);
-    text = text.replace(EMAIL_PHONE_REGEX, '[REDACTED]').replace(CONTACT_LABEL_LINE, '[REDACTED]');
+    text = text.replace(EMAIL_PHONE_REGEX, '[REDACTED]');
+    text = text
+      .split('\n')
+      .map((line) => {
+        CONTACT_LABEL_LINE.lastIndex = 0;
+        if (line.length <= CONTACT_LINE_MAX) return line.replace(CONTACT_LABEL_LINE, '[REDACTED]');
+        return line.replace(CONTACT_LABEL_SPAN, '[REDACTED]');
+      })
+      .join('\n');
     text = truncatePreservingSections(text, INPUT_LIMITS.document);
     return { text: text.trim() };
   }

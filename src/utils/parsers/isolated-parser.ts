@@ -59,7 +59,17 @@ async function validateZip() {
     const result = await pdf(Uint8Array.from(bytes), { max: limits.pages + 1, pagerender: async page => {
       try {
       const content = await page.getTextContent({ normalizeWhitespace: true });
-      const value = content.items.map(item => item.str).join(' ');
+      // Keep line structure: a change of baseline (transform[5]) starts a new line. Joining every item
+      // with ' ' flattened the whole PDF into one line, which broke section detection and let the CV
+      // sanitizer's contact-line rule wipe the entire document.
+      let value = '', lastY;
+      for (const item of content.items) {
+        const y = item.transform ? item.transform[5] : undefined;
+        if (value && lastY !== undefined && y !== undefined && Math.abs(y - lastY) > 1) value += '\n';
+        else if (value && !/\s$/.test(value) && !/^\s/.test(item.str)) value += ' ';
+        value += item.str;
+        lastY = y;
+      }
       chars += value.length;
       if (chars > limits.text) fail();
       return value;
