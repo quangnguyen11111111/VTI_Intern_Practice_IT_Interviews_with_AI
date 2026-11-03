@@ -236,3 +236,56 @@ describe('FitEngine.compute — seniority factor bands', () => {
     expect(oneLevelBelow.score).toBeGreaterThan(twoLevelsBelow.score);
   });
 });
+
+describe('FitEngine.compute — v2 non-skill requirements and PLUS bonus', () => {
+  const react = { skillId: 'react', evidence: 'EXPLICIT' as const, yearsUsed: 3, lastUsedYear: ASOF, strength: 1 };
+
+  it('marks a requirement with no skillIds and no preset as UNVERIFIABLE: no coverage penalty, no blocker', () => {
+    const result = compute(
+      baseInput({
+        cvSkills: [react],
+        requirements: [
+          { id: 'REQ-01', skillIds: ['react'], necessity: 'MUST', minYears: null, weight: 1 },
+          { id: 'REQ-02', skillIds: [], necessity: 'MUST', minYears: null, weight: 1, presetReasonCode: 'UNVERIFIABLE_SOFT' },
+        ],
+      })
+    );
+    expect(result.breakdown[1]).toMatchObject({ status: 'UNVERIFIABLE', reasonCode: 'UNVERIFIABLE_SOFT' });
+    expect(result.mustCoverage).toBe(1);
+    expect(result.hasBlocker).toBe(false);
+  });
+
+  it('scores a non-skill requirement from its preset match, and a preset of 0 can still be a blocker', () => {
+    const result = compute(
+      baseInput({
+        cvSkills: [react],
+        requirements: [
+          { id: 'REQ-01', skillIds: ['react'], necessity: 'MUST', minYears: null, weight: 1 },
+          { id: 'REQ-02', skillIds: [], necessity: 'MUST', minYears: null, weight: 1, presetMatch: 0 },
+        ],
+      })
+    );
+    expect(result.breakdown[1]).toMatchObject({ status: 'MISSING', reasonCode: 'NOT_FOUND' });
+    expect(result.mustCoverage).toBeCloseTo(0.5, 5);
+    expect(result.hasBlocker).toBe(true);
+  });
+
+  it('a missing PLUS requirement never lowers the score; a met one adds at most plusBonusMax', () => {
+    const must = { id: 'REQ-01', skillIds: ['react'], necessity: 'MUST' as const, minYears: null, weight: 1 };
+    const plus = { id: 'REQ-02', skillIds: ['graphql'], necessity: 'PLUS' as const, minYears: null, weight: 0.25 };
+    const withoutPlus = compute(baseInput({ cvSkills: [react], requirements: [must], domainMatch: 0 }));
+    const plusMissing = compute(baseInput({ cvSkills: [react], requirements: [must, plus], domainMatch: 0 }));
+    const plusMet = compute(
+      baseInput({
+        cvSkills: [react, { ...react, skillId: 'graphql' }],
+        requirements: [must, plus],
+        domainMatch: 0,
+        policy: { ...POLICY, plusBonusMax: 5 },
+      })
+    );
+    expect(plusMissing.score).toBe(withoutPlus.score);
+    expect(plusMissing.plusCoverage).toBe(0);
+    expect(plusMet.score).toBe(withoutPlus.score + 5);
+    expect(withoutPlus.plusCoverage).toBeNull();
+  });
+});

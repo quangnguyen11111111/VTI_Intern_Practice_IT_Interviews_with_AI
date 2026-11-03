@@ -78,6 +78,7 @@ const updateFitPolicyBodySchema = z
     seniorityFactor: seniorityFactorSchema.optional(),
     bands: bandsSchema.optional(),
     blockerWeightThreshold: z.number().min(0).max(1).optional(),
+    plusBonusMax: z.number().min(0).max(20).optional(),
     enabledCvRules: z.array(z.enum(CV_RULE_IDS)).optional(),
   })
   .strict()

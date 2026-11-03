@@ -5,7 +5,10 @@
 
 export type Necessity = 'MUST' | 'NICE' | 'PLUS';
 export type MatchVia = 'EXACT' | 'HIERARCHY' | 'RELATED' | 'NONE';
-export type RequirementStatus = 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING';
+// UNVERIFIABLE: the CV gives no deterministic way to check the requirement (soft skills, a tech term
+// outside the taxonomy, LEXICAL-mode CV without language/education data). It is excluded from coverage
+// and from the blocker check instead of being scored as 0 — the report asks the user to confirm it.
+export type RequirementStatus = 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING' | 'UNVERIFIABLE';
 export type FitBand = 'STRONG' | 'MODERATE' | 'STRETCH' | 'MISMATCH';
 export type RecommendedMode = 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';
 
@@ -23,6 +26,12 @@ export interface FitEngineRequirement {
   necessity: Necessity;
   minYears: number | null;
   weight: number;
+  /**
+   * Only used when skillIds is empty (language, education, overall experience, unmapped tech): the
+   * caller's deterministic match 0..1 (RequirementEvidenceMatcher), or null/undefined = UNVERIFIABLE.
+   */
+  presetMatch?: number | null;
+  presetReasonCode?: string;
 }
 
 // ancestors: every skillId reachable by walking parentId upward (not including self).
@@ -42,7 +51,11 @@ export interface FitPolicyInput {
   seniorityFactor: { atOrAbove: number; below1: number; below2OrMore: number };
   bands: { STRONG: number; MODERATE: number; STRETCH: number };
   blockerWeightThreshold: number;
+  /** Max points PLUS requirements can add on top of the score; a missing PLUS never lowers it. */
+  plusBonusMax?: number;
 }
+
+export const DEFAULT_PLUS_BONUS_MAX = 5;
 
 export interface FitEngineInput {
   cvSkills: FitEngineSkill[];
@@ -72,6 +85,8 @@ export interface FitEngineResult {
   band: FitBand;
   mustCoverage: number;
   niceCoverage: number;
+  /** Weighted coverage of PLUS requirements, null when the JD has none. */
+  plusCoverage: number | null;
   domainMatch: number;
   seniorityFactor: number;
   hasBlocker: boolean;
@@ -161,8 +176,38 @@ export function compute(input: FitEngineInput): FitEngineResult {
   const breakdown: FitBreakdownItem[] = [];
   const mustItems: { weight: number; m: number }[] = [];
   const niceItems: { weight: number; m: number }[] = [];
+  const plusItems: { weight: number; m: number }[] = [];
+  const itemsFor = { MUST: mustItems, NICE: niceItems, PLUS: plusItems };
 
   for (const requirement of input.requirements) {
+    if (requirement.skillIds.length === 0) {
+      const preset = requirement.presetMatch;
+      if (preset === null || preset === undefined) {
+        breakdown.push({
+          requirementId: requirement.id,
+          status: 'UNVERIFIABLE',
+          matchedSkillId: null,
+          matchVia: 'NONE',
+          matchStrength: 0,
+          contribution: 0,
+          reasonCode: requirement.presetReasonCode ?? 'UNVERIFIABLE',
+        });
+        continue;
+      }
+      const m = Math.min(1, Math.max(0, preset));
+      breakdown.push({
+        requirementId: requirement.id,
+        status: statusFor(m),
+        matchedSkillId: null,
+        matchVia: 'NONE',
+        matchStrength: m,
+        contribution: requirement.weight * m,
+        reasonCode: requirement.presetReasonCode ?? (m > 0 ? 'MATCHED' : 'NOT_FOUND'),
+      });
+      itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
+      continue;
+    }
+
     let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null = null;
 
     for (const skill of input.cvSkills) {
@@ -198,15 +243,12 @@ export function compute(input: FitEngineInput): FitEngineResult {
       reasonCode,
     });
 
-    if (requirement.necessity === 'MUST') {
-      mustItems.push({ weight: requirement.weight, m });
-    } else {
-      niceItems.push({ weight: requirement.weight, m });
-    }
+    itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
   }
 
   const mustCoverage = weightedCoverage(mustItems);
   const niceCoverage = weightedCoverage(niceItems);
+  const plusCoverage = plusItems.length > 0 ? weightedCoverage(plusItems) : null;
   const domainMatch = input.domainMatch ?? 1;
   const seniorityFactorValue = seniorityFactorFor(input.seniorityDelta, policy.seniorityFactor);
 
@@ -215,12 +257,13 @@ export function compute(input: FitEngineInput): FitEngineResult {
     policy.groupWeights.nice * niceCoverage +
     policy.groupWeights.domain * domainMatch;
 
-  const score = Math.round(100 * raw * seniorityFactorValue);
+  const plusBonus = (policy.plusBonusMax ?? DEFAULT_PLUS_BONUS_MAX) * (plusCoverage ?? 0);
+  const score = Math.min(100, Math.round(100 * raw * seniorityFactorValue + plusBonus));
 
   const hasBlocker = input.requirements.some((r) => {
     if (r.necessity !== 'MUST' || r.weight < policy.blockerWeightThreshold) return false;
     const item = breakdown.find((b) => b.requirementId === r.id);
-    return item?.matchStrength === 0;
+    return item?.status === 'MISSING' && item.matchStrength === 0;
   });
 
   let band: FitBand;
@@ -239,6 +282,7 @@ export function compute(input: FitEngineInput): FitEngineResult {
     band,
     mustCoverage,
     niceCoverage,
+    plusCoverage,
     domainMatch,
     seniorityFactor: seniorityFactorValue,
     hasBlocker,

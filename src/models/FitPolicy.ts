@@ -11,6 +11,8 @@ export interface IFitPolicy extends Document {
   seniorityFactor: { atOrAbove: number; below1: number; below2OrMore: number };
   bands: { STRONG: number; MODERATE: number; STRETCH: number };
   blockerWeightThreshold: number;
+  /** Max bonus points from PLUS requirements (FitEngine); a missing PLUS never lowers the score. */
+  plusBonusMax: number;
   enabledCvRules: string[];
   createdBy: Types.ObjectId | null;
   publishedAt: Date | null;
@@ -58,6 +60,7 @@ const fitPolicySchema = new Schema<IFitPolicy>(
       STRETCH: { type: Number, required: true },
     },
     blockerWeightThreshold: { type: Number, required: true },
+    plusBonusMax: { type: Number, default: 5, min: 0, max: 20 },
     enabledCvRules: { type: [String], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     publishedAt: { type: Date, default: null },
