@@ -5,18 +5,55 @@ import { IJobRequirementProfileRepository } from '../../repositories/interfaces/
 import { IFitPolicyRepository } from '../../repositories/interfaces/IFitPolicyRepository';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
-import { compute, FitEngineRequirement, FitEngineSkill, LEVEL_RANK, SkillGraph } from './FitEngine';
+import {
+  compute,
+  FitEngineInput,
+  FitEngineRequirement,
+  FitEngineResult,
+  FitEngineSkill,
+  LEVEL_RANK,
+  SkillGraph,
+} from './FitEngine';
 import { CvQualityLinter } from './CvQualityLinter';
 import { CvLintInput, JdLintInput } from './rules';
+import { classifyGaps, ConfirmationAnswer, GapAction, GapCvContext, GapRequirementContext } from './GapClassifier';
+import { computeDomainMatch, CvNonSkillEvidence, matchNonSkillRequirement } from './RequirementEvidenceMatcher';
 import { AppError } from '../../utils/AppError';
-import { IFitAssessment } from '../../models/FitAssessment';
+import { IFitAssessment, IGapAction } from '../../models/FitAssessment';
+import { ICandidateProfile } from '../../models/CandidateProfile';
+import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
+import { IFitPolicy } from '../../models/FitPolicy';
+import { ISkillNode } from '../../models/SkillNode';
 import Level from '../../models/level.model';
 import Role from '../../models/role.model';
 
-export const ENGINE_VERSION = 'FIT-v1';
+// v2: non-skill requirements (language/education/experience/unmapped tech) are matched or marked
+// UNVERIFIABLE instead of scored 0, domain is computed from extracted insights, PLUS is a bonus.
+// v2.1: SOFT requirements are never scored, even when mapped to a taxonomy node.
+export const ENGINE_VERSION = 'FIT-v2.1';
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
+}
+
+/** Everything needed to (re)run FitEngine and GapClassifier for one CV × JD pair. */
+export interface FitComputationContext {
+  cv: ICandidateProfile;
+  jd: IJobRequirementProfile;
+  policy: IFitPolicy;
+  engineInput: FitEngineInput;
+  idToNode: Map<string, ISkillNode>;
+  seniorityDelta: number | null;
+  gapRequirements: GapRequirementContext[];
+  gapCv: GapCvContext;
+}
+
+export function toStoredGapActions(actions: GapAction[]): IGapAction[] {
+  return actions.map((a) => ({ ...a, targetSkillId: a.targetSkillId as any, matchedSkillId: a.matchedSkillId as any }));
+}
+
+export function confirmationMap(assessment: Pick<IFitAssessment, 'confirmations'>): Record<string, ConfirmationAnswer> {
+  return Object.fromEntries((assessment.confirmations ?? []).map((c) => [c.requirementId, c.answer]));
 }
 
 @injectable()
@@ -31,7 +68,7 @@ export class FitAssessmentService {
     @inject(CvQualityLinter) private readonly cvQualityLinter: CvQualityLinter
   ) {}
 
-  async assess(userId: string, candidateProfileId: string, jobProfileId: string): Promise<IFitAssessment> {
+  async loadInputs(userId: string, candidateProfileId: string, jobProfileId: string) {
     const [cv, jd, policy] = await Promise.all([
       this.candidateProfileRepository.findOne({ _id: candidateProfileId, userId, status: 'ACTIVE' }),
       this.jobRequirementProfileRepository.findOne({ _id: jobProfileId, userId, status: 'ACTIVE' }),
@@ -41,11 +78,10 @@ export class FitAssessmentService {
     if (!cv) throw new AppError('Không tìm thấy hồ sơ ứng viên', 404, 'CANDIDATE_PROFILE_NOT_FOUND');
     if (!jd) throw new AppError('Không tìm thấy yêu cầu công việc', 404, 'JOB_PROFILE_NOT_FOUND');
     if (!policy) throw new AppError('Chưa có FitPolicy được publish', 500, 'FIT_POLICY_NOT_FOUND');
+    return { cv, jd, policy };
+  }
 
-    const inputsHash = sha256(`${cv.sourceHash}:${jd.sourceHash}:${policy.version}:${ENGINE_VERSION}`);
-    const cached = await this.fitAssessmentRepository.findByUserAndInputsHash(userId, inputsHash);
-    if (cached) return cached;
-
+  async buildContext(cv: ICandidateProfile, jd: IJobRequirementProfile, policy: IFitPolicy): Promise<FitComputationContext> {
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const idToNode = new Map(skillNodes.map((n) => [(n._id as any).toString(), n]));
     const skillGraph: SkillGraph = {};
@@ -58,7 +94,7 @@ export class FitAssessmentService {
       }
       skillGraph[(node._id as any).toString()] = {
         ancestors,
-        relatedIds: node.relatedIds.map((id) => id.toString()),
+        relatedIds: (node.relatedIds ?? []).map((id) => id.toString()),
       };
     }
 
@@ -70,34 +106,66 @@ export class FitAssessmentService {
       strength: s.strength,
     }));
 
-    const requirements: FitEngineRequirement[] = jd.requirements.map((r) => ({
-      id: r.id,
-      skillIds: r.skillIds.map((id) => id.toString()),
-      necessity: r.necessity,
-      minYears: r.minYears,
-      weight: r.weight,
-    }));
+    const cvInsights = cv.interviewInsights ?? null;
+    const jdInsights = jd.interviewInsights ?? null;
+    const techStackTerms = cvInsights
+      ? Object.values(cvInsights.techStack ?? {}).flatMap((list) => (Array.isArray(list) ? list : []))
+      : [];
+    const evidence: CvNonSkillEvidence = {
+      aiExtracted: cv.extractionMode === 'AI',
+      totalYears: cv.totalYears ?? null,
+      languages: cvInsights?.languages ?? [],
+      educations: (cv.educations ?? []).map((e) => ({ degree: e.degree ?? null, field: e.field ?? null })),
+      certificationNames: (cv.certifications ?? []).map((c) => c.name),
+      freeTextTerms: [
+        ...(cv.unmappedTerms ?? []),
+        ...techStackTerms,
+        ...(cvInsights?.projectHighlights ?? []).flatMap((p) => p.technologies ?? []),
+        ...cvSkills.flatMap((s) => {
+          const node = idToNode.get(s.skillId);
+          return node ? [node.name?.vi, node.name?.en].filter((v): v is string => Boolean(v)) : [];
+        }),
+      ],
+    };
+    const minYearsOverall = jdInsights?.minYearsOverall ?? null;
 
-    const [cvLevel, jdLevel, jdRole] = await Promise.all([
+    const requirements: FitEngineRequirement[] = jd.requirements.map((r) => {
+      // Soft skills can be mapped to taxonomy nodes ("Giải quyết vấn đề"), but a CV cannot prove
+      // them: scoring them as MISSING would make "teamwork" a MUST blocker. Always UNVERIFIABLE.
+      const skillIds = r.category === 'SOFT' ? [] : r.skillIds.map((id) => id.toString());
+      const base: FitEngineRequirement = {
+        id: r.id,
+        skillIds,
+        necessity: r.necessity,
+        minYears: r.minYears,
+        weight: r.weight,
+      };
+      if (skillIds.length > 0) return base;
+      return {
+        ...base,
+        ...matchNonSkillRequirement(
+          { rawLabel: r.rawLabel ?? '', category: r.category, minYears: r.minYears },
+          evidence,
+          minYearsOverall
+        ),
+      };
+    });
+
+    const [cvLevel, jdLevel] = await Promise.all([
       cv.seniorityGuess ? Level.findById(cv.seniorityGuess).lean() : null,
       jd.levelId ? Level.findById(jd.levelId).lean() : null,
-      jd.roleId ? Role.findById(jd.roleId).lean() : null,
     ]);
     const seniorityDelta =
       cvLevel && jdLevel && LEVEL_RANK[cvLevel.code] !== undefined && LEVEL_RANK[jdLevel.code] !== undefined
         ? LEVEL_RANK[cvLevel.code] - LEVEL_RANK[jdLevel.code]
         : null;
 
-    // CandidateProfile does not carry a reliable "domain of past work" signal today,
-    // so we stay neutral (0.5) rather than fabricate precision we don't have.
-    const domainMatch = jd.domain ? 0.5 : null;
+    const domainMatch = computeDomainMatch(
+      [jd.domain, ...(jdInsights?.domainKnowledge ?? [])].filter((v): v is string => Boolean(v)),
+      cvInsights?.businessDomains ?? []
+    );
 
-    // P1-7: surface to the report when the underlying CV/JD text had to fall back to
-    // the LEXICAL extractor (e.g. GEMINI_API_KEY unset or the provider errored), so
-    // the FE can show a degraded-accuracy banner instead of presenting it as a normal run.
-    const degradedInputs = cv.extractionMode === 'LEXICAL' || jd.extractionMode === 'LEXICAL';
-
-    const result = compute({
+    const engineInput: FitEngineInput = {
       cvSkills,
       requirements,
       skillGraph,
@@ -109,10 +177,67 @@ export class FitAssessmentService {
         seniorityFactor: policy.seniorityFactor,
         bands: policy.bands,
         blockerWeightThreshold: policy.blockerWeightThreshold,
+        plusBonusMax: policy.plusBonusMax,
       },
       seniorityDelta,
       domainMatch,
+    };
+
+    return {
+      cv,
+      jd,
+      policy,
+      engineInput,
+      idToNode,
+      seniorityDelta,
+      gapRequirements: jd.requirements.map((r) => ({
+        id: r.id,
+        necessity: r.necessity,
+        category: r.category,
+        skillIds: r.skillIds.map((id) => id.toString()),
+      })),
+      gapCv: {
+        skills: cv.skills.map((s) => ({ skillId: s.skillId.toString(), source: s.source })),
+        experiences: (cv.experiences ?? []).map((e) => ({
+          title: e.title ?? '',
+          skillIds: (e.skillIds ?? []).map((id) => id.toString()),
+          hasQuantifiedImpact: Boolean(e.hasQuantifiedImpact),
+        })),
+        projects: (cv.projects ?? []).map((p) => ({
+          title: p.title ?? '',
+          skillIds: (p.skillIds ?? []).map((id) => id.toString()),
+        })),
+      },
+    };
+  }
+
+  gapActionsFor(ctx: FitComputationContext, result: FitEngineResult, confirmations: Record<string, ConfirmationAnswer>) {
+    return classifyGaps({
+      engineInput: ctx.engineInput,
+      result,
+      requirements: ctx.gapRequirements,
+      cv: ctx.gapCv,
+      confirmations,
     });
+  }
+
+  async assess(userId: string, candidateProfileId: string, jobProfileId: string): Promise<IFitAssessment> {
+    const { cv, jd, policy } = await this.loadInputs(userId, candidateProfileId, jobProfileId);
+
+    const inputsHash = sha256(`${cv.sourceHash}:${jd.sourceHash}:${policy.version}:${ENGINE_VERSION}`);
+    const cached = await this.fitAssessmentRepository.findByUserAndInputsHash(userId, inputsHash);
+    if (cached) return cached;
+
+    const ctx = await this.buildContext(cv, jd, policy);
+    const { idToNode, engineInput } = ctx;
+    const result = compute(engineInput);
+
+    const jdRole = jd.roleId ? await Role.findById(jd.roleId).lean() : null;
+
+    // P1-7: surface to the report when the underlying CV/JD text had to fall back to
+    // the LEXICAL extractor (e.g. GEMINI_API_KEY unset or the provider errored), so
+    // the FE can show a degraded-accuracy banner instead of presenting it as a normal run.
+    const degradedInputs = cv.extractionMode === 'LEXICAL' || jd.extractionMode === 'LEXICAL';
 
     const nameFor = (skillId: string) => idToNode.get(skillId)?.name.vi ?? skillId;
 
@@ -156,24 +281,36 @@ export class FitAssessmentService {
 
     const lintResult = this.cvQualityLinter.lint(cvLintInput, jdLintInput, policy.enabledCvRules);
 
+    const requirementSkillIds = new Set(engineInput.requirements.flatMap((r) => r.skillIds));
     const extraStrengths = cv.skills
-      .filter((s) => s.strength >= 0.7 && !requirements.some((r) => r.skillIds.includes(s.skillId.toString())))
+      .filter((s) => s.strength >= 0.7 && !requirementSkillIds.has(s.skillId.toString()))
       .map((s) => s.skillId);
 
-    const learningPlan = result.breakdown
-      .filter((b) => b.status === 'MISSING' || b.status === 'WEAK_EVIDENCE')
-      .map((b) => {
-        const requirement = jd.requirements.find((r) => r.id === b.requirementId);
-        const skillId = requirement?.skillIds[0];
-        if (!skillId) return null;
-        return {
-          skillId,
-          priority: (requirement!.necessity === 'MUST' ? 'High' : 'Medium') as 'High' | 'Medium' | 'Low',
-          gapScore: requirement!.weight * (1 - b.matchStrength),
-          resourceIds: [],
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
+    // One learning item per skill: for "React or Vue" pick the option the CV is closest to
+    // (the matched skill, when it is one of the requirement's options), not always the first.
+    const learningBySkill = new Map<string, { skillId: string; priority: 'High' | 'Medium' | 'Low'; gapScore: number; resourceIds: [] }>();
+    for (const b of result.breakdown) {
+      if (b.status !== 'MISSING' && b.status !== 'WEAK_EVIDENCE') continue;
+      const requirement = engineInput.requirements.find((r) => r.id === b.requirementId);
+      if (!requirement || requirement.skillIds.length === 0) continue;
+      const skillId =
+        b.matchedSkillId && requirement.skillIds.includes(b.matchedSkillId) ? b.matchedSkillId : requirement.skillIds[0];
+      const item = {
+        skillId,
+        priority: (requirement.necessity === 'MUST' ? 'High' : requirement.necessity === 'NICE' ? 'Medium' : 'Low') as
+          | 'High'
+          | 'Medium'
+          | 'Low',
+        gapScore: requirement.weight * (1 - b.matchStrength),
+        resourceIds: [] as [],
+      };
+      const existing = learningBySkill.get(skillId);
+      if (!existing || item.gapScore > existing.gapScore) learningBySkill.set(skillId, item);
+    }
+    const learningPlan = [...learningBySkill.values()].sort((a, b) => b.gapScore - a.gapScore);
+
+    const gapActions = this.gapActionsFor(ctx, result, {});
+    const previous = await this.fitAssessmentRepository.findLatestForJob(userId, jobProfileId);
 
     return this.fitAssessmentRepository.create({
       userId: userId as any,
@@ -185,7 +322,9 @@ export class FitAssessmentService {
       band: result.band,
       mustCoverage: result.mustCoverage,
       niceCoverage: result.niceCoverage,
-      seniorityDelta: seniorityDelta ?? 0,
+      plusCoverage: result.plusCoverage,
+      domainMatch: engineInput.domainMatch,
+      seniorityDelta: ctx.seniorityDelta ?? 0,
       hasBlocker: result.hasBlocker,
       breakdown: result.breakdown.map((b) => ({
         requirementId: b.requirementId,
@@ -204,6 +343,10 @@ export class FitAssessmentService {
         suggestion: f.suggestion,
       })),
       learningPlan: learningPlan as any,
+      gapActions: toStoredGapActions(gapActions),
+      confirmations: [],
+      rewriteSuggestions: [],
+      previousAssessmentId: previous ? (previous._id as any) : null,
       recommendedMode: result.recommendedMode,
       degradedInputs,
       acknowledgedAt: null,

@@ -64,6 +64,7 @@ function makeService(cvExtractionMode: 'AI' | 'LEXICAL', jdExtractionMode: 'AI' 
   };
   const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
     findByUserAndInputsHash: async () => null,
+    findLatestForJob: async () => null,
     create: async (data: any) => {
       saved = data;
       return data;

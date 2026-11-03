@@ -23,7 +23,15 @@ export class FitAssessmentRepository extends BaseRepository<IFitAssessment> impl
       .populate('breakdown.matchedSkillId', 'name')
       .populate('extraStrengths', 'name')
       .populate('learningPlan.skillId', 'name')
+      .populate('gapActions.targetSkillId', 'name')
+      .populate('gapActions.matchedSkillId', 'name')
       .exec();
+  }
+
+  async findLatestForJob(userId: string, jobProfileId: string, excludeId?: string): Promise<IFitAssessment | null> {
+    const filter: Record<string, unknown> = { userId, jobProfileId };
+    if (excludeId) filter._id = { $ne: excludeId };
+    return FitAssessment.findOne(filter).sort({ computedAt: -1 }).exec();
   }
 
   async deleteForUser(userId: string): Promise<void> {

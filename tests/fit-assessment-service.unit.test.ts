@@ -77,6 +77,7 @@ function makeService(opts: {
   jd?: any;
   policy?: any;
   cachedAssessment?: any;
+  previousAssessment?: any;
   skillNodes?: any[];
   created?: (data: any) => void;
 }) {
@@ -92,6 +93,7 @@ function makeService(opts: {
   };
   const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
     findByUserAndInputsHash: async () => opts.cachedAssessment ?? null,
+    findLatestForJob: async () => opts.previousAssessment ?? null,
     create: async (data: any) => {
       opts.created?.(data);
       return data;
@@ -304,5 +306,32 @@ describe('FitAssessmentService.assess — SkillNode hierarchy, bullet lines, and
     await service.assess(userId, candidateProfileId, jobProfileId);
 
     expect(saved.cvFindings.map((f: any) => f.ruleId)).toContain('CV-R07');
+  });
+});
+
+describe('FitAssessmentService.assess — soft-skill requirements', () => {
+  it('never scores a SOFT requirement even when it is mapped to a taxonomy node, so it cannot be a blocker', async () => {
+    const softSkillId = new mongoose.Types.ObjectId().toString();
+    let saved: any = null;
+    const { service } = makeService({
+      jd: baseJd({
+        requirements: [
+          {
+            id: 'REQ-01',
+            skillIds: [softSkillId],
+            rawLabel: 'Chủ động, làm việc nhóm',
+            necessity: 'MUST',
+            minYears: null,
+            weight: 1,
+            category: 'SOFT',
+          },
+        ],
+      }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    expect(saved.breakdown[0]).toMatchObject({ status: 'UNVERIFIABLE', reasonCode: 'UNVERIFIABLE_SOFT' });
+    expect(saved.hasBlocker).toBe(false);
+    expect(saved.gapActions[0]).toMatchObject({ requirementId: 'REQ-01', type: 'CONFIRM' });
   });
 });

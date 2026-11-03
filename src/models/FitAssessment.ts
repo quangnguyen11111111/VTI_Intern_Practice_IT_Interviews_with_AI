@@ -2,7 +2,7 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IFitBreakdownItem {
   requirementId: string;
-  status: 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING';
+  status: 'MET' | 'PARTIAL' | 'WEAK_EVIDENCE' | 'MISSING' | 'UNVERIFIABLE';
   matchedSkillId: Types.ObjectId | null;
   matchVia: 'EXACT' | 'HIERARCHY' | 'RELATED' | 'NONE';
   matchStrength: number;
@@ -24,6 +24,48 @@ export interface ILearningPlanItem {
   resourceIds: Types.ObjectId[];
 }
 
+export interface IGapLocation {
+  kind: 'EXPERIENCE' | 'PROJECT' | 'SKILL_SECTION';
+  index: number;
+  title: string;
+}
+
+export interface IGapAction {
+  requirementId: string;
+  type: 'SURFACE' | 'RENAME' | 'QUANTIFY' | 'CONFIRM' | 'LEARN';
+  necessity: 'MUST' | 'NICE' | 'PLUS';
+  reasonCode: string;
+  targetSkillId: Types.ObjectId | null;
+  matchedSkillId: Types.ObjectId | null;
+  locations: IGapLocation[];
+  estimatedGain: number;
+  projectedScore: number;
+  projectedBand: 'STRONG' | 'MODERATE' | 'STRETCH' | 'MISMATCH';
+  confirmation: 'HAVE' | 'NOT_HAVE' | null;
+}
+
+export interface IRequirementConfirmation {
+  requirementId: string;
+  answer: 'HAVE' | 'NOT_HAVE';
+  answeredAt: Date;
+}
+
+export interface IRewriteSuggestionItem {
+  original: string;
+  suggested: string;
+  rationale: string;
+  placeholders: string[];
+}
+
+export interface IRewriteSuggestion {
+  requirementId: string;
+  actionType: 'SURFACE' | 'RENAME' | 'QUANTIFY';
+  mode: 'AI' | 'TEMPLATE';
+  items: IRewriteSuggestionItem[];
+  rejectedCount: number;
+  createdAt: Date;
+}
+
 export interface IFitAssessment extends Document {
   userId: Types.ObjectId;
   candidateProfileId: Types.ObjectId;
@@ -34,12 +76,19 @@ export interface IFitAssessment extends Document {
   band: 'STRONG' | 'MODERATE' | 'STRETCH' | 'MISMATCH';
   mustCoverage: number;
   niceCoverage: number;
+  plusCoverage: number | null;
+  domainMatch: number | null;
   seniorityDelta: number;
   hasBlocker: boolean;
   breakdown: IFitBreakdownItem[];
   extraStrengths: Types.ObjectId[];
   cvFindings: ICvFinding[];
   learningPlan: ILearningPlanItem[];
+  gapActions: IGapAction[];
+  confirmations: IRequirementConfirmation[];
+  rewriteSuggestions: IRewriteSuggestion[];
+  /** Latest earlier assessment of the same user against the same JD, for the before/after view. */
+  previousAssessmentId: Types.ObjectId | null;
   recommendedMode: 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';
   degradedInputs: boolean;
   acknowledgedAt: Date | null;
@@ -60,13 +109,15 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
     band: { type: String, enum: ['STRONG', 'MODERATE', 'STRETCH', 'MISMATCH'], required: true },
     mustCoverage: { type: Number, required: true, min: 0, max: 1 },
     niceCoverage: { type: Number, required: true, min: 0, max: 1 },
+    plusCoverage: { type: Number, default: null, min: 0, max: 1 },
+    domainMatch: { type: Number, default: null, min: 0, max: 1 },
     seniorityDelta: { type: Number, required: true },
     hasBlocker: { type: Boolean, required: true, default: false },
     breakdown: [
       {
         _id: false,
         requirementId: { type: String, required: true },
-        status: { type: String, enum: ['MET', 'PARTIAL', 'WEAK_EVIDENCE', 'MISSING'], required: true },
+        status: { type: String, enum: ['MET', 'PARTIAL', 'WEAK_EVIDENCE', 'MISSING', 'UNVERIFIABLE'], required: true },
         matchedSkillId: { type: Schema.Types.ObjectId, ref: 'SkillNode', default: null },
         matchVia: { type: String, enum: ['EXACT', 'HIERARCHY', 'RELATED', 'NONE'], required: true },
         matchStrength: { type: Number, required: true },
@@ -93,6 +144,57 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
         resourceIds: [{ type: Schema.Types.ObjectId, ref: 'LearningResource' }],
       },
     ],
+    gapActions: [
+      {
+        _id: false,
+        requirementId: { type: String, required: true },
+        type: { type: String, enum: ['SURFACE', 'RENAME', 'QUANTIFY', 'CONFIRM', 'LEARN'], required: true },
+        necessity: { type: String, enum: ['MUST', 'NICE', 'PLUS'], required: true },
+        reasonCode: { type: String, required: true },
+        targetSkillId: { type: Schema.Types.ObjectId, ref: 'SkillNode', default: null },
+        matchedSkillId: { type: Schema.Types.ObjectId, ref: 'SkillNode', default: null },
+        locations: [
+          {
+            _id: false,
+            kind: { type: String, enum: ['EXPERIENCE', 'PROJECT', 'SKILL_SECTION'], required: true },
+            index: { type: Number, required: true },
+            title: { type: String, maxlength: 200, default: '' },
+          },
+        ],
+        estimatedGain: { type: Number, required: true },
+        projectedScore: { type: Number, required: true },
+        projectedBand: { type: String, enum: ['STRONG', 'MODERATE', 'STRETCH', 'MISMATCH'], required: true },
+        confirmation: { type: String, enum: ['HAVE', 'NOT_HAVE', null], default: null },
+      },
+    ],
+    confirmations: [
+      {
+        _id: false,
+        requirementId: { type: String, required: true },
+        answer: { type: String, enum: ['HAVE', 'NOT_HAVE'], required: true },
+        answeredAt: { type: Date, required: true },
+      },
+    ],
+    rewriteSuggestions: [
+      {
+        _id: false,
+        requirementId: { type: String, required: true },
+        actionType: { type: String, enum: ['SURFACE', 'RENAME', 'QUANTIFY'], required: true },
+        mode: { type: String, enum: ['AI', 'TEMPLATE'], required: true },
+        items: [
+          {
+            _id: false,
+            original: { type: String, maxlength: 1000, default: '' },
+            suggested: { type: String, required: true, maxlength: 600 },
+            rationale: { type: String, maxlength: 300, default: '' },
+            placeholders: { type: [String], default: [] },
+          },
+        ],
+        rejectedCount: { type: Number, default: 0 },
+        createdAt: { type: Date, required: true },
+      },
+    ],
+    previousAssessmentId: { type: Schema.Types.ObjectId, ref: 'FitAssessment', default: null },
     recommendedMode: { type: String, enum: ['TARGET', 'CALIBRATED', 'GAP_FOCUSED'], required: true },
     degradedInputs: { type: Boolean, required: true, default: false },
     acknowledgedAt: { type: Date, default: null },
@@ -104,6 +206,7 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
 
 fitAssessmentSchema.index({ userId: 1, inputsHash: 1 }, { unique: true });
 fitAssessmentSchema.index({ userId: 1, computedAt: -1 });
+fitAssessmentSchema.index({ userId: 1, jobProfileId: 1, computedAt: -1 });
 
 const FitAssessment = mongoose.model<IFitAssessment>('FitAssessment', fitAssessmentSchema);
 
