@@ -140,6 +140,27 @@ export class SkillNormalizer {
     return { skillId: null, confidence: 0, matchVia: 'NONE' };
   }
 
+  /**
+   * Every skill named anywhere in a free-text sentence, exact alias hits only (1..3-token windows).
+   * Used to audit AI-written text; it skips the fuzzy step so an ordinary word is never mistaken
+   * for a skill (which would wrongly reject a valid suggestion).
+   */
+  async findAllExact(text: string): Promise<string[]> {
+    await this.ensureLoaded();
+    const tokens = normalize(text)
+      .split(' ')
+      .map((t) => t.replace(/^\.+|\.+$/g, ''))
+      .filter(Boolean);
+    const found = new Set<string>();
+    for (let n = 3; n >= 1; n--) {
+      for (let i = 0; i + n <= tokens.length; i++) {
+        const hit = this.aliasToSkillId.get(tokens.slice(i, i + n).join(' '));
+        if (hit) found.add(hit);
+      }
+    }
+    return [...found];
+  }
+
   computeStrength(input: SkillEvidenceInput): number {
     const evidenceFactor = input.evidence === 'EXPLICIT' ? 0.6 : 1.0;
     const mentionsFactor = Math.min(1, input.mentions / 3);

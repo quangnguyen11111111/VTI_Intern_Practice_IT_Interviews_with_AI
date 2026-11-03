@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { FitAssessmentService } from '../services/fit/FitAssessmentService';
+import { CvTailoringService } from '../services/fit/CvTailoringService';
 import { IFitAssessmentRepository } from '../repositories/interfaces/IFitAssessmentRepository';
 import { AppError } from '../utils/AppError';
 import { catchAsync } from '../utils/catchAsync';
@@ -9,6 +10,7 @@ import { catchAsync } from '../utils/catchAsync';
 export class FitController {
   constructor(
     @inject(FitAssessmentService) private readonly fitAssessmentService: FitAssessmentService,
+    @inject(CvTailoringService) private readonly cvTailoringService: CvTailoringService,
     @inject('IFitAssessmentRepository') private readonly fitAssessmentRepository: IFitAssessmentRepository
   ) {}
 
@@ -34,5 +36,24 @@ export class FitController {
     await this.fitAssessmentService.acknowledge(req.params.id as string, userId);
     const populated = await this.fitAssessmentRepository.findOwned(req.params.id as string, userId);
     res.status(200).json({ success: true, message: 'Đã xác nhận đọc báo cáo độ phù hợp', data: populated });
+  });
+
+  confirmRequirement = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    const { requirementId, answer } = req.body;
+    const assessment = await this.cvTailoringService.confirm(userId, req.params.id as string, requirementId, answer);
+    res.status(200).json({ success: true, message: 'Đã ghi nhận xác nhận', data: assessment });
+  });
+
+  suggestRewrite = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    const suggestion = await this.cvTailoringService.suggestRewrite(userId, req.params.id as string, req.body);
+    res.status(200).json({ success: true, message: 'Gợi ý chỉnh sửa CV', data: suggestion });
+  });
+
+  compare = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!._id.toString();
+    const comparison = await this.cvTailoringService.compare(userId, req.params.id as string);
+    res.status(200).json({ success: true, message: 'So sánh với lần đánh giá trước', data: comparison });
   });
 }

@@ -747,3 +747,99 @@ paths:
                     $ref: '#/components/schemas/FitAssessment'
         '404':
           description: Không tìm thấy đánh giá độ phù hợp
+
+  /fit-assessments/{id}/confirmations:
+    post:
+      summary: Người dùng xác nhận có/không có một yêu cầu mà CV chưa thể hiện (CONFIRM → SURFACE/LEARN)
+      description: >
+        Chỉ đổi `gapActions` (loại hành động gợi ý), không đổi điểm — điểm chỉ thay đổi khi CV được sửa
+        và tải lên lại. Sau "HAVE" mới được gọi gợi ý viết lại cho yêu cầu đó.
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requirementId, answer]
+              properties:
+                requirementId:
+                  type: string
+                  example: REQ-03
+                answer:
+                  type: string
+                  enum: [HAVE, NOT_HAVE]
+      responses:
+        '200':
+          description: Báo cáo đã cập nhật `confirmations` và `gapActions`
+        '404':
+          description: Không tìm thấy báo cáo (FIT_ASSESSMENT_NOT_FOUND) hoặc yêu cầu (REQUIREMENT_NOT_FOUND)
+
+  /fit-assessments/{id}/rewrite-suggestions:
+    post:
+      summary: Gợi ý viết lại một bullet CV cho một khoảng trống SURFACE / RENAME / QUANTIFY
+      description: >
+        Gọi AI với đúng đoạn CV liên quan; mọi gợi ý chứa số liệu hoặc công nghệ không có trong CV
+        bị loại bằng code (`rejectedCount`). AI lỗi hoặc mọi gợi ý bị loại → trả câu mẫu (`mode = TEMPLATE`).
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requirementId]
+              properties:
+                requirementId:
+                  type: string
+                actionType:
+                  type: string
+                  enum: [SURFACE, RENAME, QUANTIFY]
+                sourceText:
+                  type: string
+                  maxLength: 1000
+                  description: Câu trong CV cần sửa; bỏ trống thì dùng đoạn CV đã trích xuất tại vị trí của khoảng trống
+      responses:
+        '200':
+          description: "`{ requirementId, actionType, mode: AI|TEMPLATE, items: [{ original, suggested, rationale, placeholders }], rejectedCount }`"
+        '404':
+          description: Không có gợi ý nào áp dụng cho yêu cầu này (REWRITE_NOT_APPLICABLE)
+        '409':
+          description: Yêu cầu đang ở trạng thái CONFIRM — cần xác nhận trước (REWRITE_NEEDS_CONFIRMATION)
+
+  /fit-assessments/{id}/compare:
+    get:
+      summary: So sánh với lần đánh giá trước của cùng JD (trước/sau khi sửa CV)
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: >
+            `data = null` khi chưa có lần trước; ngược lại `{ scoreBefore, scoreAfter, scoreDelta, bandBefore,
+            bandAfter, items: [{ requirementId, label, before, after, change: IMPROVED|REGRESSED|UNCHANGED }] }`

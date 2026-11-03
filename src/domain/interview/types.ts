@@ -106,7 +106,7 @@ export interface IAiProvider {
    * the fields validated by cvExtractionSchema / jdExtractionSchema. Optional so
    * existing providers/tests that only cover question generation keep compiling. */
   extractDocument?(
-    kind: 'CV' | 'JD' | 'QUESTION_DRAFT' | 'QUESTION_REVIEW',
+    kind: 'CV' | 'JD' | 'QUESTION_DRAFT' | 'QUESTION_REVIEW' | 'CV_REWRITE',
     systemInstruction: string,
     userContent: string
   ): Promise<{
