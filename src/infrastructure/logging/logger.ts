@@ -13,6 +13,7 @@ export const events = [
   'interview.generating', 'interview.submitting', 'interview.saving',
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',
+  'intake.extraction_fallback',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';
@@ -34,6 +35,8 @@ export interface LogFields {
   created?: number;
   updated?: number;
   skippedKnown?: number;
+  reasonCode?: string;
+  schemaPath?: string;
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const hashActorId = (id: string): string | undefined =>
@@ -61,6 +64,8 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       jobName: /^(GENERATE_QUESTIONS|EVALUATE_ANSWERS|TAXONOMY_PROPOSAL_SCAN)$/,
       interval: /^[0-9]+ (second|seconds|minute|minutes|hour|hours|day|days)$/,
       promptHash: /^[a-f0-9]{64}$/,
+      reasonCode: /^[A-Z][A-Z0-9_]{0,59}$/,
+      schemaPath: /^[a-zA-Z0-9_.]{1,120}$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {
       const value = scalar(key);

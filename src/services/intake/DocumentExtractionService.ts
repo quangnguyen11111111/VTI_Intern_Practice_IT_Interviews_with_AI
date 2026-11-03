@@ -7,13 +7,14 @@ import { IJobRequirementProfileRepository } from '../../repositories/interfaces/
 import { ParseQualityGuard, REJECT_REASON_MESSAGES } from './ParseQualityGuard';
 import { CvSanitizer } from './CvSanitizer';
 import { SkillNormalizer } from '../taxonomy/SkillNormalizer';
-import { extractCvSafely, extractJdSafely } from '../ai/extraction-prompt';
+import { extractCvSafely, extractJdSafely, EXTRACTION_PROMPT_VERSION } from '../ai/extraction-prompt';
+import { logger } from '../../infrastructure/logging/logger';
 import { minimizeText, INPUT_LIMITS } from '../ai/prompt-security';
 import { AppError } from '../../utils/AppError';
 import { ICandidateProfile } from '../../models/CandidateProfile';
 import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
 
-export const EXTRACTOR_VERSION = 'EXTRACT-v1';
+export const EXTRACTOR_VERSION = EXTRACTION_PROMPT_VERSION;
 
 export type SourceFormat = 'PDF' | 'DOCX' | 'PASTED';
 
@@ -41,6 +42,17 @@ const YEARS_PATTERN = /(\d+)\s*(?:\+)?\s*(?:nam|years?|yrs?)/i;
 // Splits a line on common CV/JD list delimiters so each candidate term can be matched
 // independently by SkillNormalizer, e.g. "Skills: React, Node.js, MongoDB" -> 3 terms.
 const SEGMENT_DELIMITERS = /[,;|•\/]|(?:\bva\b)|(?:\band\b)|[-–]\s|:/gi;
+
+// A cached profile is reused only if it came from the current AI extractor; LEXICAL or older results
+// are re-extracted so users get the full interview briefing once the AI path works again.
+function isReusable(cached: { extractionMode: string; extractorVersion: string }): boolean {
+  return cached.extractionMode === 'AI' && cached.extractorVersion === EXTRACTOR_VERSION;
+}
+
+function logFallback(kind: 'CV' | 'JD', error: unknown): void {
+  const code = error instanceof AppError && error.code ? error.code : 'UNKNOWN';
+  logger.warn('intake.extraction_fallback', { reasonCode: `${kind}_${code}`.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60) });
+}
 
 function stripDiacriticsLower(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -79,7 +91,7 @@ export class DocumentExtractionService {
     const hasPortfolioLink = /\[GITHUB_(REPO|PROFILE)\]|\[LINKEDIN\]/.test(text);
 
     const cached = await this.candidateProfileRepository.findByUserAndHash(params.userId, sourceHash);
-    if (cached) return cached;
+    if (cached && isReusable(cached)) return cached;
 
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const codeToId = new Map(skillNodes.map((n) => [n.code, (n._id as any).toString()]));
@@ -92,7 +104,10 @@ export class DocumentExtractionService {
       const result = await extractCvSafely(this.aiProvider, text, allowedCodes);
       extraction = result.data;
       extractionMode = 'AI';
-    } catch {
+    } catch (error) {
+      logFallback('CV', error);
+      // Keep the existing (possibly user-reviewed) profile rather than replacing it with another lexical pass.
+      if (cached) return cached;
       extraction = await this.lexicalExtractCv(text, idToCode);
       extractionMode = 'LEXICAL';
     }
@@ -137,7 +152,8 @@ export class DocumentExtractionService {
     const years = experiences.flatMap((e) => [e.fromYear, e.toYear]).filter((y): y is number => y !== null);
     const totalYears = extraction.totalYears ?? (years.length > 0 ? Math.max(...years) - Math.min(...years) : null);
 
-    return this.candidateProfileRepository.create({
+    const insights = extraction.interviewInsights;
+    const profileData = {
       userId: params.userId as any,
       label: params.label,
       sourceHash,
@@ -163,11 +179,18 @@ export class DocumentExtractionService {
       })) as any,
       cvQuality: { score: 100, findings: [] },
       unmappedTerms: Array.from(unmappedTerms),
+      interviewInsights: insights,
       extractorVersion: EXTRACTOR_VERSION,
       extractionMode,
       rawTextTtlAt: null,
       status: 'ACTIVE',
-    } as any);
+    } as any;
+
+    if (cached) {
+      const updated = await this.candidateProfileRepository.update((cached._id as any).toString(), profileData);
+      if (updated) return updated;
+    }
+    return this.candidateProfileRepository.create(profileData);
   }
 
   async extractJobRequirementProfile(params: ExtractJobRequirementProfileParams): Promise<IJobRequirementProfile> {
@@ -175,7 +198,7 @@ export class DocumentExtractionService {
     const sourceHash = sha256(text);
 
     const cached = await this.jobRequirementProfileRepository.findByUserAndHash(params.userId, sourceHash);
-    if (cached) return cached;
+    if (cached && isReusable(cached)) return cached;
 
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const codeToId = new Map(skillNodes.map((n) => [n.code, (n._id as any).toString()]));
@@ -188,7 +211,9 @@ export class DocumentExtractionService {
       const result = await extractJdSafely(this.aiProvider, text, allowedCodes);
       extraction = result.data;
       extractionMode = 'AI';
-    } catch {
+    } catch (error) {
+      logFallback('JD', error);
+      if (cached) return cached;
       extraction = await this.lexicalExtractJd(text, idToCode);
       extractionMode = 'LEXICAL';
     }
@@ -217,7 +242,7 @@ export class DocumentExtractionService {
 
     const quality = this.parseQualityGuard.evaluate(params.rawText).quality;
 
-    return this.jobRequirementProfileRepository.create({
+    const profileData = {
       userId: params.userId as any,
       label: params.label,
       sourceHash,
@@ -232,10 +257,17 @@ export class DocumentExtractionService {
       responsibilities: extraction.responsibilities,
       benefits: extraction.benefits,
       unmappedTerms: Array.from(unmappedTerms),
+      interviewInsights: extraction.interviewInsights,
       extractorVersion: EXTRACTOR_VERSION,
       extractionMode,
       status: 'ACTIVE',
-    } as any);
+    } as any;
+
+    if (cached) {
+      const updated = await this.jobRequirementProfileRepository.update((cached._id as any).toString(), profileData);
+      if (updated) return updated;
+    }
+    return this.jobRequirementProfileRepository.create(profileData);
   }
 
   private async lexicalExtractCv(text: string, idToCode: Map<string, string>) {
@@ -267,6 +299,7 @@ export class DocumentExtractionService {
       educations: [] as Array<{ degree: string | null; field: string | null; graduationYear: number | null }>,
       certifications: [] as Array<{ name: string; year: number | null; skillCodes: string[] }>,
       unmappedTerms: [] as string[],
+      interviewInsights: null,
     };
   }
 
@@ -315,6 +348,7 @@ export class DocumentExtractionService {
       responsibilities: [] as string[],
       benefits: [] as string[],
       unmappedTerms: [] as string[],
+      interviewInsights: null,
     };
   }
 }

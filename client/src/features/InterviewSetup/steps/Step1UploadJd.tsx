@@ -2,6 +2,7 @@ import React from 'react';
 import { DocumentDropzone } from '../../Intake/DocumentDropzone';
 import { ExtractionReview } from '../../Intake/ExtractionReview';
 import { ParseQualityBanner } from '../../Intake/ParseQualityBanner';
+import { JdInsightsPanel, LexicalModeNotice } from '../../Intake/InterviewInsightsPanel';
 import type { UseFitFlowReturn } from '../useFitFlow';
 
 interface Step1UploadJdProps {
@@ -19,6 +20,11 @@ export const Step1UploadJd: React.FC<Step1UploadJdProps> = ({ flow }) => {
           Hãy kiểm tra và sửa lại nếu AI đọc sai trước khi tính độ phù hợp.
         </div>
         <ParseQualityBanner parseQuality={jobProfile.parseQuality} />
+        {jobProfile.interviewInsights ? (
+          <JdInsightsPanel insights={jobProfile.interviewInsights} />
+        ) : (
+          jobProfile.extractionMode === 'LEXICAL' && <LexicalModeNotice />
+        )}
         <ExtractionReview kind="JD" profile={jobProfile} onConfirm={confirmJdRequirements} isSaving={isSubmitting} />
       </div>
     );

@@ -44,6 +44,64 @@ export interface IJobRequirement {
   category: RequirementCategory;
 }
 
+// Interviewer briefing extracted by AI (backend: services/ai/extraction-prompt.ts). null in LEXICAL mode.
+export type SeniorityLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD' | 'MANAGER';
+
+export interface TechStackInsight {
+  languages: string[];
+  frameworks: string[];
+  databases: string[];
+  cloudDevops: string[];
+  tools: string[];
+  others: string[];
+}
+
+export interface InterviewFocusArea {
+  topic: string;
+  reason: string | null;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface JdInterviewInsights {
+  jobTitle: string | null;
+  seniority: SeniorityLevel | null;
+  minYearsOverall: number | null;
+  workMode: 'ONSITE' | 'HYBRID' | 'REMOTE' | null;
+  summary: string | null;
+  techStack: TechStackInsight;
+  mustHaveSkills: string[];
+  niceToHaveSkills: string[];
+  softSkills: string[];
+  languageRequirements: string[];
+  domainKnowledge: string[];
+  interviewFocusAreas: InterviewFocusArea[];
+}
+
+export interface CvProjectHighlight {
+  name: string;
+  role: string | null;
+  teamSize: number | null;
+  technologies: string[];
+  responsibilities: string | null;
+  challenges: string | null;
+}
+
+export interface CvInterviewInsights {
+  currentTitle: string | null;
+  seniority: SeniorityLevel | null;
+  summary: string | null;
+  primaryDomain: string | null;
+  techStack: TechStackInsight;
+  businessDomains: string[];
+  keyAchievements: string[];
+  projectHighlights: CvProjectHighlight[];
+  strengths: string[];
+  gapsToVerify: string[];
+  languages: { language: string; level: string | null }[];
+  softSkills: string[];
+  interviewFocusAreas: InterviewFocusArea[];
+}
+
 export interface JobRequirementProfile {
   _id: string;
   userId: string;
@@ -60,6 +118,7 @@ export interface JobRequirementProfile {
   responsibilities: string[];
   benefits: string[];
   unmappedTerms: string[];
+  interviewInsights?: JdInterviewInsights | null;
   extractorVersion: string;
   extractionMode: 'AI' | 'LEXICAL';
   status: 'ACTIVE' | 'ARCHIVED';
@@ -133,6 +192,7 @@ export interface CandidateProfile {
   certifications: ICandidateCertification[];
   cvQuality: { score: number; findings: ICvQualityFinding[] };
   unmappedTerms: string[];
+  interviewInsights?: CvInterviewInsights | null;
   extractorVersion: string;
   extractionMode: 'AI' | 'LEXICAL';
   status: 'ACTIVE' | 'ARCHIVED';

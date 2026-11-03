@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
+import type { JdInterviewInsights } from '../services/ai/extraction-prompt';
 import { IParseQuality } from './CandidateProfile';
 
 export interface IJobRequirement {
@@ -26,6 +27,8 @@ export interface IJobRequirementProfile extends Document {
   responsibilities: string[];
   benefits: string[];
   unmappedTerms: string[];
+  // Interviewer briefing extracted by AI (null in LEXICAL mode); used to ground interview questions.
+  interviewInsights: JdInterviewInsights | null;
   extractorVersion: string;
   extractionMode: 'AI' | 'LEXICAL';
   status: 'ACTIVE' | 'ARCHIVED';
@@ -76,6 +79,7 @@ const jobRequirementProfileSchema = new Schema<IJobRequirementProfile>(
     responsibilities: { type: [String], default: [] },
     benefits: { type: [String], default: [] },
     unmappedTerms: { type: [String], default: [] },
+    interviewInsights: { type: Schema.Types.Mixed, default: null },
     extractorVersion: { type: String, required: true },
     extractionMode: { type: String, enum: ['AI', 'LEXICAL'], required: true },
     status: { type: String, enum: ['ACTIVE', 'ARCHIVED'], default: 'ACTIVE' },

@@ -8,14 +8,26 @@ export interface CvGroundedSourceItem {
   id: number;
   // Vi tri goc trong cv.projects (chi co y nghia voi kind PROJECT) — dung cho provenance.cvProjectIndex.
   originalIndex: number;
-  kind: 'PROJECT' | 'EXPERIENCE';
+  kind: 'PROJECT' | 'EXPERIENCE' | 'HIGHLIGHT' | 'FOCUS' | 'GAP';
   title: string;
   skillIds: string[];
+  // Chi dung cho nguon tu interviewInsights (AI trich xuat): ten cong nghe dang chuoi va chi tiet (thach thuc).
+  skillLabel?: string;
+  detail?: string;
+  origin?: 'CV' | 'JD';
+}
+
+// Ban tom tat cho nguoi phong van do AI trich xuat tu CV/JD (xem extraction-prompt.ts).
+export interface CvGroundedInsightInput {
+  projectHighlights: { name: string; technologies: string[]; challenges: string | null }[];
+  focusAreas: { topic: string; priority: 'HIGH' | 'MEDIUM' | 'LOW'; origin: 'CV' | 'JD' }[];
+  gapsToVerify: string[];
 }
 
 export interface CvGroundedCvInput {
   projects: { title: string; summary: string; skillIds: string[] }[];
   experiences: { title: string; company: string; skillIds: string[] }[];
+  insights?: CvGroundedInsightInput | null;
 }
 
 export interface SkillLabel {
@@ -49,6 +61,39 @@ const EXPERIENCE_TEMPLATES: { en: string; vi: string }[] = [
   },
 ];
 
+const HIGHLIGHT_CHALLENGE_TEMPLATE = {
+  en: "In the project '{{title}}' your CV mentions this challenge: \"{{detail}}\". How did you analyse and solve it, and how did you use {{skill}}?",
+  vi: 'Trong dự án "{{title}}", CV của bạn có nêu thách thức: "{{detail}}". Bạn đã phân tích và giải quyết vấn đề này như thế nào, {{skill}} được dùng ra sao?',
+};
+
+const HIGHLIGHT_TEMPLATE = {
+  en: "Describe the architecture of the '{{title}}' project and the part you built yourself with {{skill}}.",
+  vi: 'Hãy mô tả kiến trúc của dự án "{{title}}" và phần bạn trực tiếp xây dựng bằng {{skill}}.',
+};
+
+const FOCUS_TEMPLATES: Record<'CV' | 'JD', { en: string; vi: string }> = {
+  JD: {
+    en: 'This role requires "{{title}}". Share a concrete situation where you handled it and what the result was.',
+    vi: 'Vị trí này yêu cầu "{{title}}". Hãy chia sẻ một tình huống thực tế bạn đã xử lý liên quan đến chủ đề này và kết quả đạt được.',
+  },
+  CV: {
+    en: 'Your CV suggests experience with "{{title}}". Go deeper: what decisions did you make and why?',
+    vi: 'CV của bạn cho thấy kinh nghiệm về "{{title}}". Hãy đi sâu hơn: bạn đã đưa ra những quyết định kỹ thuật nào và vì sao?',
+  },
+};
+
+const GAP_TEMPLATE = {
+  en: 'One point in your CV needs clarification: "{{title}}". Can you explain it with concrete details?',
+  vi: 'Một điểm trong CV cần được làm rõ: "{{title}}". Bạn có thể giải thích cụ thể hơn không?',
+};
+
+const INSIGHT_KEY_POINT = {
+  en: 'Gives a concrete example with own role, decisions and measurable result',
+  vi: 'Đưa ra ví dụ cụ thể: vai trò của bản thân, quyết định kỹ thuật và kết quả đo được',
+};
+
+const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
+
 const GENERIC_SKILL_LABEL: SkillLabel = { en: 'this technology', vi: 'công nghệ này' };
 
 // P2-7: sinh cau hoi truc tiep tu CV.projects/experiences, 0 token — dung lam tang 2 cua fallback B6
@@ -62,7 +107,78 @@ export class CvGroundedQuestionBuilder {
     const experienceSources: CvGroundedSourceItem[] = cv.experiences
       .map((experience, originalIndex) => ({ id: 0, originalIndex, kind: 'EXPERIENCE' as const, title: experience.title, skillIds: experience.skillIds }))
       .filter((item) => item.skillIds.length > 0 && item.title.trim().length > 0);
-    return [...projectSources, ...experienceSources].map((item, id) => ({ ...item, id }));
+    return [...this.listInsightSources(cv.insights ?? null), ...projectSources, ...experienceSources].map((item, id) => ({ ...item, id }));
+  }
+
+  // Nguon giau ngu canh nhat dung truoc: du an noi bat (co thach thuc), chu de trong tam theo uu tien, diem can xac minh.
+  private listInsightSources(insights: CvGroundedInsightInput | null): CvGroundedSourceItem[] {
+    if (!insights) return [];
+    const highlights: CvGroundedSourceItem[] = insights.projectHighlights
+      .filter((h) => h.name.trim().length > 0)
+      .map((h) => ({
+        id: 0,
+        originalIndex: -1,
+        kind: 'HIGHLIGHT' as const,
+        title: h.name,
+        skillIds: [],
+        skillLabel: h.technologies[0],
+        detail: h.challenges ?? undefined,
+      }));
+    const focus: CvGroundedSourceItem[] = [...insights.focusAreas]
+      .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
+      .filter((f) => f.topic.trim().length > 0)
+      .map((f) => ({ id: 0, originalIndex: -1, kind: 'FOCUS' as const, title: f.topic, skillIds: [], origin: f.origin }));
+    const gaps: CvGroundedSourceItem[] = insights.gapsToVerify
+      .filter((g) => g.trim().length > 0)
+      .map((g) => ({ id: 0, originalIndex: -1, kind: 'GAP' as const, title: g, skillIds: [] }));
+    // Xen ke de mot phien khong chi toan cau hoi du an.
+    const merged: CvGroundedSourceItem[] = [];
+    const max = Math.max(highlights.length, focus.length, gaps.length);
+    for (let i = 0; i < max; i += 1) {
+      if (highlights[i]) merged.push(highlights[i]);
+      if (focus[i]) merged.push(focus[i]);
+      if (gaps[i]) merged.push(gaps[i]);
+    }
+    return merged;
+  }
+
+  private buildInsightQuestion(source: CvGroundedSourceItem, order: number, targetDifficulty: number): SelectedQuestion {
+    const skill = source.skillLabel ? { en: source.skillLabel, vi: source.skillLabel } : GENERIC_SKILL_LABEL;
+    let template: { en: string; vi: string };
+    let type: SelectedQuestion['type'];
+    if (source.kind === 'HIGHLIGHT') {
+      template = source.detail ? HIGHLIGHT_CHALLENGE_TEMPLATE : HIGHLIGHT_TEMPLATE;
+      type = 'PROJECT';
+    } else if (source.kind === 'FOCUS') {
+      template = FOCUS_TEMPLATES[source.origin ?? 'JD'];
+      type = 'SCENARIO';
+    } else {
+      template = GAP_TEMPLATE;
+      type = 'DISCOVERY';
+    }
+    const vars = { title: source.title, skill: '', detail: source.detail ?? '' };
+    return {
+      bankItemId: null,
+      order,
+      content: {
+        en: PromptTemplate.injectVariables(template.en, { ...vars, skill: skill.en }),
+        vi: PromptTemplate.injectVariables(template.vi, { ...vars, skill: skill.vi }),
+      },
+      difficulty: clampDifficulty(targetDifficulty),
+      type,
+      skillIds: [],
+      expectedKeyPoints: [
+        {
+          id: `cv-kp-${source.kind.toLowerCase()}-${source.id}-0`,
+          label: INSIGHT_KEY_POINT,
+          weight: 1,
+          required: false,
+          aliases: [],
+          skillId: null,
+        },
+      ],
+      provenance: { source: source.kind === 'FOCUS' && source.origin === 'JD' ? 'PROBE_GAP' : 'CV_GROUNDED' },
+    };
   }
 
   build(
@@ -77,6 +193,9 @@ export class CvGroundedQuestionBuilder {
     const picked = usable.slice(0, Math.max(0, count));
 
     return picked.map((source, position) => {
+      if (source.kind === 'HIGHLIGHT' || source.kind === 'FOCUS' || source.kind === 'GAP') {
+        return this.buildInsightQuestion(source, startOrder + position, targetDifficulty);
+      }
       const templates = source.kind === 'PROJECT' ? PROJECT_TEMPLATES : EXPERIENCE_TEMPLATES;
       const template = templates[position % templates.length];
       const primarySkillId = source.skillIds[0] ?? null;

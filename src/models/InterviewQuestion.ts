@@ -118,7 +118,7 @@ const InterviewQuestionSchema: Schema = new Schema(
     expectedKeyPoints: { type: [expectedKeyPointSchema], default: [] },
     type: {
       type: String,
-      enum: ['THEORY', 'PRACTICAL', 'PROJECT', 'SCENARIO', 'SYSTEM_DESIGN', 'DEBUG', 'MCQ', null],
+      enum: ['THEORY', 'PRACTICAL', 'PROJECT', 'SCENARIO', 'SYSTEM_DESIGN', 'DEBUG', 'MCQ', 'DISCOVERY', null],
       default: null,
     },
     provenance: { type: provenanceSchema, default: null },

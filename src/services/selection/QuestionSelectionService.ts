@@ -18,7 +18,41 @@ import { generateThroughBoundary } from '../ai/prompt-security';
 import { resolveGenerationSetup } from '../ai/job-security';
 import { validateGeneratedQuestions } from '../ai/output-validation';
 import { UserSkillProfileService } from './UserSkillProfileService';
-import { CvGroundedQuestionBuilder, CvGroundedCvInput, SkillLabel } from './CvGroundedQuestionBuilder';
+import { CvGroundedQuestionBuilder, CvGroundedCvInput, CvGroundedInsightInput, SkillLabel } from './CvGroundedQuestionBuilder';
+import type { CvInterviewInsights, JdInterviewInsights } from '../ai/extraction-prompt';
+
+const BRIEFING_MAX_CHARS = 6000;
+
+// Ghep interviewInsights cua JD + CV thanh van ban ngan gon cho prompt sinh cau hoi (tang AI draft).
+export function buildInterviewBriefing(cv: CvInterviewInsights | null, jd: JdInterviewInsights | null): string | null {
+  const lines: string[] = [];
+  const list = (label: string, items: string[] | undefined) => {
+    if (items && items.length > 0) lines.push(`${label}: ${items.join('; ')}`);
+  };
+  if (jd) {
+    lines.push('# Vị trí tuyển dụng (JD)');
+    if (jd.jobTitle) lines.push(`Chức danh: ${jd.jobTitle}${jd.seniority ? ` (${jd.seniority})` : ''}`);
+    if (jd.summary) lines.push(`Tóm tắt: ${jd.summary}`);
+    list('Bắt buộc', jd.mustHaveSkills);
+    list('Ưu tiên', jd.niceToHaveSkills);
+    list('Kiến thức nghiệp vụ', jd.domainKnowledge);
+    list('Chủ đề cần đánh giá', jd.interviewFocusAreas.map((f) => `${f.topic} [${f.priority}]`));
+  }
+  if (cv) {
+    lines.push('# Ứng viên (CV)');
+    if (cv.currentTitle) lines.push(`Vị trí hiện tại: ${cv.currentTitle}${cv.seniority ? ` (${cv.seniority})` : ''}`);
+    if (cv.summary) lines.push(`Tóm tắt: ${cv.summary}`);
+    for (const h of cv.projectHighlights) {
+      const parts = [h.name, h.technologies.length ? `công nghệ: ${h.technologies.join(', ')}` : '', h.challenges ? `thách thức: ${h.challenges}` : '']
+        .filter(Boolean);
+      lines.push(`Dự án: ${parts.join(' | ')}`);
+    }
+    list('Điểm cần xác minh', cv.gapsToVerify);
+    list('Chủ đề nên đào sâu', cv.interviewFocusAreas.map((f) => `${f.topic} [${f.priority}]`));
+  }
+  if (lines.length === 0) return null;
+  return lines.join('\n').slice(0, BRIEFING_MAX_CHARS);
+}
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
 import { mapLegacyDifficulty } from './difficulty-mapping';
 import {
@@ -127,7 +161,7 @@ export class QuestionSelectionService {
       });
     }
 
-    const { ctx, cvInput } = await this.loadClassificationContext(setupData, userId);
+    const { ctx, cvInput, briefing } = await this.loadClassificationContext(setupData, userId);
 
     const baseFilter = {
       roleIds: roleId ? [roleId] : undefined,
@@ -238,7 +272,10 @@ export class QuestionSelectionService {
       const aiAvailable = await this.aiAvailabilityService.isAvailable(AI_OPERATION);
       if (aiAvailable) {
         try {
-          const resolvedSetup = await resolveGenerationSetup(setupData);
+          // Khi khong co JD tho, dua ban tom tat phong van (AI trich xuat tu CV/JD) lam ngu canh sinh cau hoi.
+          const resolvedSetup = await resolveGenerationSetup(
+            !setupData.jdText && briefing ? { ...setupData, jdText: briefing } : setupData
+          );
           const providerResult = await generateThroughBoundary(this.aiProvider, resolvedSetup);
           const generated = validateGeneratedQuestions(providerResult.data);
           await this.aiAvailabilityService.recordSuccess(AI_OPERATION);
@@ -302,12 +339,12 @@ export class QuestionSelectionService {
   private async loadClassificationContext(
     setupData: InterviewSetupPayload,
     userId: string
-  ): Promise<{ ctx: SelectionClassificationContext; cvInput: CvGroundedCvInput | null }> {
+  ): Promise<{ ctx: SelectionClassificationContext; cvInput: CvGroundedCvInput | null; briefing: string | null }> {
     const ctx = emptyClassificationContext();
-    if (!setupData.fitAssessmentId) return { ctx, cvInput: null };
+    if (!setupData.fitAssessmentId) return { ctx, cvInput: null, briefing: null };
 
     const fitAssessment = await this.fitAssessmentRepository.findOwned(setupData.fitAssessmentId, userId);
-    if (!fitAssessment) return { ctx, cvInput: null };
+    if (!fitAssessment) return { ctx, cvInput: null, briefing: null };
 
     const [cv, jd] = await Promise.all([
       this.candidateProfileRepository.findById(fitAssessment.candidateProfileId.toString()),
@@ -339,14 +376,33 @@ export class QuestionSelectionService {
       }
     }
 
-    const cvInput: CvGroundedCvInput | null = cv
+    const cvInsights = cv?.interviewInsights ?? null;
+    const jdInsights = jd?.interviewInsights ?? null;
+    const insights: CvGroundedInsightInput | null =
+      cvInsights || jdInsights
+        ? {
+            projectHighlights: (cvInsights?.projectHighlights ?? []).map((h) => ({
+              name: h.name,
+              technologies: h.technologies ?? [],
+              challenges: h.challenges ?? null,
+            })),
+            focusAreas: [
+              ...(jdInsights?.interviewFocusAreas ?? []).map((f) => ({ topic: f.topic, priority: f.priority, origin: 'JD' as const })),
+              ...(cvInsights?.interviewFocusAreas ?? []).map((f) => ({ topic: f.topic, priority: f.priority, origin: 'CV' as const })),
+            ],
+            gapsToVerify: cvInsights?.gapsToVerify ?? [],
+          }
+        : null;
+
+    const cvInput: CvGroundedCvInput | null = cv || insights
       ? {
-          projects: cv.projects.map((p) => ({ title: p.title, summary: p.summary, skillIds: p.skillIds.map((id) => id.toString()) })),
-          experiences: cv.experiences.map((e) => ({ title: e.title, company: e.company, skillIds: e.skillIds.map((id) => id.toString()) })),
+          projects: (cv?.projects ?? []).map((p) => ({ title: p.title, summary: p.summary, skillIds: p.skillIds.map((id) => id.toString()) })),
+          experiences: (cv?.experiences ?? []).map((e) => ({ title: e.title, company: e.company, skillIds: e.skillIds.map((id) => id.toString()) })),
+          insights,
         }
       : null;
 
-    return { ctx, cvInput };
+    return { ctx, cvInput, briefing: buildInterviewBriefing(cvInsights, jdInsights) };
   }
 
   private async loadSkillLabels(): Promise<Map<string, SkillLabel>> {

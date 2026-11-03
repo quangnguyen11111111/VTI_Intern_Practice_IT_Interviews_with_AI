@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DocumentDropzone } from '../../Intake/DocumentDropzone';
 import { ExtractionReview } from '../../Intake/ExtractionReview';
 import { ParseQualityBanner } from '../../Intake/ParseQualityBanner';
+import { CvInsightsPanel, LexicalModeNotice } from '../../Intake/InterviewInsightsPanel';
 import { useAuthStore } from '../../../auth/authStore';
 import { setCvConsent } from '../../../auth/apiClient';
 import type { UseFitFlowReturn } from '../useFitFlow';
@@ -51,6 +52,11 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
           Hãy xóa những kỹ năng AI nhận sai, hoặc sửa số năm/độ mạnh nếu cần.
         </div>
         <ParseQualityBanner parseQuality={candidateProfile.parseQuality} />
+        {candidateProfile.interviewInsights ? (
+          <CvInsightsPanel insights={candidateProfile.interviewInsights} totalYears={candidateProfile.totalYears} />
+        ) : (
+          candidateProfile.extractionMode === 'LEXICAL' && <LexicalModeNotice />
+        )}
         <ExtractionReview kind="CV" profile={candidateProfile} onConfirm={handleConfirmSkills} isSaving={isSubmitting} />
       </div>
     );

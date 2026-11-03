@@ -158,7 +158,7 @@ const envSchema = z
     GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: z
       .string()
       .optional()
-      .default('1024')
+      .default('8192')
       .transform((val) => {
         const tokens = parseInt(val, 10);
         if (isNaN(tokens) || tokens < 1) {

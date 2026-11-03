@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
+import type { CvInterviewInsights } from '../services/ai/extraction-prompt';
 
 export interface IParseQuality {
   charCount: number;
@@ -71,6 +72,8 @@ export interface ICandidateProfile extends Document {
   certifications: ICandidateCertification[];
   cvQuality: { score: number; findings: ICvQualityFinding[] };
   unmappedTerms: string[];
+  // Interviewer briefing extracted by AI (null in LEXICAL mode); used to ground interview questions.
+  interviewInsights: CvInterviewInsights | null;
   extractorVersion: string;
   extractionMode: 'AI' | 'LEXICAL';
   rawTextTtlAt: Date | null;
@@ -167,6 +170,7 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
       ],
     },
     unmappedTerms: { type: [String], default: [] },
+    interviewInsights: { type: Schema.Types.Mixed, default: null },
     extractorVersion: { type: String, required: true },
     extractionMode: { type: String, enum: ['AI', 'LEXICAL'], required: true },
     rawTextTtlAt: { type: Date, default: null },
