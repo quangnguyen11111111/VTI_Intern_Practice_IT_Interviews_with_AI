@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: VTI AI Interview API
+  title: ME AI Interview API
   description: RESTful API cho hệ thống mô phỏng phỏng vấn IT bằng AI
   version: 1.0.0
 servers:
@@ -29,7 +29,7 @@ components:
       required:
         - status
         - message
-        
+
     User:
       type: object
       properties:
@@ -46,7 +46,7 @@ components:
           type: string
         currentLevel:
           type: string
-          
+
     Interview:
       type: object
       properties:
@@ -56,7 +56,8 @@ components:
           type: string
         status:
           type: string
-          enum: [PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED]
+          enum:
+            [PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED]
         targetLevel:
           type: string
         score:
@@ -66,7 +67,7 @@ components:
         questions:
           type: array
           items:
-            $ref: '#/components/schemas/InterviewQuestion'
+            $ref: "#/components/schemas/InterviewQuestion"
 
     InterviewQuestion:
       type: object
@@ -106,7 +107,15 @@ components:
           type: number
         reasonCode:
           type: string
-          enum: [MATCHED, NOT_FOUND, YEARS_SHORT, RELATED_ONLY, STALE_SKILL, ONLY_LISTED_NOT_USED]
+          enum:
+            [
+              MATCHED,
+              NOT_FOUND,
+              YEARS_SHORT,
+              RELATED_ONLY,
+              STALE_SKILL,
+              ONLY_LISTED_NOT_USED,
+            ]
 
     CvFinding:
       type: object
@@ -211,7 +220,7 @@ components:
         requirements:
           type: array
           items:
-            $ref: '#/components/schemas/JobRequirement'
+            $ref: "#/components/schemas/JobRequirement"
         extractionMode:
           type: string
           enum: [AI, LEXICAL]
@@ -256,7 +265,7 @@ components:
         breakdown:
           type: array
           items:
-            $ref: '#/components/schemas/FitBreakdownItem'
+            $ref: "#/components/schemas/FitBreakdownItem"
         extraStrengths:
           type: array
           items:
@@ -264,11 +273,11 @@ components:
         cvFindings:
           type: array
           items:
-            $ref: '#/components/schemas/CvFinding'
+            $ref: "#/components/schemas/CvFinding"
         learningPlan:
           type: array
           items:
-            $ref: '#/components/schemas/LearningPlanItem'
+            $ref: "#/components/schemas/LearningPlanItem"
         recommendedMode:
           type: string
           enum: [TARGET, CALIBRATED, GAP_FOCUSED]
@@ -304,7 +313,7 @@ paths:
                 password:
                   type: string
       responses:
-        '200':
+        "200":
           description: Đăng nhập thành công
           content:
             application/json:
@@ -314,13 +323,13 @@ paths:
                   token:
                     type: string
                   user:
-                    $ref: '#/components/schemas/User'
-        '401':
+                    $ref: "#/components/schemas/User"
+        "401":
           description: Sai thông tin đăng nhập
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 
   /interviews:
     post:
@@ -343,19 +352,19 @@ paths:
                   items:
                     type: string
       responses:
-        '201':
+        "201":
           description: Tạo thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Interview'
-        '400':
+                $ref: "#/components/schemas/Interview"
+        "400":
           description: Lỗi dữ liệu đầu vào (Zod Validation)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
           description: Chưa xác thực (Unauthorized)
 
   /interviews/{id}:
@@ -372,13 +381,13 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Thông tin phỏng vấn
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Interview'
-        '404':
+                $ref: "#/components/schemas/Interview"
+        "404":
           description: Không tìm thấy phiên phỏng vấn
 
   /interviews/{id}/generate:
@@ -395,13 +404,13 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Sinh câu hỏi thành công
-        '400':
+        "400":
           description: Sai trạng thái (Không phải PENDING)
-        '502':
+        "502":
           description: Lỗi từ AI Provider (Ví dụ AI_OUTPUT_INVALID)
-        '503':
+        "503":
           description: AI Provider không phản hồi (AI_PROVIDER_UNAVAILABLE)
 
   /interviews/{id}/submit:
@@ -434,12 +443,109 @@ paths:
                       answer:
                         type: string
       responses:
-        '200':
+        "200":
           description: Bắt đầu chấm điểm
-        '400':
+        "400":
           description: Sai trạng thái (Không phải IN_PROGRESS)
-        '502':
+        "502":
           description: Lỗi từ AI Provider
+
+  /interviews/{id}/turns:
+    post:
+      summary: Trả lời một lượt của phiên phỏng vấn hội thoại (strategy ADAPTIVE)
+      description: |
+        Lưu câu trả lời cho câu hỏi hiện tại (`conversation.currentQuestionId`), đánh giá cục bộ 0 token
+        rồi trả ngay bước tiếp theo:
+        - FOLLOW_UP: câu hỏi nối tiếp (ưu tiên câu soạn sẵn trong kho; AI tối đa 2 lần/phiên);
+        - NEXT: chủ đề chính kế tiếp (câu kho được chọn theo các câu trả lời trước, độ khó tự điều chỉnh);
+        - CLOSING: câu kết "Bạn có câu hỏi gì cho chúng tôi không?" (không chấm điểm);
+        - FINISH: phiên chuyển sang EVALUATING, AI chấm toàn bộ một lần.
+        Gửi lại cùng Idempotency-Key trả về kết quả cũ (replayed = true).
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion, questionId]
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 0
+                questionId:
+                  type: string
+                candidateAnswer:
+                  type: string
+                  maxLength: 5000
+                skipped:
+                  type: boolean
+                  description: true = bỏ qua câu này (khi đó không cần candidateAnswer)
+      responses:
+        "200":
+          description: Kết quả lượt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      action:
+                        type: string
+                        enum: [FOLLOW_UP, NEXT, CLOSING, FINISH]
+                      replayed:
+                        type: boolean
+                      status:
+                        type: string
+                        enum: [IN_PROGRESS, EVALUATING]
+                      version:
+                        type: integer
+                      conversation:
+                        type: object
+                        nullable: true
+                        properties:
+                          stage:
+                            type: string
+                            enum: [MAIN, CLOSING, DONE]
+                          currentQuestionId:
+                            type: string
+                            nullable: true
+                          mainAsked:
+                            type: integer
+                          mainTotal:
+                            type: integer
+                          followUpsUsed:
+                            type: integer
+                          followUpsMax:
+                            type: integer
+                      nextQuestion:
+                        type: object
+                        nullable: true
+                        description: Câu hỏi tiếp theo (kind MAIN | FOLLOW_UP | CLOSING, kèm interviewerLead); không có expectedKeyPoints.
+        "400":
+          description: Dữ liệu không hợp lệ (thiếu câu trả lời và không bỏ qua, thiếu Idempotency-Key...)
+        "409":
+          description: Sai trạng thái/phiên bản, câu hỏi không phải lượt hiện tại, hoặc không phải phiên hội thoại
 
   /history/interviews:
     get:
@@ -458,7 +564,7 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        "200":
           description: Danh sách các phiên phỏng vấn
           content:
             application/json:
@@ -468,7 +574,7 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Interview'
+                      $ref: "#/components/schemas/Interview"
                   pagination:
                     type: object
                     properties:
@@ -513,7 +619,7 @@ paths:
                   type: string
                   format: binary
       responses:
-        '201':
+        "201":
           description: Trích xuất JD thành công
           content:
             application/json:
@@ -525,14 +631,14 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: '#/components/schemas/JobRequirementProfile'
-        '400':
+                    $ref: "#/components/schemas/JobRequirementProfile"
+        "400":
           description: Thiếu file/text, hoặc lỗi Zod validation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
           description: Chưa xác thực (Unauthorized)
 
   /intake/cv:
@@ -571,7 +677,7 @@ paths:
                   type: string
                   format: binary
       responses:
-        '201':
+        "201":
           description: Trích xuất CV thành công (hoặc cache hit, trả lại profile đã có)
           content:
             application/json:
@@ -583,21 +689,21 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: '#/components/schemas/CandidateProfile'
-        '403':
+                    $ref: "#/components/schemas/CandidateProfile"
+        "403":
           description: Chưa đồng ý xử lý dữ liệu CV (CV_CONSENT_REQUIRED)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
           description: >
             CV không đọc được: CV_NO_TEXT_LAYER (ảnh scan), CV_UNREADABLE, CV_LAYOUT_COMPLEX,
             hoặc CV_NOT_A_CV — không có lệnh gọi AI provider nào xảy ra trong các trường hợp này.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 
   /intake/candidate-profiles/{id}:
     delete:
@@ -614,9 +720,9 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Đã xóa CandidateProfile và các FitAssessment liên quan
-        '404':
+        "404":
           description: Không tìm thấy hồ sơ ứng viên
 
   /intake/job-profiles/{id}:
@@ -634,9 +740,9 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Đã xóa JobRequirementProfile và các FitAssessment liên quan
-        '404':
+        "404":
           description: Không tìm thấy yêu cầu công việc
 
   /fit-assessments:
@@ -665,7 +771,7 @@ paths:
                 - candidateProfileId
                 - jobProfileId
       responses:
-        '201':
+        "201":
           description: Đánh giá độ phù hợp thành công
           content:
             application/json:
@@ -677,13 +783,13 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: '#/components/schemas/FitAssessment'
-        '404':
+                    $ref: "#/components/schemas/FitAssessment"
+        "404":
           description: CANDIDATE_PROFILE_NOT_FOUND hoặc JOB_PROFILE_NOT_FOUND
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 
   /fit-assessments/{id}:
     get:
@@ -699,7 +805,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Chi tiết đánh giá độ phù hợp
           content:
             application/json:
@@ -711,8 +817,8 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: '#/components/schemas/FitAssessment'
-        '404':
+                    $ref: "#/components/schemas/FitAssessment"
+        "404":
           description: Không tìm thấy đánh giá độ phù hợp (hoặc thuộc user khác)
 
   /fit-assessments/{id}/acknowledge:
@@ -732,7 +838,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Đã xác nhận đọc báo cáo độ phù hợp
           content:
             application/json:
@@ -744,8 +850,8 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: '#/components/schemas/FitAssessment'
-        '404':
+                    $ref: "#/components/schemas/FitAssessment"
+        "404":
           description: Không tìm thấy đánh giá độ phù hợp
 
   /fit-assessments/{id}/confirmations:
@@ -779,9 +885,9 @@ paths:
                   type: string
                   enum: [HAVE, NOT_HAVE]
       responses:
-        '200':
+        "200":
           description: Báo cáo đã cập nhật `confirmations` và `gapActions`
-        '404':
+        "404":
           description: Không tìm thấy báo cáo (FIT_ASSESSMENT_NOT_FOUND) hoặc yêu cầu (REQUIREMENT_NOT_FOUND)
 
   /fit-assessments/{id}/rewrite-suggestions:
@@ -818,11 +924,11 @@ paths:
                   maxLength: 1000
                   description: Câu trong CV cần sửa; bỏ trống thì dùng đoạn CV đã trích xuất tại vị trí của khoảng trống
       responses:
-        '200':
+        "200":
           description: "`{ requirementId, actionType, mode: AI|TEMPLATE, items: [{ original, suggested, rationale, placeholders }], rejectedCount }`"
-        '404':
+        "404":
           description: Không có gợi ý nào áp dụng cho yêu cầu này (REWRITE_NOT_APPLICABLE)
-        '409':
+        "409":
           description: Yêu cầu đang ở trạng thái CONFIRM — cần xác nhận trước (REWRITE_NEEDS_CONFIRMATION)
 
   /fit-assessments/{id}/compare:
@@ -839,7 +945,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: >
             `data = null` khi chưa có lần trước; ngược lại `{ scoreBefore, scoreAfter, scoreDelta, bandBefore,
             bandAfter, items: [{ requirementId, label, before, after, change: IMPROVED|REGRESSED|UNCHANGED }] }`

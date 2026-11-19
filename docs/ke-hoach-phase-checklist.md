@@ -29,6 +29,8 @@ Quy tắc khác giữ nguyên:
 
 | Ngày | Phạm vi | Thay đổi | Người cập nhật |
 |---|---|---|---|
+| 10/11/2026 | P4-2 → P4-7, P4-10 → P4-15, P4-19, P4-20 — phỏng vấn hội thoại theo lượt | Phiên `strategy: 'ADAPTIVE'` (client mặc định) không còn sinh 5 câu một lần: generate chỉ chuẩn bị kế hoạch 5 chủ đề (`InterviewSession.conversation`) + tạo câu mở đầu (mẫu chào bám JD hoặc câu `DISCOVERY` trong kho, 0 token). Mỗi lượt `POST /interviews/:id/turns`: `AnswerAssessor` (0 token) đo độ phủ ý chính + `DemonstratedSkillDetector` → `TurnDecider` quyết định hỏi nối tiếp (follow-up trong kho → AI probe tối đa 2 lần/phiên → câu mẫu), chuyển chủ đề (câu kho **chọn trễ** theo tín hiệu kỹ năng, `AdaptivePlanner.replan` nâng/hạ độ khó), câu kết "Bạn có câu hỏi gì cho chúng tôi không?" (không chấm), rồi chấm toàn bộ một lần (1–8 câu, câu nối tiếp chấm cùng ngữ cảnh câu chính, `PROMPT_VERSION` SEC03-v3). FE: `ConversationRoom` dạng chat, đồng hồ từng lượt, hiệu ứng gõ chữ; trang kết quả nhóm câu nối tiếp dưới câu chính. Phiên cũ (không có `conversation`) giữ giao diện + `submit` cũ. Test mới: `conversation-turns.integration.test.ts`, `conversation-turn-logic.unit.test.ts`, client `ConversationRoom.test.tsx`. **Chưa chạy thử trên trình duyệt thật với Gemini; chưa commit.** | Claude |
+| 10/11/2026 | P1-25, P1-32, phỏng vấn bám JD+CV | Phiên có `fitAssessmentId` đi nhánh mới `QuestionSelectionService.selectJdCvSession`: kế hoạch 5 câu theo giai đoạn (`InterviewPlanBuilder`: mở đầu → dự án trong CV → kỹ thuật theo JD ×2 → tình huống), câu kỹ thuật lấy từ kho **lọc theo kỹ năng JD** (không ràng buộc role), câu mở đầu/dự án/tình huống do AI cá nhân hoá trong 1 lần gọi (`interview-personalize-prompt.ts`, kind `INTERVIEW_PERSONALIZE`), AI lỗi/không khả dụng → câu mẫu 0 token (`CvGroundedQuestionBuilder.buildPhaseFallback`). `setupData.mode` (mặc định `recommendedMode`) + `targetJobTitle`; `InterviewQuestion.phase` + `provenance.contextLabel`; blueprint co giãn về đúng `QUESTION_COUNT`; API `GET /interviews/setup-suggestion` tự điền chức danh/trình độ/công nghệ từ JD ở Bước 4; chấm điểm gửi kèm giai đoạn, nhãn ngữ cảnh, `expectedKeyPoints` và tóm tắt vị trí (`PROMPT_VERSION` SEC03-v2); FE hiện giai đoạn/ngữ cảnh ở phòng phỏng vấn + mục "Theo yêu cầu JD" ở trang kết quả. Test mới: `interview-jd-cv-plan.unit.test.ts`, mở rộng `question-selection-service.integration.test.ts`, `aip55-taxonomy-setup.integration.test.ts`, client `QuestionCard.test.tsx`. **Chưa chạy thử trên trình duyệt thật với Gemini; chưa commit.** | Claude |
 | 09/10/2026 | P0.D, P4, P2, P5 | Bổ sung task v2.1 (`DemonstratedSkillDetector`, `AdaptivePlanner`, `AiAvailabilityService`) | — |
 | 12/10/2026 | Toàn bộ | Thiết kế lại thang trạng thái 3 mức; đối soát **P0 + P1** với code thực trên máy (`git status`/`git diff` + đọc từng file) vì file cũ báo 0% sai thực tế — phát hiện phần lớn Taxonomy (P0) và Document Intake + Fit Engine (P1) **đã có code chạy được, có test pass, nhưng chưa commit**. P2–P6 xác nhận chưa có artifact nào (đúng như file cũ ghi) | Claude |
 | 12/10/2026 | P0.B | Hoàn tất code + test cho toàn bộ P0-9..P0-14 (Taxonomy kỹ năng): seed mở rộng lên 229 node (mọi node ≥3 alias), admin API + UI quản trị SkillNode (danh sách/sửa alias/duyệt PENDING_REVIEW), job định kỳ `TaxonomyProposalJobHandler` gom `unmappedTerms` mỗi 24h, UI CRUD chung cho Role/Level/Technology. Backend: `tsc --noEmit` sạch + 476 test (475 pass, 1 fail cũ không liên quan — xem P0-1). Client: `tsc -b` + `vite build` + eslint sạch. **Chưa chạy thử trên trình duyệt thật, chưa commit/merge** — đang nằm chung working tree `main` với khối lượng lớn việc khác (P0-1..P0-8, P1 Fit/Intake) chưa commit từ trước | Claude |
@@ -226,7 +228,7 @@ Quy tắc khác giữ nguyên:
 - [ ] **P1-22** ⛔ 🔄 `POST /fit-assessments/:id/acknowledge` — **cổng** — *(route + controller có)*
 - [ ] **P1-23** 🔄 `GET` + `DELETE` cho `candidate-profiles` và `job-profiles` — *(list + delete có; chưa có GET theo từng `:id` riêng — xem lại có cần không)*
 - [ ] **P1-24** ⛔ 🔄 Chặn tạo session: `mode = JD_CV` mà chưa acknowledge → 409 `FIT_NOT_ACKNOWLEDGED` — *(đã thêm `assertFitAssessmentAcknowledged` trong `InterviewService.createInterviewSession`, ném đúng 409 `FIT_NOT_ACKNOWLEDGED`)*
-- [ ] **P1-25** 🔄 Mở rộng `setupData`: `mode`, `candidateProfileId`, `jobProfileId`, `fitAssessmentId`, `interviewMode`, `blueprintId`; **gỡ `jdText` khỏi prompt**; giữ tương thích phiên cũ — *(mới thêm `fitAssessmentId` — còn thiếu `mode`, `candidateProfileId`, `jobProfileId`, `interviewMode`, `blueprintId`; chưa gỡ `jdText`)*
+- [ ] **P1-25** 🔄 Mở rộng `setupData`: `mode`, `candidateProfileId`, `jobProfileId`, `fitAssessmentId`, `interviewMode`, `blueprintId`; **gỡ `jdText` khỏi prompt**; giữ tương thích phiên cũ — *(đã có `fitAssessmentId`, `mode` (= interviewMode, mặc định `recommendedMode`) và `targetJobTitle`; CV/JD lấy gián tiếp qua `fitAssessmentId` nên chưa cần `candidateProfileId`/`jobProfileId` riêng — còn thiếu `blueprintId`; chưa gỡ `jdText` khỏi prompt generation cũ)*
 - [ ] **P1-26** 🔄 Rate limit + quota riêng cho intake — *(xong trên máy: `RateLimitMiddleware` áp vào `POST /intake/jd`, `POST /intake/cv`, `POST /fit-assessments` qua `RATE_LIMIT_INTAKE_MAX/WINDOW_MS`; thêm quota saga riêng `IntakeQuota` (model/repo/service/middleware, mirror kiểu interview-quota) áp vào 2 route gọi AI `/intake/jd`, `/intake/cv` qua `DAILY_INTAKE_QUOTA` — tách biệt hoàn toàn khỏi `DAILY_INTERVIEW_QUOTA`; `/fit-assessments` chỉ rate-limit, không quota vì FitEngine không gọi AI; 6 test pass cục bộ (`tests/intake-quota-rate-limit.integration.test.ts`); `tsc --noEmit` sạch; `npx vitest run` toàn bộ backend: 482 test — 480 pass, 2 fail là race-condition timing flake đã xác nhận pass khi chạy riêng (`auth.integration.test.ts` 10.7, `quota-rate-limit.integration.test.ts` interview quota commit), không liên quan tới thay đổi này; chưa commit)*
 
 ### E. Frontend
@@ -238,7 +240,7 @@ Quy tắc khác giữ nguyên:
   - [x] 🔄 ★ Hiển thị đúng chữ *"độ phù hợp ước tính của thông tin trong CV so với JD"*, không bao giờ hiện con số đơn lẻ không kèm breakdown
   - [x] 🔄 ★ Khối "Yêu cầu bắt buộc chưa đạt" nằm **phía trên** con số tổng
 - [ ] **P1-31** 🔄 Checkbox "Tôi đã đọc" → acknowledge → mở khóa nút Bắt đầu — *(trong `FitReportView.tsx`, gọi `POST /fit-assessments/:id/acknowledge` có sẵn; khóa nút "Tiếp theo" ở bước 3 của stepper cho tới khi `acknowledgedAt` có giá trị)*
-- [ ] **P1-32** 🔄 Chọn chế độ luyện `TARGET` / `CALIBRATED` / `GAP_FOCUSED`, mặc định theo `recommendedMode` — *(`ModeSelector.tsx`; CHƯA gửi `interviewMode` lên `POST /interviews` vì `setupBodySchema` (P1-25) chưa nhận field này — chọn mode hiện chỉ lưu ở FE, sẽ nối vào backend khi P1-25 xong; bước 4 của stepper vẫn bắt người dùng chọn thủ công Role/Level/Tech vì `JobRequirementProfile.roleId/levelId` luôn `null` ở extractor hiện tại (chưa map sang Role/Level) và không có đường map `SkillNode → Technology`)*
+- [ ] **P1-32** 🔄 Chọn chế độ luyện `TARGET` / `CALIBRATED` / `GAP_FOCUSED`, mặc định theo `recommendedMode` — *(`ModeSelector.tsx`; đã gửi `mode` lên `POST /interviews` và backend dùng để lập kế hoạch câu hỏi (`InterviewPlanBuilder`). Bước 4 tự điền Role/Level/Tech từ `GET /interviews/setup-suggestion` (đoán Role theo chức danh JD, Level theo seniority, Tech qua `SkillNode.technologyId` + tên công nghệ trong JD), người dùng vẫn sửa được)*
 - [ ] **P1-33** 🔄 CV Hub `/cv` — CV đã lưu, hồ sơ kỹ năng, lịch sử lint, nút xóa — *(`pages/CvHubPage.tsx` + `features/CvHub/useCvHub.ts`)*
 - [ ] **P1-34** 🔄 Checkbox đồng ý xử lý dữ liệu cá nhân + mục thu hồi trong `/profile` — *(thêm section "Dữ liệu CV & quyền riêng tư" vào `pages/ProfilePage.tsx`, gọi `POST /profile/cv-consent` đã có từ P1-2; cũng dùng lại ở bước 2 của stepper để xin đồng ý ngay trước khi tải CV)*
 - [ ] **P1-35** 🔄 Đổi thông điệp landing page sang định vị mới (§5.1) — *(`pages/HomePage.tsx`: hero + 3 bước đổi theo "Đối chiếu → Phỏng vấn → Cải thiện")*
@@ -400,44 +402,44 @@ Quy tắc khác giữ nguyên:
 
 **Mục tiêu:** biến bài thi tự luận 5 câu hiện ra cùng lúc thành một buổi phỏng vấn.
 
-**Tiến độ: 0 xong · 0 đang làm · 26 chưa làm (26 tổng) — 0%** · Ước lượng 1 tuần · Nhánh `feat/P4-conversational-interview`
+**Tiến độ: 12 xong · 2 đang làm · 12 chưa làm (26 tổng) — 46%** · Ước lượng 1 tuần · Nhánh `feat/P4-conversational-interview`
 
 ### A. Backend
 - [ ] **P4-1** Model `InterviewerPersona` + seed
-- [ ] **P4-2** ⛔ `ConversationStateMachine`: `GREETING → DISCOVERY → ASK → (ACK | FOLLOW_UP | AI_PROBE) → … → CANDIDATE_QUESTIONS → WRAP_UP` *(giai đoạn `DISCOVERY` thêm ở v2.1 — xem P4-2.1)*
-- [ ] **P4-2.1** ⛔ ★ `v2.1` Chèn giai đoạn `DISCOVERY` (2 câu mở đầu) vào state machine; sau mỗi câu DISCOVERY gọi `DemonstratedSkillDetector` (P0-17) rồi trigger `AdaptivePlanner.replan()` (P2-9.1); re-plan lại mỗi 2 câu chính nếu còn `replanCount`
-- [ ] **P4-3** `POST /interviews/:id/answer` — nộp **từng câu**, trả hành động kế tiếp (`NEXT` / `FOLLOW_UP`)
-- [ ] **P4-4** Local check sau mỗi câu bằng `AliasMatcher` → quyết định có follow-up không, **0 token**
-- [ ] **P4-5** `probeBudget` từ blueprint; hết budget → chỉ dùng follow-up soạn sẵn trong bank
-- [ ] **P4-6** AI probe: prompt riêng, `maxOutputTokens ≤ 120`, schema chặt — **chỉ dùng cho câu "vùng xám"**
-- [ ] **P4-7** ⛔ Bật thật `strategy: 'ADAPTIVE'` *(STANDARD = không follow-up)* · `InterviewService.ts:154-156`
+- [x] **P4-2** ⛔ `ConversationStateMachine`: `GREETING → DISCOVERY → ASK → (ACK | FOLLOW_UP | AI_PROBE) → … → CANDIDATE_QUESTIONS → WRAP_UP` *(giai đoạn `DISCOVERY` thêm ở v2.1 — xem P4-2.1)* — xong: `ConversationService` + `TurnDecider` (lời chào → hỏi → nối tiếp/chuyển chủ đề → câu kết → chấm), trạng thái lượt lưu ở `InterviewSession.conversation`
+- [ ] **P4-2.1** ⛔ ★ `v2.1` Chèn giai đoạn `DISCOVERY` (2 câu mở đầu) vào state machine; sau mỗi câu DISCOVERY gọi `DemonstratedSkillDetector` (P0-17) rồi trigger `AdaptivePlanner.replan()` (P2-9.1); re-plan lại mỗi 2 câu chính nếu còn `replanCount` — *một phần: sau mỗi câu đã gọi `DemonstratedSkillDetector` + `AdaptivePlanner.replan()` (tối đa 2 lần); chưa có 2 câu DISCOVERY riêng*
+- [x] **P4-3** `POST /interviews/:id/answer` — nộp **từng câu**, trả hành động kế tiếp (`NEXT` / `FOLLOW_UP`) — xong dưới dạng `POST /interviews/:id/turns` (trả `FOLLOW_UP` / `NEXT` / `CLOSING` / `FINISH` kèm câu hỏi kế tiếp)
+- [x] **P4-4** Local check sau mỗi câu bằng `AliasMatcher` → quyết định có follow-up không, **0 token** — xong bằng `AnswerAssessor` (alias + nhãn key point, độ cụ thể của câu trả lời), 0 token
+- [ ] **P4-5** `probeBudget` từ blueprint; hết budget → chỉ dùng follow-up soạn sẵn trong bank — *một phần: dùng hằng `MAX_AI_PROBES = 2` thay vì đọc `probeBudget` của blueprint*
+- [x] **P4-6** AI probe: prompt riêng, `maxOutputTokens ≤ 120`, schema chặt — **chỉ dùng cho câu "vùng xám"** — xong: `interview-probe-prompt.ts`, tối đa 2 lần/phiên, timeout 6s, lỗi → câu mẫu *(Gemini giới hạn 256 output token để đủ JSON song ngữ; prompt giới hạn ~30 từ/ngôn ngữ)*
+- [x] **P4-7** ⛔ Bật thật `strategy: 'ADAPTIVE'` *(STANDARD = không follow-up)* · `InterviewService.ts:154-156` — xong: ADAPTIVE = phiên hội thoại; client mặc định gửi ADAPTIVE
 - [ ] **P4-8** Nhận và lưu `telemetry` trong payload nộp câu *(thời gian gõ phím đầu, tổng thời gian gõ, backspace, paste, số lần sửa, khoảng nghỉ)*
 - [ ] **P4-9** Đưa telemetry vào `penalty` và dimension `COMMUNICATION`
 - [ ] **P4-9.1** ⛔ ★ `v2.1` `AiAvailabilityService` — circuit breaker trên `ProviderUsageAttempt` (3 lỗi liên tiếp/60s → OPEN); đọc `AiSettings.dailyTokenCeiling` (P0-18, 80% → tắt AI_PROBE, 95% → `degradationLevel = L2`); ghi `degradationLevel` lên `InterviewSession` tại thời điểm tạo phiên **và** tại thời điểm chấm · `src/services/ai/AiAvailabilityService.ts`
 - [ ] **P4-9.2** ★ `v2.1` Tầng 1 `ScoringEngine` khi `degradationLevel ≥ L2`: coverage từ alias matching thô × `uncertaintyFactor` (mặc định 0.85), `scoreConfidence = 'LOW'`, `rescoreEligible = true` qua job Outbox có sẵn
-- [ ] **P4-10** ★ Giữ endpoint `submit` cũ song song một sprint để không vỡ FE cũ
+- [x] **P4-10** ★ Giữ endpoint `submit` cũ song song một sprint để không vỡ FE cũ — xong: phiên cũ (không có `conversation`) vẫn nộp qua `submit`
 
 ### B. Frontend
-- [ ] **P4-11** ⛔ Gỡ `QuestionNavigator` — một câu một màn, không quay lại
-- [ ] **P4-12** Hiệu ứng gõ chữ khi hiện câu hỏi *(0 token, tạo cảm giác có người nói)*
+- [x] **P4-11** ⛔ Gỡ `QuestionNavigator` — một câu một màn, không quay lại — xong: `ConversationRoom` (phiên cũ vẫn dùng giao diện cũ)
+- [x] **P4-12** Hiệu ứng gõ chữ khi hiện câu hỏi *(0 token, tạo cảm giác có người nói)* — xong
 - [ ] **P4-13** Header persona: avatar + tên + chức danh
-- [ ] **P4-14** Countdown **từng câu**, đổi màu khi còn 30s, hết giờ tự chuyển
-- [ ] **P4-15** Bong bóng follow-up hiện dưới câu trả lời
+- [x] **P4-14** Countdown **từng câu**, đổi màu khi còn 30s, hết giờ tự chuyển — xong: hết giờ tự gửi phần đã gõ / bỏ qua
+- [x] **P4-15** Bong bóng follow-up hiện dưới câu trả lời — xong
 - [ ] **P4-16** Hook thu thập telemetry (keystroke, paste, idle)
 - [ ] **P4-17** Chặn / ghi nhận paste
 - [ ] **P4-18** Màn chờ kết quả dạng tiến trình: *"Đang đối chiếu rubric → Đang tính điểm → Đang dựng lộ trình"*
-- [ ] **P4-19** Bước cuối *"Bạn có câu hỏi gì cho chúng tôi không?"* — lưu, không chấm
-- [ ] **P4-20** ★ Lời chào bám CV, template, 0 token: *"Chào bạn, tôi thấy bạn có {n} năm với {skill}. Hôm nay ta tập trung vào {3 skill trọng tâm của JD}."*
+- [x] **P4-19** Bước cuối *"Bạn có câu hỏi gì cho chúng tôi không?"* — lưu, không chấm — xong: câu CLOSING, không chấm điểm
+- [x] **P4-20** ★ Lời chào bám CV, template, 0 token: *"Chào bạn, tôi thấy bạn có {n} năm với {skill}. Hôm nay ta tập trung vào {3 skill trọng tâm của JD}."* — xong: mẫu chào nêu vị trí + 2-3 kỹ năng trọng tâm JD
 - [ ] **P4-21** *(Tùy chọn)* Web Speech API: TTS đọc câu hỏi, STT nhận câu trả lời — **miễn phí, 0 token**
 - [ ] **P4-21.1** ★ `v2.1` Màn `DiscoveryStep` cho 2 câu mở đầu; dòng đề nghị đổi `interviewMode` hiện minh bạch khi `AdaptivePlanner` trigger, không tự đổi ngầm
 - [ ] **P4-21.2** ★ `v2.1` Badge *"Phiên này được đánh giá ở chế độ dự phòng — engine luật, không qua AI"* khi `degradationLevel ≥ L2`, gắn đúng vào phần bị ảnh hưởng (không gắn nhãn cả phiên nếu chỉ một tầng rơi)
 
 ### Nghiệm thu P4
-- [ ] Không thể quay lại câu đã trả lời, kể cả bằng URL hoặc F5
+- [x] Không thể quay lại câu đã trả lời, kể cả bằng URL hoặc F5 *(server chỉ nhận câu = `conversation.currentQuestionId`)*
 - [ ] Refresh giữa chừng → resume đúng câu đang dở
-- [ ] Trả lời thiếu key point → nhận follow-up đã soạn trong bank, **0 token**
+- [x] Trả lời thiếu key point → nhận follow-up đã soạn trong bank, **0 token** *(tests/conversation-turns.integration.test.ts)*
 - [ ] `probeBudget = 2` → tối đa 2 lần gọi AI probe/phiên, kiểm chứng qua `ProviderUsageAttempt`
-- [ ] Hết giờ một câu → tự chuyển, ghi nhận `SKIPPED`
+- [x] Hết giờ một câu → tự chuyển, ghi nhận `SKIPPED` *(ConversationRoom.test.tsx)*
 - [ ] Telemetry được lưu và hiện trong báo cáo kết quả
 - [ ] ★ `v2.1` Trả lời DISCOVERY có nhắc rõ công nghệ X → câu hỏi kế tiếp đổi hướng về X, kiểm chứng bằng `provenance` + log re-plan
 - [ ] ★ `v2.1` Ngắt API key giữa phiên → `degradationLevel` chuyển đúng mức, câu vùng xám vẫn ra điểm với `scoreConfidence = LOW`, không bao giờ kẹt ở trạng thái chờ AI vô thời hạn

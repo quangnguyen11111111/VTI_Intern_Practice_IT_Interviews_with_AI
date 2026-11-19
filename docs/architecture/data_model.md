@@ -1,4 +1,4 @@
-# VTI AI Interview - Data Model (MongoDB Schema Diagram)
+# ME AI Interview - Data Model (MongoDB Schema Diagram)
 
 Dưới đây là sơ đồ Mermaid mô tả các Entity (Collection) chính trong hệ thống và mối quan hệ giữa chúng, khớp với Implementation cuối ở Phase 0.
 
@@ -52,7 +52,7 @@ erDiagram
         String failureReason "Optional"
         Date createdAt
         Date updatedAt
-        
+
         %% Nhúng Sub-documents
         Array questions "Sub-document: InterviewQuestion"
     }
@@ -69,7 +69,7 @@ erDiagram
         String feedback "Optional"
         String feedbackVi "Optional"
     }
-    
+
     INTERVIEWS ||--o{ INTERVIEWS_QUESTIONS : "contains"
 ```
 
@@ -212,7 +212,8 @@ erDiagram
 
 ### Lưu ý thiết kế riêng cho JD_CV
 
-- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản *sau sanitize*, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.sourceHash, jd.sourceHash, fitPolicyVersion, engineVersion)`.
+- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản _sau sanitize_, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.sourceHash, jd.sourceHash, fitPolicyVersion, engineVersion)`.
 - **Không lưu văn bản CV/JD gốc:** chỉ `rawTextTtlAt` (hiện luôn `null` — chưa bật TTL retention) được giữ lại làm placeholder; nội dung thô không được persist (xem `docs/data-retention.md`).
 - **Cascade delete (P1-3):** xóa `CandidateProfile` hoặc `JobRequirementProfile` phải xóa theo mọi `FitAssessment` tham chiếu tới nó — xem `IntakeController.deleteCandidateProfile/deleteJobProfile` và `tests/intake-cascade-delete.integration.test.ts`.
 - **Cổng acknowledge (P1-20/P1-24):** `InterviewSession` với `setupData.fitAssessmentId` chỉ được tạo khi `FitAssessment.acknowledgedAt != null` — thực thi tại `InterviewService.assertFitAssessmentAcknowledged`, trả 409 `FIT_NOT_ACKNOWLEDGED`.
+- **Phỏng vấn mô phỏng bám JD+CV:** `setupData.mode` (`TARGET`/`CALIBRATED`/`GAP_FOCUSED`, mặc định `FitAssessment.recommendedMode`, chỉ hợp lệ khi có `fitAssessmentId`) và `setupData.targetJobTitle` (chức danh trích từ JD, chỉ để hiển thị). Mỗi `InterviewQuestion` của phiên này có `phase` (`OPENING` → `CV_DEEP_DIVE` → `JD_TECHNICAL` → `SCENARIO`) và `provenance.contextLabel {en,vi}` (vd "Dự án: X", "Yêu cầu JD: Y") — hai trường này được trả về client; `expectedKeyPoints` thì **không** trả về client, chỉ gửi cho bước chấm điểm. Logic chọn câu: `QuestionSelectionService.selectJdCvSession` + `InterviewPlanBuilder`.
