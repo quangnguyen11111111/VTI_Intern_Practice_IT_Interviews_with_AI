@@ -22,6 +22,7 @@ import { InterviewSessionModel } from '../src/models/InterviewSession';
 import { InterviewQuestionModel } from '../src/models/InterviewQuestion';
 import { PdfParser } from '../src/utils/parsers/PdfParser';
 import FitAssessment from '../src/models/FitAssessment';
+import JobRequirementProfile from '../src/models/JobRequirementProfile';
 import {
   createTaxonomyFixture,
   createUserFixture,
@@ -400,12 +401,13 @@ describe('AIP-55 interview setup and ownership contracts', () => {
       expect(response.body.code).toBe('VALIDATION_ERROR');
     }
 
-    const disabled = await request(app)
+    // P4-7: ADAPTIVE (phong van hoi thoai theo luot) da duoc bat.
+    const adaptive = await request(app)
       .post('/api/v1/interviews')
       .set(bearer(candidate))
       .send({ ...validSetup(), strategy: 'ADAPTIVE' })
-      .expect(409);
-    expect(disabled.body.code).toBe('FEATURE_DISABLED');
+      .expect(201);
+    expect(adaptive.body.data.setupData.strategy).toBe('ADAPTIVE');
 
     for (const secondsPerQuestion of [60, 600]) {
       await request(app)
@@ -488,5 +490,69 @@ describe('P1-20 fit gate enforced through the real HTTP API (not just the unit-s
 
     const stored = await InterviewSessionModel.findById(response.body.data.id).lean();
     expect(stored?.setupData?.fitAssessmentId).toBe(assessment._id.toString());
+    // Khong gui mode -> mac dinh theo recommendedMode cua bao cao phu hop.
+    expect(stored?.setupData?.mode).toBe('CALIBRATED');
+  });
+
+  it('stores the practice mode chosen by the user and rejects a mode without a fit assessment', async () => {
+    const assessment = await createFitAssessment({ acknowledgedAt: new Date() });
+
+    const created = await request(app)
+      .post('/api/v1/interviews')
+      .set(bearer(candidate))
+      .send({ ...validSetup(), fitAssessmentId: assessment._id.toString(), mode: 'GAP_FOCUSED' })
+      .expect(201);
+    const stored = await InterviewSessionModel.findById(created.body.data.id).lean();
+    expect(stored?.setupData?.mode).toBe('GAP_FOCUSED');
+
+    const rejected = await request(app)
+      .post('/api/v1/interviews')
+      .set(bearer(candidate))
+      .send({ ...validSetup(), mode: 'TARGET' })
+      .expect(400);
+    expect(rejected.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('suggests role/level/technologies from the JD of an owned fit assessment', async () => {
+    const jd = await JobRequirementProfile.create({
+      userId: candidate.user._id,
+      label: 'JD test',
+      sourceHash: `jd-${new mongoose.Types.ObjectId().toString()}`,
+      sourceFormat: 'PASTED',
+      parseQuality: { charCount: 100, hasTextLayer: true, interleavingScore: 0, languageDetected: 'EN', confidence: 1 },
+      roleId: taxonomy.role._id,
+      levelId: taxonomy.level._id,
+      requirements: [],
+      interviewInsights: {
+        jobTitle: 'Backend Engineer',
+        seniority: 'JUNIOR',
+        techStack: { languages: [taxonomy.technology.name], frameworks: [], databases: [], cloudDevops: [], tools: [], others: [] },
+        mustHaveSkills: [],
+      },
+      extractorVersion: 'test',
+      extractionMode: 'AI',
+    });
+    const assessment = await createFitAssessment({ jobProfileId: jd._id, acknowledgedAt: new Date() });
+
+    const response = await request(app)
+      .get(`/api/v1/interviews/setup-suggestion?fitAssessmentId=${assessment._id.toString()}`)
+      .set(bearer(candidate))
+      .expect(200);
+    expect(response.body.data).toMatchObject({
+      roleId: taxonomy.role._id.toString(),
+      levelId: taxonomy.level._id.toString(),
+      technologyIds: [taxonomy.technology._id.toString()],
+      recommendedMode: 'CALIBRATED',
+      jobTitle: 'Backend Engineer',
+    });
+
+    // Bao cao cua nguoi khac -> 404, khong lo du lieu.
+    const foreign = await createFitAssessment({ userId: secondCandidate.user._id, jobProfileId: jd._id });
+    const denied = await request(app)
+      .get(`/api/v1/interviews/setup-suggestion?fitAssessmentId=${foreign._id.toString()}`)
+      .set(bearer(candidate))
+      .expect(404);
+    expect(denied.body.code).toBe('FIT_ASSESSMENT_NOT_FOUND');
+    await JobRequirementProfile.deleteMany({});
   });
 });

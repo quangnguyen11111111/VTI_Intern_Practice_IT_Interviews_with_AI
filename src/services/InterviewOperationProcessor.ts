@@ -11,12 +11,17 @@ import { OperationAction, OperationRecordModel } from '../models/OperationRecord
 import { OutboxEventModel } from '../models/OutboxEvent';
 import { ProviderUsageAttemptModel } from '../models/ProviderUsageAttempt';
 import { UserQuotaLedgerModel } from '../models/UserQuotaLedger';
-import { QUESTION_COUNT } from '../domain/interview/constants';
+import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../domain/interview/constants';
 import { classifyProviderError } from './ai/provider-errors';
 import { validateEvaluationResult } from './ai/output-validation';
-import { evaluateThroughBoundary } from './ai/prompt-security';
+import { EvaluationContext, evaluateThroughBoundary } from './ai/prompt-security';
+import FitAssessment from '../models/FitAssessment';
+import JobRequirementProfile from '../models/JobRequirementProfile';
 import { QuestionSelectionService } from './selection/QuestionSelectionService';
 import { SelectionResult } from './selection/types';
+import { ConversationState } from '../domain/interview/conversation';
+import { buildInitialConversation, toQuestionDoc } from './conversation/conversation-builder';
+import { greetingLead } from './conversation/interviewer-lines';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -113,6 +118,7 @@ export class InterviewOperationProcessor {
     let selection: SelectionResult | undefined;
     let evaluated: ReturnType<typeof validateEvaluationResult> | undefined;
     let usage: AiUsageMetadata | undefined;
+    let firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [];
 
     try {
       if (expectedAction === 'GENERATE_QUESTIONS') {
@@ -121,31 +127,62 @@ export class InterviewOperationProcessor {
         await this.startUsageAttempt(operation._id, operation.attempts, now);
         // P2-9: khong goi AI o buoc GENERATE nua — chon tu ngan hang cau hoi (B1-B6). AI chi con
         // duoc goi ben trong QuestionSelectionService nhu tang fallback cuoi (B6, tang 4).
+        // strategy ADAPTIVE = phong van hoi thoai theo luot: chi chuan bi ke hoach + cau dau tien.
+        const conversation = interview.setupData?.strategy === 'ADAPTIVE';
         selection = await this.questionSelectionService.selectForSession(
           interview.setupData,
           interview.userId ?? '',
-          operation.targetId.toString()
+          operation.targetId.toString(),
+          { conversation }
         );
+        if (conversation && (!selection.slots || selection.questions.length === 0)) {
+          throw new Error('Conversation plan is empty');
+        }
+        if (conversation && selection.questions[0]?.bankItemId) {
+          firstFollowUps = (await this.questionSelectionService.loadBankFollowUps([selection.questions[0].bankItemId]))
+            .get(selection.questions[0].bankItemId) ?? [];
+        }
         usage = selection.usage;
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
       } else {
         const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).lean();
-        const questions = await InterviewQuestionModel.find({ sessionId: operation.targetId })
+        const allQuestions = await InterviewQuestionModel.find({ sessionId: operation.targetId })
           .sort({ order: 1 })
           .lean();
-        if (!submission || questions.length !== QUESTION_COUNT) throw new Error('Missing accepted submission snapshot');
+        // Phien hoi thoai: cham cac cau chinh + noi tiep co trong ban nop (bo cau ket CLOSING).
+        // Phien bai thi: dung QUESTION_COUNT cau nhu cu.
+        const conversational = allQuestions.some((question) => !!question.kind);
+        const submittedIds = new Set((submission?.answers ?? []).map((answer) => answer.questionId.toString()));
+        const questions = conversational
+          ? allQuestions.filter((question) => question.kind !== 'CLOSING' && submittedIds.has(question._id.toString()))
+          : allQuestions;
+        const validSnapshot = conversational
+          ? questions.length >= 1 && questions.length <= GRADED_TURNS_MAX && questions.length === submittedIds.size
+          : questions.length === QUESTION_COUNT;
+        if (!submission || !validSnapshot) throw new Error('Missing accepted submission snapshot');
         await this.startUsageAttempt(operation._id, operation.attempts, now);
         const answers = submission.answers.map((answer) => ({
           questionId: answer.questionId.toString(),
           candidateAnswer: answer.state === 'ANSWERED' ? answer.candidateAnswer ?? '' : ''
         }));
+        const evaluationContext = await this.loadEvaluationContext(operation.targetId);
         const providerResult = await evaluateThroughBoundary(
           this.aiProvider,
           questions.map((question) => ({
             id: question._id.toString(),
-            content: question.content
+            content: question.content,
+            // Phien JD+CV: gui giai doan, nhan ngu canh va y chinh can co de cham theo rubric.
+            ...(question.phase ? { phase: question.phase } : {}),
+            ...(question.provenance?.contextLabel ? { contextLabel: question.provenance.contextLabel } : {}),
+            ...(question.expectedKeyPoints?.length
+              ? { expectedKeyPoints: question.expectedKeyPoints.map((kp) => kp.label.en) }
+              : {}),
+            // Phien hoi thoai: cau noi tiep duoc cham cung ngu canh cau chinh.
+            ...(question.kind ? { kind: question.kind } : {}),
+            ...(question.parentQuestionId ? { parentQuestionId: question.parentQuestionId.toString() } : {}),
           })),
           answers,
+          evaluationContext,
         );
         usage = providerResult.audit;
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
@@ -164,7 +201,7 @@ export class InterviewOperationProcessor {
     let finalVersion: number | undefined;
     try {
       finalVersion = expectedAction === 'GENERATE_QUESTIONS'
-        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!)
+        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!, firstFollowUps)
         : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
     } catch (error) {
       // Commit errors (e.g. schema validation) must settle the operation too; otherwise it stays
@@ -197,6 +234,23 @@ export class InterviewOperationProcessor {
     });
   }
 
+  // Tom tat vi tri tu JD (chi khi phien co fitAssessmentId); khong co thi tra undefined, cham nhu cu.
+  private async loadEvaluationContext(sessionId: mongoose.Types.ObjectId): Promise<EvaluationContext | undefined> {
+    const session = await InterviewSessionModel.findById(sessionId).select('setupData.fitAssessmentId').lean();
+    const fitAssessmentId = session?.setupData?.fitAssessmentId;
+    if (!fitAssessmentId || !mongoose.isValidObjectId(fitAssessmentId)) return undefined;
+    const assessment = await FitAssessment.findById(fitAssessmentId).select('jobProfileId').lean();
+    if (!assessment) return undefined;
+    const jd = await JobRequirementProfile.findById(assessment.jobProfileId).select('interviewInsights').lean();
+    const insights = jd?.interviewInsights;
+    if (!insights) return undefined;
+    return {
+      position: insights.jobTitle ?? null,
+      seniority: insights.seniority ?? null,
+      mustHaveSkills: insights.mustHaveSkills ?? [],
+    };
+  }
+
   private async recordObservedUsage(
     operationId: mongoose.Types.ObjectId,
     attempt: number,
@@ -212,7 +266,8 @@ export class InterviewOperationProcessor {
     operation: any,
     leaseToken: string,
     selection: SelectionResult,
-    usage: AiUsageMetadata
+    usage: AiUsageMetadata,
+    firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = []
   ): Promise<number | undefined> {
     return withTransaction(async (session) => {
       const claimed = await OperationRecordModel.findOne({
@@ -222,7 +277,30 @@ export class InterviewOperationProcessor {
       }).session(session);
       if (!claimed) return undefined;
 
-      await InterviewQuestionModel.insertMany(
+      // Phien hoi thoai: chi tao cau dau tien; cac chu de con lai nam trong conversation.plan
+      // va duoc quyet dinh sau tung cau tra loi (ConversationService.answerTurn).
+      let conversationState: ConversationState | null = null;
+      if (selection.slots) {
+        const firstId = new mongoose.Types.ObjectId();
+        const interview = await InterviewSessionModel.findById(operation.targetId).select('userId').session(session).lean();
+        await InterviewQuestionModel.insertMany(
+          [
+            toQuestionDoc(selection.questions[0], {
+              id: firstId,
+              sessionId: operation.targetId,
+              ownerId: interview?.userId ?? undefined,
+              order: 1,
+              answerVersion: operation.aggregateVersion,
+              kind: 'MAIN',
+              interviewerLead: greetingLead(),
+              followUps: firstFollowUps,
+              askedAt: this.now(),
+            }),
+          ],
+          { session }
+        );
+        conversationState = buildInitialConversation(selection.questions, selection.slots, firstId.toString());
+      } else await InterviewQuestionModel.insertMany(
         selection.questions.map((question) => ({
           sessionId: operation.targetId,
           order: question.order,
@@ -237,8 +315,10 @@ export class InterviewOperationProcessor {
           provenance: {
             source: question.provenance.source,
             requirementId: question.provenance.requirementId ?? null,
-            cvProjectIndex: question.provenance.cvProjectIndex ?? null
-          }
+            cvProjectIndex: question.provenance.cvProjectIndex ?? null,
+            contextLabel: question.provenance.contextLabel ?? null
+          },
+          phase: question.phase ?? null
         })),
         { session }
       );
@@ -251,7 +331,12 @@ export class InterviewOperationProcessor {
           activeOperationId: operation._id
         },
         {
-          $set: { status: 'IN_PROGRESS', activeOperationId: null, safeErrorCode: null },
+          $set: {
+            status: 'IN_PROGRESS',
+            activeOperationId: null,
+            safeErrorCode: null,
+            ...(conversationState ? { conversation: conversationState } : {})
+          },
           $inc: {
             version: 1,
             'metadata.promptTokens': usage.promptTokenCount,

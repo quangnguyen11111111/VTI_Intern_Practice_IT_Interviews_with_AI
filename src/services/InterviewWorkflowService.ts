@@ -35,10 +35,10 @@ export interface OperationReceipt {
   replayed: boolean;
 }
 
-const sha256 = (value: string): string =>
+export const sha256 = (value: string): string =>
   createHash('sha256').update(value, 'utf8').digest('hex');
 
-const canonicalize = (value: unknown): string => {
+export const canonicalize = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(',')}]`;
   if (value !== null && typeof value === 'object') {
     return `{${Object.entries(value as Record<string, unknown>)
@@ -49,7 +49,7 @@ const canonicalize = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
-const transaction = async <T>(work: (session: ClientSession) => Promise<T>): Promise<T> => {
+export const transaction = async <T>(work: (session: ClientSession) => Promise<T>): Promise<T> => {
   const mongoSession = await mongoose.startSession();
   let result: T | undefined;
   try {
@@ -65,8 +65,76 @@ const transaction = async <T>(work: (session: ClientSession) => Promise<T>): Pro
   return result;
 };
 
-const isDuplicateKeyError = (error: unknown): boolean =>
+export const isDuplicateKeyError = (error: unknown): boolean =>
   (error as { code?: number })?.code === 11000;
+
+export interface EvaluationEnqueueInput {
+  sessionId: string;
+  actorId: string;
+  route: string;
+  keyHash: string;
+  fingerprint: string;
+  // Version cua phien SAU khi chuyen sang EVALUATING (= expectedVersion + 1).
+  aggregateVersion: number;
+  submissionVersion: number;
+  answers: { questionId: string; state: SubmissionAnswerState; candidateAnswer?: string }[];
+}
+
+// Loi chung cua "nop bai": OperationRecord + InterviewSubmission + so quota + OutboxEvent cham diem.
+// Goi BEN TRONG transaction; caller tu chuyen phien sang EVALUATING (CAS theo version).
+// Dung boi submitAnswers (phien bai thi) va ConversationService (luot cuoi cua phien hoi thoai).
+export async function enqueueEvaluation(
+  mongoSession: ClientSession,
+  input: EvaluationEnqueueInput
+): Promise<{ operation: InstanceType<typeof OperationRecordModel>; operationId: mongoose.Types.ObjectId }> {
+  const operationId = new mongoose.Types.ObjectId();
+  const submissionId = new mongoose.Types.ObjectId();
+  const operation = new OperationRecordModel({
+    _id: operationId,
+    actorId: input.actorId,
+    route: input.route,
+    action: 'SUBMIT_ANSWERS',
+    targetId: input.sessionId,
+    idempotencyKeyHash: input.keyHash,
+    requestFingerprint: input.fingerprint,
+    status: 'PENDING',
+    aggregateVersion: input.aggregateVersion,
+    responseRef: submissionId,
+    nextAttemptAt: new Date()
+  });
+  await operation.save({ session: mongoSession });
+
+  await new InterviewSubmissionModel({
+    _id: submissionId,
+    sessionId: input.sessionId,
+    ownerId: input.actorId,
+    submissionVersion: input.submissionVersion,
+    operationId,
+    answers: input.answers,
+    answerFingerprint: input.fingerprint,
+    status: 'ACCEPTED'
+  }).save({ session: mongoSession });
+
+  await new UserQuotaLedgerModel({
+    actorId: input.actorId,
+    operationId,
+    quotaType: 'AI_EVALUATION',
+    reservedUnits: 1,
+    status: 'RESERVED'
+  }).save({ session: mongoSession });
+
+  await new OutboxEventModel({
+    businessKey: `EVALUATE:${input.sessionId}:${input.submissionVersion}`,
+    eventType: 'INTERVIEW_EVALUATION_REQUESTED',
+    aggregateId: input.sessionId,
+    aggregateVersion: input.aggregateVersion,
+    operationId,
+    status: 'PENDING',
+    nextAttemptAt: new Date()
+  }).save({ session: mongoSession });
+
+  return { operation, operationId };
+}
 
 @injectable()
 export class InterviewWorkflowService {
@@ -239,6 +307,13 @@ export class InterviewWorkflowService {
         if (interview!.status !== 'IN_PROGRESS' || interview!.version !== expectedVersion) {
           throw new AppError('Trạng thái hoặc phiên bản phiên đã thay đổi', 409, 'STATE_CONFLICT');
         }
+        if (interview!.conversation) {
+          throw new AppError(
+            'Phiên phỏng vấn hội thoại phải trả lời theo từng lượt (POST /interviews/:id/turns)',
+            409,
+            'CONVERSATION_SESSION'
+          );
+        }
 
         const questions = await InterviewQuestionModel.find({ sessionId: id })
           .sort({ order: 1 })
@@ -253,35 +328,18 @@ export class InterviewWorkflowService {
           throw new AppError('Câu trả lời không khớp bộ câu hỏi của phiên', 400, 'VALIDATION_ERROR');
         }
 
-        const operationId = new mongoose.Types.ObjectId();
-        const submissionId = new mongoose.Types.ObjectId();
         const aggregateVersion = expectedVersion + 1;
         const submissionVersion = interview!.submissionVersion + 1;
-        const operation = new OperationRecordModel({
-          _id: operationId,
+        const { operation, operationId } = await enqueueEvaluation(mongoSession, {
+          sessionId: id,
           actorId,
           route: SUBMIT_ROUTE,
-          action: 'SUBMIT_ANSWERS',
-          targetId: id,
-          idempotencyKeyHash: keyHash,
-          requestFingerprint: fingerprint,
-          status: 'PENDING',
+          keyHash,
+          fingerprint,
           aggregateVersion,
-          responseRef: submissionId,
-          nextAttemptAt: new Date()
-        });
-        await operation.save({ session: mongoSession });
-
-        await new InterviewSubmissionModel({
-          _id: submissionId,
-          sessionId: id,
-          ownerId: actorId,
           submissionVersion,
-          operationId,
-          answers: normalizedAnswers,
-          answerFingerprint: fingerprint,
-          status: 'ACCEPTED'
-        }).save({ session: mongoSession });
+          answers: normalizedAnswers
+        });
 
         const transition = await InterviewSessionModel.updateOne(
           { _id: id, userId: actorId, status: 'IN_PROGRESS', version: expectedVersion },
@@ -315,24 +373,6 @@ export class InterviewWorkflowService {
           })),
           { session: mongoSession }
         );
-
-        await new UserQuotaLedgerModel({
-          actorId,
-          operationId,
-          quotaType: 'AI_EVALUATION',
-          reservedUnits: 1,
-          status: 'RESERVED'
-        }).save({ session: mongoSession });
-
-        await new OutboxEventModel({
-          businessKey: `EVALUATE:${id}:${submissionVersion}`,
-          eventType: 'INTERVIEW_EVALUATION_REQUESTED',
-          aggregateId: id,
-          aggregateVersion,
-          operationId,
-          status: 'PENDING',
-          nextAttemptAt: new Date()
-        }).save({ session: mongoSession });
 
         return this.toReceipt(operation, false);
       });

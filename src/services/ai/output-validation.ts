@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EvaluationResult, GeneratedQuestion } from '../../domain/interview/types';
-import { QUESTION_COUNT } from '../../domain/interview/constants';
+import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { AiProviderContractError } from './provider-errors';
 
 const localizedSchema = z.object({
@@ -44,7 +44,7 @@ const evaluationResultSchema = z.object({
     questionId: z.string().regex(/^[a-f\d]{24}$/i),
     feedback: localizedSchema,
     score: z.number().min(0).max(10)
-  }).strict()).length(QUESTION_COUNT),
+  }).strict()).min(1).max(Math.max(QUESTION_COUNT, GRADED_TURNS_MAX)),
   overallScore: z.number().min(0).max(10),
   dimensions: z.array(z.object({
     name: dimensionNameSchema,

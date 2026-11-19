@@ -7,7 +7,15 @@ export interface InterviewSetupPayload {
   secondsPerQuestion?: number;
   strategy?: 'STANDARD' | 'ADAPTIVE';
   fitAssessmentId?: string;
+  // Che do luyen tap khi co JD+CV (fitAssessmentId). Mac dinh = FitAssessment.recommendedMode.
+  mode?: InterviewPracticeMode;
+  // Nguoi dung chon khong xem bao cao do phu hop: bo qua cong acknowledge (khong luu vao phien).
+  skipFitReport?: boolean;
+  // Chuc danh trich tu JD (hien o phong phong van), chi co khi co fitAssessmentId.
+  targetJobTitle?: string;
 }
+
+export type InterviewPracticeMode = 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';
 
 export interface LocalizedContent {
   en: string;
@@ -74,6 +82,16 @@ export interface SystemPromptContext {
   language: 'EN' | 'VI';
 }
 
+// INTERVIEW_PROBE: mot cau hoi noi tiep ngan cho phien hoi thoai (output rat nho).
+export type AiDocumentKind =
+  | 'CV'
+  | 'JD'
+  | 'QUESTION_DRAFT'
+  | 'QUESTION_REVIEW'
+  | 'CV_REWRITE'
+  | 'INTERVIEW_PERSONALIZE'
+  | 'INTERVIEW_PROBE';
+
 export interface IAiProvider {
   generateQuestions(
     setupData: InterviewSetupPayload,
@@ -86,7 +104,9 @@ export interface IAiProvider {
   evaluateAnswers(
     questions: any[],
     answers: AnswerPayload[],
-    systemPrompt?: SystemPromptContext
+    systemPrompt?: SystemPromptContext,
+    // Tom tat vi tri (phien JD+CV) — xem EvaluationContext trong prompt-security.ts.
+    context?: { position?: string | null; seniority?: string | null; mustHaveSkills?: string[] }
   ): Promise<{
     data: EvaluationResult;
     audit: AiUsageMetadata;
@@ -106,7 +126,7 @@ export interface IAiProvider {
    * the fields validated by cvExtractionSchema / jdExtractionSchema. Optional so
    * existing providers/tests that only cover question generation keep compiling. */
   extractDocument?(
-    kind: 'CV' | 'JD' | 'QUESTION_DRAFT' | 'QUESTION_REVIEW' | 'CV_REWRITE',
+    kind: AiDocumentKind,
     systemInstruction: string,
     userContent: string
   ): Promise<{

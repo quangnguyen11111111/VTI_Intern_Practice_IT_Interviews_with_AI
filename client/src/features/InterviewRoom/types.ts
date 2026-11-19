@@ -13,6 +13,31 @@ export interface Question {
   candidateAnswer?: string;
   feedback?: LocalizedContent;
   score?: number;
+  // Phien JD+CV: giai doan trong buoi phong van va nhan ngu canh ("Dự án: X", "Yêu cầu JD: Y").
+  phase?: InterviewPhase | null;
+  contextLabel?: LocalizedContent | null;
+  source?: string | null;
+  requirementId?: string | null;
+  // Phien hoi thoai theo luot.
+  kind?: QuestionKind | null;
+  parentQuestionId?: string | null;
+  interviewerLead?: LocalizedContent | null;
+  askedAt?: string | null;
+  answeredAt?: string | null;
+}
+
+export type InterviewPhase = 'OPENING' | 'CV_DEEP_DIVE' | 'JD_TECHNICAL' | 'SCENARIO' | 'CLOSING';
+
+// MAIN = chu de chinh, FOLLOW_UP = cau hoi noi tiep, CLOSING = cau ket (khong cham diem).
+export type QuestionKind = 'MAIN' | 'FOLLOW_UP' | 'CLOSING';
+
+export interface ConversationState {
+  stage: 'MAIN' | 'CLOSING' | 'DONE';
+  currentQuestionId: string | null;
+  mainAsked: number;
+  mainTotal: number;
+  followUpsUsed: number;
+  followUpsMax: number;
 }
 
 export interface AnswerState {
@@ -31,7 +56,14 @@ export interface InterviewSession {
     level?: string;
     techStacks?: string[];
     secondsPerQuestion?: number;
+    fitAssessmentId?: string | null;
+    mode?: 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED' | null;
+    targetJobTitle?: string | null;
+    strategy?: 'STANDARD' | 'ADAPTIVE';
+    language?: 'VI' | 'EN';
   };
+  // Co gia tri = phien phong van hoi thoai theo luot; null = phien bai thi 5 cau cu.
+  conversation?: ConversationState | null;
   questions?: Question[];
   dimensions?: { name: string; score: number; reasoning: string }[];
   overallScore?: number;

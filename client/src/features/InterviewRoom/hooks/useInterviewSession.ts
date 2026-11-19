@@ -186,7 +186,15 @@ export const useInterviewSession = (sessionId: string) => {
     setSession((current) => current && version > current.version ? { ...current, version } : current);
   }, []);
 
+  // Phien hoi thoai: cap nhat session cuc bo ngay sau moi luot (khong can tai lai toan bo).
+  // Chuyen sang EVALUATING thi bat man hinh cho cham diem (polling/SSE se dua sang trang ket qua).
+  const replaceSession = useCallback((next: InterviewSession) => {
+    setSession(next);
+    if (next.status === 'EVALUATING') setIsGenerating(true);
+  }, []);
+
   return {
+    replaceSession,
     session,
     isLoading,
     isGenerating,

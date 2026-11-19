@@ -10,17 +10,65 @@ import { InterviewLoadingScreen } from './components/InterviewLoadingScreen';
 import { QuestionNavigator } from './components/QuestionNavigator';
 import { QuestionCard } from './components/QuestionCard';
 import { computeSessionTimerSeconds } from './constants';
+import { ConversationRoom } from './ConversationRoom';
 
+type SessionState = ReturnType<typeof useInterviewSession>;
+
+// Phong phong van: phien hoi thoai (co conversation) -> ConversationRoom; phien bai thi 5 cau cu -> ExamRoom.
 export const InterviewRoom: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const state = useInterviewSession(sessionId || '');
+  const { session, isLoading, isGenerating, error, refetch, replaceSession } = state;
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
+        <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
+        <p className="mt-4 text-fg-muted font-medium">Đang tải phòng phỏng vấn...</p>
+      </div>
+    );
+  }
+
+  if (error || !session) {
+    return (
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4">
+        <div className="bg-surface p-8 rounded-2xl shadow-sm text-center max-w-md w-full">
+          <div className="w-16 h-16 bg-red-500/15 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+          </div>
+          <h2 className="text-xl font-bold text-fg mb-2">Không thể tải dữ liệu</h2>
+          <p className="text-fg-muted mb-6">{error || 'Không tìm thấy phiên phỏng vấn.'}</p>
+          <button onClick={() => navigate('/')} className="px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl w-full">Về trang chủ</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isGenerating) {
+    const isEvaluating = session.status === 'EVALUATING';
+    return <InterviewLoadingScreen isEvaluating={isEvaluating} />;
+  }
+
+  if (session.conversation) {
+    return (
+      <ConversationRoom
+        sessionId={sessionId || ''}
+        session={session}
+        onSessionChange={replaceSession}
+        onReload={refetch}
+      />
+    );
+  }
+
+  return <ExamRoom sessionId={sessionId || ''} state={state} />;
+};
+
+// Phien bai thi cu: 5 cau hien cung luc, tu luu nhap, nop mot lan.
+const ExamRoom: React.FC<{ sessionId: string; state: SessionState }> = ({ sessionId, state }) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const {
     session,
-    isLoading,
-    isGenerating,
-    error,
     currentQuestion,
     currentQuestionIndex,
     setCurrentQuestionIndex,
@@ -31,10 +79,10 @@ export const InterviewRoom: React.FC = () => {
     answeredCount,
     refetch,
     updateVersion
-  } = useInterviewSession(sessionId || '');
+  } = state;
 
   const { isSaving, saveError, forceSave } = useAutosave(
-    sessionId || '',
+    sessionId,
     answers,
     session?.version,
     updateVersion,
@@ -78,10 +126,10 @@ export const InterviewRoom: React.FC = () => {
     if (submitInFlightRef.current) return submitInFlightRef.current;
     if (!isAutoSubmit && session?.questions) {
       const unansweredIndex = session.questions.findIndex((_, idx) => !answeredIndices.has(idx));
-      
+
       if (unansweredIndex !== -1) {
         setCurrentQuestionIndex(unansweredIndex);
-        alert(`B?n chua tr? l?i c�u h?i s? ${unansweredIndex + 1}. Vui l�ng ho�n thi?n n?t tru?c khi n?p b�i.`);
+        alert(`Bạn chưa trả lời câu hỏi số ${unansweredIndex + 1}. Vui lòng hoàn thiện nốt trước khi nộp bài.`);
         return;
       }
     }
@@ -105,14 +153,14 @@ export const InterviewRoom: React.FC = () => {
         const snapshot = submissionSnapshotRef.current;
         if (!snapshot) throw new Error('Submission snapshot is unavailable');
         await interviewApi.submitInterview(
-          sessionId || '',
+          sessionId,
           snapshot.expectedVersion,
           snapshot.answers
         );
         await refetch();
       } catch {
         setIsSubmitting(false);
-        alert("C� l?i x?y ra khi n?p b�i. Vui l�ng th? l?i.");
+        alert('Có lỗi xảy ra khi nộp bài. Vui lòng thử lại.');
       }
     };
     submitInFlightRef.current = run().finally(() => {
@@ -125,96 +173,80 @@ export const InterviewRoom: React.FC = () => {
     submitRef.current = handleSubmit;
   }, [handleSubmit]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
-        <p className="mt-4 text-slate-500 font-medium">Đang tải phòng phỏng vấn...</p>
-      </div>
-    );
-  }
-
-  if (error || !session) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl shadow-sm text-center max-w-md w-full">
-          <div className="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-          </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Không thể tải dữ liệu</h2>
-          <p className="text-slate-500 mb-6">{error || 'Không tìm thấy phiên phỏng vấn.'}</p>
-          <button onClick={() => navigate('/')} className="px-6 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl w-full">Về trang chủ</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (isGenerating) {
-    const isEvaluating = session.status === 'EVALUATING';
-    return <InterviewLoadingScreen isEvaluating={isEvaluating} />;
-  }
+  if (!session) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8 flex flex-col">
+    <div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8 flex flex-col">
       <div className="max-w-6xl w-full mx-auto flex-1 flex flex-col gap-6">
-        
+
         {/* Header Area */}
-        <header className="bg-white rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+        <header className="bg-surface rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="w-full sm:w-1/3">
             <ProgressBar total={totalQuestions} completed={answeredCount} />
           </div>
-          
+
           <div className="flex flex-col items-center w-full sm:w-1/3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Thời gian còn lại</span>
-            <div className={`text-3xl font-black font-mono tracking-tight transition-colors duration-300 ${progressRatio < 0.1 ? 'text-red-500 animate-pulse' : 'text-slate-800'}`}>
+            <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-1">Thời gian còn lại</span>
+            <div className={`text-3xl font-black font-mono tracking-tight transition-colors duration-300 ${progressRatio < 0.1 ? 'text-red-600 animate-pulse' : 'text-fg'}`}>
               {formattedTime}
             </div>
           </div>
-          
+
           <div className="flex justify-end w-full sm:w-1/3 gap-3 items-center">
             {saveError ? (
-              <span className="text-xs font-medium text-red-500">{saveError}</span>
+              <span className="text-xs font-medium text-red-600">{saveError}</span>
             ) : isSaving ? (
-              <span className="text-xs font-medium text-slate-400 flex items-center gap-1">
+              <span className="text-xs font-medium text-fg-subtle flex items-center gap-1">
                 <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 Đang lưu...
               </span>
             ) : (
-              <span className="text-xs font-medium text-emerald-600 flex items-center gap-1">
+              <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
                 <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"></path></svg>
                 Đã lưu
               </span>
             )}
-            <button 
+            <button
               onClick={() => handleSubmit(false)}
-              className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-all shadow-lg shadow-slate-200 hover:-translate-y-0.5"
+              className="px-6 py-2.5 border border-accent-300/70 text-accent-700 hover:bg-accent-300/10 font-bold rounded-xl transition-all shadow-lg shadow-forest-900/10 hover:-translate-y-0.5"
             >
               Nộp bài
             </button>
           </div>
         </header>
 
+        {session.setupData?.fitAssessmentId && (
+          <div
+            data-testid="interview-intro"
+            className="bg-primary-500/15 border border-primary-400/30 rounded-2xl px-5 py-3 text-sm text-primary-700"
+          >
+            Phiên phỏng vấn mô phỏng
+            {session.setupData.targetJobTitle ? ` cho vị trí ${session.setupData.targetJobTitle}` : ''} dựa trên JD và CV của bạn:
+            mở đầu → dự án trong CV → kỹ thuật theo JD → tình huống thực tế.
+          </div>
+        )}
+
         {/* Main Content Area */}
         <div className="flex flex-col lg:flex-row gap-6 flex-1">
           {/* Navigator Sidebar */}
-          <aside className="w-full lg:w-72 bg-white rounded-3xl p-6 shadow-sm flex flex-col h-fit">
-            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">Danh sách câu hỏi</h3>
+          <aside className="w-full lg:w-72 bg-surface rounded-3xl p-6 shadow-sm flex flex-col h-fit">
+            <h3 className="text-sm font-bold text-fg-soft uppercase tracking-wider mb-4">Danh sách câu hỏi</h3>
             <QuestionNavigator
               totalQuestions={totalQuestions}
               currentIndex={currentQuestionIndex}
               onSelectQuestion={setCurrentQuestionIndex}
               answeredIndices={answeredIndices}
             />
-            
-            <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                <div className="w-3 h-3 rounded-full bg-indigo-600 shadow-sm"></div> Đang chọn
+
+            <div className="mt-8 pt-6 border-t border-line flex flex-col gap-3">
+              <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
+                <div className="w-3 h-3 rounded-full bg-primary-600 shadow-sm"></div> Đang chọn
               </div>
-              <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                <div className="w-3 h-3 rounded-full bg-emerald-50 border border-emerald-200"></div> Đã trả lời
+              <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
+                <div className="w-3 h-3 rounded-full bg-emerald-500/15 border border-emerald-400/40"></div> Đã trả lời
               </div>
-              <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                <div className="w-3 h-3 rounded-full bg-white border border-slate-200"></div> Chưa trả lời
+              <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
+                <div className="w-3 h-3 rounded-full bg-surface border border-line"></div> Chưa trả lời
               </div>
             </div>
           </aside>
@@ -230,8 +262,8 @@ export const InterviewRoom: React.FC = () => {
                 index={currentQuestionIndex}
               />
             ) : (
-              <div className="h-full bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 p-8 flex items-center justify-center">
-                <p className="text-slate-500 font-medium">Vui lòng chọn câu hỏi từ danh sách.</p>
+              <div className="h-full bg-surface/80 backdrop-blur-xl rounded-3xl border border-line p-8 flex items-center justify-center">
+                <p className="text-fg-muted font-medium">Vui lòng chọn câu hỏi từ danh sách.</p>
               </div>
             )}
           </main>
@@ -240,5 +272,3 @@ export const InterviewRoom: React.FC = () => {
     </div>
   );
 };
-
-

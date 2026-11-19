@@ -27,6 +27,7 @@ import { InterviewSessionModel } from '../models/InterviewSession';
 import { InterviewQuestionModel } from '../models/InterviewQuestion';
 import { AppError } from '../utils/AppError';
 import { terminalUpdate } from '../services/retention-policy';
+import { summarizeConversation } from '../services/conversation/conversation-summary';
 
 export class MongoInterviewRepository
   implements
@@ -792,6 +793,7 @@ export class MongoInterviewRepository
         doc.activeOperationId?.toString?.() ?? null,
       safeErrorCode: doc.safeErrorCode ?? null,
       setupData: doc.setupData,
+      conversation: summarizeConversation(doc.conversation),
       overallScore: doc.overallScore,
       dimensions: doc.dimensions,
       learningPath: doc.learningPath,
@@ -818,6 +820,15 @@ export class MongoInterviewRepository
       answerVersion: doc.answerVersion ?? 0,
       feedback: doc.feedback,
       score: doc.score,
+      phase: doc.phase ?? null,
+      contextLabel: doc.provenance?.contextLabel ?? null,
+      source: doc.provenance?.source ?? null,
+      requirementId: doc.provenance?.requirementId ?? null,
+      kind: doc.kind ?? null,
+      parentQuestionId: doc.parentQuestionId ? doc.parentQuestionId.toString() : null,
+      interviewerLead: doc.interviewerLead ?? null,
+      askedAt: doc.askedAt ?? null,
+      answeredAt: doc.answeredAt ?? null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     };

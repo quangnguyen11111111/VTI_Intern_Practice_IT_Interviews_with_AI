@@ -44,10 +44,24 @@ describe('interview API concurrency contracts', () => {
 
     expect(JSON.parse(apiMocks.request.mock.calls[0][1].body)).toEqual({ expectedVersion: 4, answers });
     expect(JSON.parse(apiMocks.request.mock.calls[1][1].body)).toEqual({
+      // Mac dinh phong van hoi thoai theo luot.
+      strategy: 'ADAPTIVE',
       jobPosition: 'role',
       level: 'level',
       techStacks: ['ts'],
     });
+  });
+
+  it('answers a conversation turn with a per-question idempotency key', async () => {
+    await interviewApi.answerTurn('session-9', { expectedVersion: 7, questionId: 'q-1', candidateAnswer: 'Tôi dùng Redis' });
+    await interviewApi.answerTurn('session-9', { expectedVersion: 8, questionId: 'q-2', skipped: true });
+    const [firstPath, first] = apiMocks.request.mock.calls[0];
+    const [, second] = apiMocks.request.mock.calls[1];
+    expect(firstPath).toBe('interviews/session-9/turns');
+    expect(JSON.parse(first.body)).toEqual({ expectedVersion: 7, questionId: 'q-1', candidateAnswer: 'Tôi dùng Redis' });
+    expect(JSON.parse(second.body)).toEqual({ expectedVersion: 8, questionId: 'q-2', skipped: true });
+    expect(first.headers['Idempotency-Key']).toBeTruthy();
+    expect(first.headers['Idempotency-Key']).not.toBe(second.headers['Idempotency-Key']);
   });
 
   it('uses the refresh-aware authenticated path for JD uploads', async () => {

@@ -3,10 +3,28 @@ import { QuestionBankItemType } from './QuestionBankItem';
 
 export type QuestionProvenanceSource = 'VERIFY_CLAIMED' | 'PROBE_GAP' | 'CV_GROUNDED' | 'GENERIC' | 'AI_DRAFT';
 
+// Giai doan cua buoi phong van mo phong: mo dau -> du an trong CV -> ky thuat theo JD -> tinh huong
+// -> (phien hoi thoai) cau ket "ban co cau hoi gi cho chung toi khong" (CLOSING, khong cham diem).
+export type InterviewQuestionPhase = 'OPENING' | 'CV_DEEP_DIVE' | 'JD_TECHNICAL' | 'SCENARIO' | 'CLOSING';
+export const INTERVIEW_QUESTION_PHASES: InterviewQuestionPhase[] = ['OPENING', 'CV_DEEP_DIVE', 'JD_TECHNICAL', 'SCENARIO', 'CLOSING'];
+
+// Phien hoi thoai: MAIN = chu de chinh, FOLLOW_UP = cau hoi noi tiep dao sau cau chinh,
+// CLOSING = cau ket (khong cham). Phien cu khong co truong nay (null).
+export type InterviewQuestionKind = 'MAIN' | 'FOLLOW_UP' | 'CLOSING';
+export const INTERVIEW_QUESTION_KINDS: InterviewQuestionKind[] = ['MAIN', 'FOLLOW_UP', 'CLOSING'];
+
+// Ban chup followUps cua cau trong kho tai thoi diem hoi (de quyet dinh hoi noi tiep, 0 token).
+export interface IInterviewQuestionFollowUp {
+  whenCoverageBelow: number;
+  text: { en: string; vi: string };
+}
+
 export interface IQuestionProvenance {
   source: QuestionProvenanceSource;
   requirementId: string | null;
   cvProjectIndex: number | null;
+  // Nhan ngan hien cho ung vien: cau hoi nay hoi ve dieu gi trong CV/JD.
+  contextLabel?: { en: string; vi: string } | null;
 }
 
 export interface IInterviewQuestionExpectedKeyPoint {
@@ -42,6 +60,17 @@ export interface IInterviewQuestionDocument extends Document {
   expectedKeyPoints: IInterviewQuestionExpectedKeyPoint[];
   type: QuestionBankItemType | null;
   provenance: IQuestionProvenance | null;
+  phase: InterviewQuestionPhase | null;
+  // --- Phien hoi thoai theo luot (null/empty o phien cu).
+  kind: InterviewQuestionKind | null;
+  parentQuestionId: mongoose.Types.ObjectId | null;
+  // Loi dan cua nguoi phong van truoc cau hoi (vd "Cam on ban. Gio minh chuyen sang...").
+  interviewerLead: { en: string; vi: string } | null;
+  followUps: IInterviewQuestionFollowUp[];
+  // Do phu y chinh uoc luong cuc bo (0-1) sau khi tra loi; khong phai diem chinh thuc.
+  localCoverage: number | null;
+  askedAt: Date | null;
+  answeredAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +99,16 @@ const provenanceSchema = new Schema<IQuestionProvenance>(
     },
     requirementId: { type: String, default: null },
     cvProjectIndex: { type: Number, default: null },
+    contextLabel: {
+      type: new Schema(
+        {
+          en: { type: String, required: true, trim: true, maxlength: 200 },
+          vi: { type: String, required: true, trim: true, maxlength: 200 },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   { _id: false }
 );
@@ -122,6 +161,37 @@ const InterviewQuestionSchema: Schema = new Schema(
       default: null,
     },
     provenance: { type: provenanceSchema, default: null },
+    phase: { type: String, enum: [...INTERVIEW_QUESTION_PHASES, null], default: null },
+    kind: { type: String, enum: [...INTERVIEW_QUESTION_KINDS, null], default: null },
+    parentQuestionId: { type: Schema.Types.ObjectId, ref: 'InterviewQuestion', default: null },
+    interviewerLead: {
+      type: new Schema(
+        {
+          en: { type: String, required: true, trim: true, maxlength: 500 },
+          vi: { type: String, required: true, trim: true, maxlength: 500 },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
+    followUps: {
+      type: [
+        new Schema(
+          {
+            whenCoverageBelow: { type: Number, required: true, min: 0, max: 1 },
+            text: {
+              en: { type: String, required: true, trim: true },
+              vi: { type: String, required: true, trim: true },
+            },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    localCoverage: { type: Number, min: 0, max: 1, default: null },
+    askedAt: { type: Date, default: null },
+    answeredAt: { type: Date, default: null },
   },
   {
     timestamps: true

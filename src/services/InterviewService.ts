@@ -1,4 +1,5 @@
 import { injectable, inject } from 'tsyringe';
+import mongoose from 'mongoose';
 
 import { IInterviewRepository } from '../repositories/IInterviewRepository';
 import { InterviewPromptVersion } from '../repositories/IInterviewRepository';
@@ -21,11 +22,13 @@ import {
   InterviewSetupPayload,
   AnswerPayload,
   IAiProvider,
+  InterviewPracticeMode,
 } from '../domain/interview/types';
 
 import Role from '../models/role.model';
 import Level from '../models/level.model';
 import Technology from '../models/technology.model';
+import JobRequirementProfile from '../models/JobRequirementProfile';
 
 import { AppError } from '../utils/AppError';
 
@@ -125,8 +128,14 @@ export class InterviewService {
   }
 
   async createInterviewSession(setupData: InterviewSetupPayload, userId: string) {
+    let mode = setupData.mode;
+    let targetJobTitle: string | undefined;
     if (setupData.fitAssessmentId) {
-      await this.assertFitAssessmentAcknowledged(setupData.fitAssessmentId, userId);
+      const fit = await this.assertFitAssessmentAcknowledged(setupData.fitAssessmentId, userId, setupData.skipFitReport === true);
+      mode = mode ?? fit?.recommendedMode;
+      targetJobTitle = fit?.jobTitle;
+    } else {
+      mode = undefined;
     }
     if (!setupData.jdText) {
       await this.validateSetupTaxonomy(setupData);
@@ -137,6 +146,10 @@ export class InterviewService {
       ...(setupData.fitAssessmentId !== undefined
         ? { fitAssessmentId: setupData.fitAssessmentId }
         : {}),
+
+      ...(mode !== undefined ? { mode } : {}),
+
+      ...(targetJobTitle ? { targetJobTitle: minimizeText(targetJobTitle).slice(0, 120) } : {}),
 
       ...(setupData.language !== undefined
         ? { language: setupData.language }
@@ -159,31 +172,37 @@ export class InterviewService {
       .create(safeSetupData, userId);
   }
 
-  private async assertFitAssessmentAcknowledged(fitAssessmentId: string, userId: string): Promise<void> {
-    if (!this.fitAssessmentRepo) return;
+  private async assertFitAssessmentAcknowledged(
+    fitAssessmentId: string,
+    userId: string,
+    skipFitReport = false,
+  ): Promise<{ recommendedMode?: InterviewPracticeMode; jobTitle?: string } | undefined> {
+    if (!this.fitAssessmentRepo) return undefined;
     const assessment = await this.fitAssessmentRepo.findOwned(fitAssessmentId, userId);
     if (!assessment) {
       throw new AppError('Không tìm thấy đánh giá độ phù hợp', 404, 'FIT_ASSESSMENT_NOT_FOUND');
     }
-    if (!assessment.acknowledgedAt) {
+    // Nguoi dung da chu dong tat bao cao do phu hop khi tai JD/CV: khong bat xac nhan da doc.
+    if (!assessment.acknowledgedAt && !skipFitReport) {
       throw new AppError('Cần xác nhận đã đọc báo cáo độ phù hợp trước khi bắt đầu phỏng vấn', 409, 'FIT_NOT_ACKNOWLEDGED');
     }
+    // Chuc danh chi de hien thi: loi tra cuu khong duoc chan viec tao phien.
+    let jobTitle: string | undefined;
+    if (assessment.jobProfileId && mongoose.connection.readyState === 1) {
+      try {
+        const jd = await JobRequirementProfile.findById(assessment.jobProfileId).select('interviewInsights.jobTitle').lean();
+        jobTitle = jd?.interviewInsights?.jobTitle ?? undefined;
+      } catch {
+        jobTitle = undefined;
+      }
+    }
+    return { recommendedMode: assessment.recommendedMode ?? undefined, jobTitle };
   }
 
   private async validateSetupTaxonomy(
     setupData: InterviewSetupPayload,
   ): Promise<void> {
-    // P0-8: keep the ADAPTIVE option in the setup contract, but fail closed until
-    // P4-7 wires the real follow-up/probe behavior. See the P4-7 entry in
-    // docs/ke-hoach-phase-checklist.md before flipping this on.
-    if (setupData.strategy === 'ADAPTIVE') {
-      throw new AppError(
-        'Chiến lược ADAPTIVE chưa được bật',
-        409,
-        'FEATURE_DISABLED',
-      );
-    }
-
+    // P4-7: strategy ADAPTIVE = phong van hoi thoai theo luot (ConversationService), da bat.
     const [role, level] = await Promise.all([
       Role.findOne({
         _id: setupData.jobPosition,

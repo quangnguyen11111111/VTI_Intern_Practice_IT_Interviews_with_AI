@@ -10,6 +10,7 @@ import {
 import {
   InterviewSetupPayload
 } from '../domain/interview/types';
+import { ConversationState } from '../domain/interview/conversation';
 
 export interface InterviewPromptVersion {
   promptId: string;
@@ -28,6 +29,8 @@ export interface IInterviewSessionDocument
   failedStage?: 'GENERATION' | 'EVALUATION' | null;
   safeErrorCode?: string | null;
   setupData: InterviewSetupPayload;
+  // Phien hoi thoai theo luot; null voi phien bai thi 5 cau cu.
+  conversation?: ConversationState | null;
 
   overallScore: number | null;
   dimensions: { name: string; score: number; reasoning: string }[] | null;
@@ -89,7 +92,41 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
       language: { type: String, enum: ['VI', 'EN'], default: 'VI' },
       secondsPerQuestion: { type: Number, min: 60, max: 600, default: 300 },
       strategy: { type: String, enum: ['STANDARD', 'ADAPTIVE'], default: 'STANDARD' },
-      fitAssessmentId: { type: String, default: null }
+      fitAssessmentId: { type: String, default: null },
+      mode: { type: String, enum: ['TARGET', 'CALIBRATED', 'GAP_FOCUSED', null], default: null },
+      targetJobTitle: { type: String, maxlength: 120, default: null }
+    },
+    conversation: {
+      type: new Schema(
+        {
+          stage: { type: String, enum: ['MAIN', 'CLOSING', 'DONE'], required: true },
+          // Moi o: {index, phase, fill, targetSource, targetDifficulty, preferredTypes, draft, questionId}.
+          plan: { type: [Schema.Types.Mixed], default: [] },
+          currentQuestionId: { type: String, default: null },
+          mainAsked: { type: Number, default: 0, min: 0 },
+          followUpsUsed: { type: Number, default: 0, min: 0 },
+          aiProbesUsed: { type: Number, default: 0, min: 0 },
+          replanCount: { type: Number, default: 0, min: 0 },
+          difficultyShift: { type: Number, default: 0 },
+          coverageHistory: { type: [Number], default: [] },
+          skillSignals: {
+            type: [
+              new Schema(
+                {
+                  skillId: { type: String, required: true },
+                  disposition: { type: String, enum: ['CONFIRMED', 'INFLATED'], required: true },
+                  signal: { type: Number, default: 0 },
+                },
+                { _id: false }
+              ),
+            ],
+            default: [],
+          },
+          usedBankItemIds: { type: [String], default: [] },
+        },
+        { _id: false }
+      ),
+      default: null,
     },
     overallScore: {
       type: Number,

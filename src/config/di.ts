@@ -80,7 +80,9 @@ import { AiAvailabilityService } from '../services/ai/AiAvailabilityService';
 import { UserSkillProfileService } from '../services/selection/UserSkillProfileService';
 import { CvGroundedQuestionBuilder } from '../services/selection/CvGroundedQuestionBuilder';
 import { QuestionSelectionService } from '../services/selection/QuestionSelectionService';
+import { InterviewSetupSuggestionService } from '../services/selection/InterviewSetupSuggestionService';
 import { AdaptivePlanner } from '../services/selection/AdaptivePlanner';
+import { ConversationService } from '../services/conversation/ConversationService';
 
 
 // AI Providers
@@ -312,7 +314,10 @@ container.registerSingleton(AiAvailabilityService);
 container.registerSingleton(UserSkillProfileService);
 container.registerSingleton(CvGroundedQuestionBuilder);
 container.registerSingleton(QuestionSelectionService);
+container.registerSingleton(InterviewSetupSuggestionService);
 container.registerSingleton(AdaptivePlanner);
+// P4: phong van hoi thoai theo luot.
+container.registerSingleton(ConversationService);
 
 
 export { container };

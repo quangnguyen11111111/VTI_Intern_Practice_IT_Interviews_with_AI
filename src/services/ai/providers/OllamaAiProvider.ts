@@ -1,9 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 import { AppEnv } from '../../../config/env';
 import { logger } from '../../../infrastructure/logging/logger';
-import { IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
+import { AiDocumentKind, IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
 import {
   EvaluationQuestion,
+  EvaluationContext,
   generationPrompt,
   evaluationPrompt,
   parseProviderJson,
@@ -103,14 +104,14 @@ export class OllamaAiProvider implements IAiProvider {
     return { data: validateGeneration(value), audit };
   }
 
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[]) {
-    const prompt = evaluationPrompt(questions, answers);
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+    const prompt = evaluationPrompt(questions, answers, context);
     logger.info('ai.evaluating');
     const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'EVALUATION');
     return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };
   }
 
-  async extractDocument(kind: 'CV' | 'JD', systemInstruction: string, userContent: string) {
+  async extractDocument(kind: AiDocumentKind, systemInstruction: string, userContent: string) {
     const { value, audit } = await this.request(systemInstruction, userContent, 'EXTRACTION');
     return { data: value, audit };
   }

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { authenticatedFetch, request } from '../../auth/apiClient';
+import type { InterviewPracticeMode } from '../../types/intake';
 
 export interface BaseEntity {
   _id: string;
@@ -15,6 +16,17 @@ export interface InterviewSetupPayload {
   secondsPerQuestion?: number;
   strategy?: 'STANDARD' | 'ADAPTIVE';
   fitAssessmentId?: string;
+  mode?: InterviewPracticeMode;
+  /** Nguoi dung tat bao cao do phu hop: backend bo qua buoc xac nhan da doc bao cao. */
+  skipFitReport?: boolean;
+}
+
+export interface InterviewSetupSuggestion {
+  roleId: string | null;
+  levelId: string | null;
+  technologyIds: string[];
+  recommendedMode: InterviewPracticeMode;
+  jobTitle: string | null;
 }
 
 export type InterviewHistoryStatus =
@@ -110,9 +122,37 @@ const extractArrayData = (json: any, key: string): BaseEntity[] => {
   return [];
 };
 
+// Phien hoi thoai: ket qua mot luot tra loi (POST interviews/:id/turns).
+export type TurnAction = 'FOLLOW_UP' | 'NEXT' | 'CLOSING' | 'FINISH';
+
+export interface ConversationSummary {
+  stage: 'MAIN' | 'CLOSING' | 'DONE';
+  currentQuestionId: string | null;
+  mainAsked: number;
+  mainTotal: number;
+  followUpsUsed: number;
+  followUpsMax: number;
+}
+
+export interface TurnResponse {
+  action: TurnAction;
+  replayed: boolean;
+  status: 'IN_PROGRESS' | 'EVALUATING' | string;
+  version: number;
+  conversation: ConversationSummary | null;
+  nextQuestion: any | null;
+}
+
+export interface TurnAnswerInput {
+  expectedVersion: number;
+  questionId: string;
+  candidateAnswer?: string;
+  skipped?: boolean;
+}
+
 const operationKey = (
   sessionId: string,
-  action: 'generate' | 'submit'
+  action: 'generate' | 'submit' | `turn:${string}`
 ): string => {
   const storageKey = `interview_${sessionId}_${action}_idempotency_key`;
   const existing = sessionStorage.getItem(storageKey);
@@ -187,14 +227,31 @@ export const interviewApi = {
   },
 
   /**
+   * Goi y chuc danh/trinh do/cong nghe/che do tu JD+CV (Buoc 4).
+   */
+  fetchSetupSuggestion: async (
+    fitAssessmentId: string
+  ): Promise<InterviewSetupSuggestion | null> => {
+    try {
+      return await request<InterviewSetupSuggestion>(
+        `interviews/setup-suggestion?fitAssessmentId=${encodeURIComponent(fitAssessmentId)}`
+      );
+    } catch (error) {
+      console.error('Failed to fetch setup suggestion:', error);
+      return null;
+    }
+  },
+
+  /**
    * Submit interview setup configuration
    */
   setupInterview: async (
     payload: InterviewSetupPayload
   ): Promise<InterviewSessionData> => {
+    // Mac dinh: phong van hoi thoai theo luot (ADAPTIVE) — cau sau do cau tra loi truoc quyet dinh.
     return request<InterviewSessionData>('interviews', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ strategy: 'ADAPTIVE', ...payload }),
     });
   },
 
@@ -204,6 +261,7 @@ export const interviewApi = {
   uploadJdInterview: async (
     payload: FormData
   ): Promise<InterviewSessionData> => {
+    if (!payload.has('strategy')) payload.append('strategy', 'ADAPTIVE');
     const response = await authenticatedFetch(
       'interviews/generate-from-jd',
       {
@@ -356,6 +414,32 @@ export const interviewApi = {
           expectedVersion,
           answers,
         }),
+      }
+    );
+  },
+
+  /**
+   * Phien hoi thoai: tra loi luot hien tai, nhan ngay cau hoi tiep theo.
+   * Idempotency-Key gan voi tung cau hoi, nen gui lai (mat mang) khong tao luot trung.
+   */
+  answerTurn: async (
+    sessionId: string,
+    input: TurnAnswerInput
+  ): Promise<TurnResponse> => {
+    const body: Record<string, unknown> = {
+      expectedVersion: input.expectedVersion,
+      questionId: input.questionId,
+    };
+    if (input.skipped) body.skipped = true;
+    else body.candidateAnswer = input.candidateAnswer ?? '';
+    return request<TurnResponse>(
+      `interviews/${sessionId}/turns`,
+      {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': operationKey(sessionId, `turn:${input.questionId}`),
+        },
+        body: JSON.stringify(body),
       }
     );
   },

@@ -3,9 +3,10 @@ import { inject, injectable } from 'tsyringe';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';
 import { logger } from '../../../infrastructure/logging/logger';
-import { IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
+import { AiDocumentKind, IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
 import {
   EvaluationQuestion,
+  EvaluationContext,
   generationPrompt,
   evaluationPrompt,
   parseProviderJson,
@@ -16,7 +17,11 @@ import {
 } from '../prompt-security';
 import { providerRetry } from '../provider-retry';
 
-type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION';
+type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE';
+
+// Cau hoi noi tiep (P4-6) chi ~30 tu/ngon ngu; tran nho de gioi han chi phi, van du cho JSON
+// song ngu (prompt da rang buoc do dai thuc te cua cau tra loi).
+const PROBE_MAX_OUTPUT_TOKENS = 256;
 
 @injectable()
 export class GeminiAiProvider implements IAiProvider {
@@ -34,6 +39,8 @@ export class GeminiAiProvider implements IAiProvider {
         return this.env.GEMINI_MAX_OUTPUT_TOKENS_EVALUATION;
       case 'EXTRACTION':
         return this.env.GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION;
+      case 'PROBE':
+        return PROBE_MAX_OUTPUT_TOKENS;
     }
   }
 
@@ -88,15 +95,19 @@ export class GeminiAiProvider implements IAiProvider {
     return { data: validateGeneration(value), audit };
   }
 
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[]) {
-    const prompt = evaluationPrompt(questions, answers);
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+    const prompt = evaluationPrompt(questions, answers, context);
     logger.info('ai.evaluating');
     const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'EVALUATION');
     return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };
   }
 
-  async extractDocument(kind: 'CV' | 'JD', systemInstruction: string, userContent: string) {
-    const { value, audit } = await this.request(systemInstruction, userContent, 'EXTRACTION');
+  async extractDocument(kind: AiDocumentKind, systemInstruction: string, userContent: string) {
+    const { value, audit } = await this.request(
+      systemInstruction,
+      userContent,
+      kind === 'INTERVIEW_PROBE' ? 'PROBE' : 'EXTRACTION'
+    );
     return { data: value, audit };
   }
 }

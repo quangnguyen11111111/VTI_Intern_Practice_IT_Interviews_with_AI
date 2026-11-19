@@ -17,8 +17,19 @@ const setupBodySchema = z
     secondsPerQuestion: z.coerce.number().int().min(60).max(600).default(300),
     strategy: z.enum(['STANDARD', 'ADAPTIVE']).default('STANDARD'),
     fitAssessmentId: objectIdSchema.optional(),
+    mode: z.enum(['TARGET', 'CALIBRATED', 'GAP_FOCUSED']).optional(),
+    // Nguoi dung tat "Bao cao do phu hop": van dung FitAssessment lam ngu canh cau hoi nhung bo qua buoc xac nhan da doc.
+    skipFitReport: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine((body) => !body.mode || !!body.fitAssessmentId, {
+    message: 'Chế độ luyện tập chỉ dùng khi có đánh giá độ phù hợp JD/CV',
+    path: ['mode'],
+  })
+  .refine((body) => !body.skipFitReport || !!body.fitAssessmentId, {
+    message: 'skipFitReport chỉ dùng khi có đánh giá độ phù hợp JD/CV',
+    path: ['skipFitReport'],
+  });
 
 
 
@@ -87,6 +98,9 @@ const submitBodySchema = z.object({
 
 export const interviewCreateSchema = z.object({ body: setupBodySchema, query: emptyQuerySchema });
 export const interviewJdCreateSchema = z.object({ body: jdSetupBodySchema, query: emptyQuerySchema });
+export const interviewSetupSuggestionSchema = z.object({
+  query: z.object({ fitAssessmentId: objectIdSchema }).strict(),
+});
 export const interviewGetSchema = z.object({ params: idParamsSchema, query: resourceQuerySchema });
 export const interviewActionSchema = z.object({
   body: z.object({}).strict().optional().default({}),
@@ -104,6 +118,27 @@ export const interviewSubmitSchema = z.object({
   params: idParamsSchema,
   query: emptyQuerySchema,
   headers: idempotencyHeadersSchema.partial(),
+});
+
+// Phien hoi thoai: tra loi MOT luot. Bat buoc Idempotency-Key + expectedVersion (chong gui lap / tranh chap).
+const turnBodySchema = z
+  .object({
+    expectedVersion: z.number().int().nonnegative(),
+    questionId: objectIdSchema,
+    candidateAnswer: z.string().trim().max(5000, 'Câu trả lời không được vượt quá 5000 ký tự').optional(),
+    skipped: z.boolean().optional(),
+  })
+  .strict()
+  .refine((body) => body.skipped === true || (body.candidateAnswer ?? '').length > 0, {
+    message: 'Cần nhập câu trả lời hoặc chọn bỏ qua',
+    path: ['candidateAnswer'],
+  });
+
+export const interviewTurnSchema = z.object({
+  body: turnBodySchema,
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+  headers: idempotencyHeadersSchema,
 });
 
 export const interviewAnswersSchema = z.object({

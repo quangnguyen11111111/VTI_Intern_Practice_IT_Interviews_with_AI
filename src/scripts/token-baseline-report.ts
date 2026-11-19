@@ -16,7 +16,8 @@ const OUTPUT_PATH = 'docs/metrics/token-baseline.md';
 // P0-1/P0-2/P0-6 (prompt/model/maxOutputTokens changes) ships, or there is
 // nothing left to compare the "after" numbers against.
 async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
-  const operations = await OperationRecordModel.find({ status: 'SUCCEEDED' })
+  // ANSWER_TURN (luot hoi thoai) khong co ProviderUsageAttempt rieng; token probe nam o session.metadata.
+  const operations = await OperationRecordModel.find({ status: 'SUCCEEDED', action: { $ne: 'ANSWER_TURN' } })
     .sort({ updatedAt: -1 })
     .limit(SAMPLE_SIZE)
     .lean();
@@ -27,7 +28,7 @@ async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
       operationId: operation._id,
       status: 'SUCCEEDED',
     }).sort({ attempt: -1 }).lean();
-    if (!attempt?.usage) continue;
+    if (!attempt?.usage || operation.action === 'ANSWER_TURN') continue;
     rows.push({
       sessionId: operation.targetId.toString(),
       flow: 'OUTBOX',

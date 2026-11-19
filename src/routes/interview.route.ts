@@ -16,7 +16,9 @@ import {
   interviewHistoryQuerySchema,
   interviewJdCreateSchema,
   interviewProgressSchema,
-  interviewSubmitSchema
+  interviewSetupSuggestionSchema,
+  interviewSubmitSchema,
+  interviewTurnSchema
 } from '../validators/interview.validator';
 import { InterviewSessionModel } from '../models/InterviewSession';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
@@ -137,6 +139,15 @@ router.get(
   interviewController.getAnalytics
 );
 
+// Goi y cau hinh Buoc 4 tu JD+CV. Must be declared before /:id
+router.get(
+  '/setup-suggestion',
+  validate(interviewSetupSuggestionSchema),
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  interviewController.getSetupSuggestion
+);
+
 // HIS-01: Interview history
 // Must be declared before /:id
 router.get(
@@ -184,6 +195,17 @@ router.post(
   validate(interviewProgressSchema),
   progressRateLimit,
   interviewController.saveProgress
+);
+
+// P4-3: phien hoi thoai — tra loi tung luot. Dung chung han muc voi progress (moi luot la mot yeu cau ngan).
+router.post(
+  '/:id/turns',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  validate(interviewTurnSchema),
+  progressRateLimit,
+  interviewController.answerTurn
 );
 
 router.post(

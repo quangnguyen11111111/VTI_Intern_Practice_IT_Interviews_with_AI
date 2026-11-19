@@ -1,4 +1,5 @@
 import {
+  AiDocumentKind,
   AiUsageMetadata,
   AnswerPayload,
   EvaluationResult,
@@ -80,14 +81,37 @@ export const validEvaluation = (questions: any[]): EvaluationResult => ({
   }]
 });
 
+export const probeUsage: AiUsageMetadata = {
+  promptTokenCount: 15,
+  candidatesTokenCount: 25,
+  totalTokenCount: 40
+};
+
+type ProbeOutcome = ProviderResult<unknown> | Error;
+
 export class ScriptedAiProvider implements IAiProvider {
   generateCalls = 0;
   evaluateCalls = 0;
+  probeCalls = 0;
 
   constructor(
     private readonly generateOutcomes: GenerateOutcome[] = [],
-    private readonly evaluateOutcomes: EvaluateOutcome[] = []
+    private readonly evaluateOutcomes: EvaluateOutcome[] = [],
+    private readonly probeOutcomes: ProbeOutcome[] = []
   ) {}
+
+  // Chi ho tro INTERVIEW_PROBE (cau hoi noi tiep cua phien hoi thoai); kind khac nem loi
+  // (provider khong ho tro) de cac luong ca nhan hoa roi ve cau mau nhu truoc.
+  async extractDocument(kind: AiDocumentKind): Promise<ProviderResult<unknown>> {
+    if (kind !== 'INTERVIEW_PROBE') throw new Error(`ScriptedAiProvider does not support ${kind}`);
+    this.probeCalls += 1;
+    const outcome = this.probeOutcomes.shift() ?? {
+      data: { content: { en: 'Scripted probe: give a concrete example?', vi: 'Câu hỏi nối tiếp: cho ví dụ cụ thể?' } },
+      audit: probeUsage
+    };
+    if (outcome instanceof Error) throw outcome;
+    return outcome;
+  }
 
   async generateQuestions(setup: InterviewSetupPayload): Promise<ProviderResult<GeneratedQuestion[]>> {
     this.generateCalls += 1;

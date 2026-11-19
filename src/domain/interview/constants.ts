@@ -2,4 +2,13 @@
 // schemas, submission validators and the workflow/outbox path all assert this
 // number independently; drifting any one of them out of sync breaks a real
 // interview session, so every check must import this instead of a literal.
+// Ap dung cho phien "bai thi" cu (STANDARD): 5 cau sinh mot lan, nop mot lan.
 export const QUESTION_COUNT = 5;
+
+// Phien hoi thoai theo luot (strategy ADAPTIVE): 5 chu de chinh, toi da 3 cau noi tiep,
+// toi da 2 lan goi AI de sinh cau noi tiep, them 1 cau ket (CLOSING) khong cham diem.
+export const MAIN_QUESTION_COUNT = 5;
+export const MAX_FOLLOW_UPS = 3;
+export const MAX_AI_PROBES = 2;
+// So cau toi da duoc cham diem trong mot phien hoi thoai (cau chinh + cau noi tiep).
+export const GRADED_TURNS_MAX = MAIN_QUESTION_COUNT + MAX_FOLLOW_UPS;

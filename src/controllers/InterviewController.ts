@@ -2,7 +2,9 @@ import { injectable, inject } from 'tsyringe';
 import { Request, Response } from 'express';
 import { InterviewWorkflowService } from '../services/InterviewWorkflowService';
 import { InterviewService } from '../services/InterviewService';
+import { InterviewSetupSuggestionService } from '../services/selection/InterviewSetupSuggestionService';
 import { IEventPublisher } from '../domain/events/IEventPublisher';
+import { ConversationService } from '../services/conversation/ConversationService';
 import { AppError } from '../utils/AppError';
 import { catchAsync } from '../utils/catchAsync';
 
@@ -11,8 +13,45 @@ export class InterviewController {
   constructor(
     @inject(InterviewWorkflowService) private readonly workflowService: InterviewWorkflowService,
     @inject(InterviewService) private readonly interviewService: InterviewService,
-    @inject('IEventPublisher') private eventPublisher?: IEventPublisher
+    @inject('IEventPublisher') private eventPublisher?: IEventPublisher,
+    @inject(InterviewSetupSuggestionService)
+    private readonly setupSuggestionService?: InterviewSetupSuggestionService,
+    @inject(ConversationService)
+    private readonly conversationService?: ConversationService
   ) {}
+
+  /**
+   * POST /api/interviews/:id/turns
+   * Phien hoi thoai: tra loi luot hien tai, nhan ngay cau hoi tiep theo (hoac ket thuc -> cham diem).
+   */
+  answerTurn = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    if (!this.conversationService) {
+      throw new AppError('Conversation unavailable', 500, 'CONVERSATION_UNAVAILABLE');
+    }
+    const id = req.params.id as string;
+    const { expectedVersion, questionId, candidateAnswer, skipped } = req.body;
+    const result = await this.conversationService.answerTurn(
+      id,
+      req.user!._id.toString(),
+      req.get('Idempotency-Key') as string,
+      expectedVersion,
+      { questionId, candidateAnswer, skipped }
+    );
+    res.status(200).json({ success: true, data: result });
+  });
+
+  /**
+   * GET /api/interviews/setup-suggestion?fitAssessmentId=...
+   * Goi y chuc danh/trinh do/cong nghe/che do tu JD+CV cho Buoc 4.
+   */
+  getSetupSuggestion = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    if (!this.setupSuggestionService) {
+      throw new AppError('Setup suggestion unavailable', 500, 'SETUP_SUGGESTION_UNAVAILABLE');
+    }
+    const fitAssessmentId = req.query.fitAssessmentId as string;
+    const data = await this.setupSuggestionService.suggest(fitAssessmentId, req.user!._id.toString());
+    res.status(200).json({ success: true, data });
+  });
 
   /**
    * GET /api/interviews/:id/stream
@@ -77,7 +116,7 @@ export class InterviewController {
    * POST /api/interviews
    */
   createSession = catchAsync(async (req: Request, res: Response): Promise<void> => {
-    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy, fitAssessmentId } = req.body;
+    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy, fitAssessmentId, mode, skipFitReport } = req.body;
 
     const setupData = {
       jobPosition,
@@ -86,7 +125,9 @@ export class InterviewController {
       language,
       secondsPerQuestion,
       strategy,
-      fitAssessmentId
+      fitAssessmentId,
+      mode,
+      skipFitReport
     };
 
     const session = await this.interviewService.createInterviewSession(

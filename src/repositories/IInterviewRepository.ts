@@ -17,6 +17,17 @@ export interface InterviewQuestionEntity {
   answerVersion?: number;
   feedback: LocalizedContent | null;
   score: number | null;
+  // Phien JD+CV: giai doan va nhan ngu canh hien cho ung vien (khong lo expectedKeyPoints).
+  phase?: string | null;
+  contextLabel?: LocalizedContent | null;
+  source?: string | null;
+  requirementId?: string | null;
+  // Phien hoi thoai theo luot (khong lo followUps/expectedKeyPoints/localCoverage).
+  kind?: string | null;
+  parentQuestionId?: string | null;
+  interviewerLead?: LocalizedContent | null;
+  askedAt?: Date | null;
+  answeredAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +42,8 @@ export interface InterviewEntity {
   activeOperationId?: string | null;
   safeErrorCode?: string | null;
   setupData: InterviewSetupPayload;
+  // Phien hoi thoai theo luot: ban rut gon cho client; null voi phien bai thi cu.
+  conversation?: import('../domain/interview/conversation').ConversationSummary | null;
   questions?: InterviewQuestionEntity[];
   dimensions?: { name: string; score: number; reasoning: string }[] | null;
   overallScore?: number | null;
