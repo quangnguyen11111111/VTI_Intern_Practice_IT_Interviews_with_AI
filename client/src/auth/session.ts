@@ -1,4 +1,4 @@
-const REFRESH_TOKEN_KEY = 'vti_ai_refresh_token';
+const REFRESH_TOKEN_KEY = "ME_ai_refresh_token";
 let accessToken: string | null = null;
 
 export const getAccessToken = () => accessToken;
@@ -9,7 +9,9 @@ export const setAccessToken = (token: string | null) => {
 
 export const getRefreshToken = () => {
   try {
-    return typeof window === 'undefined' ? null : window.sessionStorage.getItem(REFRESH_TOKEN_KEY);
+    return typeof window === "undefined"
+      ? null
+      : window.sessionStorage.getItem(REFRESH_TOKEN_KEY);
   } catch {
     return null;
   }
@@ -17,7 +19,7 @@ export const getRefreshToken = () => {
 
 export const setRefreshToken = (token: string | null) => {
   try {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     if (token) window.sessionStorage.setItem(REFRESH_TOKEN_KEY, token);
     else window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   } catch {

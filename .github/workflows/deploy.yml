@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install and Build Backend
         run: |
@@ -50,7 +50,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           source: "deploy.tar.gz"
-          target: "/var/www/VTI_Intern_Practice_IT_Interviews_with_AI"
+          target: "/var/www/ME_Intern_Practice_IT_Interviews_with_AI"
 
       - name: Extract and Restart PM2
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
@@ -60,10 +60,10 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
-            cd /var/www/VTI_Intern_Practice_IT_Interviews_with_AI
-            
+            cd /var/www/ME_Intern_Practice_IT_Interviews_with_AI
+
             # Giải nén package
             tar -xzf deploy.tar.gz
-            
+
             # Khởi động lại ứng dụng qua PM2
-            pm2 restart vti-app || pm2 start dist/server.js --name "vti-app"
+            pm2 restart ME-app || pm2 start dist/server.js --name "ME-app"

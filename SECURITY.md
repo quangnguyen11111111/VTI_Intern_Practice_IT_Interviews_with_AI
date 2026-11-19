@@ -1,6 +1,6 @@
 # Chính sách Bảo mật (Security Policy)
 
-Cảm ơn bạn đã quan tâm đến việc đảm bảo an toàn cho dự án `VTI AI Interview`. Vấn đề bảo mật hệ thống được chúng tôi đặt lên hàng ưu tiên số một.
+Cảm ơn bạn đã quan tâm đến việc đảm bảo an toàn cho dự án `ME AI Interview`. Vấn đề bảo mật hệ thống được chúng tôi đặt lên hàng ưu tiên số một.
 
 ## Các phiên bản được hỗ trợ (Supported Versions)
 
@@ -8,8 +8,8 @@ Chúng tôi cung cấp các bản vá bảo mật (security updates) cho nhánh 
 
 | Phiên bản | Trạng thái hỗ trợ |
 | --------- | ----------------- |
-| > 1.0.x   | ✅ Được hỗ trợ |
-| < 1.0.0   | ❌ Ngừng hỗ trợ |
+| > 1.0.x   | ✅ Được hỗ trợ    |
+| < 1.0.0   | ❌ Ngừng hỗ trợ   |
 
 ## Cách báo cáo Lỗ hổng Bảo mật (Reporting a Vulnerability)
 
@@ -18,7 +18,7 @@ Chúng tôi cung cấp các bản vá bảo mật (security updates) cho nhánh 
 
 Nếu bạn phát hiện bất kỳ rủi ro hay lỗ hổng bảo mật nào (vd: SQL/NoSQL Injection, rò rỉ JWT, lộ API Key), vui lòng báo cáo theo quy trình sau:
 
-1. **Gửi Email bí mật**: Gửi báo cáo chi tiết đến địa chỉ email: `security@vti.com.vn`.
+1. **Gửi Email bí mật**: Gửi báo cáo chi tiết đến địa chỉ email: `security@ME.com.vn`.
 2. **Nội dung Email cần có**:
    - Loại lỗ hổng (XSS, RCE, IDOR, v.v.).
    - Các bước tái hiện (Steps to reproduce).
@@ -29,12 +29,13 @@ Nếu bạn phát hiện bất kỳ rủi ro hay lỗ hổng bảo mật nào (v
    - Khi bản vá được công bố, bạn sẽ được ghi nhận (Credits) trong Release Note nếu bạn mong muốn.
 
 ## Các cơ chế bảo mật cốt lõi đang áp dụng
+
 - **Auth**: Sử dụng JWT với thời gian sống (expiration) ngắn và được mã hóa HMAC.
-- **Database**: 
+- **Database**:
   - Khuyến cáo mã hóa dữ liệu MongoDB at-rest.
   - Vô hiệu hóa (disable) query Injection bằng Mongoose ODM.
 - **Mật khẩu**: Hash một chiều bằng `bcrypt` (Salt round = 10) trước khi lưu vào DB.
-- **AI Prompts**: 
+- **AI Prompts**:
   - Có cơ chế chặn (Sanitize) Injection Prompt (e.g. "Ignore previous instructions").
   - Validation dữ liệu gắt gao bằng Schema `zod` trước khi nhận JSON từ Gemini API.
 - **Dữ liệu CV (cá nhân, nhạy cảm hơn JD)**:

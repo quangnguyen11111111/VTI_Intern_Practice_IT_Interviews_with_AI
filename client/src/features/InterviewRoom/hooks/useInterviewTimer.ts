@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
-export const useInterviewTimer = (initialSeconds: number = 1200, startTime: Date | string | null, onTimeUp?: () => void) => {
+export const useInterviewTimer = (
+  initialSeconds: number = 1200,
+  startTime: Date | string | null,
+  onTimeUp?: () => void,
+) => {
   const [timeLeft, setTimeLeft] = useState(() => {
     if (!startTime) return initialSeconds;
-    
+
     // Calculate end time based on the server's start time
     const startMs = new Date(startTime).getTime();
     const endMs = startMs + initialSeconds * 1000;
@@ -33,7 +37,7 @@ export const useInterviewTimer = (initialSeconds: number = 1200, startTime: Date
     }
 
     const interval = setInterval(() => {
-      setTimeLeft((prevTime) => Math.max(0, prevTime - 1));
+      setTimeLeft((preMEme) => Math.max(0, preMEme - 1));
     }, 1000);
 
     return () => clearInterval(interval);
@@ -45,8 +49,8 @@ export const useInterviewTimer = (initialSeconds: number = 1200, startTime: Date
   // Format time as MM:SS
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
-  const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  
+  const formattedTime = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+
   // Progress ratio (0 to 1) for visual alerts
   const progressRatio = timeLeft / initialSeconds;
 
