@@ -5,6 +5,7 @@ import type { InterviewSession } from '../features/InterviewRoom/types';
 import { RadarScoreChart } from '../features/ResultScreen/components/RadarScoreChart';
 import { FeedbackList } from '../features/ResultScreen/components/FeedbackList';
 import { LearningPathView } from '../features/ResultScreen/components/LearningPathView';
+import { JdCoverageSummary } from '../features/ResultScreen/components/JdCoverageSummary';
 
 export const ResultPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -45,64 +46,64 @@ export const ResultPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
-        <p className="mt-4 text-slate-500 font-medium">Đang tải kết quả đánh giá...</p>
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
+        <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
+        <p className="mt-4 text-fg-muted font-medium">Đang tải kết quả đánh giá...</p>
       </div>
     );
   }
 
   if (error || !session) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl shadow-sm text-center max-w-md w-full">
-          <h2 className="text-xl font-bold text-red-500 mb-2">Lỗi</h2>
-          <p className="text-slate-500 mb-6">{error}</p>
-          <Link to="/" className="px-6 py-2 bg-indigo-600 text-white rounded-xl">Về trang chủ</Link>
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+        <div className="bg-surface p-8 rounded-2xl shadow-sm text-center max-w-md w-full">
+          <h2 className="text-xl font-bold text-red-600 mb-2">Lỗi</h2>
+          <p className="text-fg-muted mb-6">{error}</p>
+          <Link to="/" className="px-6 py-2 bg-primary-600 text-white rounded-xl">Về trang chủ</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-8">
         
         {/* Header Section */}
-        <header className="bg-white rounded-3xl p-8 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
+        <header className="bg-surface rounded-3xl p-8 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
           <div>
-            <h1 className="text-3xl font-black text-slate-800 mb-2">Kết quả phỏng vấn</h1>
-            <p className="text-slate-500">
-              Vị trí: <span className="font-semibold text-slate-700">{roles.find(r => r._id === session.setupData.jobPosition)?.name || 'Không xác định'}</span> - 
-              Level: <span className="font-semibold text-slate-700">{levels.find(l => l._id === session.setupData.level)?.name || 'Không xác định'}</span>
+            <h1 className="text-3xl font-black text-fg mb-2">Kết quả phỏng vấn</h1>
+            <p className="text-fg-muted">
+              Vị trí: <span className="font-semibold text-fg-soft">{roles.find(r => r._id === session.setupData.jobPosition)?.name || 'Không xác định'}</span> - 
+              Level: <span className="font-semibold text-fg-soft">{levels.find(l => l._id === session.setupData.level)?.name || 'Không xác định'}</span>
             </p>
           </div>
           
           <div className="flex flex-col items-center">
-            <span className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">Điểm tổng quan</span>
+            <span className="text-sm font-bold text-fg-subtle uppercase tracking-wider mb-1">Điểm tổng quan</span>
             <div className="flex items-end gap-1">
-              <span className="text-5xl font-black text-indigo-600">{session.overallScore ?? 'N/A'}</span>
-              <span className="text-xl font-bold text-slate-400 mb-1">/10</span>
+              <span className="text-5xl font-black text-primary-600">{session.overallScore ?? 'N/A'}</span>
+              <span className="text-xl font-bold text-fg-subtle mb-1">/10</span>
             </div>
           </div>
           
           <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center bg-slate-100 rounded-lg p-1">
+            <div className="flex items-center bg-surface-3 rounded-lg p-1">
               <button 
                 onClick={() => setLanguage('vi')}
-                className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'vi' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'vi' ? 'bg-surface text-primary-600 shadow-sm' : 'text-fg-muted hover:text-fg-soft'}`}
               >
                 Tiếng Việt
               </button>
               <button 
                 onClick={() => setLanguage('en')}
-                className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'en' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'en' ? 'bg-surface text-primary-600 shadow-sm' : 'text-fg-muted hover:text-fg-soft'}`}
               >
                 English
               </button>
             </div>
             
-            <Link to="/" className="px-6 py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
+            <Link to="/" className="px-6 py-3 border border-accent-300/70 text-accent-700 hover:bg-accent-300/10 font-bold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
               Quay về trang chủ
             </Link>
           </div>
@@ -110,8 +111,8 @@ export const ResultPage: React.FC = () => {
 
         {/* Radar Chart & Learning Path Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col">
-            <h3 className="text-xl font-bold text-slate-800 mb-4 text-center">Phân tích năng lực (Radar Chart)</h3>
+          <div className="bg-surface rounded-3xl p-6 shadow-sm border border-line flex flex-col">
+            <h3 className="text-xl font-bold text-fg mb-4 text-center">Phân tích năng lực (Radar Chart)</h3>
             <div className="flex-1 flex items-center justify-center">
               <RadarScoreChart dimensions={session.dimensions || []} language={language} />
             </div>
@@ -121,9 +122,17 @@ export const ResultPage: React.FC = () => {
           </div>
         </div>
 
+        {session.setupData.fitAssessmentId && (
+          <JdCoverageSummary
+            questions={session.questions || []}
+            language={language}
+            jobTitle={session.setupData.targetJobTitle}
+          />
+        )}
+
         {/* Detailed Feedback Section */}
         <div>
-          <h3 className="text-2xl font-bold text-slate-800 mb-6">Chi tiết nhận xét (Feedback)</h3>
+          <h3 className="text-2xl font-bold text-fg mb-6">Chi tiết nhận xét (Feedback)</h3>
           <FeedbackList questions={session.questions || []} language={language} />
         </div>
 

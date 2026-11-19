@@ -9,7 +9,7 @@ interface Step4ModeAndStartProps {
 }
 
 export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) => {
-  const { fitAssessment, mode, setMode } = flow;
+  const { fitAssessment, mode, setMode, fitReportEnabled, setFitReportEnabled, setStep } = flow;
   const navigate = useNavigate();
 
   const [roles, setRoles] = useState<BaseEntity[]>([]);
@@ -20,6 +20,12 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
   const [techStacks, setTechStacks] = useState<string[]>([]);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Cong nghe goi y tu JD, ap dung khi danh sach cong nghe cua chuc danh da tai xong.
+  const [pendingTechIds, setPendingTechIds] = useState<string[] | null>(null);
+  const [jobTitle, setJobTitle] = useState<string | null>(null);
+  const [isSuggesting, setIsSuggesting] = useState(Boolean(fitAssessment?._id));
+  const [hasSuggestion, setHasSuggestion] = useState(false);
+  const fitAssessmentId = fitAssessment?._id;
 
   useEffect(() => {
     (async () => {
@@ -30,6 +36,28 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
   }, []);
 
   useEffect(() => {
+    if (!fitAssessmentId) return;
+    let cancelled = false;
+    (async () => {
+      const suggestion = await interviewApi.fetchSetupSuggestion(fitAssessmentId);
+      if (cancelled) return;
+      setIsSuggesting(false);
+      if (!suggestion) return;
+      setJobTitle(suggestion.jobTitle);
+      setHasSuggestion(Boolean(suggestion.roleId || suggestion.levelId || suggestion.technologyIds.length));
+      // Chi dien san khi nguoi dung chua tu chon.
+      if (suggestion.levelId) setLevel((prev) => prev || suggestion.levelId!);
+      if (suggestion.roleId) {
+        setPendingTechIds(suggestion.technologyIds);
+        setJobPosition((prev) => prev || suggestion.roleId!);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fitAssessmentId]);
+
+  useEffect(() => {
     (async () => {
       if (!jobPosition) {
         setTechnologies([]);
@@ -38,8 +66,14 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
       }
       const fetchedTechs = await interviewApi.fetchTechnologies(jobPosition);
       setTechnologies(fetchedTechs);
-      setTechStacks((prev) => prev.filter((id) => fetchedTechs.some((tech) => tech._id === id)));
+      setTechStacks((prev) => {
+        const source = pendingTechIds && prev.length === 0 ? pendingTechIds : prev;
+        return source.filter((id) => fetchedTechs.some((tech) => tech._id === id));
+      });
+      setPendingTechIds(null);
     })();
+    // pendingTechIds chi dung mot lan khi chuc danh goi y duoc ap dung.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobPosition]);
 
   if (!fitAssessment) return null;
@@ -55,6 +89,8 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
         level,
         techStacks,
         fitAssessmentId: fitAssessment._id,
+        mode,
+        ...(fitReportEnabled ? {} : { skipFitReport: true }),
       });
       const id = (session as { _id?: string; id?: string })._id ?? (session as { id?: string }).id;
       if (!id) throw new Error('Không lấy được ID phiên phỏng vấn.');
@@ -68,24 +104,52 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
 
   return (
     <div className="space-y-8">
+      {!fitReportEnabled && (
+        <div
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-line bg-surface-2/60 text-sm text-fg-muted"
+          data-testid="fit-report-skipped-notice"
+        >
+          <span>Bạn đã tắt báo cáo độ phù hợp. Câu hỏi phỏng vấn vẫn được chọn theo JD và CV đã tải.</span>
+          <button
+            type="button"
+            onClick={() => {
+              setFitReportEnabled(true);
+              setStep(3);
+            }}
+            className="flex-shrink-0 font-semibold text-primary-600 hover:text-primary-700 underline underline-offset-2"
+          >
+            Xem báo cáo độ phù hợp
+          </button>
+        </div>
+      )}
+
       <div>
-        <h3 className="text-lg font-bold text-slate-800 mb-3">Bước 4 — Chọn chế độ luyện tập</h3>
+        <h3 className="text-lg font-bold text-fg mb-3">Bước 4 — Chọn chế độ luyện tập</h3>
         <ModeSelector value={mode} onChange={setMode} recommendedMode={fitAssessment.recommendedMode} />
-        <p className="mt-3 text-xs text-slate-400">
-          * Chế độ luyện tập sẽ ảnh hưởng tỉ lệ câu hỏi khi backend hoàn thiện việc sinh câu hỏi theo JD + CV (đang triển khai song song).
-          Hiện tại phòng phỏng vấn vẫn dùng bộ câu hỏi theo Chức danh/Trình độ/Công nghệ bạn chọn dưới đây.
+        <p className="mt-3 text-xs text-fg-subtle">
+          * Buổi phỏng vấn mô phỏng đi theo trình tự: giới thiệu bản thân → dự án trong CV của bạn → câu hỏi kỹ thuật theo yêu cầu JD →
+          tình huống thực tế. Chế độ luyện tập quyết định câu hỏi kỹ thuật xoáy vào kỹ năng bạn đã có hay phần còn thiếu so với JD.
         </p>
       </div>
 
-      <div className="border-t border-slate-100 pt-6 space-y-6">
-        <h3 className="text-lg font-bold text-slate-800">Xác nhận công nghệ sẽ luyện tập</h3>
+      <div className="border-t border-line pt-6 space-y-6">
+        <div>
+          <h3 className="text-lg font-bold text-fg">Xác nhận công nghệ sẽ luyện tập</h3>
+          <p className="mt-1 text-sm text-fg-muted" data-testid="setup-suggestion-hint">
+            {isSuggesting
+              ? 'Đang gợi ý từ JD của bạn...'
+              : hasSuggestion
+                ? `Đã điền sẵn theo JD${jobTitle ? ` (${jobTitle})` : ''}. Bạn có thể chỉnh lại nếu cần.`
+                : 'Chọn chức danh, trình độ và công nghệ phù hợp với JD của bạn.'}
+          </p>
+        </div>
 
         <div>
-          <label className="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wider">Chức danh</label>
+          <label className="block text-sm font-bold text-fg-soft mb-2 uppercase tracking-wider">Chức danh</label>
           <select
             value={jobPosition}
             onChange={(event) => setJobPosition(event.target.value)}
-            className="w-full px-5 py-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 text-slate-700 font-medium outline-none focus:border-indigo-500"
+            className="w-full px-5 py-3.5 rounded-2xl border-2 border-line bg-surface-2 text-fg-soft font-medium outline-none focus:border-primary-500"
           >
             <option value="" disabled>
               -- Chọn chức danh --
@@ -99,25 +163,25 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-slate-700 mb-3 uppercase tracking-wider">Trình độ</label>
+          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">Trình độ</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {levels.map((levelOption) => (
               <label
                 key={levelOption._id}
                 className={`flex items-center justify-center p-3 rounded-xl cursor-pointer border-2 ${
-                  level === levelOption._id ? 'border-indigo-600 bg-indigo-50/50' : 'border-slate-100 bg-white hover:border-indigo-300'
+                  level === levelOption._id ? 'border-primary-600 bg-primary-500/15' : 'border-line bg-surface hover:border-primary-400/60'
                 }`}
               >
                 <input type="radio" name="level" className="sr-only" checked={level === levelOption._id} onChange={() => setLevel(levelOption._id)} />
-                <span className={`font-bold ${level === levelOption._id ? 'text-indigo-700' : 'text-slate-600'}`}>{levelOption.name}</span>
+                <span className={`font-bold ${level === levelOption._id ? 'text-primary-700' : 'text-fg-muted'}`}>{levelOption.name}</span>
               </label>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-slate-700 mb-3 uppercase tracking-wider">Công nghệ</label>
-          <div className="p-4 border-2 border-slate-100 rounded-2xl bg-slate-50/50 min-h-[80px]">
+          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">Công nghệ</label>
+          <div className="p-4 border-2 border-line rounded-2xl bg-surface-2/50 min-h-[80px]">
             {technologies.length > 0 ? (
               <div className="flex flex-wrap gap-2.5">
                 {technologies.map((tech) => {
@@ -128,7 +192,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
                       type="button"
                       onClick={() => setTechStacks((prev) => (isSelected ? prev.filter((id) => id !== tech._id) : [...prev, tech._id]))}
                       className={`px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all ${
-                        isSelected ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'
+                        isSelected ? 'bg-primary-600 text-white border-primary-600' : 'bg-surface text-fg-muted border-line hover:border-primary-400'
                       }`}
                     >
                       {tech.name}
@@ -137,20 +201,20 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
                 })}
               </div>
             ) : (
-              <p className="text-sm text-slate-400 italic">Chọn chức danh để xem danh sách công nghệ.</p>
+              <p className="text-sm text-fg-subtle italic">Chọn chức danh để xem danh sách công nghệ.</p>
             )}
           </div>
         </div>
       </div>
 
-      {error && <div className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 font-medium">{error}</div>}
+      {error && <div className="p-4 bg-red-500/15 border border-red-400/40 rounded-2xl text-red-700 font-medium">{error}</div>}
 
       <button
         type="button"
         disabled={!canStart}
         onClick={() => void handleStart()}
         className={`w-full px-6 py-4 rounded-2xl text-lg font-bold text-white transition-all ${
-          !canStart ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/30'
+          !canStart ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-xl shadow-forest-900/10'
         }`}
       >
         {isStarting ? 'Đang khởi tạo phòng phỏng vấn...' : 'Bắt đầu phỏng vấn'}

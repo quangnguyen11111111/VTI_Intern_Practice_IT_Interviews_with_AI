@@ -1,0 +1,179 @@
+import { inject, injectable } from 'tsyringe';
+import mongoose from 'mongoose';
+import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
+import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
+import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';
+import Role from '../../models/role.model';
+import Level from '../../models/level.model';
+import Technology from '../../models/technology.model';
+import SkillNodeModel from '../../models/SkillNode';
+import { AppError } from '../../utils/AppError';
+import { InterviewPracticeMode } from '../../domain/interview/types';
+
+export interface InterviewSetupSuggestion {
+  roleId: string | null;
+  levelId: string | null;
+  technologyIds: string[];
+  recommendedMode: InterviewPracticeMode;
+  jobTitle: string | null;
+}
+
+const MAX_TECHNOLOGIES = 10;
+
+// Tu khoa trong chuc danh JD/CV -> ma Role (role.seed.ts). Thu tu quan trong: cum cu the truoc.
+const ROLE_KEYWORDS: [RegExp, string][] = [
+  [/full[\s-]?stack/i, 'FULLSTACK_DEVELOPER'],
+  [/front[\s-]?end|react(?!\s*native)|angular|vue/i, 'FRONTEND_DEVELOPER'],
+  [/back[\s-]?end|server[\s-]?side|\bapi\b/i, 'BACKEND_DEVELOPER'],
+  [/devops|\bsre\b|site reliability|platform engineer/i, 'DEVOPS_ENGINEER'],
+  [/\bqa\b|\bqc\b|tester|testing|kiểm thử|automation test/i, 'QA_ENGINEER'],
+  [/data engineer|\betl\b|big data/i, 'DATA_ENGINEER'],
+  [/data scien|machine learning|\bml\b|\bai\b engineer|deep learning/i, 'DATA_SCIENTIST'],
+  [/mobile|\bios\b|android|flutter|react\s*native|kotlin|swift/i, 'MOBILE_DEVELOPER'],
+  [/cloud architect|solution architect/i, 'CLOUD_ARCHITECT'],
+  [/security|bảo mật|pentest|an toàn thông tin/i, 'SECURITY_ENGINEER'],
+  [/ui\s*\/?\s*ux|designer|thiết kế giao diện/i, 'UI_UX_DESIGNER'],
+  [/product (manager|owner)|\bpo\b/i, 'PRODUCT_MANAGER'],
+  [/business analyst|\bba\b|phân tích nghiệp vụ/i, 'BUSINESS_ANALYST'],
+  [/scrum master/i, 'SCRUM_MASTER'],
+];
+
+const SENIORITY_TO_LEVEL: Record<string, string> = {
+  INTERN: 'FRESHER',
+  FRESHER: 'FRESHER',
+  JUNIOR: 'JUNIOR',
+  MIDDLE: 'MIDDLE',
+  SENIOR: 'SENIOR',
+  LEAD: 'LEAD',
+  MANAGER: 'MANAGER',
+};
+
+export function guessRoleCode(texts: (string | null | undefined)[]): string | null {
+  for (const text of texts) {
+    if (!text) continue;
+    for (const [pattern, code] of ROLE_KEYWORDS) {
+      if (pattern.test(text)) return code;
+    }
+  }
+  return null;
+}
+
+function normalizeTech(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9+#]/g, '');
+}
+
+// Goi y chuc danh / trinh do / cong nghe cho Buoc 4 tu JD+CV da trich xuat, de nguoi dung chi can xac nhan.
+@injectable()
+export class InterviewSetupSuggestionService {
+  constructor(
+    @inject('IFitAssessmentRepository') private readonly fitAssessmentRepository: IFitAssessmentRepository,
+    @inject('IJobRequirementProfileRepository')
+    private readonly jobRequirementProfileRepository: IJobRequirementProfileRepository,
+    @inject('ICandidateProfileRepository') private readonly candidateProfileRepository: ICandidateProfileRepository
+  ) {}
+
+  async suggest(fitAssessmentId: string, userId: string): Promise<InterviewSetupSuggestion> {
+    const assessment = await this.fitAssessmentRepository.findOwned(fitAssessmentId, userId);
+    if (!assessment) {
+      throw new AppError('Không tìm thấy đánh giá độ phù hợp', 404, 'FIT_ASSESSMENT_NOT_FOUND');
+    }
+    const [jd, cv] = await Promise.all([
+      this.jobRequirementProfileRepository.findById(assessment.jobProfileId.toString()),
+      this.candidateProfileRepository.findById(assessment.candidateProfileId.toString()),
+    ]);
+    const jdInsights = jd?.interviewInsights ?? null;
+    const cvInsights = cv?.interviewInsights ?? null;
+
+    const roleId = await this.resolveRoleId(
+      jd?.roleId ? jd.roleId.toString() : null,
+      [jdInsights?.jobTitle, jd?.label, cvInsights?.primaryDomain, cvInsights?.currentTitle]
+    );
+    const levelId = await this.resolveLevelId(jd?.levelId ? jd.levelId.toString() : null, jdInsights?.seniority ?? cvInsights?.seniority ?? null);
+
+    // Ky nang JD: MUST truoc, roi NICE, PLUS.
+    const necessityRank = { MUST: 0, NICE: 1, PLUS: 2 } as const;
+    const orderedSkillIds = [...(jd?.requirements ?? [])]
+      .sort((a, b) => necessityRank[a.necessity] - necessityRank[b.necessity] || b.weight - a.weight)
+      .flatMap((r) => r.skillIds.map((id) => id.toString()));
+    const techNames = jdInsights
+      ? [
+          ...jdInsights.techStack.languages,
+          ...jdInsights.techStack.frameworks,
+          ...jdInsights.techStack.databases,
+          ...jdInsights.techStack.cloudDevops,
+          ...jdInsights.techStack.tools,
+          ...jdInsights.mustHaveSkills,
+        ]
+      : [];
+    const technologyIds = await this.resolveTechnologyIds(orderedSkillIds, techNames, roleId);
+
+    return {
+      roleId,
+      levelId,
+      technologyIds,
+      recommendedMode: assessment.recommendedMode,
+      jobTitle: jdInsights?.jobTitle ?? null,
+    };
+  }
+
+  private async resolveRoleId(jdRoleId: string | null, texts: (string | null | undefined)[]): Promise<string | null> {
+    if (jdRoleId) {
+      const role = await Role.findOne({ _id: jdRoleId, status: 'ACTIVE' }).select('_id').lean();
+      if (role) return (role._id as mongoose.Types.ObjectId).toString();
+    }
+    const code = guessRoleCode(texts);
+    const roles = await Role.find({ status: 'ACTIVE' }).select('_id code name').lean();
+    if (code) {
+      const byCode = roles.find((r) => r.code === code);
+      if (byCode) return (byCode._id as mongoose.Types.ObjectId).toString();
+    }
+    for (const text of texts) {
+      if (!text) continue;
+      const lower = text.toLowerCase();
+      const byName = roles.find((r) => lower.includes(r.name.toLowerCase()));
+      if (byName) return (byName._id as mongoose.Types.ObjectId).toString();
+    }
+    return null;
+  }
+
+  private async resolveLevelId(jdLevelId: string | null, seniority: string | null): Promise<string | null> {
+    if (jdLevelId) {
+      const level = await Level.findOne({ _id: jdLevelId, status: 'ACTIVE' }).select('_id').lean();
+      if (level) return (level._id as mongoose.Types.ObjectId).toString();
+    }
+    const code = seniority ? SENIORITY_TO_LEVEL[seniority] : undefined;
+    if (!code) return null;
+    const level = await Level.findOne({ code, status: 'ACTIVE' }).select('_id').lean();
+    return level ? (level._id as mongoose.Types.ObjectId).toString() : null;
+  }
+
+  private async resolveTechnologyIds(orderedSkillIds: string[], techNames: string[], roleId: string | null): Promise<string[]> {
+    const techFilter: Record<string, unknown> = { status: 'ACTIVE' };
+    if (roleId) techFilter.roles = roleId;
+    const technologies = await Technology.find(techFilter).select('_id code name').lean();
+    const allowed = new Map(technologies.map((t) => [(t._id as mongoose.Types.ObjectId).toString(), t]));
+    const result: string[] = [];
+    const push = (id: string | null | undefined) => {
+      if (id && allowed.has(id) && !result.includes(id) && result.length < MAX_TECHNOLOGIES) result.push(id);
+    };
+
+    const validSkillIds = orderedSkillIds.filter((id) => mongoose.isValidObjectId(id));
+    if (validSkillIds.length > 0) {
+      const nodes = await SkillNodeModel.find({ _id: { $in: validSkillIds }, technologyId: { $ne: null } })
+        .select('_id technologyId')
+        .lean();
+      const techBySkill = new Map(nodes.map((n) => [n._id.toString(), n.technologyId?.toString() ?? null]));
+      for (const skillId of orderedSkillIds) push(techBySkill.get(skillId));
+    }
+
+    // Bo sung theo ten cong nghe trong ban tom tat JD (truong hop ky nang chua map vao SkillNode).
+    const byNormalized = new Map<string, string>();
+    for (const [id, tech] of allowed) {
+      byNormalized.set(normalizeTech(tech.name), id);
+      byNormalized.set(normalizeTech(tech.code), id);
+    }
+    for (const name of techNames) push(byNormalized.get(normalizeTech(name)));
+
+    return result;
+  }
+}

@@ -6,6 +6,8 @@ export interface IPublishedCandidateFilter {
   levelIds?: string[];
   technologyIds?: string[];
   skillIds?: string[];
+  // Loc theo loai cau (vd DISCOVERY cho cau mo dau cua phien hoi thoai).
+  types?: string[];
 }
 
 export interface IQuestionBankItemRepository extends IBaseRepository<IQuestionBankItem> {

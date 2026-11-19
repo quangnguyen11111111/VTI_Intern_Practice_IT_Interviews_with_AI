@@ -1,6 +1,6 @@
 import { injectable } from 'tsyringe';
 import { PromptTemplate } from '../../utils/PromptTemplate';
-import { SelectedQuestion } from './types';
+import { InterviewPhase, QuestionSource, SelectedQuestion } from './types';
 
 export interface CvGroundedSourceItem {
   // Vi tri duy nhat trong danh sach ghep (projects + experiences) — dung de loai trừ khi replan,
@@ -92,6 +92,65 @@ const INSIGHT_KEY_POINT = {
   vi: 'Đưa ra ví dụ cụ thể: vai trò của bản thân, quyết định kỹ thuật và kết quả đo được',
 };
 
+const OPENING_TEMPLATE = {
+  en: 'To start, please introduce yourself briefly and walk me through the experience most relevant to {{position}}.',
+  vi: 'Để bắt đầu, bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm liên quan nhất của bạn tới {{position}}.',
+};
+
+// P4-20: loi chao bam JD/CV, 0 token — neu ro cac ky nang trong tam se trao doi trong buoi.
+const OPENING_WITH_SKILLS_TEMPLATE = {
+  en: 'Thanks for joining. Today we will mainly talk about {{skills}} for {{position}}. To start, please introduce yourself briefly and walk me through the experience you are most proud of that is relevant to this role.',
+  vi: 'Cảm ơn bạn đã tham gia. Hôm nay chúng ta sẽ trao đổi chủ yếu về {{skills}} cho {{position}}. Để bắt đầu, bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm bạn tâm đắc nhất liên quan tới vị trí này.',
+};
+
+const CLOSING_TEMPLATE = {
+  en: 'That is all from my side. Do you have any questions for us about the role, the team or the way we work?',
+  vi: 'Phần của mình đến đây là hết. Bạn có câu hỏi gì cho chúng tôi về vị trí, đội ngũ hay cách làm việc không?',
+};
+
+const SCENARIO_TEMPLATE = {
+  en: 'Imagine you have just joined the team as {{role}} and you are assigned: "{{title}}". How would you analyse the problem, plan the work and deliver it?',
+  vi: 'Giả sử bạn vừa gia nhập nhóm với vai trò {{role}} và được giao: "{{title}}". Bạn sẽ phân tích vấn đề, lên kế hoạch và triển khai như thế nào?',
+};
+
+const PHASE_KEY_POINTS: Record<InterviewPhase, { en: string; vi: string }[]> = {
+  OPENING: [
+    { en: 'Concise summary of background relevant to the role', vi: 'Tóm tắt ngắn gọn kinh nghiệm liên quan tới vị trí' },
+    { en: 'Highlights one or two concrete achievements', vi: 'Nêu bật 1-2 thành tích cụ thể' },
+  ],
+  CV_DEEP_DIVE: [
+    { en: 'Clear own role and responsibilities in the project', vi: 'Nói rõ vai trò và trách nhiệm của bản thân trong dự án' },
+    { en: 'Explains technical decisions and trade-offs', vi: 'Giải thích quyết định kỹ thuật và đánh đổi' },
+    { en: 'Gives measurable result or lesson learned', vi: 'Nêu kết quả đo được hoặc bài học rút ra' },
+  ],
+  JD_TECHNICAL: [
+    { en: 'Technically correct explanation of the topic', vi: 'Giải thích đúng về mặt kỹ thuật' },
+    { en: 'Concrete example from real work', vi: 'Có ví dụ cụ thể từ công việc thực tế' },
+  ],
+  SCENARIO: [
+    { en: 'Clarifies requirements and constraints first', vi: 'Làm rõ yêu cầu và ràng buộc trước' },
+    { en: 'Structured approach with concrete steps', vi: 'Cách tiếp cận có cấu trúc, bước cụ thể' },
+    { en: 'Considers risks, testing and trade-offs', vi: 'Tính đến rủi ro, kiểm thử và đánh đổi' },
+  ],
+  // Cau ket khong cham diem.
+  CLOSING: [],
+};
+
+export interface PhaseFallbackInput {
+  phase: InterviewPhase;
+  order: number;
+  difficulty: number;
+  source: QuestionSource;
+  jobTitle: string | null;
+  // Chu de cu the cua cau hoi: ten du an (CV), yeu cau JD hoac chu de tinh huong.
+  focus: { title: string; detail?: string | null; skillLabel?: string | null } | null;
+  contextLabel?: { en: string; vi: string } | null;
+  requirementId?: string;
+  cvProjectIndex?: number;
+  // OPENING: 2-3 ky nang trong tam cua JD de neu trong loi chao (P4-20).
+  focusSkills?: string[];
+}
+
 const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
 
 const GENERIC_SKILL_LABEL: SkillLabel = { en: 'this technology', vi: 'công nghệ này' };
@@ -178,6 +237,71 @@ export class CvGroundedQuestionBuilder {
         },
       ],
       provenance: { source: source.kind === 'FOCUS' && source.origin === 'JD' ? 'PROBE_GAP' : 'CV_GROUNDED' },
+    };
+  }
+
+  // Cau hoi mau (0 token) cho mot o trong ke hoach phien JD+CV, dung khi AI ca nhan hoa khong kha dung/loi.
+  buildPhaseFallback(input: PhaseFallbackInput): SelectedQuestion {
+    const title = input.jobTitle?.trim() || null;
+    const position = { en: title ? `the ${title} position` : 'this position', vi: title ? `vị trí ${title}` : 'vị trí này' };
+    const role = { en: title ?? 'a new engineer', vi: title ?? 'kỹ sư mới' };
+    const focus = input.focus;
+    let template: { en: string; vi: string };
+    let type: SelectedQuestion['type'];
+    const focusSkills = (input.focusSkills ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+    const vars: Record<string, string> = {
+      title: focus?.title ?? '',
+      detail: focus?.detail ?? '',
+      skills: focusSkills.join(', '),
+    };
+    switch (input.phase) {
+      case 'OPENING':
+        template = focusSkills.length > 0 ? OPENING_WITH_SKILLS_TEMPLATE : OPENING_TEMPLATE;
+        type = 'DISCOVERY';
+        break;
+      case 'CLOSING':
+        template = CLOSING_TEMPLATE;
+        type = 'DISCOVERY';
+        break;
+      case 'CV_DEEP_DIVE':
+        template = focus?.detail ? HIGHLIGHT_CHALLENGE_TEMPLATE : PROJECT_TEMPLATES[1];
+        type = 'PROJECT';
+        break;
+      case 'SCENARIO':
+        template = SCENARIO_TEMPLATE;
+        type = 'SCENARIO';
+        break;
+      case 'JD_TECHNICAL':
+      default:
+        template = FOCUS_TEMPLATES.JD;
+        type = 'PRACTICAL';
+        break;
+    }
+    const skill = focus?.skillLabel ? { en: focus.skillLabel, vi: focus.skillLabel } : GENERIC_SKILL_LABEL;
+    const render = (lang: 'en' | 'vi') =>
+      PromptTemplate.injectVariables(template[lang], { ...vars, position: position[lang], role: role[lang], skill: skill[lang] });
+    return {
+      bankItemId: null,
+      order: input.order,
+      content: { en: render('en'), vi: render('vi') },
+      difficulty: clampDifficulty(input.difficulty),
+      type,
+      skillIds: [],
+      expectedKeyPoints: PHASE_KEY_POINTS[input.phase].map((label, index, all) => ({
+        id: `phase-kp-${input.phase.toLowerCase()}-${input.order}-${index}`,
+        label,
+        weight: Math.round((1 / all.length) * 1000) / 1000,
+        required: false,
+        aliases: [],
+        skillId: null,
+      })),
+      provenance: {
+        source: input.source,
+        requirementId: input.requirementId,
+        cvProjectIndex: input.cvProjectIndex,
+        contextLabel: input.contextLabel ?? undefined,
+      },
+      phase: input.phase,
     };
   }
 

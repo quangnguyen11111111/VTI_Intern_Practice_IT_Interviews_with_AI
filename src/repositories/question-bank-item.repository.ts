@@ -27,6 +27,7 @@ export class QuestionBankItemRepository
     if (filter.levelIds?.length) query.levelIds = { $in: filter.levelIds };
     if (filter.technologyIds?.length) query.technologyIds = { $in: filter.technologyIds };
     if (filter.skillIds?.length) query.skillIds = { $in: filter.skillIds };
+    if (filter.types?.length) query.type = { $in: filter.types };
 
     return QuestionBankItem.find(query).exec();
   }

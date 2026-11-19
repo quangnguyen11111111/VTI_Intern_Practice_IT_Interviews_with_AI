@@ -1,14 +1,50 @@
 import { injectable } from 'tsyringe';
-import { IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
+import { AiDocumentKind, IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
 import { logger } from '../../../infrastructure/logging/logger';
 import {
   DIMENSIONS,
+  EvaluationContext,
   EvaluationQuestion,
   generationPrompt,
   evaluationPrompt,
   validateGeneration,
   validateEvaluation,
 } from '../prompt-security';
+
+const MOCK_PHASE_TYPE: Record<string, string> = {
+  OPENING: 'DISCOVERY',
+  CV_DEEP_DIVE: 'PROJECT',
+  JD_TECHNICAL: 'PRACTICAL',
+  SCENARIO: 'SCENARIO',
+};
+
+// Sinh du lieu ca nhan hoa gia hop le tu payload da delimit (chi dung cho dev/test).
+function mockPersonalizedQuestions(userContent: string): unknown[] {
+  let slots: { slot: number; phase: string; focus?: string }[] = [];
+  try {
+    const start = userContent.indexOf('\n');
+    const end = userContent.lastIndexOf('\n</');
+    slots = JSON.parse(userContent.slice(start + 1, end)).slots ?? [];
+  } catch {
+    slots = [];
+  }
+  return slots.map((s) => {
+    const focus = s.focus ?? s.phase;
+    return {
+      slot: s.slot,
+      type: MOCK_PHASE_TYPE[s.phase] ?? 'PRACTICAL',
+      content: {
+        en: `[Mock ${s.phase} #${s.slot}] Tell me about ${focus}.`,
+        vi: `[Mock ${s.phase} #${s.slot}] Hãy chia sẻ về ${focus}.`,
+      },
+      contextLabel: { en: focus.slice(0, 80), vi: focus.slice(0, 80) },
+      expectedKeyPoints: [
+        { label: { en: 'Concrete example', vi: 'Ví dụ cụ thể' }, weight: 0.5 },
+        { label: { en: 'Own role and result', vi: 'Vai trò bản thân và kết quả' }, weight: 0.5 },
+      ],
+    };
+  });
+}
 
 @injectable()
 export class MockAiProvider implements IAiProvider {
@@ -34,8 +70,8 @@ export class MockAiProvider implements IAiProvider {
     };
   }
 
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[]) {
-    const prompt = evaluationPrompt(questions, answers);
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+    const prompt = evaluationPrompt(questions, answers, context);
     logger.info('ai.evaluating');
     const data = validateEvaluation({
       evaluations: prompt.questions.map((question) => ({
@@ -67,7 +103,24 @@ export class MockAiProvider implements IAiProvider {
     };
   }
 
-  async extractDocument(_kind: 'CV' | 'JD') {
+  async extractDocument(kind: AiDocumentKind, _systemInstruction = '', userContent = '') {
+    if (kind === 'INTERVIEW_PROBE') {
+      return {
+        data: {
+          content: {
+            en: '[Mock probe] Could you give a concrete example and your own role in it?',
+            vi: '[Mock probe] Bạn có thể đưa ví dụ cụ thể và vai trò của chính bạn trong đó không?',
+          },
+        },
+        audit: { promptTokenCount: 12, candidatesTokenCount: 24, totalTokenCount: 36 },
+      };
+    }
+    if (kind === 'INTERVIEW_PERSONALIZE') {
+      return {
+        data: mockPersonalizedQuestions(userContent),
+        audit: { promptTokenCount: 30, candidatesTokenCount: 90, totalTokenCount: 120 },
+      };
+    }
     return {
       data: {},
       audit: { promptTokenCount: 5, candidatesTokenCount: 15, totalTokenCount: 20 },

@@ -1,4 +1,5 @@
 import { QuestionBankItemType } from '../../models/QuestionBankItem';
+import type { InterviewQuestionPhase } from '../../models/InterviewQuestion';
 
 // Nguon goc cua mot cau hoi duoc chon, dung de do luong "bam JD/CV" (P2-10).
 export type QuestionSource = 'VERIFY_CLAIMED' | 'PROBE_GAP' | 'CV_GROUNDED' | 'GENERIC' | 'AI_DRAFT';
@@ -16,7 +17,11 @@ export interface QuestionProvenance {
   source: QuestionSource;
   requirementId?: string;
   cvProjectIndex?: number;
+  // Nhan ngan hien cho ung vien (vd "Dự án: X", "Yêu cầu JD: Y").
+  contextLabel?: { en: string; vi: string };
 }
+
+export type InterviewPhase = InterviewQuestionPhase;
 
 // Hinh dang chung cho mot cau hoi da duoc chon/sinh, bat ke tu bank, CV-grounded hay AI draft.
 // Day la input truc tiep de snapshot vao InterviewQuestion (P2-10).
@@ -29,6 +34,8 @@ export interface SelectedQuestion {
   skillIds: string[];
   expectedKeyPoints: SelectedExpectedKeyPoint[];
   provenance: QuestionProvenance;
+  // Chi co o nhanh JD+CV (InterviewPlanBuilder).
+  phase?: InterviewPhase;
 }
 
 export interface SelectionWarning {
@@ -49,8 +56,27 @@ export const ZERO_SELECTION_USAGE: SelectionUsage = Object.freeze({
   totalTokenCount: 0,
 });
 
+// Phien hoi thoai: thong tin o ke hoach di kem moi cau (cung thu tu voi questions) de chon tre
+// cau kho tai tung luot (QuestionSelectionService.pickAdaptiveBankQuestion).
+export interface ConversationSlotSeed {
+  phase: InterviewPhase | null;
+  // BANK: o lay tu kho, se duoc chon lai luc toi luot (cau trong questions la du phong).
+  // PERSONALIZED: dung nguyen cau da sinh (AI/mau/cau DISCOVERY mo dau).
+  fill: 'BANK' | 'PERSONALIZED';
+  targetSource: QuestionSource | null;
+  targetDifficulty: number;
+  preferredTypes: QuestionBankItemType[];
+}
+
+export interface SelectionOptions {
+  // true = chuan bi phien hoi thoai theo luot (strategy ADAPTIVE).
+  conversation?: boolean;
+}
+
 export interface SelectionResult {
   questions: SelectedQuestion[];
+  // Chi co khi SelectionOptions.conversation = true.
+  slots?: ConversationSlotSeed[];
   requestedCount: number;
   degraded: boolean;
   fallbackTier: number;

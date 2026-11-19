@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Question } from '../types';
+import { PHASE_LABEL } from '../constants';
 
 interface QuestionCardProps {
   question: Question;
@@ -23,9 +24,9 @@ function difficultyTier(difficulty: string | number): 'easy' | 'medium' | 'hard'
 
 function difficultyBadgeClass(difficulty: string | number): string {
   const tier = difficultyTier(difficulty);
-  if (tier === 'hard') return 'bg-red-100 text-red-700';
-  if (tier === 'medium') return 'bg-amber-100 text-amber-700';
-  return 'bg-emerald-100 text-emerald-700';
+  if (tier === 'hard') return 'bg-red-500/15 text-red-700';
+  if (tier === 'medium') return 'bg-amber-500/15 text-amber-700';
+  return 'bg-emerald-500/15 text-emerald-700';
 }
 
 function difficultyLabel(difficulty: string | number): string {
@@ -48,34 +49,47 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   }, [question._id]);
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 p-6 sm:p-8 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="bg-surface/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-line p-6 sm:p-8 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-800">
+          <h2 className="text-xl sm:text-2xl font-bold text-fg">
             Câu hỏi {index + 1}
           </h2>
           <div className="flex flex-wrap items-center gap-2 mt-3">
+            {question.phase && PHASE_LABEL[question.phase] && (
+              <span
+                data-testid="question-phase"
+                className="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-primary-500/15 text-primary-700"
+              >
+                {PHASE_LABEL[question.phase][lang]}
+              </span>
+            )}
             <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${difficultyBadgeClass(question.difficulty)}`}>
               {difficultyLabel(question.difficulty)}
             </span>
             {question.category && (
-              <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+              <span className="text-xs font-semibold text-fg-muted bg-surface-3 px-2.5 py-1 rounded-md">
                 {question.category}
               </span>
             )}
           </div>
+          {question.contextLabel?.[lang] && (
+            <p data-testid="question-context" className="mt-2 text-sm text-fg-muted">
+              {question.contextLabel[lang]}
+            </p>
+          )}
         </div>
         
-        <div className="bg-slate-100 p-1 rounded-lg inline-flex">
+        <div className="bg-surface-3 p-1 rounded-lg inline-flex">
           <button
             onClick={() => setLang('vi')}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${lang === 'vi' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
+            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${lang === 'vi' ? 'bg-surface text-primary-700 shadow-sm' : 'text-fg-muted hover:text-fg-soft hover:bg-surface-4/50'}`}
           >
             VI
           </button>
           <button
             onClick={() => setLang('en')}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${lang === 'en' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
+            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${lang === 'en' ? 'bg-surface text-primary-700 shadow-sm' : 'text-fg-muted hover:text-fg-soft hover:bg-surface-4/50'}`}
           >
             EN
           </button>
@@ -83,16 +97,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       </div>
 
       <div className="prose prose-slate max-w-none mb-8">
-        <p className="text-lg leading-relaxed text-slate-700 font-medium">
+        <p className="text-lg leading-relaxed text-fg-soft font-medium">
           {question.content[lang]}
         </p>
       </div>
 
       <div className="flex-1 flex flex-col min-h-[250px]">
-        <label className="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wider flex justify-between items-center">
+        <label className="block text-sm font-bold text-fg-soft mb-2 uppercase tracking-wider flex justify-between items-center">
           <span>Câu trả lời của bạn</span>
           {currentAnswer.length > 0 && (
-            <span className="text-xs font-medium text-slate-400 capitalize normal-case">
+            <span className="text-xs font-medium text-fg-subtle capitalize normal-case">
               {currentAnswer.length} ký tự
             </span>
           )}
@@ -101,7 +115,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           value={currentAnswer}
           onChange={(e) => onAnswerChange(e.target.value)}
           placeholder="Nhập câu trả lời của bạn tại đây..."
-          className="flex-1 w-full bg-slate-50/50 border border-slate-200 rounded-2xl p-4 sm:p-6 text-slate-700 text-base resize-none transition-all duration-200 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-400 placeholder:text-slate-400"
+          className="flex-1 w-full bg-surface-2/50 border border-line rounded-2xl p-4 sm:p-6 text-fg-soft text-base resize-none transition-all duration-200 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 placeholder:text-fg-subtle"
         />
       </div>
     </div>
