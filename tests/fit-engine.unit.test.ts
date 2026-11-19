@@ -289,3 +289,26 @@ describe('FitEngine.compute — v2 non-skill requirements and PLUS bonus', () =>
     expect(withoutPlus.plusCoverage).toBeNull();
   });
 });
+
+describe('FitEngine.compute — recommended practice mode', () => {
+  // INFERRED (0.8) x older (0.75) = 0.6 -> PARTIAL: the skill is there but not clearly shown.
+  const partial = (skillId: string) => ({ skillId, evidence: 'INFERRED' as const, yearsUsed: 3, lastUsedYear: 2018, strength: 1 });
+  const met = (skillId: string) => ({ skillId, evidence: 'EXPLICIT' as const, yearsUsed: 3, lastUsedYear: ASOF, strength: 1 });
+  const must = (id: string, skillId: string) => ({ id, skillIds: [skillId], necessity: 'MUST' as const, minYears: null, weight: 1 });
+
+  it('recommends TARGET when most MUST requirements are clearly met', () => {
+    const result = compute(
+      baseInput({ cvSkills: [met('a'), met('b'), partial('c')], requirements: [must('REQ-01', 'a'), must('REQ-02', 'b'), must('REQ-03', 'c')] })
+    );
+    expect(['STRONG', 'MODERATE']).toContain(result.band);
+    expect(result.recommendedMode).toBe('TARGET');
+  });
+
+  it('recommends GAP_FOCUSED when the band is fine but most MUST requirements are only partially shown', () => {
+    const result = compute(
+      baseInput({ cvSkills: [met('a'), partial('b'), partial('c')], requirements: [must('REQ-01', 'a'), must('REQ-02', 'b'), must('REQ-03', 'c')] })
+    );
+    expect(['STRONG', 'MODERATE']).toContain(result.band);
+    expect(result.recommendedMode).toBe('GAP_FOCUSED');
+  });
+});

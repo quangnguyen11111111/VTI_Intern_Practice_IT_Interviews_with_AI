@@ -115,6 +115,12 @@ export interface CvSanitizeResult {
   text: string;
 }
 
+/** Masks e-mail addresses and phone numbers inside user-written CV text (tailored CV drafts). */
+export function redactContacts(text: string): string {
+  EMAIL_PHONE_REGEX.lastIndex = 0;
+  return text.replace(EMAIL_PHONE_REGEX, '[REDACTED]');
+}
+
 export class CvSanitizer {
   sanitize(rawText: string): CvSanitizeResult {
     let text = rawText.normalize('NFKC').replace(CONTROL_AND_INVISIBLE, '');

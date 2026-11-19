@@ -8,7 +8,9 @@ import {
   confirmRequirementSchema,
   createFitAssessmentSchema,
   fitAssessmentIdSchema,
+  listTailoredCvsSchema,
   rewriteSuggestionSchema,
+  saveTailoredCvSchema,
 } from '../validators/fit.validator';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { getEnv } from '../config/env';
@@ -29,6 +31,14 @@ const fitRateLimit = rateLimitMiddleware.create({
   keyGenerator: (req) => (req.user ? req.user._id.toString() : req.ip || 'unknown')
 });
 
+// Draft autosave (debounced on the client): its own bucket so editing never starves intake/fit calls.
+const tailoredCvSaveRateLimit = rateLimitMiddleware.create({
+  keyPrefix: 'fit:tailored-cv',
+  limit: 30,
+  windowMs: 60_000,
+  keyGenerator: (req) => (req.user ? req.user._id.toString() : req.ip || 'unknown')
+});
+
 router.post(
   '/',
   authenticate,
@@ -36,6 +46,15 @@ router.post(
   validate(createFitAssessmentSchema),
   fitRateLimit,
   fitController.create
+);
+
+// Must be declared before '/:id'.
+router.get(
+  '/tailored-cvs',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(listTailoredCvsSchema),
+  fitController.listTailoredCvs
 );
 
 router.get(
@@ -65,6 +84,24 @@ router.post(
   authorize('CANDIDATE', 'INTERVIEWER'),
   validate(confirmRequirementSchema),
   fitController.confirmRequirement
+);
+
+// "CV theo JD" draft: deterministic (no AI call).
+router.get(
+  '/:id/tailored-cv',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(fitAssessmentIdSchema),
+  fitController.getTailoredCv
+);
+
+router.put(
+  '/:id/tailored-cv',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(saveTailoredCvSchema),
+  tailoredCvSaveRateLimit,
+  fitController.saveTailoredCv
 );
 
 // Calls the AI provider (one short prompt per gap), so it shares the intake throttle; on AI failure

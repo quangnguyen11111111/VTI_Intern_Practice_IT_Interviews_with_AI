@@ -382,3 +382,73 @@ export const FIT_BAND_LABEL: Record<FitBand, { title: string }> = {
   STRETCH: { title: 'Cần cố gắng thêm' },
   MISMATCH: { title: 'Chưa phù hợp' },
 };
+
+// "CV theo JD" (backend: services/fit/TailoredCvService.ts).
+export interface TailoredCvEntry {
+  title: string;
+  /** Company for an experience, role for a project. */
+  subtitle: string;
+  period: string;
+  technologies: string[];
+  bullets: string[];
+}
+
+export interface TailoredCvDraft {
+  headline: string;
+  summary: string;
+  skills: string[];
+  achievements: string[];
+  experiences: TailoredCvEntry[];
+  projects: TailoredCvEntry[];
+  educations: string[];
+  certifications: string[];
+  languages: string[];
+}
+
+export type TailoredCvSectionKind = 'EXPERIENCE' | 'PROJECT';
+
+export interface TailoredCvInsert {
+  requirementId: string;
+  requirementLabel: string;
+  actionType: 'SURFACE' | 'RENAME' | 'QUANTIFY' | 'CONFIRM';
+  necessity: NecessityLevel;
+  skillName: string | null;
+  text: string;
+  placeholders: string[];
+  target: { kind: TailoredCvSectionKind; index: number } | null;
+  estimatedGain: number;
+}
+
+export interface TailoredCvProjection {
+  baseScore: number;
+  baseBand: FitBand;
+  score: number;
+  band: FitBand;
+  appliedRequirementIds: string[];
+}
+
+export interface TailoredCvView {
+  assessmentId: string;
+  jobTitle: string;
+  draft: TailoredCvDraft;
+  isSaved: boolean;
+  updatedAt: string | null;
+  inserts: TailoredCvInsert[];
+  projection: TailoredCvProjection;
+}
+
+export interface TailoredCvListItem {
+  assessmentId: string;
+  jobTitle: string;
+  score: number;
+  updatedAt: string;
+}
+
+/** Contact block of the exported CV — kept in the browser only, never sent to the server. */
+export interface CvContactInfo {
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  links: string;
+}

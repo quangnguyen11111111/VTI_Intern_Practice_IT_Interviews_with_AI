@@ -35,6 +35,40 @@ export const confirmRequirementSchema = z.object({
     .strict(),
 });
 
+const cvText = (max: number) => z.string().max(max);
+const cvList = (maxItems: number) => z.array(cvText(300)).max(maxItems);
+const tailoredCvEntrySchema = z
+  .object({
+    title: cvText(200),
+    subtitle: cvText(200),
+    period: cvText(60),
+    technologies: cvList(60),
+    bullets: cvList(20),
+  })
+  .strict();
+
+export const saveTailoredCvSchema = z.object({
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+  body: z
+    .object({
+      headline: cvText(200),
+      summary: cvText(1500),
+      skills: cvList(60),
+      achievements: cvList(20),
+      experiences: z.array(tailoredCvEntrySchema).max(15),
+      projects: z.array(tailoredCvEntrySchema).max(15),
+      educations: cvList(15),
+      certifications: cvList(15),
+      languages: cvList(15),
+    })
+    .strict(),
+});
+
+export const listTailoredCvsSchema = z.object({
+  query: emptyQuerySchema,
+});
+
 export const rewriteSuggestionSchema = z.object({
   params: idParamsSchema,
   query: emptyQuerySchema,

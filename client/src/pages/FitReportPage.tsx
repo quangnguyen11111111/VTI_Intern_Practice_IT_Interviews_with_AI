@@ -9,43 +9,44 @@ export const FitReportPage: React.FC = () => {
 
   return (
     <div className="w-full flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-      <nav className="flex mb-6 text-sm font-medium text-slate-500" aria-label="Breadcrumb">
+      <nav className="flex mb-6 text-sm font-medium text-fg-muted" aria-label="Breadcrumb">
         <ol className="inline-flex items-center space-x-1 md:space-x-3">
           <li className="inline-flex items-center">
-            <Link to="/" className="hover:text-indigo-600 transition-colors">
+            <Link to="/" className="hover:text-primary-600 transition-colors">
               Trang chủ
             </Link>
           </li>
           <li className="flex items-center">
-            <span className="mx-2 text-slate-300">/</span>
-            <span className="text-slate-700 font-semibold">Báo cáo độ phù hợp</span>
+            <span className="mx-2 text-fg-subtle">/</span>
+            <span className="text-fg-soft font-semibold">Báo cáo độ phù hợp</span>
           </li>
         </ol>
       </nav>
 
       <header className="mb-8">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Báo cáo độ phù hợp</h1>
-        <p className="mt-2 text-lg text-slate-600">Cổng xác nhận trước khi vào phòng phỏng vấn theo JD + CV.</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">Báo cáo độ phù hợp</h1>
+        <p className="mt-2 text-lg text-fg-muted">Bạn đứng ở đâu so với JD, cần sửa gì trong CV và buổi phỏng vấn sẽ hỏi gì.</p>
       </header>
 
-      <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 p-6 sm:p-10">
+      <div className="bg-surface/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-line p-6 sm:p-10">
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin" />
-            <p className="text-slate-500 font-medium mt-4">Đang tải báo cáo...</p>
+            <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
+            <p className="text-fg-muted font-medium mt-4">Đang tải báo cáo...</p>
           </div>
         )}
 
         {!isLoading && error && (
-          <div className="p-5 bg-red-50 border border-red-100 rounded-2xl text-red-600 font-medium text-center">{error}</div>
+          <div className="p-5 bg-red-500/15 border border-red-400/40 rounded-2xl text-red-700 font-medium text-center">{error}</div>
         )}
 
         {!isLoading && !error && assessment && (
           <FitReportView
             assessment={assessment}
             jobProfile={jobProfile}
-            onAcknowledge={() => void acknowledge()}
-            isAcknowledging={isAcknowledging}
+            onContinue={assessment.acknowledgedAt ? undefined : () => void acknowledge()}
+            continueLabel="Đánh dấu đã đọc báo cáo"
+            isContinuing={isAcknowledging}
             onAssessmentChange={setAssessment}
           />
         )}

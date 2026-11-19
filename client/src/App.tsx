@@ -32,6 +32,7 @@ import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
 import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
 import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
 import { FitReportPage } from './pages/FitReportPage';
+import { TailoredCvPage } from './pages/TailoredCvPage';
 import { CvHubPage } from './pages/CvHubPage';
 import { MainLayout } from './components/layout/MainLayout';
 
@@ -176,6 +177,11 @@ function App() {
               <Route
                 path="/fit/:id"
                 element={<FitReportPage />}
+              />
+
+              <Route
+                path="/fit/:id/cv"
+                element={<TailoredCvPage />}
               />
 
               <Route

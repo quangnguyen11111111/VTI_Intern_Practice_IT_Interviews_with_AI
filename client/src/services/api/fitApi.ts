@@ -5,6 +5,9 @@ import type {
   FitAssessment,
   IRewriteSuggestion,
   RewriteActionType,
+  TailoredCvDraft,
+  TailoredCvListItem,
+  TailoredCvView,
 } from '../../types/intake';
 
 export const fitApi = {
@@ -39,4 +42,14 @@ export const fitApi = {
     }),
 
   compare: (id: string) => request<AssessmentComparison | null>(`fit-assessments/${id}/compare`),
+
+  getTailoredCv: (id: string) => request<TailoredCvView>(`fit-assessments/${id}/tailored-cv`),
+
+  saveTailoredCv: (id: string, draft: TailoredCvDraft) =>
+    request<TailoredCvView>(`fit-assessments/${id}/tailored-cv`, {
+      method: 'PUT',
+      body: JSON.stringify(draft),
+    }),
+
+  listTailoredCvs: () => request<TailoredCvListItem[]>('fit-assessments/tailored-cvs'),
 };

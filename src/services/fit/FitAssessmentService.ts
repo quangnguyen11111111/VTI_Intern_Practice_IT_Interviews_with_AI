@@ -30,7 +30,28 @@ import Role from '../../models/role.model';
 // v2: non-skill requirements (language/education/experience/unmapped tech) are matched or marked
 // UNVERIFIABLE instead of scored 0, domain is computed from extracted insights, PLUS is a bonus.
 // v2.1: SOFT requirements are never scored, even when mapped to a taxonomy node.
-export const ENGINE_VERSION = 'FIT-v2.1';
+// v2.2: CV-R02 also treats skills tagged on experiences/projects as "used" (no more false positives
+// when the extractor stored a skill once with source SKILL_SECTION).
+export const ENGINE_VERSION = 'FIT-v2.2';
+
+type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
+
+/** Where each CV skill appears; experience/project skillIds count as "used" too (same source as GapClassifier). */
+export function buildSkillPresence(cv: SkillPresenceCv) {
+  const presence = new Map<string, { inSkillsSection: boolean; inExperienceOrProject: boolean }>();
+  for (const s of cv.skills) {
+    const id = s.skillId.toString();
+    const entry = presence.get(id) ?? { inSkillsSection: false, inExperienceOrProject: false };
+    if (s.source === 'SKILL_SECTION') entry.inSkillsSection = true;
+    if (s.source === 'EXPERIENCE' || s.source === 'PROJECT') entry.inExperienceOrProject = true;
+    presence.set(id, entry);
+  }
+  const used = new Set(
+    [...(cv.experiences ?? []), ...(cv.projects ?? [])].flatMap((x) => (x.skillIds ?? []).map((id) => id.toString()))
+  );
+  for (const [id, entry] of presence) if (used.has(id)) entry.inExperienceOrProject = true;
+  return presence;
+}
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -241,14 +262,7 @@ export class FitAssessmentService {
 
     const nameFor = (skillId: string) => idToNode.get(skillId)?.name.vi ?? skillId;
 
-    const skillPresence = new Map<string, { inSkillsSection: boolean; inExperienceOrProject: boolean }>();
-    for (const s of cv.skills) {
-      const id = s.skillId.toString();
-      const entry = skillPresence.get(id) ?? { inSkillsSection: false, inExperienceOrProject: false };
-      if (s.source === 'SKILL_SECTION') entry.inSkillsSection = true;
-      if (s.source === 'EXPERIENCE' || s.source === 'PROJECT') entry.inExperienceOrProject = true;
-      skillPresence.set(id, entry);
-    }
+    const skillPresence = buildSkillPresence(cv);
 
     const cvLintInput: CvLintInput = {
       hasSkillsSection: cv.skills.some((s) => s.source === 'SKILL_SECTION'),

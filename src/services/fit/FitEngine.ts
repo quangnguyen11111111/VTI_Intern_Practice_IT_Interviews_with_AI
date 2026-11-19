@@ -56,6 +56,8 @@ export interface FitPolicyInput {
 }
 
 export const DEFAULT_PLUS_BONUS_MAX = 5;
+/** Below this share of clearly-met MUST requirements the report recommends GAP_FOCUSED practice. */
+export const MIN_MET_MUST_RATIO_FOR_TARGET = 0.5;
 
 export interface FitEngineInput {
   cvSkills: FitEngineSkill[];
@@ -274,8 +276,20 @@ export function compute(input: FitEngineInput): FitEngineResult {
 
   if (hasBlocker) band = downgradeBand(band);
 
+  // A good band can still hide most MUST requirements being only partially shown; then practising the
+  // gaps is more useful than a straight JD interview. UNVERIFIABLE items (soft skills) are left out.
+  const verifiableMust = breakdown.filter(
+    (b) => b.status !== 'UNVERIFIABLE' && input.requirements.find((r) => r.id === b.requirementId)?.necessity === 'MUST'
+  );
+  const metMustRatio =
+    verifiableMust.length > 0 ? verifiableMust.filter((b) => b.status === 'MET').length / verifiableMust.length : 1;
+
   const recommendedMode: RecommendedMode =
-    band === 'STRONG' || band === 'MODERATE' ? 'TARGET' : band === 'STRETCH' ? 'GAP_FOCUSED' : 'CALIBRATED';
+    band === 'MISMATCH'
+      ? 'CALIBRATED'
+      : band === 'STRETCH' || metMustRatio < MIN_MET_MUST_RATIO_FOR_TARGET
+        ? 'GAP_FOCUSED'
+        : 'TARGET';
 
   return {
     score,

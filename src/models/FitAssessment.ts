@@ -66,6 +66,33 @@ export interface IRewriteSuggestion {
   createdAt: Date;
 }
 
+/** One experience/project block of a tailored CV draft. */
+export interface ITailoredCvEntry {
+  title: string;
+  /** Company for an experience, role for a project. */
+  subtitle: string;
+  period: string;
+  technologies: string[];
+  bullets: string[];
+}
+
+/**
+ * CV draft the user writes against this JD. User-authored text only: contact details are never
+ * stored (they stay in the browser and are only used at export time).
+ */
+export interface ITailoredCv {
+  headline: string;
+  summary: string;
+  skills: string[];
+  achievements: string[];
+  experiences: ITailoredCvEntry[];
+  projects: ITailoredCvEntry[];
+  educations: string[];
+  certifications: string[];
+  languages: string[];
+  updatedAt: Date;
+}
+
 export interface IFitAssessment extends Document {
   userId: Types.ObjectId;
   candidateProfileId: Types.ObjectId;
@@ -92,11 +119,39 @@ export interface IFitAssessment extends Document {
   recommendedMode: 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';
   degradedInputs: boolean;
   acknowledgedAt: Date | null;
+  tailoredCv: ITailoredCv | null;
   computedAt: Date;
   engineVersion: string;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const tailoredCvEntrySchema = new Schema<ITailoredCvEntry>(
+  {
+    title: { type: String, maxlength: 200, default: '' },
+    subtitle: { type: String, maxlength: 200, default: '' },
+    period: { type: String, maxlength: 60, default: '' },
+    technologies: { type: [String], default: [] },
+    bullets: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const tailoredCvSchema = new Schema<ITailoredCv>(
+  {
+    headline: { type: String, maxlength: 200, default: '' },
+    summary: { type: String, maxlength: 1500, default: '' },
+    skills: { type: [String], default: [] },
+    achievements: { type: [String], default: [] },
+    experiences: { type: [tailoredCvEntrySchema], default: [] },
+    projects: { type: [tailoredCvEntrySchema], default: [] },
+    educations: { type: [String], default: [] },
+    certifications: { type: [String], default: [] },
+    languages: { type: [String], default: [] },
+    updatedAt: { type: Date, required: true },
+  },
+  { _id: false }
+);
 
 const fitAssessmentSchema = new Schema<IFitAssessment>(
   {
@@ -198,6 +253,7 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
     recommendedMode: { type: String, enum: ['TARGET', 'CALIBRATED', 'GAP_FOCUSED'], required: true },
     degradedInputs: { type: Boolean, required: true, default: false },
     acknowledgedAt: { type: Date, default: null },
+    tailoredCv: { type: tailoredCvSchema, default: null },
     computedAt: { type: Date, required: true, default: () => new Date() },
     engineVersion: { type: String, required: true },
   },

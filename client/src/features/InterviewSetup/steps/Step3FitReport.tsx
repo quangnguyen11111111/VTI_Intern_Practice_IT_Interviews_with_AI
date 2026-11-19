@@ -21,33 +21,34 @@ export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
   if (!fitAssessment) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <div className="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin" />
-        <p className="text-slate-500 font-medium mt-4">Đang đối chiếu CV với JD...</p>
-        {error && <p className="mt-4 text-red-500 font-medium">{error}</p>}
+        <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
+        <p className="text-fg-muted font-medium mt-4">Đang đối chiếu CV với JD...</p>
+        {error && <p className="mt-4 text-red-600 font-medium">{error}</p>}
       </div>
     );
   }
 
+  // Going to practice is what records that the report was read (the interview gate needs acknowledgedAt).
+  const continueToPractice = async () => {
+    if (fitAssessment.acknowledgedAt) {
+      setStep(4);
+      return;
+    }
+    const updated = await acknowledgeFitAssessment();
+    if (updated) setStep(4);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {error && <div className="p-4 bg-red-500/15 border border-red-400/40 rounded-2xl text-red-700 font-medium">{error}</div>}
       <FitReportView
         assessment={fitAssessment}
         jobProfile={jobProfile}
-        onAcknowledge={() => void acknowledgeFitAssessment()}
-        isAcknowledging={isSubmitting}
+        onContinue={() => void continueToPractice()}
+        continueLabel="Luyện phỏng vấn các điểm này"
+        isContinuing={isSubmitting}
         onAssessmentChange={setFitAssessment}
       />
-
-      <button
-        type="button"
-        disabled={!fitAssessment.acknowledgedAt}
-        onClick={() => setStep(4)}
-        className={`w-full px-6 py-3.5 rounded-2xl text-base font-bold text-white transition-all ${
-          !fitAssessment.acknowledgedAt ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20'
-        }`}
-      >
-        Tiếp theo — chọn chế độ luyện tập
-      </button>
     </div>
   );
 };
