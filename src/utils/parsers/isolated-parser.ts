@@ -90,8 +90,15 @@ async function validateZip() {
 let active = 0;
 export async function parseIsolated(buffer: Buffer, kind: 'pdf' | 'docx'): Promise<string> {
   if (buffer.length > FILE_LIMITS.bytes || !buffer.length || active >= 4) throw parseFailure();
-  const signature = kind === 'pdf' ? Buffer.from('%PDF-') : Buffer.from([0x50, 0x4b, 3, 4]);
-  if (!buffer.subarray(0, signature.length).equals(signature)) throw parseFailure();
+  if (kind === 'pdf') {
+    // PDF readers accept leading junk (e.g. a stray newline/BOM from some exporters) before the header,
+    // as long as it is within the first 1024 bytes; strip it so pdf.js sees a clean file.
+    const headerOffset = buffer.subarray(0, 1024).indexOf('%PDF-');
+    if (headerOffset < 0) throw parseFailure();
+    buffer = buffer.subarray(headerOffset);
+  } else if (!buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 3, 4]))) {
+    throw parseFailure();
+  }
   active++;
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
