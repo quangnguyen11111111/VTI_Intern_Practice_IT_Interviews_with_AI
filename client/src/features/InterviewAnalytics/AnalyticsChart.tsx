@@ -68,16 +68,16 @@ export const AnalyticsChart = ({ series }: Props) => {
               bottom: 8
             }}
           >
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(12 52 36 / 0.1)" />
 
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 12, fill: '#4A6658' }}
             />
 
             <YAxis
               domain={[0, 10]}
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 12, fill: '#4A6658' }}
             />
 
             <Tooltip
@@ -95,7 +95,7 @@ export const AnalyticsChart = ({ series }: Props) => {
               type="monotone"
               dataKey="overall"
               name="overall"
-              stroke="#4f46e5"
+              stroke="#F97316"
               strokeWidth={3}
               dot={{ r: 3 }}
             />
@@ -108,11 +108,11 @@ export const AnalyticsChart = ({ series }: Props) => {
                 name={name}
                 stroke={
                   [
-                    '#7c3aed',
-                    '#059669',
-                    '#d97706',
-                    '#dc2626',
-                    '#0891b2'
+                    '#16A34A',
+                    '#CA8A04',
+                    '#2563EB',
+                    '#DC2626',
+                    '#9333EA'
                   ][index]
                 }
                 strokeWidth={2}

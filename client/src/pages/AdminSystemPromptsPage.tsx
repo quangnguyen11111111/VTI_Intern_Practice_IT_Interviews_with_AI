@@ -81,19 +81,19 @@ const AdminSystemPromptsPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">System Prompts Management</h1>
-          <p className="text-gray-500 mt-1 text-sm">Manage, version, and deploy AI instruction templates.</p>
+          <h1 className="text-2xl font-bold text-fg">System Prompts Management</h1>
+          <p className="text-fg-muted mt-1 text-sm">Manage, version, and deploy AI instruction templates.</p>
         </div>
         <button
           onClick={handleOpenCreateModal}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
+          className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
         >
           + New Prompt Draft
         </button>
       </div>
 
       {(fetchError || mutationError) && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+        <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
           <p className="text-red-700 font-medium">Error: {fetchError || mutationError}</p>
         </div>
       )}

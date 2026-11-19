@@ -23,7 +23,7 @@ export const ConfirmActionModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-forest-900/40 px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isLoading) {
@@ -32,7 +32,7 @@ export const ConfirmActionModal = ({
       }}
     >
       <div
-        className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
+        className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-action-title"
@@ -41,8 +41,8 @@ export const ConfirmActionModal = ({
           <div
             className={
               isLock
-                ? 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600'
-                : 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600'
+                ? 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-700'
+                : 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-600'
             }
           >
             {isLock ? (
@@ -81,14 +81,14 @@ export const ConfirmActionModal = ({
           <div>
             <h2
               id="confirm-action-title"
-              className="text-xl font-extrabold text-slate-900"
+              className="text-xl font-extrabold text-fg"
             >
               {isLock
                 ? 'Lock user?'
                 : 'Unlock user?'}
             </h2>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-fg-muted">
               {isLock
                 ? 'This user will be prevented from using the account.'
                 : 'This user will be able to use the account again.'}
@@ -96,12 +96,12 @@ export const ConfirmActionModal = ({
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-slate-50 p-4">
-          <p className="font-bold text-slate-800">
+        <div className="mt-6 rounded-2xl bg-surface-2 p-4">
+          <p className="font-bold text-fg">
             {user.name}
           </p>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-fg-muted">
             {user.email}
           </p>
         </div>
@@ -111,7 +111,7 @@ export const ConfirmActionModal = ({
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-bold text-fg-soft transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -123,7 +123,7 @@ export const ConfirmActionModal = ({
             className={
               isLock
                 ? 'inline-flex min-w-[100px] items-center justify-center rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60'
-                : 'inline-flex min-w-[100px] items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60'
+                : 'inline-flex min-w-[100px] items-center justify-center rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60'
             }
           >
             {isLoading

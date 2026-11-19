@@ -163,7 +163,7 @@ export function GoogleSignInButton({
           aria-disabled="true"
           aria-label={buttonText}
           title="Tính năng đăng nhập Google chưa được cấu hình"
-          className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-400 cursor-not-allowed opacity-60 shadow-sm"
+          className="w-full flex items-center justify-center gap-3 rounded-xl border border-line bg-surface-3 px-4 py-3 text-sm font-semibold text-fg-subtle cursor-not-allowed opacity-60 shadow-sm"
         >
           <GoogleIcon />
           <span>{buttonText}</span>
@@ -187,7 +187,7 @@ export function GoogleSignInButton({
             aria-busy={isLoading}
             aria-label={buttonText}
             onClick={handleManualClick}
-            className={`w-full flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15 ${
+            className={`w-full flex items-center justify-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-fg-soft shadow-sm transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15 ${
               isLoading ? 'opacity-70 cursor-wait' : ''
             }`}
           >
@@ -200,7 +200,7 @@ export function GoogleSignInButton({
         <p
           role="alert"
           aria-live="polite"
-          className="mt-2 text-center text-sm font-medium text-rose-600"
+          className="mt-2 text-center text-sm font-medium text-rose-700"
         >
           {localError}
         </p>

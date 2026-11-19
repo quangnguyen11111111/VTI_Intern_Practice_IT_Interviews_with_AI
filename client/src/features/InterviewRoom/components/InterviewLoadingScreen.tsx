@@ -45,27 +45,27 @@ export const InterviewLoadingScreen: React.FC<InterviewLoadingScreenProps> = ({ 
   }, [messages.length]);
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500">
       <div className="relative mb-8">
-        <div className="absolute inset-0 bg-indigo-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
-        <div className="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center border border-slate-700/50 shadow-2xl relative z-10">
-          <svg className="w-10 h-10 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+        <div className="absolute inset-0 bg-primary-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
+        <div className="w-20 h-20 bg-surface rounded-2xl flex items-center justify-center border border-line shadow-2xl relative z-10">
+          <svg className="w-10 h-10 text-primary-600 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
         </div>
       </div>
       
-      <h2 className="text-2xl font-bold text-white mb-3">{loadingTitle}</h2>
+      <h2 className="text-2xl font-bold text-fg mb-3">{loadingTitle}</h2>
       
       <div className="h-12 mb-6">
-        <p className="text-indigo-300 max-w-md mx-auto text-lg leading-relaxed animate-pulse">
+        <p className="text-primary-600 max-w-md mx-auto text-lg leading-relaxed animate-pulse">
           {messages[messageIndex]}
         </p>
       </div>
 
-      <div className="bg-slate-800/50 rounded-full px-4 py-1.5 border border-slate-700/50">
-        <p className="text-sm font-mono text-slate-400">
+      <div className="bg-surface/60 rounded-full px-4 py-1.5 border border-line">
+        <p className="text-sm font-mono text-fg-subtle">
           Thời gian chờ: {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
         </p>
       </div>

@@ -55,14 +55,14 @@ const AdminInterviewBlueprintPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-5xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Quản trị Blueprint phỏng vấn</h1>
-          <p className="text-gray-500 mt-1 text-sm">
+          <h1 className="text-2xl font-bold text-fg">Quản trị Blueprint phỏng vấn</h1>
+          <p className="text-fg-muted mt-1 text-sm">
             Cấu hình số câu hỏi, phân phối độ khó và tỉ lệ nguồn câu hỏi cho từng cặp role/level.
           </p>
         </div>
         <Link
           to="/admin/question-bank"
-          className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-md font-medium text-sm hover:bg-indigo-50"
+          className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
           ← Ngân hàng câu hỏi
         </Link>
@@ -73,7 +73,7 @@ const AdminInterviewBlueprintPage: React.FC = () => {
           <select
             value={filters.roleId ?? ''}
             onChange={(e) => setFilters((f) => ({ ...f, roleId: e.target.value || undefined, page: 1 }))}
-            className="border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-700 bg-white"
+            className="border border-line rounded-md px-3 py-2 text-sm text-fg-soft bg-surface"
           >
             <option value="">Mọi role</option>
             {roles.map((role) => (
@@ -85,7 +85,7 @@ const AdminInterviewBlueprintPage: React.FC = () => {
           <select
             value={filters.levelId ?? ''}
             onChange={(e) => setFilters((f) => ({ ...f, levelId: e.target.value || undefined, page: 1 }))}
-            className="border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-700 bg-white"
+            className="border border-line rounded-md px-3 py-2 text-sm text-fg-soft bg-surface"
           >
             <option value="">Mọi level</option>
             {levels.map((level) => (
@@ -99,7 +99,7 @@ const AdminInterviewBlueprintPage: React.FC = () => {
             onChange={(e) =>
               setFilters((f) => ({ ...f, status: (e.target.value || undefined) as GetBlueprintParams['status'], page: 1 }))
             }
-            className="border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-700 bg-white"
+            className="border border-line rounded-md px-3 py-2 text-sm text-fg-soft bg-surface"
           >
             <option value="">Mọi trạng thái</option>
             <option value="DRAFT">DRAFT</option>
@@ -109,14 +109,14 @@ const AdminInterviewBlueprintPage: React.FC = () => {
         </div>
         <button
           onClick={handleCreate}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md font-medium text-sm shadow-sm"
+          className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium text-sm shadow-sm"
         >
           + Tạo Blueprint
         </button>
       </div>
 
       {(fetchError || mutationError) && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+        <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
           <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
         </div>
       )}
@@ -133,22 +133,22 @@ const AdminInterviewBlueprintPage: React.FC = () => {
 
       {pagination && (
         <div className="flex justify-between items-center mt-3">
-          <p className="text-xs text-slate-400">Tổng {pagination.total} Blueprint</p>
+          <p className="text-xs text-fg-subtle">Tổng {pagination.total} Blueprint</p>
           <div className="flex gap-2">
             <button
               disabled={pagination.page <= 1}
               onClick={() => setFilters((f) => ({ ...f, page: (f.page ?? 1) - 1 }))}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md disabled:opacity-40"
+              className="px-3 py-1.5 text-xs font-medium text-fg-muted border border-line rounded-md disabled:opacity-40"
             >
               ← Trước
             </button>
-            <span className="text-xs text-slate-500 py-1.5">
+            <span className="text-xs text-fg-muted py-1.5">
               Trang {pagination.page}/{pagination.totalPages || 1}
             </span>
             <button
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => setFilters((f) => ({ ...f, page: (f.page ?? 1) + 1 }))}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md disabled:opacity-40"
+              className="px-3 py-1.5 text-xs font-medium text-fg-muted border border-line rounded-md disabled:opacity-40"
             >
               Sau →
             </button>

@@ -66,10 +66,10 @@ export function AuthForm<T extends FieldValues>({
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50/90 p-4 text-sm font-medium text-red-700"
+          className="flex items-start gap-3 rounded-xl border border-red-400/40 bg-red-500/15 p-4 text-sm font-medium text-red-700"
         >
           <svg
-            className="mt-0.5 h-5 w-5 shrink-0 text-red-500"
+            className="mt-0.5 h-5 w-5 shrink-0 text-red-600"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -92,17 +92,17 @@ export function AuthForm<T extends FieldValues>({
           const errorId = `${field.name}-error`;
           const hasError = Boolean(fieldError);
           const isPassword = field.type === 'password';
-          const inputClassName = `w-full rounded-xl border-2 px-4 py-3.5 font-medium text-slate-800 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+          const inputClassName = `w-full rounded-xl border-2 px-4 py-3.5 font-medium text-fg outline-none transition placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:bg-surface-3 ${
             hasError
-              ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-              : 'border-slate-100 bg-slate-50 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10'
+              ? 'border-red-400/40 bg-red-500/15 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+              : 'border-line bg-surface-2 hover:border-line focus:border-primary-500 focus:bg-surface focus:ring-4 focus:ring-primary-500/10'
           }`;
 
           return (
             <div key={field.name}>
               <label
                 htmlFor={field.name}
-                className="mb-2 block text-sm font-semibold text-slate-700"
+                className="mb-2 block text-sm font-semibold text-fg-soft"
               >
                 {field.label}
               </label>
@@ -131,7 +131,7 @@ export function AuthForm<T extends FieldValues>({
                 <p
                   id={errorId}
                   role="alert"
-                  className="mt-2 flex items-center gap-2 text-sm font-medium text-red-600"
+                  className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                   {String(fieldError.message)}
@@ -144,10 +144,10 @@ export function AuthForm<T extends FieldValues>({
         <button
           type="submit"
           disabled={loading}
-          className={`flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20 ${
+          className={`flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 ${
             loading
-              ? 'cursor-not-allowed bg-slate-400 shadow-slate-300/40'
-              : 'bg-gradient-to-r from-indigo-600 to-purple-600 shadow-indigo-500/25 hover:-translate-y-0.5 hover:from-indigo-700 hover:to-purple-700 hover:shadow-indigo-500/35'
+              ? 'cursor-not-allowed bg-forest-400 shadow-forest-900/10'
+              : 'bg-gradient-to-r from-primary-500 to-primary-600 shadow-forest-900/10 hover:-translate-y-0.5 hover:from-primary-600 hover:to-primary-700 hover:shadow-forest-900/10'
           }`}
         >
           {loading ? (

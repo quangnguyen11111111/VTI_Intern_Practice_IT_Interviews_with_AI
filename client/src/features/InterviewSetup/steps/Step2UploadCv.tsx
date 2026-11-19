@@ -47,7 +47,7 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
   if (candidateProfile) {
     return (
       <div className="space-y-6">
-        <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl text-sm text-indigo-700">
+        <div className="p-4 bg-primary-500/15 border border-primary-400/30 rounded-2xl text-sm text-primary-700">
           Đã trích xuất <strong>{candidateProfile.skills.length}</strong> kỹ năng từ CV &ldquo;{candidateProfile.label}&rdquo;.
           Hãy xóa những kỹ năng AI nhận sai, hoặc sửa số năm/độ mạnh nếu cần.
         </div>
@@ -75,15 +75,15 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
       submitDisabled={!hasConsent}
       submitDisabledReason="Cần đồng ý xử lý dữ liệu CV ở trên trước khi tải lên."
       extraNotice={
-        <label className="flex items-start gap-3 p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 cursor-pointer">
+        <label className="flex items-start gap-3 p-4 rounded-2xl border-2 border-line bg-surface-2/60 cursor-pointer">
           <input
             type="checkbox"
             checked={hasConsent}
             disabled={hasConsent || isGrantingConsent}
             onChange={() => void handleGrantConsent()}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="mt-1 h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500"
           />
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-fg-muted">
             Tôi đồng ý cho hệ thống xử lý dữ liệu cá nhân trong CV (kỹ năng, kinh nghiệm, thông tin liên hệ đã được ẩn danh hóa) để
             tính độ phù hợp với JD. Bạn có thể thu hồi đồng ý này bất kỳ lúc nào trong trang{' '}
             <span className="font-semibold">Hồ sơ cá nhân</span>.

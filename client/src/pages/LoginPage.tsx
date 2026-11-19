@@ -23,15 +23,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center overflow-hidden bg-slate-50 px-4 py-8 selection:bg-indigo-500 selection:text-white sm:px-6 sm:py-12">
-      <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-purple-300 opacity-60 mix-blend-multiply blur-3xl animate-blob" aria-hidden="true" />
-      <div className="absolute -right-16 top-8 h-72 w-72 rounded-full bg-blue-300 opacity-60 mix-blend-multiply blur-3xl animate-blob animation-delay-2000" aria-hidden="true" />
-      <div className="absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-indigo-300 opacity-60 mix-blend-multiply blur-3xl animate-blob animation-delay-4000" aria-hidden="true" />
+    <div className="relative flex min-h-screen items-center overflow-hidden bg-canvas px-4 py-8 selection:bg-primary-500 selection:text-white sm:px-6 sm:py-12">
+      <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-accent-300 opacity-40 mix-blend-multiply blur-3xl animate-blob" aria-hidden="true" />
+      <div className="absolute -right-16 top-8 h-72 w-72 rounded-full bg-primary-500/25 opacity-40 mix-blend-multiply blur-3xl animate-blob animation-delay-2000" aria-hidden="true" />
+      <div className="absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-primary-300 opacity-40 mix-blend-multiply blur-3xl animate-blob animation-delay-4000" aria-hidden="true" />
 
       <main className="relative z-10 mx-auto w-full max-w-md" aria-labelledby="login-title">
         <Link
           to="/"
-          className="mb-5 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-white/70 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15"
+          className="mb-5 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-fg-muted transition hover:bg-surface/70 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -39,17 +39,17 @@ export function LoginPage() {
           Về trang chủ
         </Link>
 
-        <section className="relative overflow-hidden rounded-3xl border border-white/70 bg-white/80 p-7 shadow-xl shadow-slate-900/5 backdrop-blur-xl sm:p-9">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300 to-transparent" aria-hidden="true" />
+        <section className="relative overflow-hidden rounded-3xl border border-line bg-surface/80 p-7 shadow-xl shadow-forest-900/10 backdrop-blur-xl sm:p-9">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-300 to-transparent" aria-hidden="true" />
 
           <header className="mb-7 text-center">
-            <div className="mb-4 inline-flex rounded-2xl border border-indigo-100 bg-indigo-50 p-3 shadow-sm">
-              <svg className="h-8 w-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className="mb-4 inline-flex rounded-2xl border border-primary-400/30 bg-primary-500/15 p-3 shadow-sm">
+              <svg className="h-8 w-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
               </svg>
             </div>
-            <h1 id="login-title" className="text-3xl font-extrabold tracking-tight text-slate-900">Đăng nhập</h1>
-            <p className="mt-2 text-sm font-medium text-slate-500">Tiếp tục hành trình luyện phỏng vấn cùng AI</p>
+            <h1 id="login-title" className="text-3xl font-extrabold tracking-tight text-fg">Đăng nhập</h1>
+            <p className="mt-2 text-sm font-medium text-fg-muted">Tiếp tục hành trình luyện phỏng vấn cùng AI</p>
           </header>
 
           <AuthForm<LoginInput>
@@ -76,7 +76,7 @@ export function LoginPage() {
           <div className="mt-4 text-right">
             <Link
               to="/forgot-password"
-              className="text-sm font-semibold text-indigo-600 transition hover:text-purple-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+              className="text-sm font-semibold text-primary-600 transition hover:text-fg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30"
             >
               Quên mật khẩu?
             </Link>
@@ -84,10 +84,10 @@ export function LoginPage() {
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-slate-200" />
+              <div className="w-full border-t border-line" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white/80 px-3 font-semibold text-slate-400">hoặc</span>
+              <span className="bg-surface/80 px-3 font-semibold text-fg-subtle">hoặc</span>
             </div>
           </div>
 
@@ -97,9 +97,9 @@ export function LoginPage() {
             onError={(err) => setError(err)}
           />
 
-          <p className="mt-6 border-t border-slate-100 pt-6 text-center text-sm font-medium text-slate-500">
+          <p className="mt-6 border-t border-line pt-6 text-center text-sm font-medium text-fg-muted">
             Chưa có tài khoản?{' '}
-            <Link to="/register" className="font-bold text-indigo-600 transition hover:text-purple-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+            <Link to="/register" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30">
               Đăng ký
             </Link>
           </p>

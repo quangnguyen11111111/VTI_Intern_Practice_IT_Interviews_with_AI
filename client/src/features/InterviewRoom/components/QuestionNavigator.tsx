@@ -19,14 +19,14 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
         const isCurrent = index === currentIndex;
         const isAnswered = answeredIndices.has(index);
 
-        let baseClass = "w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold transition-all duration-200 border-2 outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-1 ";
+        let baseClass = "w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold transition-all duration-200 border-2 outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-1 ";
         
         if (isCurrent) {
-          baseClass += "bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200 scale-110 z-10";
+          baseClass += "bg-primary-600 text-white border-primary-600 shadow-md shadow-forest-900/10 scale-110 z-10";
         } else if (isAnswered) {
-          baseClass += "bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
+          baseClass += "bg-emerald-500/15 text-emerald-700 border-emerald-400/40 hover:bg-emerald-500/15 hover:border-emerald-400/40";
         } else {
-          baseClass += "bg-white text-slate-500 border-slate-200 hover:bg-slate-50 hover:border-slate-300";
+          baseClass += "bg-surface text-fg-muted border-line hover:bg-surface-2 hover:border-line-strong";
         }
 
         return (

@@ -10,7 +10,7 @@ export const InterviewRoomPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-slate-50">
+    <div className="bg-surface-2">
       <InterviewRoom />
     </div>
   );

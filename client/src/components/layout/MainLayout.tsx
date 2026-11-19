@@ -12,7 +12,7 @@ export const MainLayout: React.FC = () => {
 
   if (isInterviewRoom) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
+      <div className="min-h-screen bg-canvas flex flex-col font-sans text-fg">
         <main className="flex-grow flex flex-col">
           <Outlet />
         </main>
@@ -21,13 +21,13 @@ export const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
+    <div className="min-h-screen bg-canvas flex flex-col font-sans text-fg">
       <Header />
       <main className="flex-grow flex flex-col">
         {/* Decorative elements for all pages */}
         <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-          <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
-          <div className="absolute top-40 -left-40 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+          <div className="absolute -top-40 -right-40 w-96 h-96 bg-surface-4 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+          <div className="absolute top-40 -left-40 w-96 h-96 bg-primary-500/25 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
         </div>
         
         <Outlet />

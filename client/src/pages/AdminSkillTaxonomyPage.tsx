@@ -58,21 +58,21 @@ const AdminSkillTaxonomyPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Quản trị Taxonomy kỹ năng</h1>
-          <p className="text-gray-500 mt-1 text-sm">
+          <h1 className="text-2xl font-bold text-fg">Quản trị Taxonomy kỹ năng</h1>
+          <p className="text-fg-muted mt-1 text-sm">
             Danh sách SkillNode, chỉnh alias và duyệt các đề xuất tự động (PENDING_REVIEW).
           </p>
         </div>
         <Link
           to="/admin/metrics"
-          className="px-4 py-2 bg-white text-indigo-600 border border-indigo-200 rounded-md font-medium text-sm hover:bg-indigo-50"
+          className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
           ← Về Dashboard
         </Link>
       </div>
 
       {(fetchError || mutationError) && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+        <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
           <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
         </div>
       )}
@@ -82,11 +82,11 @@ const AdminSkillTaxonomyPage: React.FC = () => {
       <SkillNodeList skillNodes={skillNodes} loading={loading} onEdit={handleEdit} onApprove={handleApprove} />
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex justify-center items-center gap-3 mt-4 text-sm text-slate-600">
+        <div className="flex justify-center items-center gap-3 mt-4 text-sm text-fg-muted">
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40"
+            className="px-3 py-1.5 border border-line rounded-md disabled:opacity-40"
           >
             ← Trước
           </button>
@@ -96,7 +96,7 @@ const AdminSkillTaxonomyPage: React.FC = () => {
           <button
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40"
+            className="px-3 py-1.5 border border-line rounded-md disabled:opacity-40"
           >
             Sau →
           </button>

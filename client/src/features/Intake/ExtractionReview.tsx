@@ -34,7 +34,7 @@ interface CvReviewProps {
 type ExtractionReviewProps = JdReviewProps | CvReviewProps;
 
 const numberInputClass =
-  'w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none';
+  'w-full px-2 py-1.5 rounded-lg border border-line bg-surface text-sm text-fg-soft focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none';
 const selectClass = numberInputClass + ' appearance-none';
 
 function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
@@ -54,9 +54,9 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-2xl border border-slate-100">
+      <div className="overflow-x-auto rounded-2xl border border-line">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-bold tracking-wider">
+          <thead className="bg-surface-2 text-fg-muted uppercase text-xs font-bold tracking-wider">
             <tr>
               <th className="px-4 py-3 text-left">Yêu cầu</th>
               <th className="px-4 py-3 text-left">Mức độ</th>
@@ -66,9 +66,9 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50/60">
+              <tr key={row.id} className="hover:bg-surface-2/60">
                 <td className="px-4 py-2.5 min-w-[220px]">
                   <input
                     value={row.rawLabel}
@@ -128,7 +128,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
                   />
                 </td>
                 <td className="px-4 py-2.5 text-right">
-                  <button type="button" onClick={() => removeRow(row.id)} className="text-rose-500 hover:text-rose-700" title="Xóa yêu cầu">
+                  <button type="button" onClick={() => removeRow(row.id)} className="text-rose-600 hover:text-rose-700" title="Xóa yêu cầu">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -140,7 +140,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
         </table>
       </div>
 
-      <button type="button" onClick={addRow} className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+      <button type="button" onClick={addRow} className="text-sm font-semibold text-primary-600 hover:text-primary-700">
         + Thêm yêu cầu
       </button>
 
@@ -149,7 +149,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
         disabled={isSaving || rows.length === 0}
         onClick={() => onConfirm(rows)}
         className={`w-full px-6 py-3.5 rounded-2xl text-base font-bold text-white transition-all ${
-          isSaving || rows.length === 0 ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20'
+          isSaving || rows.length === 0 ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10'
         }`}
       >
         {isSaving ? 'Đang lưu...' : 'Xác nhận yêu cầu JD'}
@@ -169,9 +169,9 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-2xl border border-slate-100">
+      <div className="overflow-x-auto rounded-2xl border border-line">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-bold tracking-wider">
+          <thead className="bg-surface-2 text-fg-muted uppercase text-xs font-bold tracking-wider">
             <tr>
               <th className="px-4 py-3 text-left">Kỹ năng</th>
               <th className="px-4 py-3 text-left">Bằng chứng</th>
@@ -181,12 +181,12 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {rows.map((row, index) => (
-              <tr key={`${skillRefId(row.skillId) ?? 'skill'}-${index}`} className="hover:bg-slate-50/60">
-                <td className="px-4 py-2.5 font-semibold text-slate-700 min-w-[160px]">
+              <tr key={`${skillRefId(row.skillId) ?? 'skill'}-${index}`} className="hover:bg-surface-2/60">
+                <td className="px-4 py-2.5 font-semibold text-fg-soft min-w-[160px]">
                   {skillRefLabel(row.skillId, skillRefId(row.skillId) ?? 'Kỹ năng')}
-                  <span className="block text-xs font-normal text-slate-400">{row.mentions} lần xuất hiện</span>
+                  <span className="block text-xs font-normal text-fg-subtle">{row.mentions} lần xuất hiện</span>
                 </td>
                 <td className="px-4 py-2.5">
                   <select
@@ -236,7 +236,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
                   />
                 </td>
                 <td className="px-4 py-2.5 text-right">
-                  <button type="button" onClick={() => removeRow(index)} className="text-rose-500 hover:text-rose-700" title="Xóa kỹ năng sai">
+                  <button type="button" onClick={() => removeRow(index)} className="text-rose-600 hover:text-rose-700" title="Xóa kỹ năng sai">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -246,7 +246,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-slate-400 italic">
+                <td colSpan={6} className="px-4 py-6 text-center text-fg-subtle italic">
                   Không trích xuất được kỹ năng nào từ CV.
                 </td>
               </tr>
@@ -260,7 +260,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
         disabled={isSaving}
         onClick={() => onConfirm(rows)}
         className={`w-full px-6 py-3.5 rounded-2xl text-base font-bold text-white transition-all ${
-          isSaving ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20'
+          isSaving ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10'
         }`}
       >
         {isSaving ? 'Đang lưu...' : 'Xác nhận kỹ năng CV'}

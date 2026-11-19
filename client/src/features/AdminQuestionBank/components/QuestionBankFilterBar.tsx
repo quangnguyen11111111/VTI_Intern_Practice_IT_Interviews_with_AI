@@ -12,7 +12,7 @@ interface QuestionBankFilterBarProps {
 }
 
 const selectClass =
-  'border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200';
+  'border border-line rounded-md px-3 py-2 text-sm text-fg-soft bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500/25';
 
 export const QuestionBankFilterBar: React.FC<QuestionBankFilterBarProps> = ({
   filters,

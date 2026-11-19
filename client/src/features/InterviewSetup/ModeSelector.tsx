@@ -20,18 +20,18 @@ export const ModeSelector: React.FC<ModeSelectorProps> = ({ value, onChange, rec
           <label
             key={mode}
             className={`flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-              isSelected ? 'border-indigo-600 bg-indigo-50/50 shadow-[0_0_0_4px_rgba(79,70,229,0.1)]' : 'border-slate-100 bg-white hover:border-indigo-300'
+              isSelected ? 'border-primary-600 bg-primary-500/15 shadow-[0_0_0_4px_rgba(200,121,44,0.15)]' : 'border-line bg-surface hover:border-primary-400/60'
             }`}
           >
-            <input type="radio" name="practice-mode" checked={isSelected} onChange={() => onChange(mode)} className="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500" />
+            <input type="radio" name="practice-mode" checked={isSelected} onChange={() => onChange(mode)} className="mt-1 h-4 w-4 text-primary-600 focus:ring-primary-500" />
             <div>
-              <p className="font-bold text-slate-800">
+              <p className="font-bold text-fg">
                 {info.title}
                 {recommendedMode === mode && (
-                  <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Gợi ý cho bạn</span>
+                  <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">Gợi ý cho bạn</span>
                 )}
               </p>
-              <p className="text-sm text-slate-500 mt-0.5">{info.description}</p>
+              <p className="text-sm text-fg-muted mt-0.5">{info.description}</p>
             </div>
           </label>
         );

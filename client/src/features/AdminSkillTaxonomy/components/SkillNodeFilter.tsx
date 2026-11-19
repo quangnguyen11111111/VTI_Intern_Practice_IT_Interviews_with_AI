@@ -8,19 +8,19 @@ interface SkillNodeFilterProps {
 
 export const SkillNodeFilter: React.FC<SkillNodeFilterProps> = ({ filters, onFilterChange }) => {
   return (
-    <div className="flex flex-wrap items-center gap-3 mb-4 bg-white p-4 rounded-lg shadow-sm border border-slate-100">
+    <div className="flex flex-wrap items-center gap-3 mb-4 bg-surface p-4 rounded-lg shadow-sm border border-line">
       <input
         type="text"
         placeholder="Tìm theo tên, mã hoặc alias..."
         value={filters.search ?? ''}
         onChange={(e) => onFilterChange('search', e.target.value)}
-        className="flex-1 min-w-[200px] px-3 py-2 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="flex-1 min-w-[200px] px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
       />
 
       <select
         value={filters.status ?? ''}
         onChange={(e) => onFilterChange('status', e.target.value)}
-        className="px-3 py-2 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
       >
         <option value="">Tất cả trạng thái</option>
         <option value="ACTIVE">ACTIVE</option>
@@ -31,7 +31,7 @@ export const SkillNodeFilter: React.FC<SkillNodeFilterProps> = ({ filters, onFil
       <select
         value={filters.kind ?? ''}
         onChange={(e) => onFilterChange('kind', e.target.value)}
-        className="px-3 py-2 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
       >
         <option value="">Tất cả loại</option>
         {SKILL_NODE_KINDS.map((kind) => (

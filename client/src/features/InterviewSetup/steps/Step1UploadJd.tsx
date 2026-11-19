@@ -15,7 +15,7 @@ export const Step1UploadJd: React.FC<Step1UploadJdProps> = ({ flow }) => {
   if (jobProfile) {
     return (
       <div className="space-y-6">
-        <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl text-sm text-indigo-700">
+        <div className="p-4 bg-primary-500/15 border border-primary-400/30 rounded-2xl text-sm text-primary-700">
           Đã trích xuất <strong>{jobProfile.requirements.length}</strong> yêu cầu từ JD &ldquo;{jobProfile.label}&rdquo;.
           Hãy kiểm tra và sửa lại nếu AI đọc sai trước khi tính độ phù hợp.
         </div>

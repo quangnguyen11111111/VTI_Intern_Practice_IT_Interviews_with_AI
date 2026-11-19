@@ -25,7 +25,7 @@ export const RadarScoreChart: React.FC<Props> = ({ dimensions, language }) => {
   }, [dimensions, language]);
 
   if (chartData.length === 0) {
-    return <div className="text-slate-500 text-center py-8">Chưa có dữ liệu đánh giá</div>;
+    return <div className="text-fg-muted text-center py-8">Chưa có dữ liệu đánh giá</div>;
   }
 
   return (
@@ -33,19 +33,19 @@ export const RadarScoreChart: React.FC<Props> = ({ dimensions, language }) => {
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={chartData}>
           <PolarGrid />
-          <PolarAngleAxis dataKey="subject" tick={{ fill: '#475569', fontSize: 13, fontWeight: 500 }} />
+          <PolarAngleAxis dataKey="subject" tick={{ fill: '#1F3D30', fontSize: 13, fontWeight: 500 }} />
           <PolarRadiusAxis angle={30} domain={[0, 10]} />
           <Tooltip 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(value: any) => [`${value} / 10`, 'Điểm trung bình']} 
-            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            contentStyle={{ borderRadius: '12px', border: '1px solid rgb(12 52 36 / 0.12)', background: '#FFFFFF', color: '#0C2A1E', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.08)' }}
           />
           <Radar
             name="Ứng viên"
             dataKey="score"
-            stroke="#6366f1"
-            fill="#818cf8"
-            fillOpacity={0.6}
+            stroke="#F97316"
+            fill="#22C55E"
+            fillOpacity={0.4}
           />
         </RadarChart>
       </ResponsiveContainer>

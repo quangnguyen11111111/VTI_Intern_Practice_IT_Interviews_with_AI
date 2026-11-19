@@ -17,7 +17,7 @@ export const AnalyticsFilters = ({
   onChange
 }: Props) => (
   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-fg-soft">
       Vai trò
       <select
         aria-label="Lọc theo vai trò"
@@ -25,7 +25,7 @@ export const AnalyticsFilters = ({
         onChange={(e) =>
           onChange({ role: e.target.value || undefined })
         }
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+        className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg-soft outline-none transition focus:border-primary-400 focus:ring-4 focus:ring-primary-500/25"
       >
         <option value="">Tất cả vai trò</option>
         {roles.map((item) => (
@@ -36,7 +36,7 @@ export const AnalyticsFilters = ({
       </select>
     </label>
 
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-fg-soft">
       Cấp độ
       <select
         aria-label="Lọc theo cấp độ"
@@ -44,7 +44,7 @@ export const AnalyticsFilters = ({
         onChange={(e) =>
           onChange({ level: e.target.value || undefined })
         }
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+        className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg-soft outline-none transition focus:border-primary-400 focus:ring-4 focus:ring-primary-500/25"
       >
         <option value="">Tất cả cấp độ</option>
         {levels.map((item) => (
@@ -55,7 +55,7 @@ export const AnalyticsFilters = ({
       </select>
     </label>
 
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-fg-soft">
       Công nghệ
       <select
         aria-label="Lọc theo công nghệ"
@@ -63,7 +63,7 @@ export const AnalyticsFilters = ({
         onChange={(e) =>
           onChange({ technology: e.target.value || undefined })
         }
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+        className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg-soft outline-none transition focus:border-primary-400 focus:ring-4 focus:ring-primary-500/25"
       >
         <option value="">Tất cả công nghệ</option>
         {technologies.map((item) => (
@@ -74,7 +74,7 @@ export const AnalyticsFilters = ({
       </select>
     </label>
 
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-fg-soft">
       Từ ngày
       <input
         aria-label="Ngày bắt đầu"
@@ -83,11 +83,11 @@ export const AnalyticsFilters = ({
         onChange={(e) =>
           onChange({ from: e.target.value || undefined })
         }
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+        className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg-soft outline-none transition focus:border-primary-400 focus:ring-4 focus:ring-primary-500/25"
       />
     </label>
 
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-fg-soft">
       Đến ngày
       <input
         aria-label="Ngày kết thúc"
@@ -96,7 +96,7 @@ export const AnalyticsFilters = ({
         onChange={(e) =>
           onChange({ to: e.target.value || undefined })
         }
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+        className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg-soft outline-none transition focus:border-primary-400 focus:ring-4 focus:ring-primary-500/25"
       />
     </label>
   </div>

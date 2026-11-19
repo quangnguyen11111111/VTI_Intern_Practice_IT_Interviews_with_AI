@@ -23,14 +23,14 @@ export const AdminUserFilters = ({
       <div className="flex-1">
         <label
           htmlFor="user-search"
-          className="mb-2 block text-sm font-semibold text-slate-700"
+          className="mb-2 block text-sm font-semibold text-fg-soft"
         >
           Search user
         </label>
 
         <div className="relative">
           <svg
-            className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+            className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-subtle"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -51,7 +51,7 @@ export const AdminUserFilters = ({
             onChange={(event) =>
               onSearchChange(event.target.value)
             }
-            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+            className="w-full rounded-xl border border-line bg-surface py-3 pl-12 pr-4 text-fg outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-500/25"
           />
         </div>
       </div>
@@ -60,7 +60,7 @@ export const AdminUserFilters = ({
       <div className="w-full md:w-52">
         <label
           htmlFor="user-status"
-          className="mb-2 block text-sm font-semibold text-slate-700"
+          className="mb-2 block text-sm font-semibold text-fg-soft"
         >
           Status
         </label>
@@ -80,7 +80,7 @@ export const AdminUserFilters = ({
               onStatusChange(undefined);
             }
           }}
-          className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+          className="w-full cursor-pointer rounded-xl border border-line bg-surface px-4 py-3 text-fg-soft outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-500/25"
         >
           <option value="">
             All statuses

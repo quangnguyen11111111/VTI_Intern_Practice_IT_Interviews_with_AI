@@ -16,7 +16,7 @@ interface QuestionBankFormModalProps {
 }
 
 const inputClass =
-  'w-full border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200';
+  'w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/25';
 
 const multiSelectClass = `${inputClass} h-28`;
 
@@ -82,15 +82,15 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-start justify-center z-50 overflow-y-auto py-8">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-3xl mx-4 p-6">
-        <h2 className="text-lg font-bold text-slate-900 mb-4">
+      <div className="bg-surface rounded-lg shadow-xl w-full max-w-3xl mx-4 p-6">
+        <h2 className="text-lg font-bold text-fg mb-4">
           {item ? `Sửa câu hỏi ${item.code}` : 'Tạo câu hỏi mới'}
         </h2>
 
         <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500">Nội dung (EN)</label>
+              <label className="text-xs font-semibold text-fg-muted">Nội dung (EN)</label>
               <textarea
                 className={inputClass}
                 rows={3}
@@ -99,7 +99,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Nội dung (VI)</label>
+              <label className="text-xs font-semibold text-fg-muted">Nội dung (VI)</label>
               <textarea
                 className={inputClass}
                 rows={3}
@@ -111,7 +111,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
           <div className="grid grid-cols-4 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500">Loại câu hỏi</label>
+              <label className="text-xs font-semibold text-fg-muted">Loại câu hỏi</label>
               <select
                 className={inputClass}
                 value={values.type}
@@ -125,7 +125,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Độ khó (1-5)</label>
+              <label className="text-xs font-semibold text-fg-muted">Độ khó (1-5)</label>
               <input
                 type="number"
                 min={1}
@@ -136,7 +136,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               />
             </div>
             <div className="col-span-2">
-              <label className="text-xs font-semibold text-slate-500">Thời gian ước tính (giây)</label>
+              <label className="text-xs font-semibold text-fg-muted">Thời gian ước tính (giây)</label>
               <input
                 type="number"
                 min={10}
@@ -149,7 +149,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500">Role (giữ Ctrl/Cmd để chọn nhiều)</label>
+              <label className="text-xs font-semibold text-fg-muted">Role (giữ Ctrl/Cmd để chọn nhiều)</label>
               <select
                 multiple
                 className={multiSelectClass}
@@ -164,7 +164,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Level</label>
+              <label className="text-xs font-semibold text-fg-muted">Level</label>
               <select
                 multiple
                 className={multiSelectClass}
@@ -179,7 +179,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Công nghệ</label>
+              <label className="text-xs font-semibold text-fg-muted">Công nghệ</label>
               <select
                 multiple
                 className={multiSelectClass}
@@ -194,7 +194,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Kỹ năng</label>
+              <label className="text-xs font-semibold text-fg-muted">Kỹ năng</label>
               <select
                 multiple
                 className={multiSelectClass}
@@ -212,7 +212,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500">Câu trả lời mẫu (EN)</label>
+              <label className="text-xs font-semibold text-fg-muted">Câu trả lời mẫu (EN)</label>
               <textarea
                 className={inputClass}
                 rows={3}
@@ -221,7 +221,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">Câu trả lời mẫu (VI)</label>
+              <label className="text-xs font-semibold text-fg-muted">Câu trả lời mẫu (VI)</label>
               <textarea
                 className={inputClass}
                 rows={3}
@@ -233,21 +233,21 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold text-fg-muted">
                 Key points mong đợi — tổng weight hiện tại: {weightSum.toFixed(2)}{' '}
-                {Math.abs(weightSum - 1) > 0.01 && <span className="text-red-500">(phải = 1.00 trước khi publish)</span>}
+                {Math.abs(weightSum - 1) > 0.01 && <span className="text-red-600">(phải = 1.00 trước khi publish)</span>}
               </label>
               <button
                 type="button"
                 onClick={addKeyPoint}
-                className="px-2 py-1 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-md hover:bg-indigo-50"
+                className="px-2 py-1 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
               >
                 + Thêm key point
               </button>
             </div>
             <div className="space-y-2">
               {values.expectedKeyPoints.map((point, index) => (
-                <div key={index} className="border border-slate-200 rounded-md p-3 space-y-2">
+                <div key={index} className="border border-line rounded-md p-3 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       className={inputClass}
@@ -286,7 +286,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                         })
                       }
                     />
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <label className="flex items-center gap-2 text-sm text-fg-muted">
                       <input
                         type="checkbox"
                         checked={point.required}
@@ -298,7 +298,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => removeKeyPoint(index)}
-                    className="text-xs font-medium text-red-600 hover:underline"
+                    className="text-xs font-medium text-red-700 hover:underline"
                   >
                     Xoá key point
                   </button>
@@ -309,20 +309,20 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold text-fg-muted">
                 Follow-up (cần ≥ 2 trước khi publish)
               </label>
               <button
                 type="button"
                 onClick={addFollowUp}
-                className="px-2 py-1 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-md hover:bg-indigo-50"
+                className="px-2 py-1 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
               >
                 + Thêm follow-up
               </button>
             </div>
             <div className="space-y-2">
               {values.followUps.map((followUp, index) => (
-                <div key={index} className="border border-slate-200 rounded-md p-3 space-y-2">
+                <div key={index} className="border border-line rounded-md p-3 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       className={inputClass}
@@ -338,7 +338,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                     />
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-500">Kích hoạt khi coverage dưới</span>
+                    <span className="text-xs text-fg-muted">Kích hoạt khi coverage dưới</span>
                     <input
                       type="number"
                       step={0.05}
@@ -351,7 +351,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                     <button
                       type="button"
                       onClick={() => removeFollowUp(index)}
-                      className="text-xs font-medium text-red-600 hover:underline ml-auto"
+                      className="text-xs font-medium text-red-700 hover:underline ml-auto"
                     >
                       Xoá
                     </button>
@@ -364,11 +364,11 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
           {values.type === 'MCQ' && (
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="text-xs font-semibold text-slate-500">Đáp án trắc nghiệm</label>
+                <label className="text-xs font-semibold text-fg-muted">Đáp án trắc nghiệm</label>
                 <button
                   type="button"
                   onClick={addMcqOption}
-                  className="px-2 py-1 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-md hover:bg-indigo-50"
+                  className="px-2 py-1 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
                 >
                   + Thêm đáp án
                 </button>
@@ -388,7 +388,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                       value={option.label.vi}
                       onChange={(e) => updateMcqOption(index, { label: { ...option.label, vi: e.target.value } })}
                     />
-                    <label className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap">
+                    <label className="flex items-center gap-1 text-xs text-fg-muted whitespace-nowrap">
                       <input
                         type="checkbox"
                         checked={option.isCorrect}
@@ -399,7 +399,7 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
                     <button
                       type="button"
                       onClick={() => removeMcqOption(index)}
-                      className="text-xs font-medium text-red-600 hover:underline"
+                      className="text-xs font-medium text-red-700 hover:underline"
                     >
                       Xoá
                     </button>
@@ -410,17 +410,17 @@ export const QuestionBankFormModal: React.FC<QuestionBankFormModalProps> = ({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
+        <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-line">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+            className="px-4 py-2 text-sm font-medium text-fg-muted border border-line rounded-md hover:bg-surface-2"
           >
             Huỷ
           </button>
           <button
             onClick={() => onSubmit(values)}
             disabled={isSubmitting}
-            className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
           >
             {isSubmitting ? 'Đang lưu...' : 'Lưu'}
           </button>

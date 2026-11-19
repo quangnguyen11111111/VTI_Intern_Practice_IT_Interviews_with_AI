@@ -1,11 +1,111 @@
 @import "tailwindcss";
 
 @theme {
+  /* ===== Bảng màu chủ đạo: XANH LÁ + CAM =====
+   * forest-*   – xanh lá đậm: nền, bề mặt, cảm giác tin cậy / chuyên nghiệp
+   * accent-*   – xanh lá tươi: điểm nhấn tích cực (đạt yêu cầu, tiến bộ, viền nút phụ)
+   * primary-*  – cam: nút hành động chính, link, thứ cần gây chú ý (CTA)
+   */
+  --color-brand: #F97316;
+  --color-brand-dark: #0C3424;
+  --color-brand-light: #4ADE80;
+
+  /* Cam – hành động chính */
+  --color-primary-50: #FFF7ED;
+  --color-primary-100: #FFEDD5;
+  --color-primary-200: #FED7AA;
+  --color-primary-300: #FDBA74;
+  --color-primary-400: #FB923C;
+  --color-primary-500: #F97316;
+  --color-primary-600: #EA580C;
+  --color-primary-700: #C2410C;
+  --color-primary-800: #9A3412;
+  --color-primary-900: #7C2D12;
+  --color-primary-950: #431407;
+
+  /* Xanh lá tươi – điểm nhấn tích cực */
+  --color-accent-50: #F0FDF4;
+  --color-accent-100: #DCFCE7;
+  --color-accent-200: #BBF7D0;
+  --color-accent-300: #86EFAC;
+  --color-accent-400: #4ADE80;
+  --color-accent-500: #22C55E;
+  --color-accent-600: #16A34A;
+  --color-accent-700: #15803D;
+  --color-accent-800: #166534;
+  --color-accent-900: #14532D;
+
+  /* Xanh lá đậm – nền / trung tính */
+  --color-forest-50: #F1F8F4;
+  --color-forest-100: #DCEFE4;
+  --color-forest-200: #B8DFC9;
+  --color-forest-300: #86C6A3;
+  --color-forest-400: #52A57B;
+  --color-forest-500: #2F855C;
+  --color-forest-600: #1F6B48;
+  --color-forest-700: #17573B;
+  --color-forest-800: #114530;
+  --color-forest-900: #0C3424;
+  --color-forest-950: #062118;
+
+  /* ===== Token ngữ nghĩa (dùng trong component) ===== */
+  /* Bề mặt: card trắng, khối nền phụ xám-xanh rất nhạt – càng số lớn càng đậm */
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F6FAF7;
+  --color-surface-3: #EDF5F0;
+  --color-surface-4: #DFECE4;
+  /* Viền: xanh đậm trong suốt */
+  --color-line: rgb(12 52 36 / 0.1);
+  --color-line-strong: rgb(12 52 36 / 0.2);
+  /* Chữ: xanh đen */
+  --color-fg: #0C2A1E;
+  --color-fg-soft: #1F3D30;
+  --color-fg-muted: #4A6658;
+  --color-fg-subtle: #5E7A6C;
+
   --animate-blob: blob 7s infinite;
   --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
   --animate-gradient: gradient 8s ease infinite;
-  
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-typing: typing 1.4s ease-in-out infinite;
+  --animate-glow: glow 2.4s ease-in-out infinite;
+
   --background-size-300: 300% 300%;
+}
+
+/* Nền chính: trắng */
+@utility bg-canvas {
+  background-color: #FFFFFF;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-canvas text-fg;
+  }
+  /* Recharts */
+  .recharts-default-tooltip {
+    background-color: #FFFFFF !important;
+    border: 1px solid rgb(12 52 36 / 0.12) !important;
+    border-radius: 12px;
+    color: #0C2A1E;
+  }
+  .recharts-polar-grid line,
+  .recharts-polar-grid polygon,
+  .recharts-polar-grid-concentric-polygon {
+    stroke: rgb(12 52 36 / 0.12);
+  }
+  .recharts-polar-radius-axis-tick-value,
+  .recharts-legend-item-text {
+    fill: #4A6658;
+    color: #4A6658 !important;
+  }
+  ::selection {
+    background-color: rgb(249 115 22 / 0.25);
+    color: #0C2A1E;
+  }
 }
 
 @keyframes blob {
@@ -49,6 +149,49 @@
   }
   100% {
     background-position: 0% 50%;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(249 115 22 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(249 115 22 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-typing,
+  .animate-glow,
+  .animate-gradient,
+  .animate-blob {
+    animation: none;
   }
 }
 

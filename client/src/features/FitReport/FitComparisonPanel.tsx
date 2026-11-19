@@ -10,7 +10,7 @@ interface FitComparisonPanelProps {
 const CHANGE_STYLE: Record<RequirementChangeKind, { icon: string; className: string }> = {
   IMPROVED: { icon: '▲', className: 'text-emerald-700' },
   REGRESSED: { icon: '▼', className: 'text-rose-700' },
-  UNCHANGED: { icon: '•', className: 'text-slate-400' },
+  UNCHANGED: { icon: '•', className: 'text-fg-subtle' },
 };
 
 // Before/after against the previous assessment of the same JD (e.g. after re-uploading the edited CV).
@@ -37,12 +37,12 @@ export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessme
   if (!comparison) return null;
 
   const changed = comparison.items.filter((item) => item.change !== 'UNCHANGED');
-  const deltaClass = comparison.scoreDelta > 0 ? 'text-emerald-600' : comparison.scoreDelta < 0 ? 'text-rose-600' : 'text-slate-500';
+  const deltaClass = comparison.scoreDelta > 0 ? 'text-emerald-700' : comparison.scoreDelta < 0 ? 'text-rose-700' : 'text-fg-muted';
 
   return (
-    <div className="p-5 rounded-2xl border border-emerald-100 bg-emerald-50/40 space-y-3">
-      <h3 className="font-bold text-slate-800">So với lần đánh giá trước</h3>
-      <p className="text-slate-700">
+    <div className="p-5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 space-y-3">
+      <h3 className="font-bold text-fg">So với lần đánh giá trước</h3>
+      <p className="text-fg-soft">
         Điểm <strong>{comparison.scoreBefore}</strong> → <strong>{comparison.scoreAfter}</strong>{' '}
         <span className={`font-bold ${deltaClass}`}>
           ({comparison.scoreDelta > 0 ? '+' : ''}
@@ -67,7 +67,7 @@ export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessme
           })}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">Chưa có yêu cầu nào thay đổi trạng thái.</p>
+        <p className="text-sm text-fg-muted">Chưa có yêu cầu nào thay đổi trạng thái.</p>
       )}
     </div>
   );

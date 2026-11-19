@@ -53,15 +53,15 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center overflow-hidden bg-slate-50 px-4 py-8 selection:bg-indigo-500 selection:text-white sm:px-6 sm:py-12">
-      <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-purple-300 opacity-60 mix-blend-multiply blur-3xl animate-blob" aria-hidden="true" />
-      <div className="absolute -right-16 top-8 h-72 w-72 rounded-full bg-blue-300 opacity-60 mix-blend-multiply blur-3xl animate-blob animation-delay-2000" aria-hidden="true" />
-      <div className="absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-indigo-300 opacity-60 mix-blend-multiply blur-3xl animate-blob animation-delay-4000" aria-hidden="true" />
+    <div className="relative flex min-h-screen items-center overflow-hidden bg-canvas px-4 py-8 selection:bg-primary-500 selection:text-white sm:px-6 sm:py-12">
+      <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-accent-300 opacity-40 mix-blend-multiply blur-3xl animate-blob" aria-hidden="true" />
+      <div className="absolute -right-16 top-8 h-72 w-72 rounded-full bg-primary-500/25 opacity-40 mix-blend-multiply blur-3xl animate-blob animation-delay-2000" aria-hidden="true" />
+      <div className="absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-primary-300 opacity-40 mix-blend-multiply blur-3xl animate-blob animation-delay-4000" aria-hidden="true" />
 
       <main className="relative z-10 mx-auto w-full max-w-md" aria-labelledby="reset-title">
         <Link
           to="/login"
-          className="mb-5 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-white/70 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15"
+          className="mb-5 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-fg-muted transition hover:bg-surface/70 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -69,17 +69,17 @@ export function ResetPasswordPage() {
           Quay lại đăng nhập
         </Link>
 
-        <section className="relative overflow-hidden rounded-3xl border border-white/70 bg-white/80 p-7 shadow-xl shadow-slate-900/5 backdrop-blur-xl sm:p-9">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300 to-transparent" aria-hidden="true" />
+        <section className="relative overflow-hidden rounded-3xl border border-line bg-surface/80 p-7 shadow-xl shadow-forest-900/10 backdrop-blur-xl sm:p-9">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-300 to-transparent" aria-hidden="true" />
 
           <header className="mb-7 text-center">
-            <div className="mb-4 inline-flex rounded-2xl border border-indigo-100 bg-indigo-50 p-3 shadow-sm">
-              <svg className="h-8 w-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className="mb-4 inline-flex rounded-2xl border border-primary-400/30 bg-primary-500/15 p-3 shadow-sm">
+              <svg className="h-8 w-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </div>
-            <h1 id="reset-title" className="text-3xl font-extrabold tracking-tight text-slate-900">Đặt lại mật khẩu</h1>
-            <p className="mt-2 text-sm font-medium text-slate-500">Nhập mã OTP 6 chữ số và mật khẩu mới của bạn</p>
+            <h1 id="reset-title" className="text-3xl font-extrabold tracking-tight text-fg">Đặt lại mật khẩu</h1>
+            <p className="mt-2 text-sm font-medium text-fg-muted">Nhập mã OTP 6 chữ số và mật khẩu mới của bạn</p>
           </header>
 
           {isSuccess ? (
@@ -87,10 +87,10 @@ export function ResetPasswordPage() {
               <div
                 role="status"
                 aria-live="polite"
-                className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 text-sm font-medium text-emerald-800"
+                className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 p-5 text-sm font-medium text-emerald-700"
               >
                 <div className="flex items-center gap-3">
-                  <svg className="h-6 w-6 shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="h-6 w-6 shrink-0 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <p>Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.</p>
@@ -100,7 +100,7 @@ export function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:from-indigo-700 hover:to-purple-700"
+                className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest-900/10 transition hover:-translate-y-0.5 hover:from-primary-600 hover:to-primary-700"
               >
                 Đăng nhập ngay
                 <svg className="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -114,9 +114,9 @@ export function ResetPasswordPage() {
                 <div
                   role="alert"
                   aria-live="polite"
-                  className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50/90 p-4 text-sm font-medium text-red-700"
+                  className="flex items-start gap-3 rounded-xl border border-red-400/40 bg-red-500/15 p-4 text-sm font-medium text-red-700"
                 >
-                  <svg className="mt-0.5 h-5 w-5 shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                   {serverError.message}
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
 
               <fieldset disabled={isSubmitting} className="space-y-5 disabled:opacity-90">
                 <div>
-                  <label htmlFor="email" className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="email" className="mb-2 block text-sm font-semibold text-fg-soft">
                     Email
                   </label>
                   <input
@@ -135,15 +135,15 @@ export function ResetPasswordPage() {
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? 'email-error' : undefined}
                     placeholder="name@example.com"
-                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-slate-800 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-fg outline-none transition placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:bg-surface-3 ${
                       errors.email
-                        ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-100 bg-slate-50 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10'
+                        ? 'border-red-400/40 bg-red-500/15 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                        : 'border-line bg-surface-2 hover:border-line focus:border-primary-500 focus:bg-surface focus:ring-4 focus:ring-primary-500/10'
                     }`}
                     {...register('email')}
                   />
                   {errors.email?.message && (
-                    <p id="email-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-600">
+                    <p id="email-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                       {errors.email.message}
                     </p>
@@ -151,7 +151,7 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-fg-soft">
                     Mã xác thực (OTP)
                   </label>
                   <input
@@ -163,15 +163,15 @@ export function ResetPasswordPage() {
                     aria-invalid={Boolean(errors.otp)}
                     aria-describedby={errors.otp ? 'otp-error' : undefined}
                     placeholder="123456"
-                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium tracking-widest text-slate-800 outline-none transition placeholder:tracking-normal placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium tracking-widest text-fg outline-none transition placeholder:tracking-normal placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:bg-surface-3 ${
                       errors.otp
-                        ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-100 bg-slate-50 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10'
+                        ? 'border-red-400/40 bg-red-500/15 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                        : 'border-line bg-surface-2 hover:border-line focus:border-primary-500 focus:bg-surface focus:ring-4 focus:ring-primary-500/10'
                     }`}
                     {...register('otp')}
                   />
                   {errors.otp?.message && (
-                    <p id="otp-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-600">
+                    <p id="otp-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                       {errors.otp.message}
                     </p>
@@ -179,7 +179,7 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="newPassword" className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="newPassword" className="mb-2 block text-sm font-semibold text-fg-soft">
                     Mật khẩu mới
                   </label>
                   <PasswordInput
@@ -188,15 +188,15 @@ export function ResetPasswordPage() {
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.newPassword)}
                     aria-describedby={errors.newPassword ? 'newPassword-error' : undefined}
-                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-slate-800 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-fg outline-none transition placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:bg-surface-3 ${
                       errors.newPassword
-                        ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-100 bg-slate-50 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10'
+                        ? 'border-red-400/40 bg-red-500/15 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                        : 'border-line bg-surface-2 hover:border-line focus:border-primary-500 focus:bg-surface focus:ring-4 focus:ring-primary-500/10'
                     }`}
                     {...register('newPassword')}
                   />
                   {errors.newPassword?.message && (
-                    <p id="newPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-600">
+                    <p id="newPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                       {errors.newPassword.message}
                     </p>
@@ -204,7 +204,7 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-fg-soft">
                     Xác nhận mật khẩu mới
                   </label>
                   <PasswordInput
@@ -213,15 +213,15 @@ export function ResetPasswordPage() {
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.confirmPassword)}
                     aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
-                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-slate-800 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+                    className={`w-full rounded-xl border-2 px-4 py-3.5 font-medium text-fg outline-none transition placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:bg-surface-3 ${
                       errors.confirmPassword
-                        ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-100 bg-slate-50 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10'
+                        ? 'border-red-400/40 bg-red-500/15 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                        : 'border-line bg-surface-2 hover:border-line focus:border-primary-500 focus:bg-surface focus:ring-4 focus:ring-primary-500/10'
                     }`}
                     {...register('confirmPassword')}
                   />
                   {errors.confirmPassword?.message && (
-                    <p id="confirmPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-600">
+                    <p id="confirmPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                       {errors.confirmPassword.message}
                     </p>
@@ -231,10 +231,10 @@ export function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20 ${
+                  className={`flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/20 ${
                     isSubmitting
-                      ? 'cursor-not-allowed bg-slate-400 shadow-slate-300/40'
-                      : 'bg-gradient-to-r from-indigo-600 to-purple-600 shadow-indigo-500/25 hover:-translate-y-0.5 hover:from-indigo-700 hover:to-purple-700 hover:shadow-indigo-500/35'
+                      ? 'cursor-not-allowed bg-forest-400 shadow-forest-900/10'
+                      : 'bg-gradient-to-r from-primary-500 to-primary-600 shadow-forest-900/10 hover:-translate-y-0.5 hover:from-primary-600 hover:to-primary-700 hover:shadow-forest-900/10'
                   }`}
                 >
                   {isSubmitting ? (
@@ -258,11 +258,11 @@ export function ResetPasswordPage() {
             </form>
           )}
 
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-6 text-sm font-medium text-slate-500">
-            <Link to="/login" className="font-bold text-indigo-600 transition hover:text-purple-600 hover:underline">
+          <div className="mt-6 flex items-center justify-between border-t border-line pt-6 text-sm font-medium text-fg-muted">
+            <Link to="/login" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline">
               ← Đăng nhập
             </Link>
-            <Link to="/forgot-password" className="font-bold text-indigo-600 transition hover:text-purple-600 hover:underline">
+            <Link to="/forgot-password" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline">
               Chưa nhận được mã?
             </Link>
           </div>

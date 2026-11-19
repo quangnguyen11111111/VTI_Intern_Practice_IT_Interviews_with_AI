@@ -72,59 +72,59 @@ export const TaxonomyFormModal: React.FC<TaxonomyFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">
+      <div className="bg-surface rounded-lg shadow-xl w-full max-w-lg p-6">
+        <h2 className="text-lg font-semibold text-fg mb-4">
           {isEditing ? `Sửa ${TAXONOMY_RESOURCE_LABEL[resource].singular}` : `Thêm ${TAXONOMY_RESOURCE_LABEL[resource].singular}`}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Mã (code)</label>
+              <label className="block text-xs font-medium text-fg-muted mb-1">Mã (code)</label>
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 disabled={isEditing}
-                className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm disabled:bg-slate-50"
+                className="w-full px-3 py-2 border border-line rounded-md text-sm disabled:bg-surface-2"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Tên</label>
+              <label className="block text-xs font-medium text-fg-muted mb-1">Tên</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm"
+                className="w-full px-3 py-2 border border-line rounded-md text-sm"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Mô tả</label>
+            <label className="block text-xs font-medium text-fg-muted mb-1">Mô tả</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm"
+              className="w-full px-3 py-2 border border-line rounded-md text-sm"
             />
           </div>
 
           {resource === 'technologies' && (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Icon (URL)</label>
+                <label className="block text-xs font-medium text-fg-muted mb-1">Icon (URL)</label>
                 <input
                   value={icon}
                   onChange={(e) => setIcon(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm"
+                  className="w-full px-3 py-2 border border-line rounded-md text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Role liên quan</label>
-                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto border border-slate-200 rounded-md p-2">
+                <label className="block text-xs font-medium text-fg-muted mb-1">Role liên quan</label>
+                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto border border-line rounded-md p-2">
                   {availableRoles.map((role) => (
-                    <label key={role._id} className="flex items-center gap-1 text-xs text-slate-600">
+                    <label key={role._id} className="flex items-center gap-1 text-xs text-fg-muted">
                       <input
                         type="checkbox"
                         checked={selectedRoleIds.includes(role._id)}
@@ -140,11 +140,11 @@ export const TaxonomyFormModal: React.FC<TaxonomyFormModalProps> = ({
 
           {isEditing && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Trạng thái</label>
+              <label className="block text-xs font-medium text-fg-muted mb-1">Trạng thái</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
-                className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm"
+                className="w-full px-3 py-2 border border-line rounded-md text-sm"
               >
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="INACTIVE">INACTIVE</option>
@@ -156,14 +156,14 @@ export const TaxonomyFormModal: React.FC<TaxonomyFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+              className="px-4 py-2 text-sm font-medium text-fg-muted border border-line rounded-md hover:bg-surface-2"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-60"
+              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-60"
             >
               {isSubmitting ? 'Đang lưu...' : 'Lưu'}
             </button>

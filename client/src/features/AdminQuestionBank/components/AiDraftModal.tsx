@@ -13,7 +13,7 @@ interface AiDraftModalProps {
 }
 
 const inputClass =
-  'w-full border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200';
+  'w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/25';
 
 export const AiDraftModal: React.FC<AiDraftModalProps> = ({
   isOpen,
@@ -35,15 +35,15 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 p-6">
-        <h2 className="text-lg font-bold text-slate-900 mb-1">Soạn câu hỏi nháp bằng AI</h2>
-        <p className="text-xs text-slate-500 mb-4">
+      <div className="bg-surface rounded-lg shadow-xl w-full max-w-lg mx-4 p-6">
+        <h2 className="text-lg font-bold text-fg mb-1">Soạn câu hỏi nháp bằng AI</h2>
+        <p className="text-xs text-fg-muted mb-4">
           AI chỉ tạo bản DRAFT — phải kiểm duyệt và publish thủ công, không tự động vào ngân hàng.
         </p>
 
         <div className="space-y-3">
           <div>
-            <label className="text-xs font-semibold text-slate-500">Role</label>
+            <label className="text-xs font-semibold text-fg-muted">Role</label>
             <select className={inputClass} value={roleCode} onChange={(e) => setRoleCode(e.target.value)}>
               <option value="">— Chọn role —</option>
               {roles.map((role) => (
@@ -54,7 +54,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-500">Level</label>
+            <label className="text-xs font-semibold text-fg-muted">Level</label>
             <select className={inputClass} value={levelCode} onChange={(e) => setLevelCode(e.target.value)}>
               <option value="">— Chọn level —</option>
               {levels.map((level) => (
@@ -65,7 +65,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-500">Kỹ năng (giữ Ctrl/Cmd để chọn nhiều)</label>
+            <label className="text-xs font-semibold text-fg-muted">Kỹ năng (giữ Ctrl/Cmd để chọn nhiều)</label>
             <select
               multiple
               className={`${inputClass} h-28`}
@@ -80,7 +80,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-500">Số lượng câu hỏi</label>
+            <label className="text-xs font-semibold text-fg-muted">Số lượng câu hỏi</label>
             <input
               type="number"
               min={1}
@@ -92,17 +92,17 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
+        <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-line">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+            className="px-4 py-2 text-sm font-medium text-fg-muted border border-line rounded-md hover:bg-surface-2"
           >
             Huỷ
           </button>
           <button
             onClick={() => onSubmit({ roleCode, levelCode, skillCodes, count })}
             disabled={!canSubmit || isSubmitting}
-            className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
           >
             {isSubmitting ? 'Đang soạn...' : 'Soạn bằng AI'}
           </button>
