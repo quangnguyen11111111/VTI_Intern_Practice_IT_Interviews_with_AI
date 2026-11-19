@@ -87,6 +87,52 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     expect(session.id).toBe('session-1');
   });
 
+  it('allows an unacknowledged assessment when the user turned the fit report off (skipFitReport)', async () => {
+    const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
+      findOwned: async () => ({ acknowledgedAt: null, recommendedMode: 'GAP_FOCUSED' } as any),
+    };
+    const service = new InterviewService(
+      stubInterviewRepo(),
+      stubAiProvider,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      fitAssessmentRepo as IFitAssessmentRepository
+    );
+
+    const session = await service.createInterviewSession(
+      { fitAssessmentId, skipFitReport: true, jdText: 'We are hiring a backend engineer with Node.js experience.' },
+      userId
+    );
+    expect(session.id).toBe('session-1');
+    expect((session as any).setupData.mode).toBe('GAP_FOCUSED');
+    expect((session as any).setupData).not.toHaveProperty('skipFitReport');
+  });
+
+  it('still requires ownership when skipFitReport is set', async () => {
+    const fitAssessmentRepo: Partial<IFitAssessmentRepository> = {
+      findOwned: async () => null,
+    };
+    const service = new InterviewService(
+      stubInterviewRepo(),
+      stubAiProvider,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      fitAssessmentRepo as IFitAssessmentRepository
+    );
+
+    await expect(
+      service.createInterviewSession({ fitAssessmentId, skipFitReport: true }, userId)
+    ).rejects.toMatchObject({ statusCode: 404, code: 'FIT_ASSESSMENT_NOT_FOUND' } satisfies Partial<AppError>);
+  });
+
   it('skips the gate entirely when no fitAssessmentId is present (MANUAL/JD flows unaffected)', async () => {
     const service = new InterviewService(stubInterviewRepo(), stubAiProvider);
     const session = await service.createInterviewSession({ jdText: 'Looking for a Python developer.' }, userId);

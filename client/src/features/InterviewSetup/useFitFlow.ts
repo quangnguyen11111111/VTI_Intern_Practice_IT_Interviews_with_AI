@@ -12,8 +12,30 @@ import type {
 
 export type FitFlowStep = 1 | 2 | 3 | 4;
 
+const FIT_REPORT_PREF_KEY = 'interviewSetup.fitReportEnabled';
+
+const readFitReportPreference = (): boolean => {
+  try {
+    return window.localStorage.getItem(FIT_REPORT_PREF_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
 export const useFitFlow = () => {
   const [step, setStep] = useState<FitFlowStep>(1);
+  // Nguoi dung chon co xem bao cao do phu hop CV-JD hay khong (nho lua chon lan truoc).
+  // Tat: van tinh FitAssessment ngam (khong goi AI) de lam ngu canh cau hoi, nhung bo qua buoc 3.
+  const [fitReportEnabled, setFitReportEnabledState] = useState<boolean>(readFitReportPreference);
+
+  const setFitReportEnabled = useCallback((enabled: boolean) => {
+    setFitReportEnabledState(enabled);
+    try {
+      window.localStorage.setItem(FIT_REPORT_PREF_KEY, String(enabled));
+    } catch {
+      // Khong luu duoc lua chon (private mode...) thi chi ap dung cho lan nay.
+    }
+  }, []);
 
   const [savedJobProfiles, setSavedJobProfiles] = useState<JobRequirementProfile[]>([]);
   const [savedCandidateProfiles, setSavedCandidateProfiles] = useState<CandidateProfile[]>([]);
@@ -144,10 +166,10 @@ export const useFitFlow = () => {
         const assessment = await fitApi.create(candidateProfile._id, jobProfile._id);
         setFitAssessment(assessment);
         setMode(assessment.recommendedMode);
-        setStep(3);
+        setStep(fitReportEnabled ? 3 : 4);
         return assessment;
       }),
-    [candidateProfile, jobProfile, runSubmission]
+    [candidateProfile, jobProfile, fitReportEnabled, runSubmission]
   );
 
   const acknowledgeFitAssessment = useCallback(
@@ -164,6 +186,8 @@ export const useFitFlow = () => {
   return {
     step,
     setStep,
+    fitReportEnabled,
+    setFitReportEnabled,
     savedJobProfiles,
     savedCandidateProfiles,
     isLoadingSaved,
