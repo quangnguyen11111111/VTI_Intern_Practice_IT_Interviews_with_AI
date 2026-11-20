@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { authenticatedFetch, request } from '../../auth/apiClient';
 import type { InterviewPracticeMode } from '../../types/intake';
+import { fileNameForMime } from '../../features/InterviewRoom/voice/voiceSupport';
 
 export interface BaseEntity {
   _id: string;
@@ -148,6 +149,24 @@ export interface TurnAnswerInput {
   questionId: string;
   candidateAnswer?: string;
   skipped?: boolean;
+  // P4-21: cach nhap cau tra loi.
+  inputMode?: AnswerInputMode;
+}
+
+export type AnswerInputMode = 'TEXT' | 'VOICE' | 'MIXED';
+
+export interface TranscribeInput {
+  audio: Blob;
+  questionId: string;
+  language: 'VI' | 'EN';
+  durationMs: number;
+}
+
+export interface TranscribeResult {
+  transcript: string;
+  language: 'VI' | 'EN';
+  provider: string;
+  truncated: boolean;
 }
 
 const operationKey = (
@@ -432,6 +451,7 @@ export const interviewApi = {
     };
     if (input.skipped) body.skipped = true;
     else body.candidateAnswer = input.candidateAnswer ?? '';
+    if (input.inputMode) body.inputMode = input.inputMode;
     return request<TurnResponse>(
       `interviews/${sessionId}/turns`,
       {
@@ -442,6 +462,27 @@ export const interviewApi = {
         body: JSON.stringify(body),
       }
     );
+  },
+
+  /**
+   * P4-21: gui ban ghi am cua cau hien tai de chuyen thanh chu. Khong doi trang thai phien.
+   * Loi nem ra co dang { message, status, code } (vd code STT_UNAVAILABLE de an nut mic).
+   */
+  transcribe: async (sessionId: string, input: TranscribeInput): Promise<TranscribeResult> => {
+    const form = new FormData();
+    form.append('questionId', input.questionId);
+    form.append('language', input.language);
+    form.append('durationMs', String(Math.round(input.durationMs)));
+    form.append('audio', input.audio, fileNameForMime(input.audio.type));
+    const response = await authenticatedFetch(`interviews/${sessionId}/transcribe`, { method: 'POST', body: form });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw Object.assign(new Error(payload.message || 'Không chuyển được giọng nói thành chữ'), {
+        status: response.status,
+        code: payload.code,
+      });
+    }
+    return payload.data as TranscribeResult;
   },
 
   /**

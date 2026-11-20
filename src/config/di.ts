@@ -88,6 +88,9 @@ import { ConversationService } from '../services/conversation/ConversationServic
 // AI Providers
 
 import { MockAiProvider } from '../services/ai/providers/MockAiProvider';
+import { MockSpeechToTextProvider } from '../services/speech/providers/MockSpeechToTextProvider';
+import { DisabledSpeechToTextProvider } from '../services/speech/providers/DisabledSpeechToTextProvider';
+import { GeminiSpeechToTextProvider } from '../services/speech/providers/GeminiSpeechToTextProvider';
 
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
 import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
@@ -185,6 +188,18 @@ if (env.NODE_ENV === 'test') {
   container.register('IAiProvider', {
     useClass: GeminiAiProvider
   });
+}
+
+// P4-21: chuyen giong noi thanh chu, chon theo STT_PROVIDER.
+if (env.NODE_ENV === 'test') {
+  container.register('ISpeechToTextProvider', { useClass: MockSpeechToTextProvider });
+} else if (env.STT_PROVIDER === 'disabled') {
+  container.register('ISpeechToTextProvider', { useClass: DisabledSpeechToTextProvider });
+} else if (env.STT_PROVIDER === 'whisper') {
+  // Dot 2 (service faster-whisper tu chay) chua co: bao loi ngay luc khoi dong thay vi loi am tham.
+  throw new Error('STT_PROVIDER=whisper chưa được hỗ trợ (đợt 2 của kế hoạch P4-21). Dùng gemini hoặc disabled.');
+} else {
+  container.register('ISpeechToTextProvider', { useClass: GeminiSpeechToTextProvider });
 }
 
 // Background Jobs

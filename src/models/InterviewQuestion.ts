@@ -71,6 +71,7 @@ export interface IInterviewQuestionDocument extends Document {
   localCoverage: number | null;
   askedAt: Date | null;
   answeredAt: Date | null;
+  answerInputMode?: 'TEXT' | 'VOICE' | 'MIXED' | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -192,6 +193,8 @@ const InterviewQuestionSchema: Schema = new Schema(
     localCoverage: { type: Number, min: 0, max: 1, default: null },
     askedAt: { type: Date, default: null },
     answeredAt: { type: Date, default: null },
+    // P4-21: cau tra loi duoc go, noi, hay ca hai (null = chua tra loi / bo qua / phien cu).
+    answerInputMode: { type: String, enum: ['TEXT', 'VOICE', 'MIXED', null], default: null },
   },
   {
     timestamps: true

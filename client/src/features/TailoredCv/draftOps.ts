@@ -24,6 +24,25 @@ export function insertBullet(
   };
 }
 
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Tra ve ham kiem tra mot dong co phai noi dung duoc them tu goi y hay khong.
+ * Cho [placeholder] trong cau goi y khop voi bat ky noi dung nao, nen dong van
+ * duoc to mau sau khi nguoi dung dien thong tin that vao cho trong.
+ */
+export function buildAddedMatcher(addedTexts: string[]): (line: string) => boolean {
+  const patterns = [...new Set(addedTexts.map((t) => t.trim()).filter(Boolean))].map((text) => {
+    const parts = text.split(/\[[^[\]]{1,40}\]/g).map(escapeRegex);
+    return new RegExp(`^${parts.join('.+?')}$`, 'i');
+  });
+  if (patterns.length === 0) return () => false;
+  return (line) => {
+    const value = line.trim();
+    return value.length > 0 && patterns.some((p) => p.test(value));
+  };
+}
+
 /** Distinct unfilled [placeholders] left anywhere in the draft. */
 export function findPlaceholders(draft: TailoredCvDraft): string[] {
   const texts = [

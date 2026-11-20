@@ -1,12 +1,68 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
+import { buildAddedMatcher } from './draftOps';
 
 interface CvEditorProps {
   draft: TailoredCvDraft;
   onChange: (updater: (prev: TailoredCvDraft) => TailoredCvDraft) => void;
   /** Entry to highlight right after a bullet was inserted, e.g. "experiences-0". */
   highlightKey?: string | null;
+  /** Cac cau da them tu goi y; dong khop se duoc to mau trong o gach dau dong. */
+  addedTexts?: string[];
 }
+
+type IsAdded = (line: string) => boolean;
+
+// Khung chung cho textarea va lop nen to mau: phai giong het nhau (padding, border, font) de chu trung khop.
+const fieldBox = 'w-full px-3 py-2 rounded-xl border text-sm whitespace-pre-wrap break-words';
+
+/**
+ * O gach dau dong co to mau tung dong duoc them tu goi y.
+ * Lop nen (div trong luong layout) quyet dinh chieu cao va ve nen <mark>;
+ * textarea trong suot nam de len tren nen nguoi dung van go binh thuong.
+ */
+const HighlightLinesField: React.FC<{
+  label: string;
+  hint?: string;
+  values: string[];
+  rows?: number;
+  onChange: (values: string[]) => void;
+  placeholder?: string;
+  isAdded: IsAdded;
+}> = ({ label, hint, values, rows = 3, onChange, placeholder, isAdded }) => (
+  <label className="block">
+    <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">{label}</span>
+    {hint && <span className="block text-xs text-fg-subtle">{hint}</span>}
+    <div className="relative mt-1">
+      <div
+        aria-hidden="true"
+        data-testid="bullets-backdrop"
+        className={`${fieldBox} border-line bg-surface text-transparent select-none`}
+        style={{ minHeight: `calc(${rows} * 1.25rem + 1rem + 2px)` }}
+      >
+        {values.map((line, i) => (
+          <React.Fragment key={i}>
+            {isAdded(line) ? (
+              <mark data-added="true" className="bg-amber-300/50 text-transparent rounded-sm">
+                {line}
+              </mark>
+            ) : (
+              line
+            )}
+            {'\n'}
+          </React.Fragment>
+        ))}
+        {' '}
+      </div>
+      <textarea
+        value={listToLines(values)}
+        onChange={(e) => onChange(linesToList(e.target.value))}
+        placeholder={placeholder}
+        className={`${fieldBox} absolute inset-0 h-full resize-none overflow-hidden border-transparent bg-transparent text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25`}
+      />
+    </div>
+  </label>
+);
 
 const inputClass =
   'w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25';
@@ -41,12 +97,14 @@ const EntryEditor: React.FC<{
   index: number;
   onChange: CvEditorProps['onChange'];
   highlighted: boolean;
-}> = ({ kind, entry, index, onChange, highlighted }) => {
+  isAdded: IsAdded;
+}> = ({ kind, entry, index, onChange, highlighted, isAdded }) => {
   const update = (patch: Partial<TailoredCvEntry>) =>
     onChange((prev) => ({ ...prev, [kind]: prev[kind].map((e, i) => (i === index ? { ...e, ...patch } : e)) }));
   const remove = () => onChange((prev) => ({ ...prev, [kind]: prev[kind].filter((_, i) => i !== index) }));
   const isExperience = kind === 'experiences';
   const noBullets = entry.bullets.every((b) => !b.trim());
+  const addedCount = entry.bullets.filter(isAdded).length;
 
   return (
     <div
@@ -81,10 +139,16 @@ const EntryEditor: React.FC<{
         placeholder="Công nghệ (ngăn cách bằng dấu phẩy)"
         className={inputClass}
       />
-      <LinesField
+      {addedCount > 0 && (
+        <p className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-300/40 text-amber-800">
+          + {addedCount} dòng mới thêm từ gợi ý theo JD
+        </p>
+      )}
+      <HighlightLinesField
         label="Gạch đầu dòng"
         hint="Mỗi dòng là một gạch đầu dòng."
         values={entry.bullets}
+        isAdded={isAdded}
         onChange={(bullets) => update({ bullets })}
         placeholder={
           isExperience
@@ -104,8 +168,10 @@ const EntryEditor: React.FC<{
 
 const emptyEntry = (): TailoredCvEntry => ({ title: '', subtitle: '', period: '', technologies: [], bullets: [] });
 
-export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKey }) => {
-  const set = <K extends keyof TailoredCvDraft>(key: K, value: TailoredCvDraft[K]) =>
+export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKey, addedTexts }) => {
+  const isAdded = useMemo(() => buildAddedMatcher(addedTexts ?? []), [addedTexts]);
+  const hasAdded = [...draft.experiences, ...draft.projects].some((e) => e.bullets.some(isAdded));
+  const set =<K extends keyof TailoredCvDraft>(key: K, value: TailoredCvDraft[K]) =>
     onChange((prev) => ({ ...prev, [key]: value }));
 
   const entries = (kind: 'experiences' | 'projects', title: string, addLabel: string) => (
@@ -119,6 +185,7 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
           index={index}
           onChange={onChange}
           highlighted={highlightKey === `${kind}-${index}`}
+          isAdded={isAdded}
         />
       ))}
       <button
@@ -133,6 +200,12 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
 
   return (
     <div className="space-y-6">
+      {hasAdded && (
+        <p className="flex items-center gap-2 text-xs text-fg-muted">
+          <mark className="px-1.5 rounded-sm bg-amber-300/50 text-fg">Dòng tô vàng</mark>
+          là nội dung mới thêm từ gợi ý theo JD (chỉ hiển thị khi soạn, không xuất hiện trong file DOCX/PDF).
+        </p>
+      )}
       <section className="space-y-2">
         <label className="block">
           <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">Chức danh mong muốn</span>

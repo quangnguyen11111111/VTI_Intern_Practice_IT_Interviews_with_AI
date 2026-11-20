@@ -29,13 +29,13 @@ export class InterviewController {
       throw new AppError('Conversation unavailable', 500, 'CONVERSATION_UNAVAILABLE');
     }
     const id = req.params.id as string;
-    const { expectedVersion, questionId, candidateAnswer, skipped } = req.body;
+    const { expectedVersion, questionId, candidateAnswer, skipped, inputMode } = req.body;
     const result = await this.conversationService.answerTurn(
       id,
       req.user!._id.toString(),
       req.get('Idempotency-Key') as string,
       expectedVersion,
-      { questionId, candidateAnswer, skipped }
+      { questionId, candidateAnswer, skipped, inputMode }
     );
     res.status(200).json({ success: true, data: result });
   });

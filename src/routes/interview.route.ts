@@ -18,8 +18,11 @@ import {
   interviewProgressSchema,
   interviewSetupSuggestionSchema,
   interviewSubmitSchema,
+  interviewTranscribeSchema,
   interviewTurnSchema
 } from '../validators/interview.validator';
+import { audioUploadSingle } from '../middlewares/upload.middleware';
+import { SpeechController } from '../controllers/SpeechController';
 import { InterviewSessionModel } from '../models/InterviewSession';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { InterviewQuotaMiddleware } from '../middlewares/interview-quota.middleware';
@@ -106,6 +109,20 @@ const progressRateLimit =
         ? req.user._id.toString()
         : req.ip || 'unknown'
   });
+
+// P4-21: chuyen loi noi thanh chu — han muc rieng (moi lan goi la mot lan goi AI).
+const sttRateLimit =
+  rateLimitMiddleware.create({
+    keyPrefix: 'interview:stt',
+    limit: env.RATE_LIMIT_STT_MAX,
+    windowMs: env.RATE_LIMIT_STT_WINDOW_MS,
+    keyGenerator: (req) =>
+      req.user
+        ? req.user._id.toString()
+        : req.ip || 'unknown'
+  });
+
+const speechController = container.resolve(SpeechController);
 
 const interviewQuotaMiddleware =
   container
@@ -206,6 +223,19 @@ router.post(
   validate(interviewTurnSchema),
   progressRateLimit,
   interviewController.answerTurn
+);
+
+// P4-21: chuyen loi noi thanh chu cho cau hien tai (multipart: audio, questionId, language?, durationMs).
+// Khong doi trang thai phien nen khong can Idempotency-Key; han muc ngay nam trong TranscriptionService.
+router.post(
+  '/:id/transcribe',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  sttRateLimit,
+  audioUploadSingle('audio'),
+  validate(interviewTranscribeSchema),
+  speechController.transcribe
 );
 
 router.post(

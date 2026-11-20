@@ -497,6 +497,10 @@ paths:
                 skipped:
                   type: boolean
                   description: true = bỏ qua câu này (khi đó không cần candidateAnswer)
+                inputMode:
+                  type: string
+                  enum: [TEXT, VOICE, MIXED]
+                  description: (P4-21) Câu trả lời được gõ, nói, hay cả hai. Chỉ để thống kê, không ảnh hưởng điểm. Mặc định TEXT.
       responses:
         "200":
           description: Kết quả lượt
@@ -547,6 +551,86 @@ paths:
         "409":
           description: Sai trạng thái/phiên bản, câu hỏi không phải lượt hiện tại, hoặc không phải phiên hội thoại
 
+  /interviews/{id}/transcribe:
+    post:
+      summary: (P4-21) Chuyển lời nói thành chữ cho câu hỏi hiện tại
+      description: |
+        Nhận bản ghi âm câu trả lời, trả về bản chữ để người dùng xem và sửa trong ô nhập, rồi mới gửi qua
+        `POST /interviews/{id}/turns`. Không đổi trạng thái phiên nên không cần Idempotency-Key.
+        Audio chỉ nằm trong bộ nhớ của request, không lưu; audio và bản chữ không bao giờ được ghi log.
+        Nhà cung cấp chọn bằng env `STT_PROVIDER` (gemini | disabled). Hạn mức ngày `DAILY_STT_QUOTA`.
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [audio, questionId, durationMs]
+              properties:
+                audio:
+                  type: string
+                  format: binary
+                  description: audio/webm | audio/ogg | audio/mp4 | audio/mpeg | audio/wav; tối đa STT_MAX_AUDIO_BYTES (mặc định 2MB). Nội dung phải khớp mimetype (magic bytes).
+                questionId:
+                  type: string
+                  description: Phải là conversation.currentQuestionId
+                language:
+                  type: string
+                  enum: [VI, EN]
+                  description: Mặc định theo setupData.language của phiên
+                durationMs:
+                  type: integer
+                  minimum: 300
+                  description: Thời lượng ghi âm do client báo; vượt STT_MAX_DURATION_MS (mặc định 180000) bị từ chối
+      responses:
+        "200":
+          description: Bản chữ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      transcript:
+                        type: string
+                        maxLength: 5000
+                      language:
+                        type: string
+                        enum: [VI, EN]
+                      provider:
+                        type: string
+                      truncated:
+                        type: boolean
+        "400":
+          description: Thiếu tệp / field sai (INVALID_UPLOAD, VALIDATION_ERROR) hoặc ghi âm quá dài (AUDIO_TOO_LONG)
+        "403":
+          description: Không phải phiên của người dùng
+        "409":
+          description: STATE_CONFLICT — phiên không còn IN_PROGRESS hoặc questionId không phải câu hiện tại
+        "413":
+          description: UPLOAD_TOO_LARGE
+        "415":
+          description: UNSUPPORTED_AUDIO_TYPE (mimetype hoặc magic bytes không hợp lệ)
+        "422":
+          description: STT_EMPTY — không nghe thấy lời nói (không trừ hạn mức)
+        "429":
+          description: STT_QUOTA_EXCEEDED hoặc vượt rate limit
+        "503":
+          description: STT_UNAVAILABLE — tính năng tắt, circuit đang mở hoặc nhà cung cấp lỗi (client ẩn nút mic)
   /history/interviews:
     get:
       summary: Lấy lịch sử phỏng vấn của ứng viên

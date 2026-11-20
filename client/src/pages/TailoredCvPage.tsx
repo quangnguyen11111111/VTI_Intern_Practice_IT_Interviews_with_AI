@@ -68,7 +68,7 @@ export const TailoredCvPage: React.FC = () => {
     if (!insert.target) return;
     const target = insert.target;
     cv.setDraft((prev) => insertBullet(prev, target, insert.text));
-    cv.markInserted(`${insert.requirementId}:${insert.actionType}`);
+    cv.markInserted(`${insert.requirementId}:${insert.actionType}`, insert.text);
     const key = `${sectionKey(target.kind)}-${target.index}`;
     setHighlightKey(key);
     window.setTimeout(() => setHighlightKey((current) => (current === key ? null : current)), 2500);
@@ -212,7 +212,7 @@ export const TailoredCvPage: React.FC = () => {
               {placeholders.length > 4 ? '...' : ''}
             </p>
           )}
-          <CvEditor draft={draft} onChange={cv.setDraft} highlightKey={highlightKey} />
+          <CvEditor draft={draft} onChange={cv.setDraft} highlightKey={highlightKey} addedTexts={cv.addedTexts} />
         </main>
       </div>
 

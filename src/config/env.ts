@@ -94,6 +94,20 @@ const corsAllowedOriginsSchema = z
     return [...new Set(normalizedOrigins)];
   });
 
+// P4-21: so nguyen duong doc tu env (dung cho nhom bien giong noi).
+const intEnvSchema = (name: string, defaultValue: string, min: number) =>
+  z
+    .string()
+    .optional()
+    .default(defaultValue)
+    .transform((val) => {
+      const value = parseInt(val, 10);
+      if (isNaN(value) || value < min) {
+        throw new Error(`${name} must be an integer >= ${min}`);
+      }
+      return value;
+    });
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -484,6 +498,18 @@ const envSchema = z
         return window;
       }),
 
+    // P4-21: chuyen giong noi thanh chu (STT). disabled = an tinh nang mic.
+    STT_PROVIDER: z.enum(["gemini", "whisper", "disabled"]).default("gemini"),
+    STT_GEMINI_MODEL: z.string().trim().optional().default(""),
+    STT_MAX_AUDIO_BYTES: intEnvSchema("STT_MAX_AUDIO_BYTES", "2097152", 1024),
+    STT_MAX_DURATION_MS: intEnvSchema("STT_MAX_DURATION_MS", "180000", 1000),
+    STT_TIMEOUT_MS: intEnvSchema("STT_TIMEOUT_MS", "20000", 1000),
+    DAILY_STT_QUOTA: intEnvSchema("DAILY_STT_QUOTA", "80", 1),
+    RATE_LIMIT_STT_MAX: intEnvSchema("RATE_LIMIT_STT_MAX", "20", 1),
+    RATE_LIMIT_STT_WINDOW_MS: intEnvSchema("RATE_LIMIT_STT_WINDOW_MS", "60000", 1000),
+    WHISPER_SERVICE_URL: z.string().trim().optional().default(""),
+    WHISPER_SERVICE_TOKEN: z.string().trim().optional().default(""),
+
     // P1-26: Document intake (JD/CV upload, fit assessment creation)
     RATE_LIMIT_INTAKE_MAX: z
       .string()
@@ -787,6 +813,17 @@ export interface AppEnv {
 
   RATE_LIMIT_INTAKE_MAX: number;
   RATE_LIMIT_INTAKE_WINDOW_MS: number;
+
+  STT_PROVIDER: "gemini" | "whisper" | "disabled";
+  STT_GEMINI_MODEL: string;
+  STT_MAX_AUDIO_BYTES: number;
+  STT_MAX_DURATION_MS: number;
+  STT_TIMEOUT_MS: number;
+  DAILY_STT_QUOTA: number;
+  RATE_LIMIT_STT_MAX: number;
+  RATE_LIMIT_STT_WINDOW_MS: number;
+  WHISPER_SERVICE_URL: string;
+  WHISPER_SERVICE_TOKEN: string;
 }
 
 let dotenvLoaded = false;

@@ -4,19 +4,28 @@ import { useState } from 'react';
 import { ConversationRoom } from './ConversationRoom';
 import { FeedbackList } from '../ResultScreen/components/FeedbackList';
 import type { InterviewSession, Question } from './types';
+import { installFakeRecorder, installFakeSpeech, uninstallFakeRecorder, uninstallFakeSpeech, voice } from './voice/testFakes';
 
 const answerTurn = vi.fn();
+const transcribe = vi.fn();
 vi.mock('../../services/api/interviewApi', () => ({
-  interviewApi: { answerTurn: (...args: unknown[]) => answerTurn(...args) },
+  interviewApi: {
+    answerTurn: (...args: unknown[]) => answerTurn(...args),
+    transcribe: (...args: unknown[]) => transcribe(...args),
+  },
 }));
 
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+  localStorage.clear();
+  uninstallFakeSpeech();
+  uninstallFakeRecorder();
 });
 // Khong tra ve mock tu beforeEach (Vitest se goi gia tri tra ve nhu ham don dep sau test).
 beforeEach(() => {
   answerTurn.mockReset();
+  transcribe.mockReset();
 });
 
 const opening: Question = {
@@ -78,6 +87,7 @@ describe('ConversationRoom', () => {
       questionId: 'q1',
       candidateAnswer: 'Tôi là backend developer 3 năm.',
       skipped: false,
+      inputMode: 'TEXT',
     });
     expect(screen.getByTestId('candidate-message').textContent).toContain('Tôi là backend developer 3 năm.');
     await waitFor(() => expect(screen.getByText('Vai trò cụ thể của bạn là gì?')).toBeTruthy());
@@ -113,6 +123,187 @@ describe('ConversationRoom', () => {
     });
     await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1));
     expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Câu trả lời đang gõ dở', skipped: false });
+  });
+});
+
+const finishTurn = {
+  action: 'FINISH',
+  replayed: false,
+  status: 'EVALUATING',
+  version: 4,
+  conversation: { stage: 'DONE', currentQuestionId: null, mainAsked: 5, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3 },
+  nextQuestion: null,
+};
+const giveConsent = (extra: Record<string, unknown> = {}) =>
+  localStorage.setItem('interviewVoice:v1', JSON.stringify({ speakerOn: false, consentAt: '2026-11-19T00:00:00.000Z', ...extra }));
+const sttOk = (text: string) => ({ transcript: text, language: 'VI', provider: 'mock', truncated: false });
+
+describe('ConversationRoom — giong noi (P4-21)', () => {
+  it('trinh duyet khong ho tro ghi am/doc thi an mic, an loa va goi y go chu', () => {
+    render(<Harness initial={baseSession()} />);
+    expect(screen.queryByTestId('mic-button')).toBeNull();
+    expect(screen.queryByTestId('speaker-toggle')).toBeNull();
+    expect(screen.getByTestId('voice-unsupported')).toBeTruthy();
+  });
+
+  it('lan dau bam mic hoi dong y; noi xong chu vao o nhap, sua lai roi gui voi inputMode MIXED', async () => {
+    const { getUserMedia } = installFakeRecorder();
+    transcribe.mockResolvedValue(sttOk('Em dùng Redis để cache'));
+    answerTurn.mockResolvedValue(finishTurn);
+    render(<Harness initial={baseSession()} />);
+
+    fireEvent.click(screen.getByTestId('mic-button'));
+    expect(screen.getByTestId('voice-consent')).toBeTruthy();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('voice-consent-accept'));
+
+    await waitFor(() => expect(screen.getByTestId('mic-stop')).toBeTruthy());
+    expect(JSON.parse(localStorage.getItem('interviewVoice:v1') ?? '{}').consentAt).toBeTruthy();
+    fireEvent.click(screen.getByTestId('mic-stop'));
+
+    const input = screen.getByTestId('answer-input') as HTMLTextAreaElement;
+    await waitFor(() => expect(input.value).toBe('Em dùng Redis để cache'));
+    expect(transcribe).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({ questionId: 'q1', language: 'VI', audio: expect.any(Blob), durationMs: expect.any(Number) })
+    );
+
+    fireEvent.change(input, { target: { value: 'Em dùng Redis để cache với TTL' } });
+    fireEvent.click(screen.getByTestId('send-button'));
+    await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1));
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Em dùng Redis để cache với TTL', inputMode: 'MIXED' });
+  });
+
+  it('chi noi (khong go) o che do EN: gui language EN, inputMode VOICE; noi them thi noi tiep vao ban nhap', async () => {
+    giveConsent();
+    installFakeRecorder();
+    transcribe.mockResolvedValueOnce(sttOk('I use Redis.')).mockResolvedValueOnce(sttOk('With a TTL.'));
+    answerTurn.mockResolvedValue(finishTurn);
+    render(<Harness initial={baseSession()} />);
+    fireEvent.click(screen.getByText('EN'));
+
+    for (let i = 0; i < 2; i += 1) {
+      fireEvent.click(screen.getByTestId('mic-button'));
+      await waitFor(() => expect(screen.getByTestId('mic-stop')).toBeTruthy());
+      fireEvent.click(screen.getByTestId('mic-stop'));
+      await waitFor(() => expect(transcribe).toHaveBeenCalledTimes(i + 1));
+      await waitFor(() => expect(screen.getByTestId('mic-button')).toBeTruthy());
+    }
+    const input = screen.getByTestId('answer-input') as HTMLTextAreaElement;
+    expect(input.value).toBe('I use Redis.\nWith a TTL.');
+    expect(transcribe.mock.calls[0][1].language).toBe('EN');
+
+    fireEvent.click(screen.getByTestId('send-button'));
+    await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1));
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'I use Redis.\nWith a TTL.', inputMode: 'VOICE' });
+  });
+
+  it('server bao STT_UNAVAILABLE thi bao loi va an mic cho het phien, van go duoc', async () => {
+    giveConsent();
+    installFakeRecorder();
+    transcribe.mockRejectedValue(Object.assign(new Error('unavailable'), { status: 503, code: 'STT_UNAVAILABLE' }));
+    render(<Harness initial={baseSession()} />);
+    fireEvent.click(screen.getByTestId('mic-button'));
+    await waitFor(() => expect(screen.getByTestId('mic-stop')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('mic-stop'));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(screen.queryByTestId('mic-button')).toBeNull();
+    expect((screen.getByTestId('answer-input') as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it('tu choi quyen mic thi huong dan cap quyen', async () => {
+    giveConsent();
+    installFakeRecorder({ deny: true });
+    render(<Harness initial={baseSession()} />);
+    fireEvent.click(screen.getByTestId('mic-button'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/quyền/));
+  });
+
+  it('loa bat: tu doc loi dan + cau hoi hien tai; tat loa thi dung doc va luu lua chon', async () => {
+    const { synth, spoken } = installFakeSpeech([voice('vi-VN', 'Microsoft An'), voice('en-US', 'Zira')]);
+    render(<Harness initial={baseSession()} />);
+    await waitFor(() => expect(synth.speak).toHaveBeenCalled());
+    const text = spoken.map((u) => u.text).join(' ');
+    expect(text).toContain('Chào bạn, mình là người phỏng vấn.');
+    expect(text).toContain('Hãy giới thiệu về bản thân');
+
+    fireEvent.click(screen.getByTestId('speaker-toggle'));
+    expect(synth.cancel).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('interviewVoice:v1') ?? '{}').speakerOn).toBe(false);
+  });
+
+  it('loa tat: khong tu doc, bam Nghe lai thi doc; doi ngon ngu thi dung doc', async () => {
+    localStorage.setItem('interviewVoice:v1', JSON.stringify({ speakerOn: false }));
+    const { synth, spoken } = installFakeSpeech([voice('vi-VN', 'Microsoft An'), voice('en-US', 'Zira')]);
+    render(<Harness initial={baseSession()} />);
+    expect(synth.speak).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('replay-button'));
+    expect(spoken[0].lang).toBe('vi-VN');
+    const cancels = synth.cancel.mock.calls.length;
+    fireEvent.click(screen.getByText('EN'));
+    expect(synth.cancel.mock.calls.length).toBeGreaterThan(cancels);
+    const spokenBefore = spoken.length;
+    fireEvent.click(screen.getByTestId('replay-button'));
+    expect(spoken.length).toBeGreaterThan(spokenBefore);
+    expect(spoken[spoken.length - 1].lang).toBe('en-US');
+  });
+
+  it('cai dat giong doc: doi toc do va giong (rieng tung ngon ngu), luu lai va dung khi Nghe lai', () => {
+    localStorage.setItem('interviewVoice:v1', JSON.stringify({ speakerOn: false }));
+    const { spoken } = installFakeSpeech([
+      voice('vi-VN', 'Microsoft An'),
+      voice('vi-VN', 'Online Natural vi', false),
+      voice('en-US', 'Zira'),
+    ]);
+    render(<Harness initial={baseSession()} />);
+
+    expect(screen.queryByTestId('voice-settings-panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('voice-settings'));
+    fireEvent.change(screen.getByTestId('voice-rate'), { target: { value: '1.5' } });
+    fireEvent.change(screen.getByTestId('voice-select'), { target: { value: 'Online Natural vi-vi-VN' } });
+    // Chon giong online thi bao chu cau hoi se gui toi may chu nha cung cap.
+    expect(screen.getByTestId('voice-online-note')).toBeTruthy();
+
+    const saved = JSON.parse(localStorage.getItem('interviewVoice:v1') ?? '{}');
+    expect(saved.rate).toBe(1.5);
+    expect(saved.voiceURI).toEqual({ vi: 'Online Natural vi-vi-VN' });
+
+    fireEvent.click(screen.getByTestId('replay-button'));
+    const last = spoken[spoken.length - 1];
+    expect(last.voice?.name).toBe('Online Natural vi');
+    expect(last.rate).toBe(1.5);
+
+    // Sang EN: danh sach giong doi theo ngon ngu, lua chon tieng Viet giu nguyen.
+    fireEvent.click(screen.getByText('EN'));
+    const options = Array.from((screen.getByTestId('voice-select') as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(options.some((t) => t?.includes('Zira'))).toBe(true);
+    expect(options.some((t) => t?.includes('Microsoft An'))).toBe(false);
+  });
+
+  it('bat dau ghi am thi dung doc de mic khong thu tieng loa', async () => {
+    giveConsent({ speakerOn: true });
+    const { synth } = installFakeSpeech([voice('vi-VN', 'Microsoft An')]);
+    installFakeRecorder();
+    render(<Harness initial={baseSession()} />);
+    const before = synth.cancel.mock.calls.length;
+    fireEvent.click(screen.getByTestId('mic-button'));
+    await waitFor(() => expect(screen.getByTestId('mic-stop')).toBeTruthy());
+    expect(synth.cancel.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it('het gio khi dang ghi am: dung ghi, cho chuyen chu xong roi moi tu gui', async () => {
+    giveConsent();
+    installFakeRecorder();
+    transcribe.mockResolvedValue(sttOk('Câu trả lời bằng giọng nói'));
+    answerTurn.mockResolvedValue(finishTurn);
+    const almost = { ...opening, askedAt: new Date(Date.now() - 58_500).toISOString() };
+    render(<Harness initial={baseSession({ setupData: { secondsPerQuestion: 60 }, questions: [almost] })} />);
+    fireEvent.click(screen.getByTestId('mic-button'));
+    await waitFor(() => expect(screen.getByTestId('mic-stop')).toBeTruthy());
+
+    await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Câu trả lời bằng giọng nói', skipped: false, inputMode: 'VOICE' });
   });
 });
 

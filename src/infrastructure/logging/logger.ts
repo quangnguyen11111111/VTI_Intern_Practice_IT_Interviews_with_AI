@@ -14,6 +14,8 @@ export const events = [
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',
   'intake.extraction_fallback',
+  // P4-21: chuyen giong noi thanh chu — chi so do, khong bao gio co noi dung loi noi.
+  'stt.transcribed', 'stt.suspect_output', 'stt.failed',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';
@@ -37,6 +39,14 @@ export interface LogFields {
   skippedKnown?: number;
   reasonCode?: string;
   schemaPath?: string;
+  // P4-21 (STT)
+  provider?: string;
+  promptVersion?: string;
+  audioBytes?: number;
+  audioMs?: number;
+  textLength?: number;
+  textHash?: string;
+  totalTokens?: number;
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const hashActorId = (id: string): string | undefined =>
@@ -51,7 +61,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }
@@ -66,12 +76,15 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       promptHash: /^[a-f0-9]{64}$/,
       reasonCode: /^[A-Z][A-Z0-9_]{0,59}$/,
       schemaPath: /^[a-zA-Z0-9_.]{1,120}$/,
+      provider: /^(gemini|whisper|mock|disabled)$/,
+      promptVersion: /^[A-Z0-9]{1,12}-v[0-9]{1,4}$/,
+      textHash: /^[a-f0-9]{16,64}$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {
       const value = scalar(key);
       if (typeof value === 'string' && value.length <= 160 && pattern.test(value)) {
         // IDs/hashes have already been constrained and may contain long numeric runs.
-        safe[key] = ['actorIdHash', 'resourceId', 'promptHash'].includes(key) ? value : redact(value);
+        safe[key] = ['actorIdHash', 'resourceId', 'promptHash', 'textHash'].includes(key) ? value : redact(value);
       }
     }
     sink(JSON.stringify(safe) + '\n');

@@ -127,12 +127,29 @@ const turnBodySchema = z
     questionId: objectIdSchema,
     candidateAnswer: z.string().trim().max(5000, 'Câu trả lời không được vượt quá 5000 ký tự').optional(),
     skipped: z.boolean().optional(),
+    // P4-21: cach nhap cau tra loi (chi de thong ke, khong anh huong cham diem).
+    inputMode: z.enum(['TEXT', 'VOICE', 'MIXED']).optional(),
   })
   .strict()
   .refine((body) => body.skipped === true || (body.candidateAnswer ?? '').length > 0, {
     message: 'Cần nhập câu trả lời hoặc chọn bỏ qua',
     path: ['candidateAnswer'],
   });
+
+// P4-21: chuyen loi noi thanh chu (multipart: cac field den duoi dang chuoi).
+// Tran cung 10 phut; gioi han thuc te (STT_MAX_DURATION_MS) do TranscriptionService ap dung.
+export const TRANSCRIBE_DURATION_HARD_MAX_MS = 600_000;
+export const interviewTranscribeSchema = z.object({
+  body: z
+    .object({
+      questionId: objectIdSchema,
+      language: z.enum(['VI', 'EN']).optional(),
+      durationMs: z.coerce.number().int().min(300).max(TRANSCRIBE_DURATION_HARD_MAX_MS),
+    })
+    .strict(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+});
 
 export const interviewTurnSchema = z.object({
   body: turnBodySchema,

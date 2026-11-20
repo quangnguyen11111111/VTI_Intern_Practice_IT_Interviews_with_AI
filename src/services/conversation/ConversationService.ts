@@ -43,6 +43,8 @@ export interface TurnInput {
   questionId: string;
   candidateAnswer?: string;
   skipped?: boolean;
+  // P4-21: cach nhap cau tra loi; chi luu de thong ke.
+  inputMode?: 'TEXT' | 'VOICE' | 'MIXED';
 }
 
 export type TurnAction = TurnDecision['action'];
@@ -253,6 +255,7 @@ export class ConversationService {
           {
             $set: {
               candidateAnswer: skipped ? null : answerText,
+              answerInputMode: skipped ? null : input.inputMode ?? 'TEXT',
               answerVersion: expectedVersion + 1,
               answeredAt: now,
               localCoverage: planned.answeredCoverage,

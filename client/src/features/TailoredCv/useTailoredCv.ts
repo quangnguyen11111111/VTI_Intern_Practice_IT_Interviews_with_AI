@@ -24,7 +24,19 @@ function readContact(): CvContactInfo {
   }
 }
 
-export const useTailoredCv = (assessmentId: string | undefined) => {
+const ADDED_STORAGE_PREFIX = 'tailored-cv:added:';
+
+function readAddedTexts(assessmentId: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(ADDED_STORAGE_PREFIX + assessmentId);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export const useTailoredCv =(assessmentId: string | undefined) => {
   const [draft, setDraftState] = useState<TailoredCvDraft | null>(null);
   const [jobTitle, setJobTitle] = useState('');
   const [inserts, setInserts] = useState<TailoredCvInsert[]>([]);
@@ -104,9 +116,30 @@ export const useTailoredCv = (assessmentId: string | undefined) => {
     []
   );
 
-  const markInserted = useCallback((requirementId: string) => {
-    setInsertedIds((prev) => new Set(prev).add(requirementId));
-  }, []);
+  // Cac cau da them tu goi y, luu tren trinh duyet theo tung bao cao de van to mau sau khi tai lai trang.
+  const loadAdded = (id: string | undefined) => ({ id, texts: id ? readAddedTexts(id) : [] });
+  const [added, setAdded] = useState(() => loadAdded(assessmentId));
+  if (added.id !== assessmentId) setAdded(loadAdded(assessmentId));
+  const addedTexts = added.texts;
+
+  const markInserted = useCallback(
+    (requirementId: string, text: string) => {
+      setInsertedIds((prev) => new Set(prev).add(requirementId));
+      setAdded((prev) => {
+        if (prev.texts.includes(text)) return prev;
+        const next = { id: prev.id, texts: [...prev.texts, text] };
+        if (next.id) {
+          try {
+            window.localStorage.setItem(ADDED_STORAGE_PREFIX + next.id, JSON.stringify(next.texts));
+          } catch {
+            // Storage may be unavailable; highlighting still works for this session.
+          }
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   /** CONFIRM answer, then re-save so the server returns the updated inserts and score. */
   const confirm = useCallback(
@@ -169,6 +202,7 @@ export const useTailoredCv = (assessmentId: string | undefined) => {
     inserts,
     insertedIds,
     markInserted,
+    addedTexts,
     projection,
     isLoading,
     error,

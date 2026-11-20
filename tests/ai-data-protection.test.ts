@@ -145,6 +145,20 @@ describe('SEC-03 classified bounded retries', () => {
     await expect(providerRetry(call)).rejects.toMatchObject({code:'AI_PROVIDER_UNAVAILABLE',message:'AI provider unavailable'});
     expect(call).toHaveBeenCalledTimes(1);
   });
+  it('does not retry 429 when the daily quota is exhausted (quotaId PerDay)', async () => {
+    const call=vi.fn().mockRejectedValue({status:429,message:'quota',errorDetails:[{'@type':'type.googleapis.com/google.rpc.QuotaFailure',violations:[{quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}]});
+    await expect(providerRetry(call)).rejects.toMatchObject({code:'AI_PROVIDER_UNAVAILABLE'});
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+  it('does not retry 429 when the message says the per-day limit is exceeded', async () => {
+    const call=vi.fn().mockRejectedValue({status:429,message:'Generate content requests per day limit exceeded on Free Tier'});
+    await expect(providerRetry(call)).rejects.toMatchObject({code:'AI_PROVIDER_UNAVAILABLE'});
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+  it('still retries per-minute 429 (quotaId PerMinute)', async () => {
+    vi.useFakeTimers(); const call=vi.fn().mockRejectedValueOnce({status:429,errorDetails:[{violations:[{quotaId:'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'}]}]}).mockResolvedValue('ok');
+    const result=providerRetry(call); await vi.runAllTimersAsync(); expect(await result).toBe('ok'); expect(call).toHaveBeenCalledTimes(2);
+  });
   it('aborts timeouts, limits attempts and total elapsed time', async () => {
     vi.useFakeTimers(); const signals:AbortSignal[]=[];
     const call=vi.fn((signal:AbortSignal)=>{signals.push(signal);return new Promise(()=>{});});

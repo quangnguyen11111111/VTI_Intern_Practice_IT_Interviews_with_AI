@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { interviewApi } from '../../services/api/interviewApi';
+import { interviewApi, type AnswerInputMode } from '../../services/api/interviewApi';
 import type { InterviewSession, Question } from './types';
+import { canRecord, canSpeak, voiceFeatureEnabled } from './voice/voiceSupport';
+import { useVoicePrefs } from './voice/useVoicePrefs';
+import { useSpeechSynthesis } from './voice/useSpeechSynthesis';
+import { useVoiceAnswer } from './voice/useVoiceAnswer';
+import { MicButton, SpeakerToggle, VoiceConsentDialog, VoiceSettings } from './voice/VoiceControls';
 import { DEFAULT_SECONDS_PER_QUESTION, PHASE_LABEL, TURN_WARNING_SECONDS } from './constants';
 import { useBeforeUnload } from './hooks/useBeforeUnload';
 
@@ -58,12 +63,14 @@ function formatSeconds(total: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-const InterviewerBubble: React.FC<{ question: Question; lang: Lang; animate: boolean; topicNumber: number | null }> = ({
-  question,
-  lang,
-  animate,
-  topicNumber,
-}) => {
+const InterviewerBubble: React.FC<{
+  question: Question;
+  lang: Lang;
+  animate: boolean;
+  topicNumber: number | null;
+  // P4-21: nut "Nghe lai" (chi cau hien tai, khi co giong doc).
+  onReplay?: () => void;
+}> = ({ question, lang, animate, topicNumber, onReplay }) => {
   const content = useTypewriter(question.content[lang], animate);
   const isFollowUp = question.kind === 'FOLLOW_UP';
   return (
@@ -93,6 +100,16 @@ const InterviewerBubble: React.FC<{ question: Question; lang: Lang; animate: boo
               {question.contextLabel[lang]}
             </span>
           )}
+          {onReplay && (
+            <button
+              type="button"
+              data-testid="replay-button"
+              onClick={onReplay}
+              className="ml-auto text-xs font-semibold text-primary-700 hover:underline"
+            >
+              {lang === 'vi' ? 'Nghe lại' : 'Replay'}
+            </button>
+          )}
         </div>
         {question.interviewerLead?.[lang] && <p className="text-sm text-fg-muted mb-1.5">{question.interviewerLead[lang]}</p>}
         <p className="text-fg font-medium leading-relaxed whitespace-pre-line">{content}</p>
@@ -121,36 +138,99 @@ interface ComposerProps {
   pending: boolean;
   expired: boolean;
   error: string | null;
-  onSend: (text: string, skipped: boolean) => void;
+  onSend: (text: string, skipped: boolean, inputMode: AnswerInputMode) => void;
+  voice: ComposerVoiceProps;
+}
+
+// P4-21: phan giong noi cua o nhap (do phong truyen xuong).
+interface ComposerVoiceProps {
+  // Hien nut mic (trinh duyet ghi am duoc + server chua bao tat).
+  micAvailable: boolean;
+  // Trinh duyet khong ho tro ghi am (hien goi y go chu).
+  unsupported: boolean;
+  consentGiven: boolean;
+  onConsent: () => void;
+  onBeforeRecord: () => void;
+  onUnavailable: () => void;
 }
 
 // O nhap cau tra loi cho MOT luot (key theo questionId): nhap nhap luu sessionStorage, het gio tu gui.
-const AnswerComposer: React.FC<ComposerProps> = ({ sessionId, questionId, isClosing, lang, pending, expired, error, onSend }) => {
+// P4-21: co the noi thay vi go; ban chu duoc noi vao o nhap de sua truoc khi gui.
+const AnswerComposer: React.FC<ComposerProps> = ({ sessionId, questionId, isClosing, lang, pending, expired, error, onSend, voice }) => {
   const [draft, setDraft] = useState(() => sessionStorage.getItem(draftKey(sessionId, questionId)) ?? '');
   const autoSentRef = useRef(false);
+  const usedVoiceRef = useRef(false);
+  const typedRef = useRef(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const updateDraft = (value: string) => {
+  const saveDraft = (value: string) => {
     setDraft(value);
     sessionStorage.setItem(draftKey(sessionId, questionId), value);
   };
 
+  const updateDraft = (value: string) => {
+    typedRef.current = true;
+    saveDraft(value);
+  };
+
+  const inputMode = (): AnswerInputMode => (usedVoiceRef.current ? (typedRef.current ? 'MIXED' : 'VOICE') : 'TEXT');
+
+  const appendTranscript = (text: string) => {
+    usedVoiceRef.current = true;
+    setDraft((prev) => {
+      const next = prev.trim() ? `${prev.replace(/\s+$/, '')}\n${text}` : text;
+      sessionStorage.setItem(draftKey(sessionId, questionId), next);
+      return next;
+    });
+    window.setTimeout(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  };
+
+  const voiceAnswer = useVoiceAnswer({
+    sessionId,
+    questionId,
+    lang,
+    consentGiven: voice.consentGiven,
+    onConsent: voice.onConsent,
+    onBeforeRecord: voice.onBeforeRecord,
+    onTranscript: appendTranscript,
+    onUnavailable: voice.onUnavailable,
+  });
+  const voiceBusy = voiceAnswer.phase !== 'idle';
+
+  // Het gio: dang ghi am thi dung ghi va cho chuyen chu xong roi moi gui (khong mat cau tra loi).
   useEffect(() => {
     if (!expired || pending || autoSentRef.current) return;
+    if (voiceAnswer.phase === 'recording') {
+      void voiceAnswer.stopAndTranscribe();
+      return;
+    }
+    if (voiceAnswer.phase !== 'idle') return;
     autoSentRef.current = true;
     const text = draft.trim();
-    onSend(text, text.length === 0);
-  }, [expired, pending, draft, onSend]);
+    onSend(text, text.length === 0, inputMode());
+  }, [expired, pending, draft, onSend, voiceAnswer]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      if (draft.trim()) onSend(draft.trim(), false);
+      if (draft.trim() && !voiceBusy) onSend(draft.trim(), false, inputMode());
     }
   };
 
+  const alertText = error ?? voiceAnswer.error;
+
   return (
     <footer className="bg-surface rounded-3xl p-4 shadow-sm flex flex-col gap-3">
+      {voiceAnswer.consentOpen && (
+        <VoiceConsentDialog lang={lang} onAccept={voiceAnswer.acceptConsent} onCancel={voiceAnswer.cancelConsent} />
+      )}
       <textarea
+        ref={textareaRef}
         data-testid="answer-input"
         value={draft}
         onChange={(e) => updateDraft(e.target.value)}
@@ -164,33 +244,52 @@ const AnswerComposer: React.FC<ComposerProps> = ({ sessionId, questionId, isClos
               ? 'Bạn có thể đặt câu hỏi cho nhà tuyển dụng (không tính điểm)...'
               : 'Ask the interviewer anything (not scored)...'
             : lang === 'vi'
-              ? 'Trả lời như khi phỏng vấn thật...'
-              : 'Answer as you would in a real interview...'
+              ? 'Trả lời như khi phỏng vấn thật: gõ hoặc bấm "Nói câu trả lời"...'
+              : 'Answer as you would in a real interview: type or press "Speak"...'
         }
         className="w-full bg-surface-2 border border-line rounded-2xl p-4 text-fg-soft resize-none focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 disabled:opacity-60"
       />
-      {error && (
+      {alertText && (
         <p role="alert" className="text-sm text-red-700">
-          {error}
+          {alertText}
         </p>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-fg-subtle">
-          {draft.length > 0 ? `${draft.length} ký tự · ` : ''}Ctrl + Enter {lang === 'vi' ? 'để gửi' : 'to send'}
-        </span>
+      {voice.unsupported && (
+        <p data-testid="voice-unsupported" className="text-xs text-fg-subtle">
+          {lang === 'vi'
+            ? 'Trình duyệt này chưa hỗ trợ ghi âm, hãy gõ câu trả lời.'
+            : 'This browser cannot record audio, please type your answer.'}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {(voice.micAvailable || voiceBusy) && (
+            <MicButton
+              phase={voiceAnswer.phase}
+              elapsedMs={voiceAnswer.elapsedMs}
+              lang={lang}
+              disabled={pending}
+              onStart={voiceAnswer.onMicClick}
+              onStop={() => void voiceAnswer.stopAndTranscribe()}
+            />
+          )}
+          <span className="text-xs text-fg-subtle">
+            {draft.length > 0 ? `${draft.length} ký tự · ` : ''}Ctrl + Enter {lang === 'vi' ? 'để gửi' : 'to send'}
+          </span>
+        </div>
         <div className="flex gap-2">
           <button
             data-testid="skip-button"
-            onClick={() => onSend('', true)}
-            disabled={pending}
+            onClick={() => onSend('', true, 'TEXT')}
+            disabled={pending || voiceBusy}
             className="px-4 py-2.5 rounded-xl font-semibold text-fg-muted bg-surface-3 hover:bg-surface-4 disabled:opacity-50"
           >
             {isClosing ? (lang === 'vi' ? 'Không có câu hỏi' : 'No questions') : lang === 'vi' ? 'Bỏ qua' : 'Skip'}
           </button>
           <button
             data-testid="send-button"
-            onClick={() => onSend(draft.trim(), false)}
-            disabled={pending || draft.trim().length === 0}
+            onClick={() => onSend(draft.trim(), false, inputMode())}
+            disabled={pending || voiceBusy || draft.trim().length === 0}
             className="px-5 py-2.5 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50"
           >
             {isClosing ? (lang === 'vi' ? 'Gửi & kết thúc' : 'Send & finish') : lang === 'vi' ? 'Gửi câu trả lời' : 'Send answer'}
@@ -232,23 +331,60 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
 
   useBeforeUnload(session.status === 'IN_PROGRESS');
 
+  // P4-21: giong noi. Doc cau hoi bang giong cua trinh duyet; ngon ngu theo nut vi/en cua phong.
+  const { prefs, update: updatePrefs } = useVoicePrefs();
+  const tts = useSpeechSynthesis(lang, {
+    allowOnlineVoice: prefs.allowOnlineVoice,
+    rate: prefs.rate,
+    voiceURI: prefs.voiceURI?.[lang],
+  });
+  const [sttUnavailable, setSttUnavailable] = useState(false);
+  const speechReady = canSpeak() && tts.available;
+  const recordSupported = voiceFeatureEnabled() && canRecord();
+  const textToRead = useCallback(
+    (q: Question) => [q.interviewerLead?.[lang], q.content[lang]].filter(Boolean).join(' '),
+    [lang]
+  );
+
+  const changeLang = (value: Lang) => {
+    // Dung doc; nguoi dung bam "Nghe lai" de nghe bang ngon ngu moi.
+    tts.stop();
+    setLang(value);
+  };
+
+  const toggleSpeaker = () => {
+    if (prefs.speakerOn) tts.stop();
+    updatePrefs({ speakerOn: !prefs.speakerOn });
+  };
+
+  // Tu doc moi cau hoi moi dung mot lan (ke ca cau dau khi vao phong), neu loa dang bat.
+  const readForIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!current || !currentId || readForIdRef.current === currentId) return;
+    if (!prefs.speakerOn || !speechReady || current.answeredAt) return;
+    readForIdRef.current = currentId;
+    tts.speak(textToRead(current));
+  }, [currentId, current, prefs.speakerOn, speechReady, tts, textToRead]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [questions.length, pending]);
 
   const send = useCallback(
-    async (text: string, skipped: boolean) => {
+    async (text: string, skipped: boolean, inputMode: AnswerInputMode = 'TEXT') => {
       if (!current || pending) return;
       const questionId = qid(current);
       const isSkipped = skipped || text.length === 0;
       setPending(true);
       setError(null);
+      tts.stop();
       try {
         const result = await interviewApi.answerTurn(sessionId, {
           expectedVersion: session.version,
           questionId,
           candidateAnswer: isSkipped ? undefined : text,
           skipped: isSkipped,
+          inputMode,
         });
         sessionStorage.removeItem(draftKey(sessionId, questionId));
         if (result.replayed) {
@@ -282,7 +418,7 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
         setPending(false);
       }
     },
-    [current, pending, sessionId, session, questions, onSessionChange, onReload]
+    [current, pending, sessionId, session, questions, onSessionChange, onReload, tts]
   );
 
   // Dong ho TUNG LUOT (P4-14): tinh tu luc cau hoi duoc dat ra (askedAt tu server).
@@ -334,16 +470,29 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
               {formatSeconds(remaining)}
             </span>
           </div>
+          <div className="flex items-center gap-2">
+          {speechReady && <SpeakerToggle on={prefs.speakerOn} lang={lang} onToggle={toggleSpeaker} />}
+          {speechReady && (
+            <VoiceSettings
+              lang={lang}
+              rate={prefs.rate}
+              voices={tts.voices}
+              currentVoiceURI={tts.currentVoiceURI}
+              onRateChange={(rate) => updatePrefs({ rate })}
+              onVoiceChange={(voiceURI) => updatePrefs({ voiceURI: { ...prefs.voiceURI, [lang]: voiceURI } })}
+            />
+          )}
           <div className="bg-surface-3 p-1 rounded-lg inline-flex">
             {(['vi', 'en'] as const).map((value) => (
               <button
                 key={value}
-                onClick={() => setLang(value)}
+                onClick={() => changeLang(value)}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold ${lang === value ? 'bg-surface text-primary-700 shadow-sm' : 'text-fg-muted'}`}
               >
                 {value.toUpperCase()}
               </button>
             ))}
+          </div>
           </div>
         </header>
 
@@ -366,6 +515,7 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
                   lang={lang}
                   animate={id === animatedId}
                   topicNumber={topicNumbers.get(id) ?? null}
+                  onReplay={speechReady && id === currentId && !answered ? () => tts.speak(textToRead(question)) : undefined}
                 />
                 {answered && <CandidateBubble answer={question.candidateAnswer} lang={lang} />}
               </React.Fragment>
@@ -390,7 +540,15 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
             pending={pending}
             expired={!!askedAtMs && remaining === 0}
             error={error}
-            onSend={(text, skipped) => void send(text, skipped)}
+            onSend={(text, skipped, inputMode) => void send(text, skipped, inputMode)}
+            voice={{
+              micAvailable: recordSupported && !sttUnavailable,
+              unsupported: !recordSupported,
+              consentGiven: !!prefs.consentAt,
+              onConsent: () => updatePrefs({ consentAt: new Date().toISOString() }),
+              onBeforeRecord: tts.stop,
+              onUnavailable: () => setSttUnavailable(true),
+            }}
           />
         )}
       </div>

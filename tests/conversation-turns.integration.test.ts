@@ -379,3 +379,31 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(await InterviewQuestionModel.countDocuments({ sessionId: session._id })).toBe(5);
   });
 });
+
+describe('P4-21 inputMode cua luot tra loi', () => {
+  it('luu cach nhap (VOICE/MIXED) vao cau hoi, mac dinh TEXT, khong anh huong cham diem', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices();
+    const { userId, sessionId } = await startConversation(services, ids);
+
+    let session = await current(sessionId);
+    const firstId = session.conversation!.currentQuestionId!;
+    const turn = await services.conversation.answerTurn(sessionId, userId, 'turn-key-voice-01', session.version, {
+      questionId: firstId,
+      candidateAnswer: STRONG,
+      inputMode: 'VOICE',
+    });
+    expect(turn.action).toBe('NEXT');
+    const first = await InterviewQuestionModel.findById(firstId).lean();
+    expect(first?.answerInputMode).toBe('VOICE');
+
+    await services.conversation.answerTurn(sessionId, userId, 'turn-key-voice-02', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: STRONG,
+    });
+    const second = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
+    expect(second?.answerInputMode).toBe('TEXT');
+    session = await current(sessionId);
+    expect(session.status).toBe('IN_PROGRESS');
+  });
+});

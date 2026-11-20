@@ -80,7 +80,7 @@ export const globalErrorHandler = (
   } else if (err instanceof multer.MulterError) {
     statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     message = err.code === 'LIMIT_FILE_SIZE'
-      ? 'Tệp tải lên vượt quá giới hạn 5MB'
+      ? 'Tệp tải lên vượt quá dung lượng cho phép'
       : 'Yêu cầu tải tệp không hợp lệ';
     code = err.code === 'LIMIT_FILE_SIZE' ? 'UPLOAD_TOO_LARGE' : 'INVALID_UPLOAD';
   }

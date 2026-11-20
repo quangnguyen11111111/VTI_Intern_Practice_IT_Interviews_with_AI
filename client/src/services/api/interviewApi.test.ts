@@ -64,6 +64,40 @@ describe('interview API concurrency contracts', () => {
     expect(first.headers['Idempotency-Key']).not.toBe(second.headers['Idempotency-Key']);
   });
 
+  it('sends inputMode with a turn only when provided', async () => {
+    await interviewApi.answerTurn('session-9', { expectedVersion: 7, questionId: 'q-1', candidateAnswer: 'Redis', inputMode: 'VOICE' });
+    expect(JSON.parse(apiMocks.request.mock.calls[0][1].body)).toEqual({
+      expectedVersion: 7,
+      questionId: 'q-1',
+      candidateAnswer: 'Redis',
+      inputMode: 'VOICE',
+    });
+  });
+
+  it('uploads recorded audio as multipart for transcription and surfaces the error code', async () => {
+    apiMocks.authenticatedFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      data: { transcript: 'Tôi dùng Redis', language: 'VI', provider: 'gemini', truncated: false },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const audio = new Blob(['abc'], { type: 'audio/webm;codecs=opus' });
+    const result = await interviewApi.transcribe('session-5', { audio, questionId: 'q-1', language: 'VI', durationMs: 4200 });
+
+    expect(result.transcript).toBe('Tôi dùng Redis');
+    const [path, init] = apiMocks.authenticatedFetch.mock.calls[0];
+    expect(path).toBe('interviews/session-5/transcribe');
+    expect(init.method).toBe('POST');
+    const form = init.body as FormData;
+    expect(form.get('questionId')).toBe('q-1');
+    expect(form.get('language')).toBe('VI');
+    expect(form.get('durationMs')).toBe('4200');
+    expect((form.get('audio') as File).name).toBe('answer.webm');
+
+    apiMocks.authenticatedFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      success: false, message: 'Không khả dụng', code: 'STT_UNAVAILABLE',
+    }), { status: 503, headers: { 'Content-Type': 'application/json' } }));
+    await expect(interviewApi.transcribe('session-5', { audio, questionId: 'q-1', language: 'VI', durationMs: 4200 }))
+      .rejects.toMatchObject({ status: 503, code: 'STT_UNAVAILABLE' });
+  });
+
   it('uses the refresh-aware authenticated path for JD uploads', async () => {
     apiMocks.authenticatedFetch.mockResolvedValue(new Response(JSON.stringify({
       data: { _id: 'session-4' },

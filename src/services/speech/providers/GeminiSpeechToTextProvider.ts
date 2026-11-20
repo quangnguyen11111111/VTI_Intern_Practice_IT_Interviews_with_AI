@@ -1,0 +1,64 @@
+import { inject, injectable } from 'tsyringe';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { AppEnv } from '../../../config/env';
+import { providerRetry } from '../../ai/provider-retry';
+import { outputError } from '../../ai/prompt-security';
+import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from '../ISpeechToTextProvider';
+import { transcribePrompt } from '../transcribe-prompt';
+
+const MAX_OUTPUT_TOKENS = 2048;
+
+// P4-21: chep loi bang Gemini (audio inline). Khong log prompt, audio hay ket qua.
+// Trien khai that phai dung goi tra phi (goi mien phi co the dung du lieu de huan luyen).
+@injectable()
+export class GeminiSpeechToTextProvider implements ISpeechToTextProvider {
+  private readonly genAI: GoogleGenerativeAI;
+
+  constructor(@inject('AppEnv') private readonly env: AppEnv) {
+    this.genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+  }
+
+  async transcribe(input: TranscribeInput): Promise<TranscribeResult> {
+    const modelName = this.env.STT_GEMINI_MODEL || this.env.GEMINI_MODEL;
+    const prompt = transcribePrompt(input.language, input.hints);
+    const model = this.genAI.getGenerativeModel({
+      model: modelName,
+      systemInstruction: prompt.systemInstruction,
+      generationConfig: { temperature: 0, maxOutputTokens: MAX_OUTPUT_TOKENS, responseMimeType: 'text/plain' },
+    });
+    const timeoutMs = this.env.STT_TIMEOUT_MS;
+    const result = await providerRetry(
+      (signal) =>
+        model.generateContent(
+          {
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { inlineData: { mimeType: input.mimeType, data: input.audio.toString('base64') } },
+                  { text: prompt.userContent },
+                ],
+              },
+            ],
+          },
+          { signal: input.signal ? AbortSignal.any([signal, input.signal]) : signal }
+        ),
+      { attempts: 2, totalMs: timeoutMs, attemptMs: timeoutMs, baseMs: 250 }
+    );
+    const response = result.response;
+    if (response.promptFeedback?.blockReason || response.candidates?.length !== 1) throw outputError();
+    const finish = response.candidates[0].finishReason;
+    if (finish !== 'STOP' && finish !== 'MAX_TOKENS') throw outputError();
+    const usage = response.usageMetadata;
+    return {
+      text: response.text(),
+      provider: 'gemini',
+      model: modelName,
+      usage: {
+        promptTokens: usage?.promptTokenCount ?? 0,
+        candidatesTokens: usage?.candidatesTokenCount ?? 0,
+        totalTokens: usage?.totalTokenCount ?? 0,
+      },
+    };
+  }
+}

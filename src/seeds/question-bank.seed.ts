@@ -27,6 +27,12 @@ interface TechDefinition {
   concepts: Concept[];
 }
 
+// Noi " trong <cong nghe>" vao khai niem, tru khi khai niem da nhac ten cong nghe
+// (vd "cac phase cua event loop trong Node.js" -> khong them "trong Node.js" lan nua).
+export function withTech(concept: string, label: string, joiner: 'trong' | 'in'): string {
+  return concept.toLowerCase().includes(label.toLowerCase()) ? concept : `${concept} ${joiner} ${label}`;
+}
+
 const TECHS: TechDefinition[] = [
   {
     code: 'REACT',
@@ -214,7 +220,7 @@ function followUps(tier: Tier, concept: Concept): IQuestionFollowUp[] {
   ];
 }
 
-function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: number, tier: Tier): GeneratedQuestion {
+export function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: number, tier: Tier): GeneratedQuestion {
   const code = `Q-${tech.code}-${tier}-${String(conceptIndex + 1).padStart(2, '0')}`;
   const aliases = [concept.en.toLowerCase(), ...concept.en.toLowerCase().split(' ').filter((w) => w.length > 3)].slice(0, 6);
 
@@ -223,8 +229,8 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
     return {
       code,
       content: {
-        en: `What is ${concept.en} in ${tech.labelEn}? Explain it with a simple example.`,
-        vi: `${capitalize(concept.vi)} trong ${tech.labelVi} là gì? Hãy giải thích bằng một ví dụ đơn giản.`,
+        en: `What is ${withTech(concept.en, tech.labelEn, 'in')}? Explain it with a simple example.`,
+        vi: `${capitalize(withTech(concept.vi, tech.labelVi, 'trong'))} là gì? Hãy giải thích bằng một ví dụ đơn giản.`,
       },
       type: 'THEORY',
       difficulty,
@@ -244,8 +250,8 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
     return {
       code,
       content: {
-        en: `Compare two approaches to ${concept.en} in ${tech.labelEn}, and explain when you would pick each one in a real project.`,
-        vi: `So sánh hai cách xử lý ${concept.vi} trong ${tech.labelVi}, và giải thích khi nào bạn chọn cách nào trong một dự án thực tế.`,
+        en: `Compare two approaches to ${withTech(concept.en, tech.labelEn, 'in')}, and explain when you would pick each one in a real project.`,
+        vi: `So sánh hai cách xử lý ${withTech(concept.vi, tech.labelVi, 'trong')}, và giải thích khi nào bạn chọn cách nào trong một dự án thực tế.`,
       },
       type: 'PRACTICAL',
       difficulty,
@@ -257,8 +263,8 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
       ),
       followUps: followUps(tier, concept),
       modelAnswer: {
-        en: `A strong answer names two realistic approaches to ${concept.en} in ${tech.labelEn}, explains the operational tradeoff between them (performance, complexity, or risk), and gives a clear rule of thumb for choosing one over the other depending on team size, traffic, or data volume.`,
-        vi: `Câu trả lời tốt cần nêu được hai cách xử lý thực tế cho ${concept.vi} trong ${tech.labelVi}, giải thích đánh đổi vận hành giữa chúng (hiệu năng, độ phức tạp hoặc rủi ro), và đưa ra tiêu chí rõ ràng để chọn cách phù hợp theo quy mô team, lưu lượng hoặc khối lượng dữ liệu.`,
+        en: `A strong answer names two realistic approaches to ${withTech(concept.en, tech.labelEn, 'in')}, explains the operational tradeoff between them (performance, complexity, or risk), and gives a clear rule of thumb for choosing one over the other depending on team size, traffic, or data volume.`,
+        vi: `Câu trả lời tốt cần nêu được hai cách xử lý thực tế cho ${withTech(concept.vi, tech.labelVi, 'trong')}, giải thích đánh đổi vận hành giữa chúng (hiệu năng, độ phức tạp hoặc rủi ro), và đưa ra tiêu chí rõ ràng để chọn cách phù hợp theo quy mô team, lưu lượng hoặc khối lượng dữ liệu.`,
       },
       techCode: tech.code,
     };
@@ -269,8 +275,8 @@ function buildVariant(tech: TechDefinition, concept: Concept, conceptIndex: numb
   return {
     code,
     content: {
-      en: `Design how you would handle ${concept.en} in ${tech.labelEn} for a high-traffic production system. Walk through the tradeoffs you would make.`,
-      vi: `Thiết kế cách bạn xử lý ${concept.vi} trong ${tech.labelVi} cho một hệ thống production có lưu lượng lớn. Trình bày các đánh đổi bạn sẽ chấp nhận.`,
+      en: `Design how you would handle ${withTech(concept.en, tech.labelEn, 'in')} for a high-traffic production system. Walk through the tradeoffs you would make.`,
+      vi: `Thiết kế cách bạn xử lý ${withTech(concept.vi, tech.labelVi, 'trong')} cho một hệ thống production có lưu lượng lớn. Trình bày các đánh đổi bạn sẽ chấp nhận.`,
     },
     type,
     difficulty,
@@ -335,6 +341,9 @@ const DISCOVERY_QUESTIONS: Array<{ en: string; vi: string }> = [
     vi: 'Bạn muốn kỹ năng kỹ thuật của mình đạt đến đâu trong hai năm tới?',
   },
 ];
+
+// Dung trong test va script sua noi dung cau da seed.
+export const QUESTION_BANK_TECHS = TECHS;
 
 export const seedQuestionBank = async () => {
   console.log('🔄 Đang seed dữ liệu QuestionBankItem...');

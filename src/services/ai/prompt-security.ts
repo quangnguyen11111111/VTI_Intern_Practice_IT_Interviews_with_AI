@@ -70,7 +70,7 @@ function idInput(value: unknown): string {
   if (typeof value !== 'string' || value.length > 120) throw inputError();
   return value.trim();
 }
-function delimit(data: unknown): string {
+export function delimit(data: unknown): string {
   // Encode every delimiter character, including input attempting to close and reopen a role.
   const encoded = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   if (encoded.length > 100000) throw inputError();
