@@ -8,6 +8,12 @@
 
 | File | Tác dụng |
 |---|---|
-| [`AuthService.ts`](AuthService.ts) | Toàn bộ nghiệp vụ auth: bcrypt hash, so sánh constant-time (dummy hash), cấp JWT access/refresh, lưu hash refresh token, refresh rotation + phát hiện reuse (thu hồi cả token family), logout idempotent, khoá user, đổi mật khẩu (tăng credentialVersion), quên mật khẩu bằng OTP (HMAC email/OTP, rate limit), đăng nhập Google. |
+| [`account-security.ts`](account-security.ts) | Admin khoá tài khoản (có audit log) và người dùng đổi mật khẩu (tăng credentialVersion để vô hiệu token cũ). |
+| [`auth-shared.ts`](auth-shared.ts) | Hằng số và hàm dùng chung cho các file auth: hash giả để so sánh thời gian cố định, kiểm tra định danh refresh token, chuyển user sang dạng an toàn để trả về client. |
+| [`AuthService.ts`](AuthService.ts) | Cửa ngõ của nghiệp vụ xác thực: gom và xuất lại (re-export) các hàm auth từ các file con (đăng ký/đăng nhập, refresh/đăng xuất, khoá tài khoản/đổi mật khẩu, quên mật khẩu, Google). Controller và test import từ file này nên không cần biết hàm nằm ở file con nào. |
+| [`google-login.ts`](google-login.ts) | Đăng nhập bằng Google: xác minh ID token, tạo hoặc liên kết tài khoản, cấp cặp JWT. |
 | [`GoogleIdentityService.ts`](GoogleIdentityService.ts) | Xác minh Google ID token (Google Identity Services) và ánh xạ sang user. |
+| [`password-reset.ts`](password-reset.ts) | Quên mật khẩu bằng OTP qua email: băm HMAC email/OTP, giữ chỗ chống spam, gửi OTP, đặt lại mật khẩu. |
 | [`ProfileService.ts`](ProfileService.ts) | Nghiệp vụ hồ sơ người dùng & đồng ý CV. |
+| [`refresh-logout.ts`](refresh-logout.ts) | Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả "token family") và đăng xuất idempotent. |
+| [`register-login.ts`](register-login.ts) | Đăng ký tài khoản và đăng nhập bằng email + mật khẩu (bcrypt, so sánh thời gian cố định, cấp cặp JWT, lưu hash refresh token). |
