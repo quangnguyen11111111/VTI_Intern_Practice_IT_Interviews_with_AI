@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service hạn mức tải JD/CV mỗi ngày. Dùng làm token để
+//   inject qua DI.
 export interface IntakeQuotaResult {
   reserved: boolean;
   alreadyExists: boolean;

@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho số liệu thống kê (admin).
 import type {
   AdminMetricsData,
   AdminMetricsDateRange

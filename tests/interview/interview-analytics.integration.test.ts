@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API thống kê phỏng vấn.
 import 'dotenv/config';
 
 import {

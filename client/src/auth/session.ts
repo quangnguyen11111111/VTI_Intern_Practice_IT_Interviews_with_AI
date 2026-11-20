@@ -1,3 +1,5 @@
+// Tác dụng: Access token chỉ giữ trong bộ nhớ; refresh token trong `sessionStorage` (key
+//   `ME_ai_refresh_token`).
 const REFRESH_TOKEN_KEY = "ME_ai_refresh_token";
 let accessToken: string | null = null;
 

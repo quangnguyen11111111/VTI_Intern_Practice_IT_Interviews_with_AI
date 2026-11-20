@@ -1,3 +1,5 @@
+// Tác dụng: State IN_PROGRESS: nộp bài, lưu tiến độ, có đánh giá đồng bộ dự phòng và lưu feedback từng
+//   câu.
 import {
   IInterviewState,
   InterviewStatus

@@ -1,3 +1,4 @@
+// Tác dụng: STT bị tắt (báo lỗi khi gọi).
 import { injectable } from 'tsyringe';
 import { AppError } from '../../../utils/AppError';
 import { ISpeechToTextProvider, TranscribeResult } from './ISpeechToTextProvider';

@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho blueprint phỏng vấn (admin).
 import { request } from '../../auth/apiClient';
 import type {
   BlueprintFormValues,

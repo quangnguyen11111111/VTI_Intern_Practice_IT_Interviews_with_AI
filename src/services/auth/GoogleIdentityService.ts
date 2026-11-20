@@ -1,3 +1,4 @@
+// Tác dụng: Xác minh Google ID token (Google Identity Services) và ánh xạ sang user.
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getEnv } from '../../config/env';

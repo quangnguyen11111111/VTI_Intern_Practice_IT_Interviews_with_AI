@@ -1,3 +1,5 @@
+// Tác dụng: Kế hoạch 5 giai đoạn khi có JD+CV: OPENING → CV_DEEP_DIVE → JD_TECHNICAL ×2 → SCENARIO
+//   (hàm thuần).
 import { InterviewPracticeMode } from '../../domain/interview/types';
 import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import { InterviewPhase, QuestionSource } from './types';

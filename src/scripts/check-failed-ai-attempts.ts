@@ -1,5 +1,5 @@
-// Tác dụng: script gỡ lỗi, in ra lần gọi AI (ProviderUsageAttempt) và thao tác (OperationRecord)
-// bị FAILED gần nhất để xem nguyên nhân. Chạy: npx tsx src/scripts/check-failed-ai-attempts.ts
+// Tác dụng: Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất.
+// Chạy: npx tsx src/scripts/check-failed-ai-attempts.ts
 import mongoose from 'mongoose';
 import { getEnv } from '../config/env';
 import { ProviderUsageAttemptModel } from '../models/provider-usage-attempt.model';

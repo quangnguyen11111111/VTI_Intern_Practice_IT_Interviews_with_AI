@@ -1,3 +1,4 @@
+// Tác dụng: Như trên cho quota phỏng vấn.
 import { injectable } from 'tsyringe';
 
 import { InterviewQuotaModel } from '../models/interview-quota.model';

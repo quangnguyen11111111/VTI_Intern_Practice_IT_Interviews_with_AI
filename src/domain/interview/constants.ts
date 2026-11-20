@@ -1,3 +1,4 @@
+// Tác dụng: Hằng số `QUESTION_COUNT` (= 5) – nguồn duy nhất cho số câu hỏi của phiên.
 // Single source of truth for the fixed question count. AI prompts, output
 // schemas, submission validators and the workflow/outbox path all assert this
 // number independently; drifting any one of them out of sync breaks a real

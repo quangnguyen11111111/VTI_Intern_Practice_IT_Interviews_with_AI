@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải số liệu thống kê phỏng vấn theo bộ lọc trên URL.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {

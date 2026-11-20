@@ -1,3 +1,4 @@
+// Tác dụng: Bảng tài khoản người dùng: email, mật khẩu băm, vai trò, trạng thái khoá, cấp độ.
 import mongoose, { Schema, Document } from 'mongoose';
 
 export type UserLevel = 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD' | 'MANAGER';

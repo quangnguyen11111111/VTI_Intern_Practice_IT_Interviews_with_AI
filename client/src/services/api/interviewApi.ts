@@ -1,3 +1,5 @@
+// Tác dụng: API phỏng vấn: tạo phiên, generate, turns, transcribe, progress, submit, history,
+//   analytics, setup-suggestion; kiểu dữ liệu phiên.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { authenticatedFetch, request } from '../../auth/apiClient';
 import type { InterviewPracticeMode } from '../../types/intake';

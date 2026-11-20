@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách kỹ năng trong cây kỹ năng.
 import React from 'react';
 import type { SkillNode } from '../types';
 

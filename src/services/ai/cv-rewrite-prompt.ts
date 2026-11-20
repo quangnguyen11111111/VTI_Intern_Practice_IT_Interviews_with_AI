@@ -1,3 +1,4 @@
+// Tác dụng: Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder].
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';

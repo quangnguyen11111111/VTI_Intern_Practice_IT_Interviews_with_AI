@@ -1,3 +1,5 @@
+// Tác dụng: CandidateProfile: tìm theo user+hash (cache), list active, xoá, aggregate unmappedTerms;
+//   populate tên SkillNode.
 import { injectable } from 'tsyringe';
 import CandidateProfile, { ICandidateProfile } from '../models/candidate-profile.model';
 import { BaseRepository } from './base.repository';

@@ -1,3 +1,4 @@
+// Tác dụng: Hook đếm giờ làm bài.
 import { useState, useEffect } from "react";
 
 export const useInterviewTimer = (

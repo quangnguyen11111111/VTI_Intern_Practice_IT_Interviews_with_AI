@@ -1,3 +1,4 @@
+// Tác dụng: User: truy vấn danh sách admin (lọc/phân trang).
 import { injectable } from 'tsyringe';
 
 import User, {

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service quản lý người dùng (admin: xem, khoá, mở khoá).
+//   Dùng làm token để inject qua DI.
 import { IUser } from '../../models/user.model';
 
 export interface AdminUserListQuery {

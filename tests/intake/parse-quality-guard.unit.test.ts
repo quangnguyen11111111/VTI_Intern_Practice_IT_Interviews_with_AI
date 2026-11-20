@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chặn file JD/CV xấu trước khi gọi AI.
 import { describe, expect, it } from 'vitest';
 import { ParseQualityGuard } from '../../src/services/intake/ParseQualityGuard';
 

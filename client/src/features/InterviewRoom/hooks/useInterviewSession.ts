@@ -1,3 +1,4 @@
+// Tác dụng: Tải phiên, kết hợp SSE + polling để không kẹt ở màn hình loading.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';

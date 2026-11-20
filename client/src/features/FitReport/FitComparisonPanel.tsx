@@ -1,3 +1,4 @@
+// Tác dụng: Khối so sánh điểm phù hợp giữa hai lần đánh giá.
 import React, { useEffect, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { FIT_BAND_LABEL } from '../../types/intake';

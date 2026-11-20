@@ -1,3 +1,4 @@
+// Tác dụng: Trang đặt lại mật khẩu bằng mã OTP.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';

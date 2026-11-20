@@ -1,3 +1,4 @@
+// Tác dụng: Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result).
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { interviewApi, type BaseEntity } from '../services/api/interviewApi';

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API admin cây kỹ năng (/api/v1/admin/skill-nodes). Các endpoint: GET / · GET /:id
+//   · PUT /:id · POST /:id/approve
 import { Router } from 'express';
 import { container } from '../config/di';
 import { SkillNodeController } from '../controllers/admin-skill-node.controller';

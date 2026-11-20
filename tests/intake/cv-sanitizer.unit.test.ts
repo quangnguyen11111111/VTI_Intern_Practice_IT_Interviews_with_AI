@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử làm sạch / che thông tin cá nhân trong CV.
 import { describe, expect, it } from 'vitest';
 import { CvSanitizer } from '../../src/services/intake/CvSanitizer';
 

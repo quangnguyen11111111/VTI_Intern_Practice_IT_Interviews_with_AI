@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API admin system prompt (/api/v1/admin/prompts). Các endpoint: POST / · GET / ·
+//   GET /:id · POST /:id/publish · POST /:id/rollback
 import { Router } from 'express';
 import { container } from 'tsyringe';
 

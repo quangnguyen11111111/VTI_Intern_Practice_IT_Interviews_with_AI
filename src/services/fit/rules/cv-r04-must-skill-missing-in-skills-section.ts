@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R04: kỹ năng BẮT BUỘC của JD có dùng trong Kinh nghiệm nhưng thiếu ở mục Skills.
 import { CvLintRule } from './types';
 
 /** CV-R04 — JD MUST-have skill is demonstrated in Experience but absent from the Skills section. */

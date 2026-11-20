@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh sách vị trí / cấp độ / công nghệ.
 import React from 'react';
 import type { TaxonomyItem, TaxonomyResource } from '../types';
 

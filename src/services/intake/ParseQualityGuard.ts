@@ -1,3 +1,5 @@
+// Tác dụng: Từ chối file xấu trước khi gọi AI (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX,
+//   CV_NOT_A_CV).
 export type RejectReason = 'CV_NO_TEXT_LAYER' | 'CV_UNREADABLE' | 'CV_LAYOUT_COMPLEX' | 'CV_NOT_A_CV';
 
 export interface ParseQuality {

@@ -1,3 +1,5 @@
+// Tác dụng: `requireOwnership(resolver, options)`: resolver phía server trả ownerId; không khớp user →
+//   404/403; gắn resource vào `req`.
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError';

@@ -1,3 +1,4 @@
+// Tác dụng: Service nghiệp vụ admin-user (getUsers, lockUser, unlockUser).
 import { injectable, inject } from 'tsyringe';
 
 import { IUser } from '../../models/user.model';

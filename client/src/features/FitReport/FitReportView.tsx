@@ -1,3 +1,4 @@
+// Tác dụng: Hiển thị toàn bộ báo cáo độ phù hợp CV ↔ JD (điểm, yêu cầu đạt/thiếu, lỗ hổng, gợi ý).
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fitApi } from '../../services/api/fitApi';

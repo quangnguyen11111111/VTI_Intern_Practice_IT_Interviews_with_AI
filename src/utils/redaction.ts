@@ -1,3 +1,4 @@
+// Tác dụng: Hàm che dữ liệu nhạy cảm khi log.
 export const REDACTED = '[REDACTED]';
 
 const sensitiveKey = /authorization|cookie|password|token|otp|secret|api.?key|smtp.?pass|email|phone|prompt|answer|(?:cv|jd)(?:$|[_-]|text|data|file|content|url|path|name)|curriculum|resume|job.?description|setupData/i;

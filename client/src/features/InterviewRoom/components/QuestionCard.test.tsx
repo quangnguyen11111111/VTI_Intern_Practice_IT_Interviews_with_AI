@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử thẻ câu hỏi hiển thị đúng giai đoạn và ngữ cảnh.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { QuestionCard } from './QuestionCard';

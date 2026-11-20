@@ -1,3 +1,4 @@
+// Tác dụng: Cài đặt `IJobScheduler` bằng Agenda (Mongo): define handler, chạy job, đăng ký job lặp.
 import { Agenda, Job } from 'agenda';
 import mongoose from 'mongoose';
 import { IJobScheduler } from '../../domain/jobs/IJobScheduler';

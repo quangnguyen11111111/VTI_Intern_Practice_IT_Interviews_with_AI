@@ -1,3 +1,4 @@
+// Tác dụng: Taxonomy ≥ 200 SkillNode, mỗi node ≥ 3 alias (kể cả tiếng Việt không dấu).
 import SkillNode from '../models/skill-node.model';
 import { normalize } from '../services/taxonomy/SkillNormalizer';
 

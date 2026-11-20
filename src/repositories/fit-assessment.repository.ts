@@ -1,3 +1,5 @@
+// Tác dụng: FitAssessment: theo inputsHash (cache), findOwned, latest cho JD, xoá cascade theo
+//   profile.
 import { injectable } from 'tsyringe';
 import FitAssessment, { IFitAssessment } from '../models/fit-assessment.model';
 import { BaseRepository } from './base.repository';

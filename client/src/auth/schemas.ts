@@ -1,3 +1,4 @@
+// Tác dụng: Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu).
 import { z } from 'zod';
 
 const utf8Max72 = (value: string) => new TextEncoder().encode(value).length <= 72;

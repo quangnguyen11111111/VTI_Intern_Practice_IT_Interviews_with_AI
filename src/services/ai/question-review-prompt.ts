@@ -1,3 +1,4 @@
+// Tác dụng: Prompt AI kiểm duyệt (SCOPE/CLARITY) câu hỏi nháp.
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';

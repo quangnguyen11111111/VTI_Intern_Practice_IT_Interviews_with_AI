@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { assessAnswer, AnswerAssessment } from '../../src/services/conversation/AnswerAssessor';

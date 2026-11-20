@@ -1,3 +1,4 @@
+// Tác dụng: Service quota phỏng vấn.
 import {
   injectable,
   inject,

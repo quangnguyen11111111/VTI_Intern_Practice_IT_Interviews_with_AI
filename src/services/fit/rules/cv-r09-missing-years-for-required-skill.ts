@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R09: JD yêu cầu số năm cho một kỹ năng nhưng CV không ghi.
 import { CvLintRule } from './types';
 
 /** CV-R09 — JD requires a minimum number of years for a skill, CV doesn't state it. */

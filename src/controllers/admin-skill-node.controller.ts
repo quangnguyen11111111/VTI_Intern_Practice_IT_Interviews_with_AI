@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API admin cây kỹ năng: xem danh sách, sửa, duyệt kỹ năng do hệ thống đề xuất.
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { ISkillNodeService } from '../services/interfaces/ISkillNodeService';

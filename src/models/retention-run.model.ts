@@ -1,3 +1,4 @@
+// Tác dụng: Bảng nhật ký mỗi lần chạy dọn dữ liệu cũ (data retention).
 import mongoose, { Schema } from 'mongoose';
 // Aggregate durable evidence; no candidate content, prompt, provider payload, or owner identity.
 const schema = new Schema({

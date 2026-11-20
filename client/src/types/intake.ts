@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dùng chung cho luồng JD+CV → Fit, mirror model backend.
 // Shared domain types for the P1 "JD + CV → độ phù hợp" flow.
 // Mirrors backend models: CandidateProfile, JobRequirementProfile, FitAssessment, FitPolicy.
 

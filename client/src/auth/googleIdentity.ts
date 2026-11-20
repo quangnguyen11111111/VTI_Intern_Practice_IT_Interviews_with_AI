@@ -1,3 +1,4 @@
+// Tác dụng: Tải script Google Identity Services và khởi tạo.
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
 let gisLoadPromise: Promise<typeof google.accounts.id> | null = null;

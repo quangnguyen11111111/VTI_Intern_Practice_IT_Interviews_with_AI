@@ -1,3 +1,4 @@
+// Tác dụng: Phân loại lỗi provider.
 export class AiProviderContractError extends Error {
   readonly safeCode = 'AI_OUTPUT_INVALID';
 

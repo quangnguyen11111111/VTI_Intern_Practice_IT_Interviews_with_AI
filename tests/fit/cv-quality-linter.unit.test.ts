@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử 11 luật kiểm tra chất lượng CV.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { CvQualityLinter } from '../../src/services/fit/CvQualityLinter';

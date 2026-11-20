@@ -1,3 +1,4 @@
+// Tác dụng: Sinh ≥ 150 câu hỏi PUBLISHED theo template: 3 role × 3 level × 5 stack.
 import Role from '../models/role.model';
 import Level from '../models/level.model';
 import Technology from '../models/technology.model';

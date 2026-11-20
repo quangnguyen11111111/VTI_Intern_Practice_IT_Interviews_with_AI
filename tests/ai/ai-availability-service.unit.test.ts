@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử "cầu dao" AI: tạm ngắt khi lỗi liên tục, mở lại sau thời gian chờ.
 import 'reflect-metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';

@@ -1,3 +1,4 @@
+// Tác dụng: Form đăng nhập / đăng ký dùng chung (react-hook-form + zod).
 import { useState } from 'react';
 import {
   get,

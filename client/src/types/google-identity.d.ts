@@ -1,3 +1,4 @@
+// Tác dụng: Khai báo kiểu cho `window.google.accounts`.
 declare namespace google.accounts.id {
   interface IdConfiguration {
     client_id: string;

@@ -1,3 +1,5 @@
+// Tác dụng: Đọc/ghi MongoDB cho nhật ký kiểm toán (ai đã làm gì, lúc nào) (cài đặt của interface tương
+//   ứng trong repositories/interfaces/).
 import { injectable } from 'tsyringe';
 
 import AuditLog, {

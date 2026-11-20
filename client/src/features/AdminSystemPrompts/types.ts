@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu system prompt (loại, ngôn ngữ, trạng thái).
 export type PromptType = 'GENERATION' | 'EVALUATION' | 'LEARNING_PATH';
 export type PromptLanguage = 'EN' | 'VI';
 export type PromptStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';

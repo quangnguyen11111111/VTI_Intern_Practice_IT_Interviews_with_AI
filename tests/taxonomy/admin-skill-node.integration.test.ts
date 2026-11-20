@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API admin cây kỹ năng.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

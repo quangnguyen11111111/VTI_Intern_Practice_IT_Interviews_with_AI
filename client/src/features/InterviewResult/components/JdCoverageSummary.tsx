@@ -1,3 +1,4 @@
+// Tác dụng: Khối "Theo yêu cầu JD": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa.
 import React from 'react';
 import type { InterviewPhase, Question } from '../../InterviewRoom/types';
 import { PHASE_LABEL } from '../../InterviewRoom/constants';

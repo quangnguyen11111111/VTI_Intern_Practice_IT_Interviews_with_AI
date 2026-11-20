@@ -1,3 +1,5 @@
+// Tác dụng: Đọc/ghi MongoDB cho bộ trọng số dùng để chấm độ phù hợp (cài đặt của interface tương ứng
+//   trong repositories/interfaces/).
 import { injectable } from 'tsyringe';
 import FitPolicy, { IFitPolicy } from '../models/fit-policy.model';
 import { BaseRepository } from './base.repository';

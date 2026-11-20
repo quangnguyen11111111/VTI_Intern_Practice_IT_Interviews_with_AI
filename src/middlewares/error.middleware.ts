@@ -1,3 +1,5 @@
+// Tác dụng: `globalErrorHandler`: chuẩn hoá AppError/ZodError/Multer… thành JSON `{success:false,
+//   message, code}`.
 import { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { ZodError } from 'zod';

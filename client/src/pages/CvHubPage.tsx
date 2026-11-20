@@ -1,3 +1,4 @@
+// Tác dụng: Trang CV Hub: quản lý các CV, JD và CV theo JD đã lưu (route /cv).
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCvHub } from '../features/CvHub/useCvHub';

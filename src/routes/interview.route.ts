@@ -1,3 +1,7 @@
+// Tác dụng: Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê
+//   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
+//   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
+//   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit
 import { Router } from 'express';
 import {
   authenticate,

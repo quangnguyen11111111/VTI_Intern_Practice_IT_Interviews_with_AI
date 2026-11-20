@@ -1,3 +1,4 @@
+// Tác dụng: `connectDatabase(env)`: `mongoose.connect` với autoIndex/autoCreate tắt ở production.
 import mongoose from "mongoose";
 import { AppEnv } from './env';
 import { logger } from '../infrastructure/logging/logger';

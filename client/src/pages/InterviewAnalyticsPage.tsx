@@ -1,3 +1,4 @@
+// Tác dụng: Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { interviewApi, type BaseEntity } from '../services/api/interviewApi';

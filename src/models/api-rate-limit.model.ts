@@ -1,3 +1,4 @@
+// Tác dụng: Bảng đếm số request theo khoá + cửa sổ thời gian, dùng cho giới hạn tần suất gọi API.
 import mongoose, {
   Document,
   Schema

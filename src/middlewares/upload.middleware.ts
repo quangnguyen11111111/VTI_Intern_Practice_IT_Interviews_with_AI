@@ -1,3 +1,5 @@
+// Tác dụng: Multer memory storage cho `jdFile`/`cvFile` (PDF/DOCX) và `audioUploadSingle` cho ghi âm
+//   (P4-21, lọc mimetype; magic bytes kiểm ở TranscriptionService).
 import multer from 'multer';
 import type { RequestHandler } from 'express';
 import { AppError } from '../utils/AppError';

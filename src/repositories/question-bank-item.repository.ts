@@ -1,3 +1,5 @@
+// Tác dụng: Đọc/ghi MongoDB cho ngân hàng câu hỏi (tìm theo mã, trạng thái; lấy câu đã công bố để chọn
+//   cho phiên).
 import { injectable } from 'tsyringe';
 import QuestionBankItem, { IQuestionBankItem, QuestionBankItemStatus } from '../models/question-bank-item.model';
 import { BaseRepository } from './base.repository';

@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho ngân hàng câu hỏi (admin).
 import { request } from '../../auth/apiClient';
 import type {
   AiDraftRequest,

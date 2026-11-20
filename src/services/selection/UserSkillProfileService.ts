@@ -1,3 +1,4 @@
+// Tác dụng: Bản đồ điểm yếu kỹ năng từ lịch sử phiên của user (ưu tiên hỏi lại).
 import { injectable } from 'tsyringe';
 import mongoose from 'mongoose';
 import { InterviewSessionModel } from '../../models/interview-session.model';

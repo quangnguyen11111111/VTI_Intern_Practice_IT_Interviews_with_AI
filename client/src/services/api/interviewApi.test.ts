@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các hàm gọi API phỏng vấn.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMocks = vi.hoisted(() => ({

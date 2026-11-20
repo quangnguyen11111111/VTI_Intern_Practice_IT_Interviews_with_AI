@@ -1,3 +1,4 @@
+// Tác dụng: Hợp đồng STT provider.
 // P4-21: hop dong chung cho moi cach chuyen giong noi thanh chu (Gemini, Whisper tu chay, Mock).
 // Doi nha cung cap chi bang env STT_PROVIDER (xem config/di.ts).
 

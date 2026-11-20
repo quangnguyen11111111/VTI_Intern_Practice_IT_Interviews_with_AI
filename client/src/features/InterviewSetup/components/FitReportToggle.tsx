@@ -1,3 +1,4 @@
+// Tác dụng: Công tắc bật/tắt bước báo cáo độ phù hợp trong luồng chuẩn bị phỏng vấn.
 import React from 'react';
 
 interface FitReportToggleProps {

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu JWT payload, AuthTokens.
 export interface SafeUser {
   id: string;
   email: string;

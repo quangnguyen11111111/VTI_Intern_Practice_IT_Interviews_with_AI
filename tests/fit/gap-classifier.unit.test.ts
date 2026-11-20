@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử phân loại lỗ hổng kỹ năng.
 import { describe, expect, it } from 'vitest';
 import { compute, FitEngineInput, FitPolicyInput } from '../../src/services/fit/FitEngine';
 import { classifyGaps, GapCvContext, GapRequirementContext, withRequirementFixed } from '../../src/services/fit/GapClassifier';

@@ -1,3 +1,4 @@
+// Tác dụng: Hook tạo / kích hoạt / sửa system prompt.
 import { useState } from 'react';
 import { adminSystemPromptApi } from '../../../services/api/adminSystemPromptApi';
 import type { CreateSystemPromptDto, SystemPrompt } from '../types';

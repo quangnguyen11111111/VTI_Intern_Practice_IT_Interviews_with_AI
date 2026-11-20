@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc trang lịch sử phỏng vấn.
 import type { BaseEntity, InterviewHistoryStatus } from '../../services/api/interviewApi';
 import type { HistoryFilters as HistoryFilterState } from './types';
 

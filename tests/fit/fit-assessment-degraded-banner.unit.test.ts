@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử thông báo khi báo cáo Fit chạy ở chế độ giảm cấp (AI lỗi).
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

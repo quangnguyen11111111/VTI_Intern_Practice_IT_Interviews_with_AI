@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu level.
 import Level from '../models/level.model';
 
 const levels = [

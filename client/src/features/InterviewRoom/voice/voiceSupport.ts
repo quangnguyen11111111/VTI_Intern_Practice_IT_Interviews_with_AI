@@ -1,3 +1,5 @@
+// Tác dụng: Phát hiện khả năng speechSynthesis/MediaRecorder, chọn mimetype ghi âm, hằng
+//   MAX_RECORDING_MS (180s), tốc độ đọc, cờ VITE_VOICE_ENABLED.
 // P4-21: phat hien kha nang doc (speechSynthesis) va ghi am (MediaRecorder) cua trinh duyet.
 
 // Trung voi STT_MAX_DURATION_MS mac dinh cua backend.

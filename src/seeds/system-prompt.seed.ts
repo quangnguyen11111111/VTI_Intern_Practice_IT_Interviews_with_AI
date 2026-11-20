@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu system-prompt.
 import mongoose from 'mongoose';
 import { SystemPromptModel, SystemPromptType, SystemPromptLanguage, SystemPromptStatus } from '../models/system-prompt.model';
 import User from '../models/user.model';

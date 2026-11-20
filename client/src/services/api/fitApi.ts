@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho đánh giá độ phù hợp và CV theo JD.
 import { request } from '../../auth/apiClient';
 import type {
   AssessmentComparison,

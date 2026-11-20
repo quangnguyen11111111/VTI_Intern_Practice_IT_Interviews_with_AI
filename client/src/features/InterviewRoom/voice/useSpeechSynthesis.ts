@@ -1,3 +1,4 @@
+// Tác dụng: Hook đọc to câu hỏi bằng speechSynthesis của trình duyệt.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { canSpeak } from './voiceSupport';
 import { splitSentences } from './speechText';

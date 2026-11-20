@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API danh mục công nghệ (/api/v1/technologies). Các endpoint: GET / · GET /:id ·
+//   POST / · PUT /:id · DELETE /:id
 import { Router } from 'express';
 import { container } from '../config/di';
 import { TechnologyController } from '../controllers/technology.controller';

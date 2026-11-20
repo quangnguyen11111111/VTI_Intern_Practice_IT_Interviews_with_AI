@@ -1,3 +1,4 @@
+// Tác dụng: Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 import { QuestionBankItemType } from './question-bank-item.model';
 

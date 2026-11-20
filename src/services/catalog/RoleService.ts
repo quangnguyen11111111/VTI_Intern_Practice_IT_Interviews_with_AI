@@ -1,3 +1,4 @@
+// Tác dụng: Service nghiệp vụ role (getAllRoles, getRoleById, createRole, updateRole, deleteRole).
 import { injectable, inject } from 'tsyringe';
 import { IRoleService } from '../interfaces/IRoleService';
 import { AppError } from '../../utils/AppError';

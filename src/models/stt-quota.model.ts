@@ -1,3 +1,4 @@
+// Tác dụng: Bảng hạn mức chuyển giọng nói thành chữ mỗi ngày của từng người dùng.
 import mongoose, { Document, Schema } from 'mongoose';
 
 // P4-21: han muc chuyen giong noi thanh chu theo ngay. Moi request ngan va dong bo nen chi can

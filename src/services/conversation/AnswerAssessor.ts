@@ -1,3 +1,4 @@
+// Tác dụng: Đánh giá cục bộ độ phủ ý chính của câu trả lời (0 token, không phải điểm chính thức).
 import { normalize } from '../taxonomy/SkillNormalizer';
 import { AnswerQuality } from './interviewer-lines';
 

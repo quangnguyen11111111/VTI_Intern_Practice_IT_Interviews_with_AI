@@ -1,3 +1,5 @@
+// Tác dụng: Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter,
+//   cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';

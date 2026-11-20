@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử ghi nhật ký kiểm toán cho thao tác quan trọng.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

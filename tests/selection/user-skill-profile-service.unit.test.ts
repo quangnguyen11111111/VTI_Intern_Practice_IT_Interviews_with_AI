@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hồ sơ kỹ năng của người dùng qua các phiên.
 import 'reflect-metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

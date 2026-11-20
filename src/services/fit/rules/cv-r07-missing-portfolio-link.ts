@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R07: CV lập trình viên không có link GitHub/portfolio.
 import { CvLintRule } from './types';
 
 /** CV-R07 — a developer CV with no GitHub/portfolio link. */

@@ -1,3 +1,4 @@
+// Tác dụng: Gán requestId cho mỗi request.
 import { randomUUID } from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 

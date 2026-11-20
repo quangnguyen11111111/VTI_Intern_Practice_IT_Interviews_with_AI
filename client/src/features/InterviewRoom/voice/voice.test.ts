@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các hook và hàm xử lý giọng nói.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { splitSentences } from './speechText';

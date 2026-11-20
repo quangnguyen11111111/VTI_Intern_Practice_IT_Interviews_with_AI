@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử kế hoạch 5 giai đoạn của phiên phỏng vấn theo JD + CV.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

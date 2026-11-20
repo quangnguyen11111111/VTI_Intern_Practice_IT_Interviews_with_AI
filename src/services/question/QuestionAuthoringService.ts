@@ -1,3 +1,4 @@
+// Tác dụng: `draftWithAI`: AI soạn nháp câu hỏi + followUps.
 import { injectable, inject } from 'tsyringe';
 import { ClientSession } from 'mongoose';
 import { IQuestionAuthoringService, DraftWithAiParams } from '../interfaces/IQuestionAuthoringService';

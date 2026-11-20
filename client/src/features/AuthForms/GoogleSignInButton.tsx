@@ -1,3 +1,4 @@
+// Tác dụng: Nút "Đăng nhập bằng Google" (Google Identity Services).
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { AuthResponse, ApiError } from '../../auth/types';
 import { toApiError } from '../../auth/types';

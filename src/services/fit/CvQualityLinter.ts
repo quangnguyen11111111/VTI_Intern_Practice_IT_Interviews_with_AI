@@ -1,3 +1,4 @@
+// Tác dụng: Chạy 11 luật `rules/cv-r01..r11` trên CV.
 import { injectable } from 'tsyringe';
 import { CV_LINT_RULES, CvLintFinding, CvLintInput, JdLintInput, SEVERITY_PENALTY } from './rules';
 

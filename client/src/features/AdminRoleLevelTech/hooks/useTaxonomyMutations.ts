@@ -1,3 +1,4 @@
+// Tác dụng: Hook thêm/sửa/xoá vị trí / cấp độ / công nghệ.
 import { useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 import type { TaxonomyFormValues, TaxonomyItem, TaxonomyResource } from '../types';

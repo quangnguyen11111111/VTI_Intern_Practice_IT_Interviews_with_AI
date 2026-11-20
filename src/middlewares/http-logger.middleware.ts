@@ -1,3 +1,4 @@
+// Tác dụng: Log HTTP, chuẩn hoá path (ID → `:parameter`), không log query.
 import { Request, Response, NextFunction } from 'express';
 import { hashActorId, logContext, logger, Logger } from '../infrastructure/logging/logger';
 

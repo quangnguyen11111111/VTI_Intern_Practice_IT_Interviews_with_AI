@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc danh sách người dùng (vai trò, trạng thái, từ khoá).
 import type { UserStatus } from './types';
 
 interface AdminUserFiltersProps {

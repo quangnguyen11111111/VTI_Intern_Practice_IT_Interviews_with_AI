@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · POST
+//   /cv-consent
 import { Router } from 'express';
 import { getProfileHandler, updateProfileHandler, setCvConsentHandler } from '../controllers/profile.controller';
 import { authenticate } from '../middlewares/auth.middleware';

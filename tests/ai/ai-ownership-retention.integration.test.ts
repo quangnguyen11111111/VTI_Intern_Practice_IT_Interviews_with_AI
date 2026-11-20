@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử quyền sở hữu dữ liệu AI và việc dọn dữ liệu cũ.
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, afterAll, describe, it, expect, vi } from 'vitest';
 import mongoose from 'mongoose';

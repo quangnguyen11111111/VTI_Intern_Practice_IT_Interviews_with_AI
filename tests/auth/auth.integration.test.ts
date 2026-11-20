@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử đăng ký, đăng nhập, refresh token, đăng xuất.
 import {
   describe,
   it,

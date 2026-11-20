@@ -1,3 +1,4 @@
+// Tác dụng: Hook cảnh báo khi người dùng đóng tab lúc đang phỏng vấn.
 import { useEffect } from 'react';
 
 export const useBeforeUnload = (shouldWarn: boolean = true) => {

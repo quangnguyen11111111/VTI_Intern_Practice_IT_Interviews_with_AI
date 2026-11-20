@@ -1,3 +1,4 @@
+// Tác dụng: Hook ghép các bước: ghi âm → gửi lên server chuyển thành chữ → đổ chữ vào ô trả lời.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';
 import { useAudioRecorder, type Recording, type RecorderError } from './useAudioRecorder';

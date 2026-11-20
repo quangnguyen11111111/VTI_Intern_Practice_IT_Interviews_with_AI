@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho tải / xem / sửa / xoá JD và CV.
 import { authenticatedFetch, request } from '../../auth/apiClient';
 import { skillRefId } from '../../types/intake';
 import type { CandidateProfile, IJobRequirement, ICandidateSkill, JobRequirementProfile } from '../../types/intake';

@@ -1,3 +1,4 @@
+// Tác dụng: Trang lịch sử phỏng vấn (route /history).
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {

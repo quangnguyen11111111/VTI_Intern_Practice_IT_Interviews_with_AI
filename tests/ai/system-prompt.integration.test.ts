@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API quản lý system prompt.
 import {
   describe,
   it,

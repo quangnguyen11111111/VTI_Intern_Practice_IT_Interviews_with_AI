@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử trang lịch sử phỏng vấn.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cleanup,

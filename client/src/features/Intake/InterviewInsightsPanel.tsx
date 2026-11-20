@@ -1,3 +1,4 @@
+// Tác dụng: Khối gợi ý phỏng vấn rút ra từ JD và CV (điểm cần chú ý).
 import React from 'react';
 import type { CvInterviewInsights, InterviewFocusArea, JdInterviewInsights, SeniorityLevel, TechStackInsight } from '../../types/intake';
 

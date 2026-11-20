@@ -1,0 +1,14 @@
+# `client/src/features/InterviewResult/components/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Component của màn hình kết quả.
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`FeedbackList.tsx`](FeedbackList.tsx) | Danh sách nhận xét chi tiết cho từng câu trả lời. |
+| [`JdCoverageSummary.tsx`](JdCoverageSummary.tsx) | Khối "Theo yêu cầu JD": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa. |
+| [`LearningPathView.tsx`](LearningPathView.tsx) | Hiển thị lộ trình học gợi ý sau buổi phỏng vấn. |
+| [`RadarScoreChart.tsx`](RadarScoreChart.tsx) | Biểu đồ radar điểm theo từng tiêu chí. |

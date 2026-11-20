@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API danh mục, tạo phiên phỏng vấn và cổng chặn Fit qua HTTP.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

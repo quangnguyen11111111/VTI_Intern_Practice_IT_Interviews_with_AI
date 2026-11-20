@@ -1,3 +1,5 @@
+// Tác dụng: Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo
+//   `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';

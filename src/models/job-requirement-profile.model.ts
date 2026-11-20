@@ -1,3 +1,5 @@
+// Tác dụng: Bảng hồ sơ yêu cầu công việc bóc tách từ JD (kỹ năng bắt buộc/ưu tiên, số năm, ...), cache
+//   theo sourceHash.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 import type { JdInterviewInsights } from '../services/ai/extraction-prompt';
 import { IParseQuality } from './candidate-profile.model';

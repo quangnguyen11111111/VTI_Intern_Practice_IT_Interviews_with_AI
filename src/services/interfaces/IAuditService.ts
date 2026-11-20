@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service ghi nhật ký kiểm toán. Dùng làm token để inject
+//   qua DI.
 import { ClientSession } from 'mongoose';
 import {
   AuditAction,

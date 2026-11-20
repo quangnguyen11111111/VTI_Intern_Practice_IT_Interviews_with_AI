@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hạn mức và giới hạn tần suất tải JD/CV.
 import 'reflect-metadata';
 
 import {

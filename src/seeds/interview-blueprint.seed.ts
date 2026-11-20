@@ -1,3 +1,4 @@
+// Tác dụng: Blueprint mặc định cho mỗi cặp role/level, có slot DISCOVERY.
 import Role from '../models/role.model';
 import Level from '../models/level.model';
 import InterviewBlueprint, { IDifficultyMatrix, ITypeQuota } from '../models/interview-blueprint.model';

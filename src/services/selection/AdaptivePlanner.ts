@@ -1,3 +1,4 @@
+// Tác dụng: SessionPlan thích ứng: `createInitialPlan`, `replan` (điều chỉnh độ khó), `resolveNext`.
 import { injectable } from 'tsyringe';
 import { DemonstratedSkillSignal } from '../discovery/DemonstratedSkillDetector';
 import { SelectedQuestion, SelectionClassificationContext, PriorityWeights, DEFAULT_PRIORITY_WEIGHTS } from './types';

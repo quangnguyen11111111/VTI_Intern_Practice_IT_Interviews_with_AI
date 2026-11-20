@@ -1,3 +1,5 @@
+// Tác dụng: Service nghiệp vụ level (getAllLevels, getLevelById, createLevel, updateLevel,
+//   deleteLevel).
 import { injectable, inject } from 'tsyringe';
 import { ILevelService } from '../interfaces/ILevelService';
 import { AppError } from '../../utils/AppError';

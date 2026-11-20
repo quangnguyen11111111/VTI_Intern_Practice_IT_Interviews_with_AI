@@ -1,3 +1,5 @@
+// Tác dụng: Context của State pattern: giữ state hiện tại, version, repository; `changeState` cập nhật
+//   DB; uỷ quyền `generate`/`submit` cho state.
 import { IInterviewState, InterviewStatus } from './IInterviewState';
 
 import { PendingState } from './states/PendingState';

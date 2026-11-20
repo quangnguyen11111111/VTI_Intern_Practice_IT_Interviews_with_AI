@@ -1,3 +1,4 @@
+// Tác dụng: Sinh câu hỏi từ projects/experiences trong CV, 0 token (fallback khi AI lỗi).
 import { injectable } from 'tsyringe';
 import { PromptTemplate } from '../../utils/PromptTemplate';
 import { InterviewPhase, QuestionSource, SelectedQuestion } from './types';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử xác minh token Google.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";

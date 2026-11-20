@@ -1,3 +1,5 @@
+// Tác dụng: Bảng phiên phỏng vấn: trạng thái, phiên bản, cấu hình, trạng thái hội thoại theo lượt, kết
+//   quả.
 import mongoose, {
   Schema,
   Document

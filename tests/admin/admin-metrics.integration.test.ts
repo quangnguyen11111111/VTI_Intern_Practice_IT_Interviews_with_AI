@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API admin xem số liệu thống kê.
 import {
   describe,
   it,

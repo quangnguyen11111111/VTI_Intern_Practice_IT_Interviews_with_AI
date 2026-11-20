@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý người dùng.
 import { useState } from 'react';
 
 import {

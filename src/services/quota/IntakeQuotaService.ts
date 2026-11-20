@@ -1,3 +1,4 @@
+// Tác dụng: Hạn mức tải JD/CV mỗi ngày: giữ chỗ → xác nhận → hoàn lại.
 import {
   injectable,
   inject,

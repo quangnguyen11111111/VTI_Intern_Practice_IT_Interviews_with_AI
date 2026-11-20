@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho các kiểu dùng chung (ObjectId,
+//   phân trang, chuỗi song ngữ, ...). Sai thì trả lỗi 400.
 import { z } from 'zod';
 
 export const objectIdSchema = z

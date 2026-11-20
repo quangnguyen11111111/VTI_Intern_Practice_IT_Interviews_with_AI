@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu `SelectedQuestion`, slot kế hoạch…
 import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import type { InterviewQuestionPhase } from '../../models/interview-question.model';
 

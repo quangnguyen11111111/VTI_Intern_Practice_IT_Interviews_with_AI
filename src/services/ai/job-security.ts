@@ -1,3 +1,5 @@
+// Tác dụng: Chuẩn hoá/validate payload job (operationJobData, interviewJobData,
+//   resolveGenerationSetup).
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { InterviewSetupPayload } from '../../domain/interview/types';

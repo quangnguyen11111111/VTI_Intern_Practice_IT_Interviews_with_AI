@@ -1,3 +1,6 @@
+// Tác dụng: Khai báo API đăng ký, đăng nhập, Google, refresh, đổi/quên mật khẩu (/api/v1/auth). Các
+//   endpoint: POST /register · POST /login · POST /google · POST /refresh · POST /logout · PATCH
+//   /users/:id/lock · PATCH /lock/:id · PATCH /password · POST /password/forgot · POST /password/reset
 import { Router } from 'express';
 import {
   registerHandler,

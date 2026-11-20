@@ -1,3 +1,4 @@
+// Tác dụng: Gom tất cả router con và gắn vào tiền tố /api/v1.
 import { Router } from 'express';
 
 import roleRoutes from './role.route';

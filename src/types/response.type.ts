@@ -1,3 +1,4 @@
+// Tác dụng: Chuẩn JSON trả về `{success, message, data}`.
 /**
  * Chuẩn chung cho cấu trúc JSON trả về của mọi API trong hệ thống.
  * @template T Kiểu dữ liệu của payload trả về trong trường data

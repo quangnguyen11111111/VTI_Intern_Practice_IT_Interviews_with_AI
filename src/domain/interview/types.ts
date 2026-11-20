@@ -1,3 +1,5 @@
+// Tác dụng: Kiểu domain dùng chung: interface `IAiProvider` (generateQuestions, evaluateAnswers,
+//   extractDocument tuỳ chọn), DTO câu hỏi/đánh giá.
 export interface InterviewSetupPayload {
   jobPosition?: string;
   level?: string;

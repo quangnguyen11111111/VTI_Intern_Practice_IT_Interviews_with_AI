@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử lập lại kế hoạch câu hỏi theo câu trả lời.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { AdaptivePlanner } from '../../src/services/selection/AdaptivePlanner';

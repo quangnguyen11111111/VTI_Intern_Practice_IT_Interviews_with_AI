@@ -1,3 +1,4 @@
+// Tác dụng: Ô nhập mật khẩu có nút ẩn/hiện.
 import { forwardRef, useState, type ComponentPropsWithoutRef } from 'react';
 
 interface PasswordInputProps extends Omit<ComponentPropsWithoutRef<'input'>, 'type'> {

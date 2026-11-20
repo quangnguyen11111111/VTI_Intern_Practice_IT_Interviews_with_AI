@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại sửa một kỹ năng trong cây kỹ năng (tên, bí danh, cha, trạng thái).
 import React, { useEffect, useState } from 'react';
 import type { SkillNode, UpdateSkillNodeDto } from '../types';
 

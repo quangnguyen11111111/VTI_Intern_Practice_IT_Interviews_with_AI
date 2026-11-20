@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử tài liệu OpenAPI của auth/profile khớp với code.
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';

@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho cây kỹ năng (admin).
 import { request } from '../../auth/apiClient';
 import type {
   SkillNode,

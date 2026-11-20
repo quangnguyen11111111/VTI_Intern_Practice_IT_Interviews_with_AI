@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu câu hỏi trong ngân hàng câu hỏi (loại, trạng thái, độ khó).
 export type QuestionBankItemType =
   | 'THEORY'
   | 'PRACTICAL'

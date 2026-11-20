@@ -1,3 +1,4 @@
+// Tác dụng: Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng.
 // Loi thoai mau cua nguoi phong van (0 token): loi chao, xac nhan cau tra loi, chuyen chu de,
 // cau hoi noi tiep du phong. Chon xoay vong theo so thu tu de do lap lai.
 

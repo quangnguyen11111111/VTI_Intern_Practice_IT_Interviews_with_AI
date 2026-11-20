@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách kỹ năng theo bộ lọc.
 import { useCallback, useState } from 'react';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';
 import type { GetSkillNodesParams, SkillNode, SkillNodePagination } from '../types';

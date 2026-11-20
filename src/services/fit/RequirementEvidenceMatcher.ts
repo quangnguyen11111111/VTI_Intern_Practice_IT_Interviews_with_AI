@@ -1,3 +1,5 @@
+// Tác dụng: Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh
+//   nghiệm, domain).
 // Deterministic evidence checks for JD requirements that have no mapped SkillNode (language, education,
 // overall experience, soft skills, tech terms outside the taxonomy) and for the domain match. Pure
 // functions only, like FitEngine: the result feeds FitEngineRequirement.presetMatch / domainMatch.

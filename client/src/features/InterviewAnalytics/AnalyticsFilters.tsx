@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc trang thống kê (vị trí, cấp độ, khoảng ngày).
 import type { BaseEntity } from '../../services/api/interviewApi';
 import type { AnalyticsFilters as AnalyticsFiltersType  } from './types';
 

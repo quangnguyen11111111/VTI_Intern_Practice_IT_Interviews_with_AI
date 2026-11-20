@@ -1,3 +1,4 @@
+// Tác dụng: Hook tạo/sửa blueprint phỏng vấn.
 import { useCallback, useState } from 'react';
 import { adminInterviewBlueprintApi } from '../../../services/api/adminInterviewBlueprintApi';
 import type { BlueprintFormValues, InterviewBlueprint } from '../types';

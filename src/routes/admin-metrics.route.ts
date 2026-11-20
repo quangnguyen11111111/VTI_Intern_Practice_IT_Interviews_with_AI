@@ -1,3 +1,4 @@
+// Tác dụng: Khai báo API admin số liệu thống kê (/api/v1/admin). Các endpoint: GET /metrics
 import { Router } from 'express';
 import { container } from 'tsyringe';
 

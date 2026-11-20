@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho API đánh giá độ phù hợp và CV
+//   theo JD. Sai thì trả lỗi 400.
 import { z } from 'zod';
 import { emptyQuerySchema, idParamsSchema, objectIdSchema } from './common.validator';
 

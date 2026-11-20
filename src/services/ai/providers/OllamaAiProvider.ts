@@ -1,3 +1,4 @@
+// Tác dụng: IAiProvider gọi Ollama local (thử nghiệm), timeout dài hơn.
 import { inject, injectable } from 'tsyringe';
 import { AppEnv } from '../../../config/env';
 import { logger } from '../../../infrastructure/logging/logger';

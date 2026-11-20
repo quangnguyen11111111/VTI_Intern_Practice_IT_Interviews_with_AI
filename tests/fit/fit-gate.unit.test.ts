@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử cổng chặn: phải có đánh giá Fit trước khi phỏng vấn theo JD/CV.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

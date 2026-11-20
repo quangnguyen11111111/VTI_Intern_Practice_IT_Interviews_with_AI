@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải và lưu bộ trọng số Fit policy cho trang admin.
 import { useCallback, useEffect, useState } from 'react';
 import { adminFitPolicyApi, type UpdateFitPolicyPayload } from '../../services/api/adminFitPolicyApi';
 import type { FitPolicy } from '../../types/intake';

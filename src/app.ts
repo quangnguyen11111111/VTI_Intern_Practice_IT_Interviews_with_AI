@@ -1,3 +1,6 @@
+// Tác dụng: Factory `createApp()` dựng Express app: requestContext → httpLogger → helmet (CSP cho
+//   Google GSI) → CORS whitelist → enforceContentType → JSON/urlencoded body limit → `/health` →
+//   `/api/v1` → 404 API → phục vụ `client/dist` (SPA fallback) → globalErrorHandler.
 import "reflect-metadata";
 import "./config/di";
 import path from "path";

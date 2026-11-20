@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu số liệu thống kê cho trang quản trị. Bản cài
+//   đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 export interface AdminMetricsDateRange {
   from: Date;
   to: Date;

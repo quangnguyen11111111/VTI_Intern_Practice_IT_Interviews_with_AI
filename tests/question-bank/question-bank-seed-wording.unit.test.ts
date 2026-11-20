@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử câu chữ trong dữ liệu seed ngân hàng câu hỏi.
 import { describe, expect, it } from 'vitest';
 import { buildVariant, QUESTION_BANK_TECHS, withTech } from '../../src/seeds/question-bank.seed';
 

@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách người dùng và thực hiện khoá / mở khoá.
 import { useEffect, useState } from 'react';
 
 import { adminUserApi } from '../../services/api/adminUserApi';

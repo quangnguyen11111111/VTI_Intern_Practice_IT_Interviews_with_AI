@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho API phỏng vấn (tạo phiên, trả
+//   lời lượt, nộp bài, ...). Sai thì trả lỗi 400.
 import { z } from 'zod';
 import { QUESTION_COUNT } from '../domain/interview/constants';
 import { emptyQuerySchema, idParamsSchema, objectIdSchema, resourceQuerySchema } from './common.validator';

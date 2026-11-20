@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách số câu để chuyển nhanh giữa các câu (phòng phỏng vấn kiểu cũ).
 import React from 'react';
 
 interface QuestionNavigatorProps {

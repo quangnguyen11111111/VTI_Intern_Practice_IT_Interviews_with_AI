@@ -1,3 +1,6 @@
+// Tác dụng: Job `GENERATE_QUESTIONS`: nếu payload có `operationId` → gọi
+//   `InterviewOperationProcessor.process` (luồng Outbox); ngược lại chạy luồng cũ qua InterviewContext +
+//   AI provider.
 import { IJobHandler } from '../IJobHandler';
 import { inject, injectable } from 'tsyringe';
 import { InterviewOperationProcessor } from '../../../services/interview/InterviewOperationProcessor';

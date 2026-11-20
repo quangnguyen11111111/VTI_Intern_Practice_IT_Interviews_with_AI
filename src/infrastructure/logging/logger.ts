@@ -1,3 +1,4 @@
+// Tác dụng: Logger có cấu trúc (key sự kiện + metadata đã lọc), không in nội dung nhạy cảm.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { redact } from '../../utils/redaction';

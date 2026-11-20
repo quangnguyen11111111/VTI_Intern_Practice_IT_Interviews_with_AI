@@ -1,3 +1,4 @@
+// Tác dụng: Hook xử lý form chuẩn bị phỏng vấn thủ công: tải danh mục, tạo phiên.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu các hàm CRUD dùng chung cho mọi repository.
+//   Bản cài đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 export interface IFindOptions {
   skip?: number;
   limit?: number;

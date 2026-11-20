@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử trích gợi ý phỏng vấn từ JD/CV.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

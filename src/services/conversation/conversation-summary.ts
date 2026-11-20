@@ -1,3 +1,5 @@
+// Tác dụng: summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ
+//   plan/draft/expectedKeyPoints).
 import { MAIN_QUESTION_COUNT, MAX_FOLLOW_UPS } from '../../domain/interview/constants';
 import { ConversationState, ConversationSummary } from '../../domain/interview/conversation';
 

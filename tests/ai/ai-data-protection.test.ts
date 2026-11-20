@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử bảo vệ dữ liệu khi gửi cho AI (che thông tin cá nhân, chặn file độc hại).
 import 'reflect-metadata';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import express from 'express';

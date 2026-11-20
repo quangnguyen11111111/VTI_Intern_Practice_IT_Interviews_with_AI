@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chống bịa đặt khi AI viết lại CV.
 import { describe, expect, it } from 'vitest';
 import { auditRewrite, extractPlaceholders, hasInventedNumbers, templateRewrite } from '../../src/services/fit/RewriteGuard';
 import { compareAssessments } from '../../src/services/fit/FitComparison';

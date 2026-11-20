@@ -1,3 +1,4 @@
+// Tác dụng: Script phụ trợ (chạy tay).
 // Dữ liệu mẫu dùng chung cho các script benchmark Ollama.
 
 export const SAMPLE_CV = `NGUYEN VAN A - Backend Developer

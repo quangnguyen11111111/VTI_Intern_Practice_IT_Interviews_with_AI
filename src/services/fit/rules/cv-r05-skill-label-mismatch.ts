@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R05: CV viết tên kỹ năng khác cách JD viết (nên đổi cho khớp).
 import { CvLintRule, normalizeLabel } from './types';
 
 /** CV-R05 — the CV spells a shared skill differently from how the JD spells it. */

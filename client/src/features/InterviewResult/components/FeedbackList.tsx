@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách nhận xét chi tiết cho từng câu trả lời.
 import React from 'react';
 import type { Question } from '../../InterviewRoom/types';
 import { PHASE_LABEL } from '../../InterviewRoom/constants';

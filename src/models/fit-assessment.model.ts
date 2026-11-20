@@ -1,3 +1,5 @@
+// Tác dụng: Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế
+//   hoạch học, bản nháp CV theo JD.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IFitBreakdownItem {

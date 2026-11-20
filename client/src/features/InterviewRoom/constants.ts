@@ -1,3 +1,5 @@
+// Tác dụng: Hằng số mặc định của phòng phỏng vấn (số câu, thời gian mỗi câu), bản sao giá trị mặc định
+//   ở backend để đồng hồ có giá trị dự phòng.
 // Mirrors the backend defaults (src/domain/interview/constants.ts,
 // InterviewSession setupData schema) so the timer has a sane fallback before
 // a session's real question count and secondsPerQuestion have loaded.

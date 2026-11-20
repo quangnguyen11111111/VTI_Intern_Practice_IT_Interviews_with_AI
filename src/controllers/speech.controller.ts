@@ -1,3 +1,5 @@
+// Tác dụng: `POST /interviews/:id/transcribe`: gọi TranscriptionService, trả bản chữ; không đổi trạng
+//   thái phiên.
 import { inject, injectable } from 'tsyringe';
 import { Request, Response } from 'express';
 import { catchAsync } from '../utils/catch-async';

@@ -1,3 +1,4 @@
+// Tác dụng: Biểu đồ radar điểm theo từng tiêu chí.
 import React, { useMemo } from 'react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import type { InterviewSession } from '../../InterviewRoom/types';

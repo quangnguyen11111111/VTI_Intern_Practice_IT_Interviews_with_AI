@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử che dữ liệu nhạy cảm trong log.
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 

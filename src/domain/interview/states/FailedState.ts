@@ -1,3 +1,4 @@
+// Tác dụng: Trạng thái FAILED: phiên bị lỗi, cho phép thử lại.
 import { IInterviewState, InterviewStatus } from '../IInterviewState';
 import { InterviewContext } from '../InterviewContext';
 import { PendingState } from './PendingState';

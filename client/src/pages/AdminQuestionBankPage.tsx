@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý ngân hàng câu hỏi.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuestionBankList } from '../features/AdminQuestionBank/hooks/useQuestionBankList';

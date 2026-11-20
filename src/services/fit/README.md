@@ -1,0 +1,28 @@
+# `src/services/fit/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Đánh giá ĐỘ PHÙ HỢP CV ↔ JD: chấm điểm, phân loại lỗ hổng, kiểm tra chất lượng CV, CV theo JD, chống bịa đặt khi AI viết lại CV.
+
+**Quy ước đặt tên:** Đổi logic chấm điểm thì phải tăng `ENGINE_VERSION` trong FitAssessmentService.ts.
+
+## Thư mục con
+
+| Thư mục | Tác dụng |
+|---|---|
+| [`rules/`](rules/README.md) | 11 luật kiểm tra chất lượng CV (cv-r01 … cv-r11). Mỗi luật một file. |
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`CvQualityLinter.ts`](CvQualityLinter.ts) | Chạy 11 luật `rules/cv-r01..r11` trên CV. |
+| [`CvTailoringService.ts`](CvTailoringService.ts) | Vòng "tailor CV": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau. |
+| [`FitAssessmentService.ts`](FitAssessmentService.ts) | Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge. |
+| [`FitCalibration.ts`](FitCalibration.ts) | Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration). |
+| [`FitComparison.ts`](FitComparison.ts) | So sánh 2 FitAssessment (trước/sau). |
+| [`FitEngine.ts`](FitEngine.ts) | Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED. |
+| [`GapClassifier.ts`](GapClassifier.ts) | Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực. |
+| [`RequirementEvidenceMatcher.ts`](RequirementEvidenceMatcher.ts) | Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain). |
+| [`RewriteGuard.ts`](RewriteGuard.ts) | Kiểm tra bullet AI viết lại: loại nếu thêm số liệu/công nghệ không có trong CV gốc. |
+| [`TailoredCvService.ts`](TailoredCvService.ts) | "CV theo JD": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm (`projectedScore`) 0 token; get/save/list. |

@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh sách blueprint phỏng vấn.
 import React from 'react';
 import type { InterviewBlueprint } from '../types';
 import type { RoleLevelOption } from '../hooks/useRoleLevelOptions';

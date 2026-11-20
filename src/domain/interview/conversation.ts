@@ -1,3 +1,5 @@
+// Tác dụng: Kiểu `ConversationState` lưu trên `InterviewSession.conversation` cho phiên hội thoại
+//   ADAPTIVE (phiên cũ = null), kèm bản nháp câu hỏi chuẩn bị sẵn cho từng ô.
 // Trang thai phien phong van hoi thoai theo luot (strategy ADAPTIVE).
 // Luu tren InterviewSession.conversation; phien cu (bai thi 5 cau) co conversation = null.
 

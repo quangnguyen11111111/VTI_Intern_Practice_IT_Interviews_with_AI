@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho các API quản trị
+//   (/admin/users, ...). Sai thì trả lỗi 400.
 import { z } from 'zod';
 import { emptyQuerySchema, idParamsSchema } from './common.validator';
 

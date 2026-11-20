@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API danh mục công nghệ (xem; admin thêm/sửa/xoá).
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { ITechnologyService } from '../services/interfaces/ITechnologyService';

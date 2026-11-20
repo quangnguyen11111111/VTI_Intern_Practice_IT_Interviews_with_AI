@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử trọn luồng tải JD + CV → báo cáo độ phù hợp.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

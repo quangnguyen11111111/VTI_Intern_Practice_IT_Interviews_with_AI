@@ -1,3 +1,4 @@
+// Tác dụng: Chọn parser theo mimetype.
 import { IFileParser } from './IFileParser';
 import { PdfParser } from './PdfParser';
 import { DocxParser } from './DocxParser';

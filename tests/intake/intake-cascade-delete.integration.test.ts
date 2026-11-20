@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử xoá JD/CV thì xoá luôn đánh giá Fit liên quan.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

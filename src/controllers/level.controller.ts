@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { ILevelService } from '../services/interfaces/ILevelService';

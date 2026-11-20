@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách vị trí / cấp độ / công nghệ.
 import { useCallback, useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 import type { GetTaxonomyParams, TaxonomyItem, TaxonomyPagination, TaxonomyResource } from '../types';

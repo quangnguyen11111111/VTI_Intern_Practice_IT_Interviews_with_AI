@@ -1,3 +1,5 @@
+// Tác dụng: Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc
+//   trung thực.
 // Turns a FitEngine result into "what should I change in my CV" actions. Pure, 0 token.
 // The key rule is honesty: a requirement the CV does not show is never turned into "add it to your
 // CV" until the user confirms they actually have it (CONFIRM → SURFACE), otherwise it is LEARN.

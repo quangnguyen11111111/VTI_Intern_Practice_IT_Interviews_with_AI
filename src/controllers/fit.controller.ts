@@ -1,3 +1,5 @@
+// Tác dụng: Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list),
+//   rewrite suggestions.
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { FitAssessmentService } from '../services/fit/FitAssessmentService';

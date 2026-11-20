@@ -1,3 +1,4 @@
+// Tác dụng: Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IFitPolicy extends Document {

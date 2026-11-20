@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu role.
 import Role from '../models/role.model';
 
 const roles = [

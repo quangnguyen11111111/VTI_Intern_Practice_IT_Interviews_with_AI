@@ -1,3 +1,4 @@
+// Tác dụng: Service nghiệp vụ admin-metrics (getMetrics).
 import { injectable, inject } from 'tsyringe';
 
 import {

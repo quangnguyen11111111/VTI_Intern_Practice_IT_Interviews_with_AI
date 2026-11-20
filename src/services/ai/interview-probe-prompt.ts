@@ -1,3 +1,4 @@
+// Tác dụng: Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên).
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';

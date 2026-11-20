@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminFitPolicy } from '../features/AdminFitPolicy/useAdminFitPolicy';

@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu technology.
 import Technology from '../models/technology.model';
 import Role from '../models/role.model';
 

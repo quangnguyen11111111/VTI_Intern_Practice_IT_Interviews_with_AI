@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service quản lý system prompt cho AI. Dùng làm token để
+//   inject qua DI.
 import {
   ISystemPrompt,
   SystemPromptLanguage,

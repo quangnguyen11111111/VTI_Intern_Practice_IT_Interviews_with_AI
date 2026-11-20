@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử tạo câu hỏi từ CV khi không có AI.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { CvGroundedQuestionBuilder } from '../../src/services/selection/CvGroundedQuestionBuilder';

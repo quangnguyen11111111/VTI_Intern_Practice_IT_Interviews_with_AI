@@ -1,3 +1,5 @@
+// Tác dụng: Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache
+//   theo sourceHash.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 import type { CvInterviewInsights } from '../services/ai/extraction-prompt';
 

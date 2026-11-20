@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu đăng nhập dùng chung: vai trò, trạng thái, thông tin người dùng, cặp token.
 export type Role = 'CANDIDATE' | 'INTERVIEWER' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
 export type UserLevel = 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD' | 'MANAGER';

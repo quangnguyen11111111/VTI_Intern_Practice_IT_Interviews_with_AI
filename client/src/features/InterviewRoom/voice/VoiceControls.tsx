@@ -1,3 +1,4 @@
+// Tác dụng: Nút micro, hộp thoại xin đồng ý dùng micro và các tuỳ chọn giọng nói.
 import React from 'react';
 import { MAX_RECORDING_MS, RECORDING_WARNING_MS, VOICE_RATES } from './voiceSupport';
 import type { VoicePhase } from './useVoiceAnswer';

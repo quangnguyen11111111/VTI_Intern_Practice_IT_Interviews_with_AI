@@ -1,3 +1,6 @@
+// Tác dụng: Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu
+//   hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng
+//   AI; lease/retry/backoff; publish `STATE_CHANGED`.
 import { randomUUID } from 'node:crypto';
 import mongoose, { ClientSession } from 'mongoose';
 import { inject, singleton } from 'tsyringe';

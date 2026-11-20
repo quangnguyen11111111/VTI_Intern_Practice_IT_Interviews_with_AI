@@ -1,3 +1,5 @@
+// Tác dụng: Chạy pdf-parse/mammoth (và yauzl cho DOCX) trong worker cô lập (env rỗng, timeout), giữ
+//   cấu trúc dòng PDF.
 import { Worker } from 'node:worker_threads';
 import { AppError } from '../AppError';
 import type { Options as ZipOptions } from 'yauzl';

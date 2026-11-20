@@ -1,3 +1,4 @@
+// Tác dụng: Quyết định FOLLOW_UP \| NEXT \| CLOSING \| FINISH; chọn follow-up theo ngưỡng coverage.
 import { MAX_AI_PROBES, MAX_FOLLOW_UPS } from '../../domain/interview/constants';
 import { AnswerAssessment, GREY_ZONE_HIGH, GREY_ZONE_LOW } from './AnswerAssessor';
 

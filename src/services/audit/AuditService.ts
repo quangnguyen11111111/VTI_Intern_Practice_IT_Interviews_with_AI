@@ -1,3 +1,4 @@
+// Tác dụng: Ghi nhật ký kiểm toán (ai làm gì, lên tài nguyên nào, kết quả).
 import { injectable, inject } from 'tsyringe';
 import mongoose, { ClientSession } from 'mongoose';
 import { randomUUID } from 'node:crypto';

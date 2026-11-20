@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu trang thống kê phỏng vấn.
 import type {
   BaseEntity,
   InterviewAnalyticsResult

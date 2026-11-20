@@ -1,3 +1,4 @@
+// Tác dụng: Chân trang (footer) hiển thị ở mọi trang.
 import React from "react";
 import { Link } from "react-router-dom";
 

@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách blueprint phỏng vấn.
 import { useCallback, useState } from 'react';
 import { adminInterviewBlueprintApi } from '../../../services/api/adminInterviewBlueprintApi';
 import type { BlueprintPagination, GetBlueprintParams, InterviewBlueprint } from '../types';

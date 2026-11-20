@@ -1,3 +1,4 @@
+// Tác dụng: CRUD/publish/retire câu hỏi ngân hàng; câu PUBLISHED phải có ≥ 2 followUps.
 import { injectable, inject } from 'tsyringe';
 import { ClientSession } from 'mongoose';
 import {

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu lịch sử các phiên phỏng vấn. Bản cài đặt thật
+//   nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import { InterviewStatus } from '../../domain/interview/IInterviewState';
 
 export interface InterviewHistoryQuery {

@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại xác nhận trước khi khoá / mở khoá tài khoản.
 import type { AdminUser, UserAction } from './types';
 
 interface ConfirmActionModalProps {

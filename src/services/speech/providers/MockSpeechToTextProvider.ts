@@ -1,3 +1,4 @@
+// Tác dụng: STT giả cho test.
 import { injectable } from 'tsyringe';
 import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from './ISpeechToTextProvider';
 

@@ -1,3 +1,4 @@
+// Tác dụng: Trang đổi mật khẩu.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';

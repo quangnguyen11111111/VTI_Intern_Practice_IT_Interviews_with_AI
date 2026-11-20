@@ -1,3 +1,4 @@
+// Tác dụng: Vòng "tailor CV": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau.
 import { injectable, inject } from 'tsyringe';
 import { IAiProvider } from '../../domain/interview/types';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';

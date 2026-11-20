@@ -1,3 +1,5 @@
+// Tác dụng: JWT HS256: `generateAuthTokens` (access + refresh có jti/sessionId/credentialVersion),
+//   verify access/refresh, `hashToken` (sha256).
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getEnv } from '../config/env';

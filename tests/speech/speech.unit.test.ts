@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử xử lý giọng nói (kiểm file âm thanh, hậu xử lý bản chữ).
 import { describe, expect, it } from 'vitest';
 import { detectAudioMime, normalizeAudioMime, acceptAudio } from '../../src/services/speech/audio-validation';
 import { buildTranscriptionHints, postProcessTranscript, MAX_TRANSCRIPT_CHARS } from '../../src/services/speech/transcript';

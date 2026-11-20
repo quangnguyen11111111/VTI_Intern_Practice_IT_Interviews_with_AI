@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử apiClient: gắn token, tự refresh khi 401, xử lý lỗi.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authenticatedFetch, googleLogin, login, logout, request } from './apiClient';
 import { setAccessToken, setRefreshToken, getAccessToken, getRefreshToken } from './session';

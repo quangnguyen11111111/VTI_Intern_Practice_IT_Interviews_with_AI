@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử ghép yêu cầu JD với bằng chứng trong CV.
 import { describe, expect, it } from 'vitest';
 import {
   computeDomainMatch,

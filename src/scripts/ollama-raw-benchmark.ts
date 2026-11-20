@@ -1,3 +1,4 @@
+// Tác dụng: Đo thời gian thô của Ollama theo prompt.
 /**
  * Đo thời gian THỰC SỰ Ollama cần cho từng loại prompt (không bị cắt bởi timeout của provider).
  * Gọi /api/chat dạng stream với đúng prompt + options như OllamaAiProvider, in tiến độ định kỳ,

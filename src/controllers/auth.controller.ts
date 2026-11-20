@@ -1,3 +1,4 @@
+// Tác dụng: Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.
 import { Request, Response } from 'express';
 import {
   registerUser,

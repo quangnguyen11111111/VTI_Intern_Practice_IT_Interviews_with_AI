@@ -1,3 +1,4 @@
+// Tác dụng: Bảng đếm số lần yêu cầu OTP quên mật khẩu để chống spam.
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IPasswordResetRateLimit extends Document {

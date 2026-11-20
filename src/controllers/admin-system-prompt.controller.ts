@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API admin quản lý system prompt cho AI (tạo phiên bản, kích hoạt, xem).
 import {
   inject,
   injectable

@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách câu hỏi theo bộ lọc và phân trang.
 import { useCallback, useState } from 'react';
 import { adminQuestionBankApi } from '../../../services/api/adminQuestionBankApi';
 import type { GetQuestionBankParams, QuestionBankItem, QuestionBankPagination } from '../types';

@@ -1,3 +1,5 @@
+// Tác dụng: Đọc và validate toàn bộ biến môi trường bằng zod (`getEnv()`, kiểu `AppEnv`,
+//   `isPlaceholder`). Là nơi duy nhất được đọc `process.env` (có test runtime-env-boundary kiểm tra).
 import { z } from "zod";
 import dotenv from "dotenv";
 

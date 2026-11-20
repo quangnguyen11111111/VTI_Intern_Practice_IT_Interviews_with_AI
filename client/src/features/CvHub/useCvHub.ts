@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách CV, JD và CV theo JD đã lưu cho trang CV Hub.
 import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';

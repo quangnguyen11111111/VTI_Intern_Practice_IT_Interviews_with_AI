@@ -1,3 +1,4 @@
+// Tác dụng: Chấm/xếp hạng ứng viên câu hỏi, tham lam theo slot với 4 pha nới lỏng ràng buộc.
 import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import {
   DEFAULT_PRIORITY_WEIGHTS,

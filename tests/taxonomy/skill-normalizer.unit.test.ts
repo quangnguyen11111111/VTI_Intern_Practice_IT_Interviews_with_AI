@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chuẩn hoá tên kỹ năng (bí danh, gõ sai).
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

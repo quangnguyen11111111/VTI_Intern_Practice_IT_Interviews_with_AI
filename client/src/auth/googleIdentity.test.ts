@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử việc tải script Google Identity.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetGoogleIdentityLoader,

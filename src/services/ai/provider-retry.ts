@@ -1,3 +1,4 @@
+// Tác dụng: Retry gọi provider; không retry 429 do hết hạn mức ngày.
 import { AppError } from '../../utils/AppError';
 
 export const RETRY_LIMITS = Object.freeze({ attempts: 3, totalMs: 90000, attemptMs: 30000, baseMs: 250 });

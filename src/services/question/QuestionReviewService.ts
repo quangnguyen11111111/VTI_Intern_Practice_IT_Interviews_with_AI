@@ -1,3 +1,5 @@
+// Tác dụng: Kiểm duyệt nháp theo 5 tiêu chí (SCOPE, SKILL_ALIGNMENT, CLARITY, KEY_POINTS_WEIGHT,
+//   DUPLICATE).
 import { injectable, inject } from 'tsyringe';
 import {
   IQuestionReviewService,

@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại tạo/sửa system prompt cho AI.
 import React, { useState, useEffect } from 'react';
 import type { SystemPrompt, CreateSystemPromptDto, PromptType, PromptLanguage } from '../types';
 

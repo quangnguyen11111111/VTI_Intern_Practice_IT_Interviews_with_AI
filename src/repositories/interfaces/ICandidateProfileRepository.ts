@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu hồ sơ ứng viên được bóc tách từ CV. Bản cài
+//   đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IBaseRepository } from './IBaseRepository';
 

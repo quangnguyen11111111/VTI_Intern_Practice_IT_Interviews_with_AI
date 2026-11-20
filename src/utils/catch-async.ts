@@ -1,3 +1,4 @@
+// Tác dụng: Bọc handler async, chuyển lỗi sang `next`.
 import { Request, Response, NextFunction } from 'express';
 
 /**

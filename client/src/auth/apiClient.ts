@@ -1,3 +1,6 @@
+// Tác dụng: HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự
+//   refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}`; hàm
+//   login/register/google/logout/password/profile.
 import type { ApiError, AuthResponse, User } from './types';
 import { clearSession, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from './session';
 import { authBridge } from './authStore';

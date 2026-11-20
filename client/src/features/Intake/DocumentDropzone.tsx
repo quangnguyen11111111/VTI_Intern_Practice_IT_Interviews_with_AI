@@ -1,3 +1,4 @@
+// Tác dụng: Ô kéo-thả để tải file JD/CV (PDF/DOCX) hoặc chọn file đã lưu.
 import React, { useRef, useState } from 'react';
 import { ParseQualityBanner } from './ParseQualityBanner';
 import type { IParseQuality } from '../../types/intake';

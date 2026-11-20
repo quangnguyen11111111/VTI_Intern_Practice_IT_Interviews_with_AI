@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API phỏng vấn hội thoại theo lượt.
 import 'reflect-metadata';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

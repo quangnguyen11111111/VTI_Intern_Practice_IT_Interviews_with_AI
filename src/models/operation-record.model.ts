@@ -1,3 +1,5 @@
+// Tác dụng: Bảng ghi lại mỗi thao tác chạy nền (sinh câu hỏi, chấm điểm) để chống làm trùng
+//   (idempotency) và theo dõi trạng thái.
 import mongoose, { Document, Schema } from 'mongoose';
 
 // ANSWER_TURN: mot luot tra loi cua phien hoi thoai (xu ly dong bo, chi dung de chong gui lap).

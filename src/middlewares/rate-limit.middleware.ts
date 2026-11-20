@@ -1,3 +1,5 @@
+// Tác dụng: `RateLimitMiddleware.create({keyPrefix, limit, windowMs, keyGenerator})`: rate limit cửa
+//   sổ cố định lưu Mongo (ApiRateLimitRepository).
 import {
   Request,
   Response,

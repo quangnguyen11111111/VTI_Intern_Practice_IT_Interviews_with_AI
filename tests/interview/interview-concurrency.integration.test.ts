@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chống ghi đè khi nhiều request đồng thời (optimistic locking, idempotency).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại thêm/sửa blueprint phỏng vấn (số câu theo loại, độ khó).
 import React, { useState } from 'react';
 import type { BlueprintFormValues, InterviewBlueprint } from '../types';
 import { difficultyMatrixTotal, emptyBlueprintForm, toBlueprintForm } from '../types';

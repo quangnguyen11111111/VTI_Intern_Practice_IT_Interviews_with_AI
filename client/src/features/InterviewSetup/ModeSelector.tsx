@@ -1,3 +1,4 @@
+// Tác dụng: Ô chọn chế độ luyện tập (TARGET / CALIBRATED / GAP_FOCUSED).
 import React from 'react';
 import { PRACTICE_MODE_LABEL } from '../../types/intake';
 import type { InterviewPracticeMode } from '../../types/intake';

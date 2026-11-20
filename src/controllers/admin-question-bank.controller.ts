@@ -1,3 +1,5 @@
+// Tác dụng: Nhận request API admin ngân hàng câu hỏi: thêm/sửa/duyệt câu hỏi, nhờ AI soạn nháp và rà
+//   soát.
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { IQuestionBankAdminService } from '../services/interfaces/IQuestionBankAdminService';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử bản nháp CV theo JD và điểm ước tính.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { FitEngineInput, FitPolicyInput } from '../../src/services/fit/FitEngine';

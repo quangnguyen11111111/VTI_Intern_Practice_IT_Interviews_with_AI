@@ -1,3 +1,4 @@
+// Tác dụng: Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.
 import React from 'react';
 import type { InterviewSession } from '../../InterviewRoom/types';
 

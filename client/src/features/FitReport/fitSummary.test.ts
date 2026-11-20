@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hàm tóm tắt báo cáo độ phù hợp.
 import { describe, expect, it } from 'vitest';
 import { buildFitSummary } from './fitSummary';
 import { findPlaceholders, insertBullet } from '../TailoredCv/draftOps';

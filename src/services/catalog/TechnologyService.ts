@@ -1,3 +1,5 @@
+// Tác dụng: Service nghiệp vụ technology (getAllTechnologies, getTechnologyById, createTechnology,
+//   updateTechnology, deleteTechnology).
 import { injectable, inject } from 'tsyringe';
 import { ITechnologyService } from '../interfaces/ITechnologyService';
 import { AppError } from '../../utils/AppError';

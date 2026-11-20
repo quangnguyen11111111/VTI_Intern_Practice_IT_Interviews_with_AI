@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm magic bytes khớp mimetype audio.
 import { AudioMimeType } from './providers/ISpeechToTextProvider';
 
 // P4-21: kiem tra file audio truoc khi gui cho provider. Mimetype do trinh duyet khai bao nen khong

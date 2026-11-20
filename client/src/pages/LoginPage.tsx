@@ -1,3 +1,4 @@
+// Tác dụng: Trang đăng nhập.
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { AuthForm } from '../features/AuthForms/AuthForm';

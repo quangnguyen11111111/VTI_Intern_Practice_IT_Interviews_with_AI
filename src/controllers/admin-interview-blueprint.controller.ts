@@ -1,3 +1,5 @@
+// Tác dụng: Nhận request API admin quản lý blueprint phỏng vấn (xem, tạo, sửa) và gọi
+//   InterviewBlueprintService.
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { IInterviewBlueprintService } from '../services/interfaces/IInterviewBlueprintService';

@@ -1,3 +1,4 @@
+// Tác dụng: Prompt chép lời (`TRANSCRIBE_PROMPT_VERSION`).
 import { delimit } from '../ai/prompt-security';
 import { TranscribeLanguage } from './providers/ISpeechToTextProvider';
 

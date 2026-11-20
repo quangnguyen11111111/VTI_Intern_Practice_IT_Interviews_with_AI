@@ -1,3 +1,5 @@
+// Tác dụng: Bảng hàng đợi sự kiện (Outbox): ghi cùng transaction rồi được OutboxDispatcher lấy ra xử
+//   lý.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type OutboxStatus = 'PENDING' | 'LEASED' | 'PUBLISHED' | 'FAILED';

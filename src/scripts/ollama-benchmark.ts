@@ -1,3 +1,4 @@
+// Tác dụng: Benchmark Ollama cho 4 luồng AI.
 /**
  * Benchmark thời gian xử lý AI khi dùng Ollama cho 4 luồng chính:
  *   1. Trích xuất CV   (extractCvSafely)

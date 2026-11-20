@@ -1,3 +1,4 @@
+// Tác dụng: Bước 1: tải JD.
 import React from 'react';
 import { DocumentDropzone } from '../../Intake/DocumentDropzone';
 import { ExtractionReview } from '../../Intake/ExtractionReview';

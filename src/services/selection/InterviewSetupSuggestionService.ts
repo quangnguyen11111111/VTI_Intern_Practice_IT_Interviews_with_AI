@@ -1,3 +1,4 @@
+// Tác dụng: Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước 4 setup.
 import { inject, injectable } from 'tsyringe';
 import mongoose from 'mongoose';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';

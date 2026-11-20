@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu hạn mức số phiên phỏng vấn mỗi ngày. Bản cài
+//   đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 export interface InterviewQuotaReservationResult {
   reserved: boolean;
   alreadyExists: boolean;

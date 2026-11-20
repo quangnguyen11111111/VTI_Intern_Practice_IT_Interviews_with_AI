@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ).
 export interface LocalizedContent {
   en: string;
   vi: string;

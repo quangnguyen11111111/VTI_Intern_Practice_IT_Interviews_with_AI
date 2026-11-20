@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API admin bộ trọng số Fit (/api/v1/admin/fit-policy). Các endpoint: GET / · GET
+//   /:id · POST / · PATCH /:id · POST /:id/publish
 import { Router } from 'express';
 import { container } from '../config/di';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';

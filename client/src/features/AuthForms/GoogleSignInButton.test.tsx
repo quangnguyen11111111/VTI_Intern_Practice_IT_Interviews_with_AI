@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử nút đăng nhập Google.
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { GoogleSignInButton } from './GoogleSignInButton';

@@ -1,3 +1,4 @@
+// Tác dụng: Prompt cá nhân hoá câu hỏi theo JD+CV.
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';

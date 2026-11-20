@@ -1,3 +1,7 @@
+// Tác dụng: Toàn bộ nghiệp vụ auth: bcrypt hash, so sánh constant-time (dummy hash), cấp JWT
+//   access/refresh, lưu hash refresh token, refresh rotation + phát hiện reuse (thu hồi cả token
+//   family), logout idempotent, khoá user, đổi mật khẩu (tăng credentialVersion), quên mật khẩu bằng OTP
+//   (HMAC email/OTP, rate limit), đăng nhập Google.
 import 'reflect-metadata';
 import crypto from 'crypto';
 import mongoose from 'mongoose';

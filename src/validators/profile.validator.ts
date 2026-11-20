@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho API hồ sơ cá nhân. Sai thì trả
+//   lỗi 400.
 import { z } from 'zod';
 
 export const PROFILE_LEVELS = [

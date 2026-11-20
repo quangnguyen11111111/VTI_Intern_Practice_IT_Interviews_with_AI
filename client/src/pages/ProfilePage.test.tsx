@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử trang hồ sơ cá nhân.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service quản lý cây kỹ năng. Dùng làm token để inject qua
+//   DI.
 export interface ISkillNodeService {
   getAllSkillNodes(query: any): Promise<{ skillNodes: any[]; pagination: any }>;
   getSkillNodeById(id: string): Promise<any>;

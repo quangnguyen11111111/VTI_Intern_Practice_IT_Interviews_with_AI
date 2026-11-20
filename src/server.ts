@@ -1,3 +1,6 @@
+// Tác dụng: Điểm vào runtime: kết nối MongoDB, resolve AgendaJobScheduler, đăng ký 3 job handler
+//   (GENERATE_QUESTIONS, EVALUATE_ANSWERS, TAXONOMY_PROPOSAL_SCAN), lên lịch quét taxonomy 24h, khởi
+//   động OutboxDispatcher, listen PORT, graceful shutdown (SIGTERM/SIGINT).
 import { logger } from './infrastructure/logging/logger';
 import "reflect-metadata";
 import "./config/di";

@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R01: CV không có mục Kỹ năng (Skills) rõ ràng.
 import { CvLintRule } from './types';
 
 /** CV-R01 — no clearly identifiable technical Skills section. */

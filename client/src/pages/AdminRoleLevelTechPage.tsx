@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý danh mục vị trí / cấp độ / công nghệ.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTaxonomyList } from '../features/AdminRoleLevelTech/hooks/useTaxonomyList';

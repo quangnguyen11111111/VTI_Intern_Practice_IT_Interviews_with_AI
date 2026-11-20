@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho đăng ký, đăng nhập, đổi/quên
+//   mật khẩu, refresh token. Sai thì trả lỗi 400.
 import { z } from 'zod';
 
 export const registerSchema = z.object({

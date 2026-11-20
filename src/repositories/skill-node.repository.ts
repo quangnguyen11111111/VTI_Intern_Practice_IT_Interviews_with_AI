@@ -1,3 +1,4 @@
+// Tác dụng: Đọc/ghi MongoDB cho cây kỹ năng (kỹ năng đang dùng, tìm theo bí danh, kỹ năng chờ duyệt).
 import { injectable } from 'tsyringe';
 import SkillNode, { ISkillNode } from '../models/skill-node.model';
 import { BaseRepository } from './base.repository';

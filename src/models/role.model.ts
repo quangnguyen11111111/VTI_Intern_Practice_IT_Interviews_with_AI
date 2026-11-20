@@ -1,3 +1,4 @@
+// Tác dụng: Bảng vị trí công việc (Frontend, Backend, Tester, ...).
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IRole extends Document {

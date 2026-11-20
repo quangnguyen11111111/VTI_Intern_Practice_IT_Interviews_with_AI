@@ -1,3 +1,4 @@
+// Tác dụng: Hook thêm/sửa/duyệt/xoá câu hỏi, gọi AI soạn nháp và rà soát.
 import { useCallback, useState } from 'react';
 import { adminQuestionBankApi } from '../../../services/api/adminQuestionBankApi';
 import type {

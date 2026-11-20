@@ -1,3 +1,4 @@
+// Tác dụng: Gửi email (nodemailer, provider thay được), gửi OTP đặt lại mật khẩu.
 import nodemailer, { type Transporter } from 'nodemailer';
 import { AppEnv, getEnv } from '../../config/env';
 

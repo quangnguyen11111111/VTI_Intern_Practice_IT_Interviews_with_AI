@@ -1,3 +1,4 @@
+// Tác dụng: State EVALUATING: chờ chấm điểm, chặn thao tác.
 import { IInterviewState, InterviewStatus } from '../IInterviewState';
 import { InterviewContext } from '../InterviewContext';
 import { InvalidStateTransitionException } from '../exceptions/InvalidStateTransitionException';

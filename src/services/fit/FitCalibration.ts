@@ -1,3 +1,4 @@
+// Tác dụng: Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration).
 // Calibration metrics for FitEngine against human-rated CV–JD pairs (design doc §13.1). Pure.
 import { FitBand } from './FitEngine';
 

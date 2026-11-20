@@ -1,3 +1,5 @@
+// Tác dụng: Job `EVALUATE_ANSWERS`: tương tự, uỷ quyền cho OperationProcessor (SUBMIT_ANSWERS) hoặc
+//   chấm theo luồng cũ.
 import { IJobHandler } from '../IJobHandler';
 import { inject, injectable } from 'tsyringe';
 import { InterviewOperationProcessor } from '../../../services/interview/InterviewOperationProcessor';

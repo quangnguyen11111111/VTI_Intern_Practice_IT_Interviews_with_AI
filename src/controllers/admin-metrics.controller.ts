@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API admin xem số liệu thống kê (người dùng, phiên phỏng vấn, AI) và trả JSON.
 import { Request, Response, NextFunction } from 'express';
 import { injectable, inject } from 'tsyringe';
 

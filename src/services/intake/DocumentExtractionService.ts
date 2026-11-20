@@ -1,3 +1,6 @@
+// Tác dụng: Bóc tách CandidateProfile/JobRequirementProfile: parse file (worker cô lập) →
+//   ParseQualityGuard → CvSanitizer → AI extraction (hoặc LEXICAL fallback) → SkillNormalizer; cache
+//   theo `sourceHash`.
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';
 import { IAiProvider } from '../../domain/interview/types';

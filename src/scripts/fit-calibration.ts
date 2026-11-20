@@ -1,3 +1,4 @@
+// Tác dụng: `npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn.
 // Must load before any tsyringe-decorated module.
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';

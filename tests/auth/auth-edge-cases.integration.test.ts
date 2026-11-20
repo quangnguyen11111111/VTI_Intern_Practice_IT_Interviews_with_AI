@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các trường hợp biên của đăng nhập: refresh/logout sai, phân quyền chặn mặc định.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import express, { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';

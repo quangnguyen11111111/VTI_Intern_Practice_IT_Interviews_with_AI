@@ -1,3 +1,4 @@
+// Tác dụng: `validate(schema)`: validate body/query/params bằng zod.
 import { Request, Response, NextFunction } from 'express';
 import { ZodSchema } from 'zod';
 

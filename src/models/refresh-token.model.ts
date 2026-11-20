@@ -1,3 +1,4 @@
+// Tác dụng: Bảng refresh token (chỉ lưu bản băm sha256), dùng để xoay vòng và thu hồi phiên đăng nhập.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IRefreshToken extends Document {

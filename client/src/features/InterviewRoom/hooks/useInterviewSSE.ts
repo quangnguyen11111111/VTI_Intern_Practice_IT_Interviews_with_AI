@@ -1,3 +1,5 @@
+// Tác dụng: Đọc SSE `/interviews/:id/stream` bằng fetch stream, bỏ sự kiện version cũ, retry và
+//   polling dự phòng.
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../../../auth/apiClient';
 import { interviewApi } from '../../../services/api/interviewApi';

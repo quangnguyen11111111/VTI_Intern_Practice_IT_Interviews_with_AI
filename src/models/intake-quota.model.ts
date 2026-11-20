@@ -1,3 +1,4 @@
+// Tác dụng: Bảng hạn mức tải JD/CV mỗi ngày của từng người dùng (giữ chỗ / xác nhận / trả lại).
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type IntakeQuotaReservationStatus =

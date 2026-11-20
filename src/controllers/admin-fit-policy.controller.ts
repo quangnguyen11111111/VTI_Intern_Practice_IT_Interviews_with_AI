@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API admin bộ trọng số Fit: xem, tạo, sửa, công bố (publish) phiên bản mới.
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { IFitPolicyRepository } from '../repositories/interfaces/IFitPolicyRepository';

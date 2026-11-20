@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho danh mục vị trí / cấp độ / công nghệ.
 import { request } from '../../auth/apiClient';
 import type {
   GetTaxonomyParams,

@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh mục công nghệ (React, Node.js, ...).
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface ITechnology extends Document {

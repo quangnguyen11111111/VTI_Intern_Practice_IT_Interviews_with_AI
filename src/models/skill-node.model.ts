@@ -1,3 +1,4 @@
+// Tác dụng: Bảng cây kỹ năng (taxonomy): tên chuẩn, bí danh, quan hệ cha-con, trạng thái duyệt.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export type SkillNodeKind =

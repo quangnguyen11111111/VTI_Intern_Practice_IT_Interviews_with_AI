@@ -1,3 +1,4 @@
+// Tác dụng: Thay biến `{{name}}` trong template.
 export class PromptTemplate {
   /**
    * Replaces variables in a string template with their corresponding values.

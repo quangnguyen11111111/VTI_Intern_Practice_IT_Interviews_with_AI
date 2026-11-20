@@ -1,3 +1,5 @@
+// Tác dụng: Bảng ngân hàng câu hỏi: nội dung song ngữ, loại, độ khó, ý chính cần có, câu hỏi nối tiếp,
+//   trạng thái duyệt.
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export type QuestionBankItemDifficulty = 1 | 2 | 3 | 4 | 5;

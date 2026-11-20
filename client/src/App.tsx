@@ -1,3 +1,7 @@
+// Tác dụng: Khai báo toàn bộ route (react-router-dom) trong `MainLayout`: GuestRoute
+//   (login/register/forgot/reset), ProtectedRoute mọi role (profile, change-password), chỉ ADMIN
+//   (`/admin/*`), CANDIDATE/INTERVIEWER (`/setup`, `/history`, `/analytics`, `/interview/:sessionId`,
+//   `/result`, `/fit/:id`, `/fit/:id/cv`, `/cv`).
 import {
   BrowserRouter as Router,
   Routes,

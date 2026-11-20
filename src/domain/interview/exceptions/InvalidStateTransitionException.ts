@@ -1,3 +1,4 @@
+// Tác dụng: Exception khi chuyển trạng thái không hợp lệ.
 import { AppError } from '../../../utils/AppError';
 
 export class InvalidStateTransitionException extends AppError {

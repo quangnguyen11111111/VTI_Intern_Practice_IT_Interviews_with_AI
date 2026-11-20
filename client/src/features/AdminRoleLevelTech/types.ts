@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu danh mục vị trí / cấp độ / công nghệ.
 export type TaxonomyResource = 'roles' | 'levels' | 'technologies';
 export type TaxonomyStatus = 'ACTIVE' | 'INACTIVE';
 

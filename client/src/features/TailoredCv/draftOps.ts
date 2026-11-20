@@ -1,3 +1,4 @@
+// Tác dụng: Các thao tác sửa bản nháp CV theo JD (thêm/sửa/xoá gạch đầu dòng, chèn gợi ý).
 import type { CvContactInfo, TailoredCvDraft, TailoredCvSectionKind } from '../../types/intake';
 
 // "[REDACTED]" is the server's contact mask, not a slot left for the user.

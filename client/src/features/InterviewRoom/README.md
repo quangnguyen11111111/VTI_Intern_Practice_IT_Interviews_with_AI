@@ -1,0 +1,24 @@
+# `client/src/features/InterviewRoom/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Phòng phỏng vấn: ConversationRoom (dạng chat, phiên mới) và InterviewRoom (dạng bài thi, phiên cũ).
+
+## Thư mục con
+
+| Thư mục | Tác dụng |
+|---|---|
+| [`components/`](components/README.md) | Component của phòng phỏng vấn. |
+| [`hooks/`](hooks/README.md) | Hook của phòng phỏng vấn: nhận trạng thái qua SSE, tự lưu nháp, đếm giờ, ... |
+| [`voice/`](voice/README.md) | Trả lời bằng giọng nói: đọc câu hỏi, ghi âm, chuyển thành chữ. |
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`constants.ts`](constants.ts) | Hằng số mặc định của phòng phỏng vấn (số câu, thời gian mỗi câu), bản sao giá trị mặc định ở backend để đồng hồ có giá trị dự phòng. |
+| [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21). |
+| [`InterviewRoom.tsx`](InterviewRoom.tsx) | Phòng phỏng vấn kiểu bài thi 5 câu (phiên cũ). |
+| [`types.ts`](types.ts) | Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ). |
+| [`constants.test.ts`](constants.test.ts) | Kiểm thử các hằng số / nhãn của phòng phỏng vấn. |
+| [`ConversationRoom.test.tsx`](ConversationRoom.test.tsx) | Kiểm thử phòng phỏng vấn dạng hội thoại. |

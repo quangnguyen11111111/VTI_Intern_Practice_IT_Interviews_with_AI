@@ -1,3 +1,5 @@
+// Tác dụng: `authenticate` (Bearer JWT → verify → load User → kiểm tra status ACTIVE/LOCKED và
+//   `credentialVersion`), `authorize(...roles)`, `requireAdmin`; re-export `requireOwnership`.
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import User from '../models/user.model';

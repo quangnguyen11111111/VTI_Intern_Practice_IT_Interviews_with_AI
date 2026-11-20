@@ -1,3 +1,4 @@
+// Tác dụng: Màn hình sửa bộ trọng số chấm độ phù hợp (Fit policy).
 import React, { useEffect, useState } from 'react';
 import { CV_RULE_CATALOG } from '../../types/intake';
 import type { FitPolicy } from '../../types/intake';

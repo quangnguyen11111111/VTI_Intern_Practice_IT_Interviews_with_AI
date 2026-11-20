@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải số liệu thống kê cho trang admin theo khoảng ngày.
 import { useEffect, useState } from 'react';
 
 import { adminMetricsApi } from '../../services/api/adminMetricsApi';

@@ -1,3 +1,4 @@
+// Tác dụng: Consume rate limit nguyên tử bằng upsert + unique key.
 import { injectable } from 'tsyringe';
 
 import { ApiRateLimitModel } from '../models/api-rate-limit.model';

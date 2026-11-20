@@ -1,3 +1,5 @@
+// Tác dụng: Bảng câu hỏi của một phiên phỏng vấn (nội dung, giai đoạn, nguồn gốc: ngân hàng / CV /
+//   AI).
 import mongoose, { Schema, Document } from 'mongoose';
 import { QuestionBankItemType } from './question-bank-item.model';
 

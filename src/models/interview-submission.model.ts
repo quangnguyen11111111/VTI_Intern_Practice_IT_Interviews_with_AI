@@ -1,3 +1,4 @@
+// Tác dụng: Bảng bài nộp (các câu trả lời) của một phiên phỏng vấn.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type SubmissionAnswerState = 'ANSWERED' | 'SKIPPED';

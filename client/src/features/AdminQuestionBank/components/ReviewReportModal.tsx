@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại hiển thị kết quả AI rà soát chất lượng câu hỏi.
 import React from 'react';
 import type { QuestionReviewReport, ReviewSeverity } from '../types';
 

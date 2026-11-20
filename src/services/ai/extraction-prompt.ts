@@ -1,3 +1,5 @@
+// Tác dụng: Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng
+//   vẫn cho phép (đẩy vào unmappedTerms).
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { minimizeText, INPUT_LIMITS, outputError } from './prompt-security';

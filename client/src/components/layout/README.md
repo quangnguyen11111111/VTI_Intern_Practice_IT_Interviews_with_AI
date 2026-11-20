@@ -1,0 +1,13 @@
+# `client/src/components/layout/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Khung trang: Header, Footer, MainLayout.
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`Footer.tsx`](Footer.tsx) | Chân trang (footer) hiển thị ở mọi trang. |
+| [`Header.tsx`](Header.tsx) | Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất. |
+| [`MainLayout.tsx`](MainLayout.tsx) | Khung trang chung: Header + nội dung trang + Footer. |

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử log không bị rò nội dung CV/JD thô.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

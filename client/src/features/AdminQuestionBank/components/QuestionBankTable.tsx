@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh sách câu hỏi trong ngân hàng câu hỏi.
 import React from 'react';
 import type { QuestionBankItem } from '../types';
 

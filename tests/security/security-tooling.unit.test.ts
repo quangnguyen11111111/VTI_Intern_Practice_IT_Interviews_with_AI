@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử công cụ quét bí mật và kiểm tra artifact trong CI.
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 

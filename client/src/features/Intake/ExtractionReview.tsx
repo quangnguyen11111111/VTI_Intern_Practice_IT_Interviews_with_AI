@@ -1,3 +1,4 @@
+// Tác dụng: Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.
 import React, { useState } from 'react';
 import { skillRefId, skillRefLabel } from '../../types/intake';
 import type { CandidateProfile, ICandidateSkill, IJobRequirement, JobRequirementProfile, NecessityLevel, RequirementCategory } from '../../types/intake';

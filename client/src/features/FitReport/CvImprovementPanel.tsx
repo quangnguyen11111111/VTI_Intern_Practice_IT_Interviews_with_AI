@@ -1,3 +1,4 @@
+// Tác dụng: Khối gợi ý cải thiện CV (các lỗi CV phát hiện được và cách sửa).
 import React, { useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { FIT_BAND_LABEL, skillRefLabel } from '../../types/intake';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử phòng phỏng vấn dạng hội thoại.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';

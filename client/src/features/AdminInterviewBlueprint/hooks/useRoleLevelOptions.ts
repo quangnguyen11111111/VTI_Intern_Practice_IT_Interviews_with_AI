@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách vị trí + cấp độ để chọn trong form blueprint.
 import { useEffect, useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 

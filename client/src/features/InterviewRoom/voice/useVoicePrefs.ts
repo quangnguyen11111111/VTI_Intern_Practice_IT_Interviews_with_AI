@@ -1,3 +1,4 @@
+// Tác dụng: Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic) vào localStorage.
 import { useCallback, useState } from 'react';
 
 // P4-21: lua chon giong noi cua nguoi dung, chi luu o trinh duyet nay.

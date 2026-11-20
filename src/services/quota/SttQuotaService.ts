@@ -1,3 +1,4 @@
+// Tác dụng: Hạn mức STT theo ngày (reserve +1 có điều kiện / release −1).
 import { injectable } from 'tsyringe';
 import SttQuota from '../../models/stt-quota.model';
 import { getEnv } from '../../config/env';

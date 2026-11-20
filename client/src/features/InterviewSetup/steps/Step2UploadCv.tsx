@@ -1,3 +1,4 @@
+// Tác dụng: Bước 2: tải CV.
 import React, { useState } from 'react';
 import { DocumentDropzone } from '../../Intake/DocumentDropzone';
 import { ExtractionReview } from '../../Intake/ExtractionReview';

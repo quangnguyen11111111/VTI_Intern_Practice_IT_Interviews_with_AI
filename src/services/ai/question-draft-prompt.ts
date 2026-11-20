@@ -1,3 +1,4 @@
+// Tác dụng: Prompt AI soạn nháp câu hỏi cho ngân hàng.
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';

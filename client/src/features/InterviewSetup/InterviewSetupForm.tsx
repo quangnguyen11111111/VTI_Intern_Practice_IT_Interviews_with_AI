@@ -1,3 +1,4 @@
+// Tác dụng: Form chuẩn bị phỏng vấn: chọn cách bắt đầu (từ JD/CV hoặc thủ công).
 import React, { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useInterviewSetup } from './useInterviewSetup';

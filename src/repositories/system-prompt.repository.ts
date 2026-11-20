@@ -1,3 +1,4 @@
+// Tác dụng: Version hoá system prompt: draft, publish, archive bản publish cũ, rollback, next version.
 import { injectable } from 'tsyringe';
 
 import {

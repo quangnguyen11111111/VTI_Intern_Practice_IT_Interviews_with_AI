@@ -1,3 +1,4 @@
+// Tác dụng: Script phụ trợ (chạy tay).
 export interface TokenBaselineRow {
   sessionId: string;
   flow: 'LEGACY' | 'OUTBOX';

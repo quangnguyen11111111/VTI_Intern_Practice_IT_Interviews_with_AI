@@ -1,3 +1,4 @@
+// Tác dụng: Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.
 import type { CvContactInfo, TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { cleanLines, contactLine } from './draftOps';
 

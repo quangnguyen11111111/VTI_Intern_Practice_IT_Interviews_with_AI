@@ -1,3 +1,4 @@
+// Tác dụng: Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất.
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../auth/authStore";

@@ -1,3 +1,5 @@
+// Tác dụng: Luật CV-R02: kỹ năng chỉ được liệt kê ở mục Skills, không thấy dùng trong Kinh nghiệm/Dự
+//   án.
 import { CvLintRule } from './types';
 
 /** CV-R02 — a skill is only listed under Skills, never shown as used in Experience/Projects. */

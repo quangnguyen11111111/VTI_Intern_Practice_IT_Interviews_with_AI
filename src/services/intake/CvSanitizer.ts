@@ -1,3 +1,4 @@
+// Tác dụng: Xoá thông tin liên hệ/PII, cắt độ dài trước khi gửi AI.
 import { INPUT_LIMITS } from '../ai/prompt-security';
 
 const CONTROL_AND_INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩]/g;

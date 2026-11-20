@@ -1,3 +1,5 @@
+// Tác dụng: Dọn dữ liệu theo chính sách retention. Không file nào trong `src/` import; chỉ test
+//   `ai-ownership-retention` dùng (mặc định `RETENTION_MUTATION_ENABLED=false`).
 import mongoose from 'mongoose';
 import { getEnv } from '../../config/env';
 import { InterviewSessionModel } from '../../models/interview-session.model';

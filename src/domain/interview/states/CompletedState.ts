@@ -1,3 +1,4 @@
+// Tác dụng: State COMPLETED (kết thúc).
 import { IInterviewState, InterviewStatus } from '../IInterviewState';
 import { InterviewContext } from '../InterviewContext';
 import { InvalidStateTransitionException } from '../exceptions/InvalidStateTransitionException';

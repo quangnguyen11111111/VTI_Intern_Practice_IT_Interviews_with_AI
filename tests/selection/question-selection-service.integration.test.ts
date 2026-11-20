@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chọn câu hỏi từ ngân hàng cho một phiên.
 import 'reflect-metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu fit-policy.
 import FitPolicy from '../models/fit-policy.model';
 
 const CV_RULE_IDS = [

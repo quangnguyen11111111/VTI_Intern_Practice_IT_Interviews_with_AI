@@ -1,3 +1,4 @@
+// Tác dụng: `npm run db:seed`: xoá sạch và seed lại các collection.
 // Must load before any tsyringe-decorated module (e.g. SkillNormalizer used by skill-node.seed).
 import 'reflect-metadata';
 import mongoose from 'mongoose';

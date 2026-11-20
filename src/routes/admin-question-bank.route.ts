@@ -1,3 +1,6 @@
+// Tác dụng: Khai báo API admin ngân hàng câu hỏi (/api/v1/admin/question-bank). Các endpoint: GET / ·
+//   GET /:id · POST / · POST /ai-draft · PUT /:id · POST /:id/review · POST /:id/publish · POST
+//   /:id/retire
 import { Router } from 'express';
 import { container } from '../config/di';
 import { QuestionBankController } from '../controllers/admin-question-bank.controller';

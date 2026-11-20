@@ -1,3 +1,4 @@
+// Tác dụng: Đọc/ghi MongoDB cho blueprint phỏng vấn (tìm bản đã công bố theo vị trí + cấp độ).
 import { injectable } from 'tsyringe';
 import InterviewBlueprint, { IInterviewBlueprint } from '../models/interview-blueprint.model';
 import { BaseRepository } from './base.repository';

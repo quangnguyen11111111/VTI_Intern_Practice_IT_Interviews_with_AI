@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách vị trí, cấp độ, công nghệ, kỹ năng để chọn trong form câu hỏi.
 import { useEffect, useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';

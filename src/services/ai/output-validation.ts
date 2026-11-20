@@ -1,3 +1,5 @@
+// Tác dụng: Schema zod kiểm tra dữ liệu AI trả về (câu hỏi, chấm điểm) có đúng định dạng không trước
+//   khi dùng.
 import { z } from 'zod';
 import { EvaluationResult, GeneratedQuestion } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';

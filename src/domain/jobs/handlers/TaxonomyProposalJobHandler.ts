@@ -1,3 +1,5 @@
+// Tác dụng: Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode
+//   `PENDING_REVIEW` cho admin duyệt.
 import { injectable, inject } from 'tsyringe';
 import { IJobHandler } from '../IJobHandler';
 import { ICandidateProfileRepository } from '../../../repositories/interfaces/ICandidateProfileRepository';

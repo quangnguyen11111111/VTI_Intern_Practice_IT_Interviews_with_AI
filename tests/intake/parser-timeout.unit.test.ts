@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử giới hạn thời gian khi đọc file.
 import { EventEmitter } from 'node:events';
 import { describe, it, expect, vi } from 'vitest';
 const workers = vi.hoisted(() => ({ instances: [] as any[] }));

@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu system prompt gửi cho AI (có quản lý phiên
+//   bản). Bản cài đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import {
   ISystemPrompt,
   SystemPromptLanguage,

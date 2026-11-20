@@ -1,3 +1,4 @@
+// Tác dụng: Hook sửa / duyệt kỹ năng.
 import { useState } from 'react';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';
 import type { SkillNode, UpdateSkillNodeDto } from '../types';

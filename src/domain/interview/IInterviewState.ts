@@ -1,3 +1,5 @@
+// Tác dụng: Interface chung cho mọi trạng thái phiên phỏng vấn (State pattern): getName, generate,
+//   submit, saveProgress.
 
 
 

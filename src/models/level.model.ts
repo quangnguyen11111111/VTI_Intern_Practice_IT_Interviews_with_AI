@@ -1,3 +1,4 @@
+// Tác dụng: Bảng cấp độ kinh nghiệm (Fresher, Junior, Middle, Senior, ...).
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface ILevel extends Document {

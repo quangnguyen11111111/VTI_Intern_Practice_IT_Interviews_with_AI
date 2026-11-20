@@ -1,3 +1,5 @@
+// Tác dụng: State machine của stepper JD → CV → Fit → mode; công tắc tắt báo cáo Fit (vẫn tính Fit
+//   ngầm).
 import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';

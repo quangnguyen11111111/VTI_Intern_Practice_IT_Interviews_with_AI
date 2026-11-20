@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API admin ngân hàng câu hỏi.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

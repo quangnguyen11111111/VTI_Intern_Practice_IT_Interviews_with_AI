@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý system prompt cho AI.
 import React, { useEffect, useState } from 'react';
 import { useSystemPrompts } from '../features/AdminSystemPrompts/hooks/useSystemPrompts';
 import { usePromptMutations } from '../features/AdminSystemPrompts/hooks/usePromptMutations';

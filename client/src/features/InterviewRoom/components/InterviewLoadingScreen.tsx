@@ -1,3 +1,4 @@
+// Tác dụng: Màn hình chờ trong lúc hệ thống chuẩn bị câu hỏi.
 import React, { useState, useEffect } from 'react';
 
 interface InterviewLoadingScreenProps {

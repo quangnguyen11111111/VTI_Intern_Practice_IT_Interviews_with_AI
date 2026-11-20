@@ -1,3 +1,5 @@
+// Tác dụng: splitSentences: cắt văn bản câu hỏi thành đoạn ≤ 200 ký tự để speechSynthesis đọc lần lượt
+//   (Chrome hay cắt câu dài).
 // P4-21: cat van ban thanh cac doan ngan de doc lan luot (Chrome hay cat ngang cau dai).
 const MAX_CHUNK = 200;
 

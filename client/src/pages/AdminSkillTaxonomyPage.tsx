@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý cây kỹ năng.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSkillNodes } from '../features/AdminSkillTaxonomy/hooks/useSkillNodes';

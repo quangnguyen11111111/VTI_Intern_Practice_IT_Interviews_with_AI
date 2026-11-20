@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải danh sách system prompt theo bộ lọc.
 import { useState, useCallback } from 'react';
 import { adminSystemPromptApi } from '../../../services/api/adminSystemPromptApi';
 import type { SystemPrompt, GetSystemPromptsParams } from '../types';

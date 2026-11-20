@@ -1,3 +1,4 @@
+// Tác dụng: Bảng system prompt cho AI theo loại và ngôn ngữ, có phiên bản và trạng thái.
 import mongoose, {
   Document,
   Schema

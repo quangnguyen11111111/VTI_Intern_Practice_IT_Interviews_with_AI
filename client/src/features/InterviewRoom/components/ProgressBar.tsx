@@ -1,3 +1,4 @@
+// Tác dụng: Thanh tiến độ số câu đã trả lời.
 import React from 'react';
 
 interface ProgressBarProps {

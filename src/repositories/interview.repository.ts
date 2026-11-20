@@ -1,3 +1,7 @@
+// Tác dụng: Repository chính cho InterviewSession/Question/Submission/EvaluationResult.
+//   `forOwner(userId)` ép phạm vi chủ sở hữu; history (lọc/sort/phân trang), analytics (aggregate),
+//   update có optimistic locking theo version. Đăng ký cho 3 token: IInterviewRepository,
+//   IInterviewHistoryRepository, IInterviewAnalyticsRepository.
 import {
   IInterviewHistoryRepository,
   InterviewHistoryQuery,

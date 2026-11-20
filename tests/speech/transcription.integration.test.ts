@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử API chuyển giọng nói thành chữ.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

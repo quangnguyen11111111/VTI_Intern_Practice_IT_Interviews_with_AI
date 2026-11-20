@@ -1,3 +1,5 @@
+// Tác dụng: Đọc/ghi MongoDB cho cấp độ kinh nghiệm (Fresher, Junior, ...) (cài đặt của interface tương
+//   ứng trong repositories/interfaces/).
 import { injectable } from 'tsyringe';
 import Level, { ILevel } from '../models/level.model';
 import { BaseRepository } from './base.repository';

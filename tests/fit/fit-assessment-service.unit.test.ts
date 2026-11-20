@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử service tạo / lấy đánh giá độ phù hợp.
 import 'reflect-metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

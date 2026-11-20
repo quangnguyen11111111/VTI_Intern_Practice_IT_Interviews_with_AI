@@ -1,3 +1,5 @@
+// Tác dụng: Service nghiệp vụ interview-blueprint (getAllBlueprints, getBlueprintById,
+//   createBlueprint, updateBlueprint, publishBlueprint, archiveBlueprint).
 import { injectable, inject } from 'tsyringe';
 import { IInterviewBlueprintService } from '../interfaces/IInterviewBlueprintService';
 import { IInterviewBlueprintRepository } from '../../repositories/interfaces/IInterviewBlueprintRepository';

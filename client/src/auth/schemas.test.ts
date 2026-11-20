@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử schema form đăng nhập / đăng ký.
 import { describe, expect, it } from 'vitest';
 import { loginSchema, registerSchema } from './schemas';
 describe('auth schemas', () => {

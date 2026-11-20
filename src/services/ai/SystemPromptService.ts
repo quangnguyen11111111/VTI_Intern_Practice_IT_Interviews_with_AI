@@ -1,3 +1,5 @@
+// Tác dụng: Admin system prompt: tạo draft, publish (idempotent), rollback, lấy bản published; bản
+//   archived không publish lại.
 import {
   inject,
   injectable

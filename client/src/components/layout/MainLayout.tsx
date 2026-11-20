@@ -1,3 +1,4 @@
+// Tác dụng: Khung trang chung: Header + nội dung trang + Footer.
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';

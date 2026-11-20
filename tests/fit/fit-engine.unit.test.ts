@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử công thức chấm điểm độ phù hợp CV ↔ JD.
 import { describe, expect, it } from 'vitest';
 import { compute, FitEngineInput, FitPolicyInput } from '../../src/services/fit/FitEngine';
 

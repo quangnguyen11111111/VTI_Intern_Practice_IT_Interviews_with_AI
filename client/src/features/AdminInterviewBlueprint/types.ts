@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu blueprint phỏng vấn (ma trận độ khó, hạn mức theo loại câu).
 export type InterviewBlueprintStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 
 export interface DifficultyMatrix {

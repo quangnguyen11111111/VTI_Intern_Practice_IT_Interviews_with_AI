@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API danh mục vị trí công việc (xem; admin thêm/sửa/xoá).
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { IRoleService } from '../services/interfaces/IRoleService';

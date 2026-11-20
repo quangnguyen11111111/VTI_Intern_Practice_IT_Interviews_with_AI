@@ -1,3 +1,5 @@
+// Tác dụng: Chuyển SelectedQuestion thành document InterviewQuestion/bản nháp (toQuestionDoc, draftOf,
+//   questionFromDraft) và dựng ConversationState ban đầu (buildInitialConversation).
 import mongoose from 'mongoose';
 import {
   ConversationDraft,

@@ -1,3 +1,6 @@
+// Tác dụng: `answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo
+//   (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để
+//   chấm qua outbox.
 import mongoose from 'mongoose';
 import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';

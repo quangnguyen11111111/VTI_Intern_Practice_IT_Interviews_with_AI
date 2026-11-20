@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R03: dưới 30% gạch đầu dòng kinh nghiệm có kết quả đo được bằng số.
 import { CvLintRule, hasQuantifiedMetric } from './types';
 
 /** CV-R03 — fewer than 30% of experience bullet points carry a quantified result. */

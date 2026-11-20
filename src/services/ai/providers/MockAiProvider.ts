@@ -1,3 +1,4 @@
+// Tác dụng: IAiProvider giả dùng khi NODE_ENV=test.
 import { injectable } from 'tsyringe';
 import { AiDocumentKind, IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
 import { logger } from '../../../infrastructure/logging/logger';

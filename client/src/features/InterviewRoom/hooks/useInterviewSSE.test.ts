@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hook nhận trạng thái phiên qua SSE.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

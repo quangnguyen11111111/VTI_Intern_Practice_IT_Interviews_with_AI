@@ -1,3 +1,5 @@
+// Tác dụng: Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp
+//   sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { interviewApi, type AnswerInputMode } from '../../services/api/interviewApi';
 import type { InterviewSession, Question } from './types';

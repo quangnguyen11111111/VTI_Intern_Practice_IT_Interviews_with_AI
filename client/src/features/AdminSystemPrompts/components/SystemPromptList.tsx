@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách system prompt và các phiên bản.
 import React from 'react';
 import type { SystemPrompt } from '../types';
 

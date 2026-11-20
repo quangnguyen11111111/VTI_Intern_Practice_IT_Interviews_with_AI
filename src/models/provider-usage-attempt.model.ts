@@ -1,3 +1,5 @@
+// Tác dụng: Bảng ghi mỗi lần gọi AI: loại thao tác, model, số token, thời gian, thành công/thất bại
+//   (dùng đo chi phí).
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IProviderUsageAttemptDocument extends Document {

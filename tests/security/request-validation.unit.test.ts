@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các schema kiểm tra dữ liệu request.
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import {

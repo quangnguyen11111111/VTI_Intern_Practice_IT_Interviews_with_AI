@@ -1,3 +1,4 @@
+// Tác dụng: Phòng phỏng vấn kiểu bài thi 5 câu (phiên cũ).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../services/api/interviewApi';
 import { useParams, useNavigate } from 'react-router-dom';

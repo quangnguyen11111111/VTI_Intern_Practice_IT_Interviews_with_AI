@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu kỹ năng trong cây kỹ năng.
 export type SkillNodeKind =
   | 'LANGUAGE'
   | 'FRAMEWORK'

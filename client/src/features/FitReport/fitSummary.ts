@@ -1,3 +1,4 @@
+// Tác dụng: Gom yêu cầu JD thành nhóm hiển thị, chọn tối đa 3 gap nên sửa trước.
 import type {
   FitAssessment,
   FitBreakdownStatus,

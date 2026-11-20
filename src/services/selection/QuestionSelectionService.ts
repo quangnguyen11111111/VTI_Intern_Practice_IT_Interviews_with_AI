@@ -1,3 +1,6 @@
+// Tác dụng: Chọn câu hỏi cho phiên: `selectForSession` (lọc ngân hàng theo role/level/tech/skill,
+//   blueprint, tầng fallback B1–B6: bank → CV-grounded → AI draft), phiên JD+CV,
+//   `pickAdaptiveBankQuestion`, `loadBankFollowUps`.
 import { inject, injectable } from 'tsyringe';
 import mongoose from 'mongoose';
 import { IQuestionBankItemRepository } from '../../repositories/interfaces/IQuestionBankItemRepository';

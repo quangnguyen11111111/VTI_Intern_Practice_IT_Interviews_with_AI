@@ -1,3 +1,5 @@
+// Tác dụng: Bảo vệ prompt: delimiter, NFKC, redact PII; dựng prompt sinh câu hỏi/chấm điểm; các hàm
+//   `generateSafely`, `evaluateSafely`…; hằng `PROMPT_VERSION`.
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { AnswerPayload, IAiProvider, InterviewSetupPayload } from '../../domain/interview/types';

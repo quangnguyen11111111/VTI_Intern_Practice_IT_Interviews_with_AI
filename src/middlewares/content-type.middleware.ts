@@ -1,3 +1,5 @@
+// Tác dụng: `enforceContentType`: từ chối body có Content-Type không cho phép (chỉ JSON, urlencoded,
+//   multipart).
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../utils/AppError';
 

@@ -1,3 +1,5 @@
+// Tác dụng: Service nghiệp vụ skill-node (getAllSkillNodes, getSkillNodeById, updateSkillNode,
+//   approveSkillNode).
 import { injectable, inject } from 'tsyringe';
 import { ISkillNodeService } from '../interfaces/ISkillNodeService';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';

@@ -1,3 +1,4 @@
+// Tác dụng: So sánh 2 FitAssessment (trước/sau).
 // Before/after view between two FitAssessments of the same JD (e.g. CV v1 vs the edited CV v2). Pure.
 import { FitBand, RequirementStatus } from './FitEngine';
 

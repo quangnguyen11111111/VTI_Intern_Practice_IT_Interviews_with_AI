@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại thêm/sửa một vị trí / cấp độ / công nghệ.
 import React, { useEffect, useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 import type { RoleRef, TaxonomyFormValues, TaxonomyItem, TaxonomyResource } from '../types';

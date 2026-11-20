@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hạn mức phỏng vấn và giới hạn tần suất gọi API.
 import 'reflect-metadata';
 
 import {

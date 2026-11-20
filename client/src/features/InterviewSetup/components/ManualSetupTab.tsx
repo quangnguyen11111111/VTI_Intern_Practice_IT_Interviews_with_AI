@@ -1,3 +1,4 @@
+// Tác dụng: Tab chuẩn bị phỏng vấn thủ công (tự chọn vị trí, cấp độ, công nghệ).
 import React from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
 import type { BaseEntity } from '../../../services/api/interviewApi';

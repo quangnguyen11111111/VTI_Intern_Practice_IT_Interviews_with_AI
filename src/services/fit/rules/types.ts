@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu cho luật lint.
 export type FindingSeverity = 'HIGH' | 'MEDIUM' | 'LOW';
 
 export interface CvLintFinding {

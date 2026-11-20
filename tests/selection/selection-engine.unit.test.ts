@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử chấm điểm và xếp hạng câu hỏi ứng viên.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import {

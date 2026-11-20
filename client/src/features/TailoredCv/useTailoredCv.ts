@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import type {

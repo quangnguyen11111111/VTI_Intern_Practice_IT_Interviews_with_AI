@@ -1,3 +1,4 @@
+// Tác dụng: State PENDING (luồng cũ Agenda/ADR 003): xử lý generate → GENERATING.
 import { IInterviewState, InterviewStatus } from '../IInterviewState';
 import { InterviewContext } from '../InterviewContext';
 import { GeneratingState } from './GeneratingState';

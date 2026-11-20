@@ -1,3 +1,4 @@
+// Tác dụng: Hàm tạo nhanh dữ liệu test (người dùng, danh mục, phiên phỏng vấn) trong DB test.
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import User, { IUser } from '../../src/models/user.model';

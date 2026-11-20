@@ -1,3 +1,4 @@
+// Tác dụng: Hook tải báo cáo độ phù hợp và xử lý xác nhận kỹ năng.
 import { useCallback, useEffect, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';

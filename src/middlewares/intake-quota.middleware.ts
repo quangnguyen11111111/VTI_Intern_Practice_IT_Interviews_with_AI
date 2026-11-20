@@ -1,3 +1,5 @@
+// Tác dụng: Quota ngày cho upload JD/CV (saga reserve/commit/release). Đã xác minh: không được route
+//   nào mount – chỉ dùng trong test `intake-quota-rate-limit.integration.test.ts`.
 import {
   Request,
   Response,

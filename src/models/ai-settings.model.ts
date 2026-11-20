@@ -1,3 +1,5 @@
+// Tác dụng: Bảng cấu hình AI dùng chung: trạng thái "cầu dao" (circuit breaker) theo từng loại thao
+//   tác AI để tạm ngắt khi AI lỗi liên tục.
 import mongoose, { Document, Schema } from 'mongoose';
 
 // Single row keyed by SETTINGS_KEY — admin changes dailyTokenCeiling without a deploy (§8.11, §10.2).

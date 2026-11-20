@@ -1,3 +1,4 @@
+// Tác dụng: Hậu xử lý bản chữ (chuẩn hoá, chặn output bất thường).
 // P4-21: hau xu ly ban chu (0 token). Ban chu luon duoc nguoi dung xem va sua truoc khi gui,
 // nen o day chi chuan hoa va chan dau ra bat thuong, khong tu sua noi dung.
 

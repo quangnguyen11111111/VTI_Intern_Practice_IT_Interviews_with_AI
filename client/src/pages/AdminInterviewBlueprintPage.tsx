@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin quản lý blueprint phỏng vấn.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBlueprintList } from '../features/AdminInterviewBlueprint/hooks/useBlueprintList';

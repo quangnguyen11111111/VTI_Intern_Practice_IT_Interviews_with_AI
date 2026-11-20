@@ -1,3 +1,4 @@
+// Tác dụng: Đối tượng giả (MediaRecorder, speechSynthesis) dùng trong test giọng nói.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Gia lap Web Speech / MediaRecorder cho jsdom (chi dung trong test).
 import { vi } from 'vitest';

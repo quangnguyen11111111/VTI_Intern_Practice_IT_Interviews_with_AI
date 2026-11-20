@@ -1,3 +1,5 @@
+// Tác dụng: @deprecated – luồng cũ Agenda/State dùng khi client không gửi `Idempotency-Key`. Vẫn cung
+//   cấp createSession, history, analytics, getSession (được InterviewController gọi).
 import { injectable, inject } from 'tsyringe';
 import mongoose from 'mongoose';
 

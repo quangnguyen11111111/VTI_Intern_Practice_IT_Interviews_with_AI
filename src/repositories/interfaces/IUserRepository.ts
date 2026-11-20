@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu tài khoản người dùng. Bản cài đặt thật nằm ở
+//   repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import { IUser } from '../../models/user.model';
 import { IBaseRepository } from './IBaseRepository';
 

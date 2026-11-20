@@ -1,3 +1,4 @@
+// Tác dụng: Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent).
 import { Request, Response } from 'express';
 import { getCurrentProfile, updateCurrentProfile, setCvConsent } from '../services/auth/ProfileService';
 import { ApiResponse } from '../types/response.type';

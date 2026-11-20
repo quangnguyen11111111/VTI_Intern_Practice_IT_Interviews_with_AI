@@ -1,3 +1,4 @@
+// Tác dụng: Lớp lỗi ứng dụng (message, statusCode, code).
 export class AppError extends Error {
   public statusCode: number;
   public status: string;

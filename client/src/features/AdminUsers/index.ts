@@ -1,3 +1,4 @@
+// Tác dụng: Xuất lại (re-export) các thành phần của feature để import gọn.
 export { AdminUserFilters } from './AdminUserFilters';
 export { AdminUserTable } from './AdminUserTable';
 export { ConfirmActionModal } from './ConfirmActionModal';

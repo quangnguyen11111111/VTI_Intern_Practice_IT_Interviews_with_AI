@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

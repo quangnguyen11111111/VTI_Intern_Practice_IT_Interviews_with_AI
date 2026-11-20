@@ -1,3 +1,4 @@
+// Tác dụng: Aggregate thống kê user (snapshot) và interview (lọc createdAt [from,to)).
 import { injectable } from 'tsyringe';
 
 import User from '../models/user.model';

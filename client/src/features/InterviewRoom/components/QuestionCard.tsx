@@ -1,3 +1,4 @@
+// Tác dụng: Thẻ hiển thị một câu hỏi (giai đoạn, ngữ cảnh từ CV/JD).
 import React, { useState, useEffect } from 'react';
 import type { Question } from '../types';
 import { PHASE_LABEL } from '../constants';

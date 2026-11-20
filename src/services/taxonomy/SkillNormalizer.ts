@@ -1,3 +1,5 @@
+// Tác dụng: Chuẩn hoá kỹ năng: alias map, n-gram, Levenshtein ≤ 2; `match`, `findAllExact`,
+//   `computeStrength`; cache.
 import { injectable, inject } from 'tsyringe';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
 

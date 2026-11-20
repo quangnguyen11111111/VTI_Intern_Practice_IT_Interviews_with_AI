@@ -1,3 +1,4 @@
+// Tác dụng: Sổ cái hạn mức: ghi từng lần giữ chỗ / trừ / hoàn hạn mức của người dùng.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IUserQuotaLedgerDocument extends Document {

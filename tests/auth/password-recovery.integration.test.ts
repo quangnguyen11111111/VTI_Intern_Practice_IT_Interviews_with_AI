@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử quên mật khẩu bằng OTP email.
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

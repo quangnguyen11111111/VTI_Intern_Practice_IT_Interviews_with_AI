@@ -1,3 +1,4 @@
+// Tác dụng: Hằng số chính sách retention.
 import { InterviewStatus } from '../../domain/interview/IInterviewState';
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const TERMINAL_STATUSES = ['COMPLETED', 'FAILED'] as const;

@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại nhờ AI soạn nháp câu hỏi mới cho ngân hàng câu hỏi.
 import React, { useState } from 'react';
 import type { AiDraftRequest } from '../types';
 import type { TaxonomyOption } from '../hooks/useTaxonomyOptions';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử đăng nhập bằng Google qua API.
 import {
   describe,
   it,

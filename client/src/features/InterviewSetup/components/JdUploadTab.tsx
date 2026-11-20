@@ -1,3 +1,5 @@
+// Tác dụng: Component tab upload JD. Không file nào import (có vẻ đã bị thay bằng stepper – nhận
+//   định).
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { JDUploadFormData } from '../types';

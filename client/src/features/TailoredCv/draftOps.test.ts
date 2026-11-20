@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các thao tác sửa bản nháp CV theo JD.
 import { describe, expect, it } from 'vitest';
 import { buildAddedMatcher } from './draftOps';
 

@@ -1,3 +1,7 @@
+// Tác dụng: Container tsyringe: đăng ký repository/service theo token chuỗi (`IRoleRepository`,
+//   `IAiProvider`…), chọn AI provider (test→Mock, `AI_PROVIDER=ollama`→Ollama, mặc định Gemini) và STT
+//   provider (`STT_PROVIDER`: gemini/disabled; whisper ném lỗi khi khởi động), singleton cho scheduler,
+//   outbox, processor, event bus.
 import { container } from 'tsyringe';
 import { getEnv } from './env';
 import { AgendaJobScheduler } from '../infrastructure/jobs/AgendaJobScheduler';

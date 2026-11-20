@@ -1,3 +1,4 @@
+// Tác dụng: Quota intake theo user/ngày: reserve/commit/release nguyên tử, xử lý race tạo document.
 import { injectable } from 'tsyringe';
 
 import { IntakeQuotaModel } from '../models/intake-quota.model';

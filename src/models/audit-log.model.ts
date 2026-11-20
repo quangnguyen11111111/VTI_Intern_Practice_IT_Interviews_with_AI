@@ -1,3 +1,4 @@
+// Tác dụng: Bảng nhật ký kiểm toán: ai làm hành động gì, lên tài nguyên nào, kết quả ra sao.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type AuditOutcome = 'SUCCESS' | 'FAILURE';

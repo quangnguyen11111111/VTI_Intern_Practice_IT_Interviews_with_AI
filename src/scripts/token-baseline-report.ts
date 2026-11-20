@@ -1,3 +1,4 @@
+// Tác dụng: `npm run metrics:token-baseline`: đọc ProviderUsageAttempt, ghi báo cáo token.
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { getEnv } from '../config/env';

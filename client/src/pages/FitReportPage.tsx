@@ -1,3 +1,4 @@
+// Tác dụng: Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id).
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useFitReport } from '../features/FitReport/useFitReport';

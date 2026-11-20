@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service quản lý cấp độ kinh nghiệm. Dùng làm token để
+//   inject qua DI.
 export interface ILevelService {
   getAllLevels(query: any): Promise<{ levels: any[]; pagination: any }>;
   getLevelById(id: string): Promise<any>;

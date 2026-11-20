@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu người dùng cho trang admin.
 export type UserRole =
   | 'CANDIDATE'
   | 'INTERVIEWER'

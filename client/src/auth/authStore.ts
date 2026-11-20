@@ -1,3 +1,4 @@
+// Tác dụng: Zustand store `useAuthStore` (user, bootstrapStatus) + `authBridge` cho code ngoài React.
 import { create } from 'zustand';
 import type { User } from './types';
 

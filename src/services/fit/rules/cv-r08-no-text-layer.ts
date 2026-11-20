@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R08: file CV không có lớp chữ (CV dạng ảnh).
 import { CvLintRule } from './types';
 
 /** CV-R08 — the file has no text layer (an image-only CV). */

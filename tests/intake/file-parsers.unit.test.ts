@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử đọc file PDF / DOCX.
 import { describe, it, expect } from 'vitest';
 import { FileParserFactory } from '../../src/utils/parsers/FileParserFactory';
 import { PdfParser } from '../../src/utils/parsers/PdfParser';

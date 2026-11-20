@@ -1,3 +1,4 @@
+// Tác dụng: `npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { getEnv } from '../config/env';

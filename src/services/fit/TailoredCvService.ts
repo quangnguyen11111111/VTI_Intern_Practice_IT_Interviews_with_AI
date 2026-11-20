@@ -1,3 +1,5 @@
+// Tác dụng: "CV theo JD": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm
+//   (`projectedScore`) 0 token; get/save/list.
 // "CV theo JD": builds a first CV draft from the structured CandidateProfile, offers insertable bullets
 // for each CV gap and re-scores the draft — all deterministic, 0 token. The AI rewrite stays an opt-in
 // button (CvTailoringService.suggestRewrite).

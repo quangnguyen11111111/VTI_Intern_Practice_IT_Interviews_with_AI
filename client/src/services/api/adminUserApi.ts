@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho quản lý người dùng (admin).
 import type {
   AdminUser,
   GetUsersParams,

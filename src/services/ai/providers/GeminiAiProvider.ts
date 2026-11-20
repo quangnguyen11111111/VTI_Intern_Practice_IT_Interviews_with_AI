@@ -1,3 +1,5 @@
+// Tác dụng: IAiProvider dùng `@google/generative-ai`: sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu
+//   hình model/token theo loại request.
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import { GoogleGenerativeAI } from '@google/generative-ai';

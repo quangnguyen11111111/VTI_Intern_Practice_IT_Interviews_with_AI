@@ -1,3 +1,4 @@
+// Tác dụng: Biểu đồ điểm phỏng vấn theo thời gian.
 import { useMemo } from 'react';
 import {
   CartesianGrid,

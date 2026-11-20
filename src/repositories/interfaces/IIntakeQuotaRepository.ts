@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu hạn mức tải JD/CV mỗi ngày. Bản cài đặt thật
+//   nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 export interface IntakeQuotaReservationResult {
   reserved: boolean;
   alreadyExists: boolean;

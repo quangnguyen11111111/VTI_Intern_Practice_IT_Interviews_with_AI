@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử đánh giá độ phù hợp khi AI lỗi hoặc trả dữ liệu xấu.
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';

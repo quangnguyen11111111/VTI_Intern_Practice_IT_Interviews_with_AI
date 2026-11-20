@@ -1,3 +1,5 @@
+// Tác dụng: Dữ liệu mẫu dùng chung cho test: câu hỏi, câu trả lời, kết quả chấm, file PDF/DOCX/ZIP
+//   giả.
 import { deflateRawSync } from 'node:zlib';
 export const QUESTION_IDS = Array.from({ length: 5 }, (_, i) => (i + 1).toString(16).padStart(24, '0'));
 export const questions = () => QUESTION_IDS.map((id, i) => ({ id, order: i + 1, difficulty: 'Easy', category: 'Programming',

@@ -1,3 +1,4 @@
+// Tác dụng: Hook tự lưu nháp câu trả lời vào sessionStorage.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';
 import type { AnswerState } from '../types';

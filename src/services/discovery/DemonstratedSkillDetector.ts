@@ -1,3 +1,4 @@
+// Tác dụng: Phân loại kỹ năng CONFIRMED/INFLATED/HIDDEN từ câu trả lời (0 token).
 import { injectable, inject } from 'tsyringe';
 import { SkillNormalizer, normalize } from '../taxonomy/SkillNormalizer';
 

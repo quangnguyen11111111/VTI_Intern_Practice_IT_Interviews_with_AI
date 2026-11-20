@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử phân quyền theo vai trò và quyền sở hữu dữ liệu.
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';

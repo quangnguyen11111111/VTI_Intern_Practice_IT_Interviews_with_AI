@@ -1,0 +1,18 @@
+# `tests/auth/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Test đăng nhập, phân quyền, Google, quên mật khẩu, hồ sơ.
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`auth-edge-cases.integration.test.ts`](auth-edge-cases.integration.test.ts) | Kiểm thử các trường hợp biên của đăng nhập: refresh/logout sai, phân quyền chặn mặc định. |
+| [`auth.integration.test.ts`](auth.integration.test.ts) | Kiểm thử đăng ký, đăng nhập, refresh token, đăng xuất. |
+| [`authorization.integration.test.ts`](authorization.integration.test.ts) | Kiểm thử phân quyền theo vai trò và quyền sở hữu dữ liệu. |
+| [`google-auth.integration.test.ts`](google-auth.integration.test.ts) | Kiểm thử đăng nhập bằng Google qua API. |
+| [`google-identity.unit.test.ts`](google-identity.unit.test.ts) | Kiểm thử xác minh token Google. |
+| [`openapi-auth-profile.contract.test.ts`](openapi-auth-profile.contract.test.ts) | Kiểm thử tài liệu OpenAPI của auth/profile khớp với code. |
+| [`password-recovery.integration.test.ts`](password-recovery.integration.test.ts) | Kiểm thử quên mật khẩu bằng OTP email. |
+| [`profile.integration.test.ts`](profile.integration.test.ts) | Kiểm thử API hồ sơ cá nhân. |

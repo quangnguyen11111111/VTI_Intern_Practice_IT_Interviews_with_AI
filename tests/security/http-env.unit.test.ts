@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử cấu hình HTTP đọc từ biến môi trường.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getEnv } from '../../src/config/env';
 

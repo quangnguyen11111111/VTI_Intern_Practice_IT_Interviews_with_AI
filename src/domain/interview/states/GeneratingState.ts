@@ -1,3 +1,4 @@
+// Tác dụng: State GENERATING: chặn thao tác không hợp lệ.
 import { IInterviewState, InterviewStatus } from '../IInterviewState';
 import { InterviewContext } from '../InterviewContext';
 import { InvalidStateTransitionException } from '../exceptions/InvalidStateTransitionException';

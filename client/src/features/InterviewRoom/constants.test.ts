@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử các hằng số / nhãn của phòng phỏng vấn.
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_QUESTION_COUNT,

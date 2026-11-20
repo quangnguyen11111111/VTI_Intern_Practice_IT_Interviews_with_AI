@@ -1,3 +1,5 @@
+// Tác dụng: Poll collection `OutboxEvent` (lease 30s, batch 20, poll 1s, tối đa 10 lần), lease nguyên
+//   tử bằng `findOneAndUpdate`, đẩy job sang Agenda, khôi phục event bị treo.
 import { randomUUID } from 'node:crypto';
 import { inject, singleton } from 'tsyringe';
 import { IJobScheduler } from '../../domain/jobs/IJobScheduler';

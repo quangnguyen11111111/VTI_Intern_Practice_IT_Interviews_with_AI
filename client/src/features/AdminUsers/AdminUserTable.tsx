@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh sách người dùng kèm nút khoá / mở khoá.
 import type { AdminUser } from './types';
 
 interface AdminUserTableProps {

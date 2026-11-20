@@ -1,3 +1,4 @@
+// Tác dụng: `ProtectedRoute` (kiểm tra đăng nhập + `allowedRoles`) và `GuestRoute`.
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { Role } from './types';
 import { useAuthStore } from './authStore';

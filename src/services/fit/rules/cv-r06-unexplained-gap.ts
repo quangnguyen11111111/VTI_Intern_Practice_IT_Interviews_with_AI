@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R06: khoảng trống công việc hơn 12 tháng không giải thích.
 import { CvLintRule } from './types';
 
 /** CV-R06 — an unexplained employment gap longer than 12 months between two roles. */

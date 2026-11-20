@@ -1,3 +1,4 @@
+// Tác dụng: Bước 4: chọn chế độ luyện tập và bắt đầu phỏng vấn.
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ModeSelector } from '../ModeSelector';

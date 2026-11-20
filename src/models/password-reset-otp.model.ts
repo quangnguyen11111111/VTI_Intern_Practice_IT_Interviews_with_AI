@@ -1,3 +1,4 @@
+// Tác dụng: Bảng mã OTP quên mật khẩu (chỉ lưu dạng băm).
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export type OtpDeliveryState = 'PENDING' | 'SENT' | 'FAILED';

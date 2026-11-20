@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc system prompt (loại, ngôn ngữ, trạng thái).
 import React from 'react';
 import type { PromptType, PromptLanguage, PromptStatus } from '../types';
 

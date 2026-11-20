@@ -1,3 +1,4 @@
+// Tác dụng: Bố cục in A4 của CV – thứ được in khi "Tải PDF" (`window.print()`).
 import React from 'react';
 import type { CvContactInfo, TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { cleanLines, contactLine } from './draftOps';

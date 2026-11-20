@@ -1,3 +1,4 @@
+// Tác dụng: Thông báo khi file JD/CV khó đọc (không có lớp chữ, bố cục phức tạp, ...).
 import React from 'react';
 import type { IParseQuality } from '../../types/intake';
 

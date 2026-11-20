@@ -1,3 +1,4 @@
+// Tác dụng: Hook ghi âm từ micro bằng MediaRecorder.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canRecord, MAX_RECORDING_MS, pickRecordingMimeType } from './voiceSupport';
 

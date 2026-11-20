@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API admin blueprint phỏng vấn (/api/v1/admin/blueprints). Các endpoint: GET / ·
+//   GET /:id · POST / · PUT /:id · POST /:id/publish · POST /:id/archive
 import { Router } from 'express';
 import { container } from '../config/di';
 import { InterviewBlueprintController } from '../controllers/admin-interview-blueprint.controller';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu luồng chuẩn bị phỏng vấn.
 import type { UseFormReturn } from "react-hook-form";
 import type { BaseEntity } from "../../services/api/interviewApi";
 

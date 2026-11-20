@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử store đăng nhập (zustand).
 import { describe, expect, it } from 'vitest';
 import { useAuthStore } from './authStore';
 

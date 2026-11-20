@@ -1,3 +1,4 @@
+// Tác dụng: STT bằng Gemini (audio inline).
 import { inject, injectable } from 'tsyringe';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';

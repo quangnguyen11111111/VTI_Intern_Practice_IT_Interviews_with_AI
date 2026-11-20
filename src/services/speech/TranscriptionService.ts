@@ -1,3 +1,5 @@
+// Tác dụng: Giọng nói → chữ cho câu hiện tại: kiểm magic bytes, kiểm câu hiện tại, circuit
+//   `transcribe`, hạn mức SttQuotaService; không lưu/log audio hay bản chữ.
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';

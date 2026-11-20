@@ -1,3 +1,6 @@
+// Tác dụng: Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get,
+//   SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress (có `Idempotency-Key` →
+//   InterviewWorkflowService, không có → InterviewService cũ), turns (ConversationService).
 import { injectable, inject } from 'tsyringe';
 import { Request, Response } from 'express';
 import { InterviewWorkflowService } from '../services/interview/InterviewWorkflowService';

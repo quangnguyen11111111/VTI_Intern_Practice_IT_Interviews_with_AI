@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API admin quản lý người dùng (/api/v1/admin). Các endpoint: GET /users · PATCH
+//   /users/:id/lock · PATCH /users/:id/unlock
 import { Router } from 'express';
 import { container } from 'tsyringe';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';

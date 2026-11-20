@@ -1,3 +1,4 @@
+// Tác dụng: Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv).
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FIT_BAND_LABEL } from '../types/intake';

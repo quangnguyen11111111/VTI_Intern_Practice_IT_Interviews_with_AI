@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm tra bullet AI viết lại: loại nếu thêm số liệu/công nghệ không có trong CV gốc.
 // Deterministic audit of AI-written CV bullets (0 token). A suggestion is dropped — never shown —
 // when it introduces a number or a technology that is not backed by the candidate's own text.
 

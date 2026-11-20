@@ -1,3 +1,6 @@
+// Tác dụng: Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency
+//   theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`.
+//   Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import mongoose, { ClientSession } from 'mongoose';

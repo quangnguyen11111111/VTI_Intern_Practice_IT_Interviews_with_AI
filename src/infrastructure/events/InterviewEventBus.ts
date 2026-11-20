@@ -1,3 +1,5 @@
+// Tác dụng: Event bus in-process dựa trên Node `EventEmitter` (singleton, maxListeners 100). Dùng để
+//   đẩy `STATE_CHANGED` tới các kết nối SSE.
 import { EventEmitter } from 'events';
 import { singleton } from 'tsyringe';
 import { IEventPublisher } from '../../domain/events/IEventPublisher';

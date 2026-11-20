@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R10: CV dài hơn 2 trang trong khi kinh nghiệm dưới 3 năm.
 import { CvLintRule } from './types';
 
 /** CV-R10 — CV is more than 2 pages while the candidate has under 3 years of experience. */

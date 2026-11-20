@@ -1,3 +1,4 @@
+// Tác dụng: Seed dữ liệu user.
 import { faker } from "@faker-js/faker";
 import bcrypt from "bcryptjs";
 import User from "../models/user.model";

@@ -1,3 +1,5 @@
+// Tác dụng: Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode
+//   TARGET/CALIBRATED/GAP_FOCUSED.
 // Deterministic CV<->JD fit scoring (design doc §8.3). Pure functions only — no I/O,
 // no Date.now(), no randomness — so the same input always produces the same output
 // byte-for-byte. Callers (FitAssessmentService) are responsible for resolving the

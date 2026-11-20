@@ -1,3 +1,5 @@
+// Tác dụng: Quota ngày cho tạo/generate phiên phỏng vấn theo saga reserve → commit/release (khoá
+//   idempotency).
 import {
   Request,
   Response,

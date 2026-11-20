@@ -1,3 +1,4 @@
+// Tác dụng: AI giả trả lời theo kịch bản định sẵn, dùng thay Gemini trong test.
 import {
   AiDocumentKind,
   AiUsageMetadata,

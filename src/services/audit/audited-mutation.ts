@@ -1,3 +1,5 @@
+// Tác dụng: Bọc thao tác ghi nghiệp vụ + audit SUCCESS trong một transaction; unique requestId/action
+//   chống trùng.
 import mongoose, { ClientSession } from 'mongoose';
 import { AppError } from '../../utils/AppError';
 import { AuditAction, AuditResourceType } from '../../models/audit-log.model';

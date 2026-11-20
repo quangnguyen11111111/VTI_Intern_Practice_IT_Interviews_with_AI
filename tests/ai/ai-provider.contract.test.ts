@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử hợp đồng của AI provider (đầu vào/đầu ra đúng định dạng).
 import 'reflect-metadata';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi, beforeEach } from 'vitest';

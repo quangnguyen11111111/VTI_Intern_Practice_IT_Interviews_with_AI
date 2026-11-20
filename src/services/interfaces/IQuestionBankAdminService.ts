@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm của service thêm/sửa/xoá/duyệt câu hỏi trong ngân hàng câu
+//   hỏi. Dùng làm token để inject qua DI.
 import { IQuestionBankItem } from '../../models/question-bank-item.model';
 
 export interface IQuestionBankListQuery {

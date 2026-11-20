@@ -1,3 +1,4 @@
+// Tác dụng: Circuit breaker nhẹ theo operation dựa trên `AiSettings.providerCircuitState`.
 import { injectable } from 'tsyringe';
 import { AiSettingsModel, AI_SETTINGS_KEY, ProviderCircuitStatus } from '../../models/ai-settings.model';
 

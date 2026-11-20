@@ -1,3 +1,6 @@
+// Tác dụng: Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv ·
+//   GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET
+//   /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';

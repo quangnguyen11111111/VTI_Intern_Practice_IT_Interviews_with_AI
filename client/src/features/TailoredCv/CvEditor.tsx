@@ -1,3 +1,4 @@
+// Tác dụng: Trình soạn CV theo JD: sửa từng mục, chèn gợi ý.
 import React, { useMemo } from 'react';
 import type { TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { buildAddedMatcher } from './draftOps';

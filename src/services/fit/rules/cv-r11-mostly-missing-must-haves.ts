@@ -1,3 +1,4 @@
+// Tác dụng: Luật CV-R11: hơn 60% yêu cầu BẮT BUỘC của JD không có kỹ năng tương ứng trong CV.
 import { CvLintRule } from './types';
 
 /** CV-R11 — over 60% of JD MUST-have requirements have no matching skill in the CV at all. */

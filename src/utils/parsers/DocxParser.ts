@@ -1,3 +1,4 @@
+// Tác dụng: Đọc nội dung chữ từ file DOCX (chạy trong tiến trình cô lập).
 import { IFileParser } from './IFileParser';
 import { parseIsolated } from './isolated-parser';
 

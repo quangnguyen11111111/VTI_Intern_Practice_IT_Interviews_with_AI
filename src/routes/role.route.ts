@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id ·
+//   POST / · PUT /:id · DELETE /:id
 import { Router } from 'express';
 import { container } from '../config/di';
 import { RoleController } from '../controllers/role.controller';

@@ -1,3 +1,4 @@
+// Tác dụng: Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản.
 import { Request, Response } from 'express';
 import { inject, injectable } from 'tsyringe';
 

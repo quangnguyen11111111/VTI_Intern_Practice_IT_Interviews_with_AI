@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử định dạng báo cáo token.
 import { describe, expect, it } from 'vitest';
 import { formatTokenBaselineTable, TokenBaselineRow } from '../../src/scripts/token-baseline-format';
 

@@ -1,3 +1,4 @@
+// Tác dụng: Bước 3: xem báo cáo độ phù hợp CV ↔ JD.
 import React, { useEffect } from 'react';
 import { FitReportView } from '../../FitReport/FitReportView';
 import type { UseFitFlowReturn } from '../useFitFlow';

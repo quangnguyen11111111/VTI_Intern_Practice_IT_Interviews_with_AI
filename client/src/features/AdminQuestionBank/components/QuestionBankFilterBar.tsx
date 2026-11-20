@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc câu hỏi (vị trí, cấp độ, loại, trạng thái, từ khoá).
 import React from 'react';
 import type { GetQuestionBankParams, QuestionBankItemStatus, QuestionBankItemType } from '../types';
 import { QUESTION_BANK_STATUSES, QUESTION_BANK_TYPES } from '../types';

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử header bảo mật, CORS, giới hạn kích thước body.
 import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

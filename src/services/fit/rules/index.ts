@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách các luật lint CV.
 import { CvLintRule } from './types';
 import { cvR01MissingSkillsSection } from './cv-r01-missing-skills-section';
 import { cvR02SkillNotDemonstrated } from './cv-r02-skill-not-demonstrated';

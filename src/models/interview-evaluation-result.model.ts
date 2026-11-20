@@ -1,3 +1,4 @@
+// Tác dụng: Bảng kết quả chấm điểm cuối buổi phỏng vấn do AI trả về.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IInterviewEvaluationResultDocument extends Document {

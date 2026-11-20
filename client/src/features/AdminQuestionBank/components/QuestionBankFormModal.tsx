@@ -1,3 +1,4 @@
+// Tác dụng: Hộp thoại thêm/sửa câu hỏi (nội dung song ngữ, ý chính, câu hỏi nối tiếp).
 import React, { useState } from 'react';
 import type { ExpectedKeyPoint, FollowUp, McqOption, QuestionBankFormValues, QuestionBankItem } from '../types';
 import { QUESTION_BANK_TYPES, emptyFormValues, toFormValues } from '../types';

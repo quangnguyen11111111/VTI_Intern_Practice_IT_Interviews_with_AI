@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / ·
+//   PUT /:id · DELETE /:id
 import { Router } from 'express';
 import { container } from '../config/di';
 import { LevelController } from '../controllers/level.controller';

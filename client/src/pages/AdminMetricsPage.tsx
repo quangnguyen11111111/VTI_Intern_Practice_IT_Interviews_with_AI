@@ -1,3 +1,4 @@
+// Tác dụng: Trang admin xem số liệu thống kê.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 

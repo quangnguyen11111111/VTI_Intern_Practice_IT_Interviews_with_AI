@@ -1,3 +1,4 @@
+// Tác dụng: Thanh lọc cây kỹ năng (loại, trạng thái, từ khoá).
 import React from 'react';
 import { SKILL_NODE_KINDS, type SkillNodeKind, type SkillNodeStatus } from '../types';
 

@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu số liệu thống kê admin (người dùng, phỏng vấn, AI).
 export interface AdminMetricsDateRange {
   from: string;
   to: string;

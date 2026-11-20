@@ -1,3 +1,4 @@
+// Tác dụng: Kiểm thử job đề xuất kỹ năng mới vào cây kỹ năng.
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';

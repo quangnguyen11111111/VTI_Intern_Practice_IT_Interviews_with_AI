@@ -1,3 +1,4 @@
+// Tác dụng: Danh sách gợi ý sửa CV để người dùng chấp nhận / bỏ qua.
 import React from 'react';
 import type { ConfirmationAnswer, TailoredCvDraft, TailoredCvInsert } from '../../types/intake';
 

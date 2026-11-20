@@ -1,3 +1,4 @@
+// Tác dụng: Bảng hạn mức số phiên phỏng vấn mỗi ngày của từng người dùng.
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type InterviewQuotaReservationStatus =

@@ -1,3 +1,4 @@
+// Tác dụng: Repository dùng chung: các hàm tìm, đếm, tạo, sửa, xoá mềm cho mọi bảng.
 import { Model, Document, ClientSession } from 'mongoose';
 import { IBaseRepository, IFindOptions } from './interfaces/IBaseRepository';
 

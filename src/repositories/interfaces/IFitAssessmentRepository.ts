@@ -1,3 +1,5 @@
+// Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu kết quả đánh giá độ phù hợp CV ↔ JD. Bản cài
+//   đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import { IFitAssessment } from '../../models/fit-assessment.model';
 import { IBaseRepository } from './IBaseRepository';
 

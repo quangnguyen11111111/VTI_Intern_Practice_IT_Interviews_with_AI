@@ -1,3 +1,4 @@
+// Tác dụng: Khôi phục phiên khi tải trang (gọi refresh nếu có refresh token).
 import { useEffect, useRef, type ReactNode } from 'react';
 import { refreshSession } from './apiClient';
 import { getRefreshToken } from './session';

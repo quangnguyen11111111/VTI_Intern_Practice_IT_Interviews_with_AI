@@ -1,3 +1,4 @@
+// Tác dụng: Bảng danh sách các phiên phỏng vấn đã làm.
 import type { InterviewHistoryItem, InterviewHistoryStatus } from '../../services/api/interviewApi';
 
 interface Props {

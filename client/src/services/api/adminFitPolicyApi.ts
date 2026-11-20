@@ -1,3 +1,4 @@
+// Tác dụng: Các hàm gọi API backend cho bộ trọng số Fit (admin).
 import { request } from '../../auth/apiClient';
 import type { FitPolicy } from '../../types/intake';
 

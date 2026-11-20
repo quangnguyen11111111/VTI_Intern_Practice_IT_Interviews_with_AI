@@ -1,3 +1,4 @@
+// Tác dụng: Nghiệp vụ hồ sơ người dùng & đồng ý CV.
 import User, { IUser } from '../../models/user.model';
 import { SafeUser } from '../../types/auth.type';
 import { AppError } from '../../utils/AppError';

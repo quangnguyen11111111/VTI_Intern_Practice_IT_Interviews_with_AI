@@ -1,3 +1,4 @@
+// Tác dụng: Kiểu dữ liệu trang lịch sử phỏng vấn (bộ lọc, sắp xếp).
 import type {
   BaseEntity,
   InterviewHistoryItem,
