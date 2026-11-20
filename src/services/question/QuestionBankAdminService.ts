@@ -8,8 +8,8 @@ import {
 import { IQuestionBankItemRepository } from '../../repositories/interfaces/IQuestionBankItemRepository';
 import { IAuditService } from '../interfaces/IAuditService';
 import { AppError } from '../../utils/AppError';
-import { runAuditedMutation } from '../audited-mutation';
-import { IQuestionBankItem } from '../../models/QuestionBankItem';
+import { runAuditedMutation } from '../audit/audited-mutation';
+import { IQuestionBankItem } from '../../models/question-bank-item.model';
 
 const KEY_POINT_WEIGHT_EPSILON = 0.01;
 

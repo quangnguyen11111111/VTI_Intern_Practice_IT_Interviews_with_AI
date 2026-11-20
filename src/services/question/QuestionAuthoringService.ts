@@ -10,8 +10,8 @@ import { IAiProvider } from '../../domain/interview/types';
 import { IAuditService } from '../interfaces/IAuditService';
 import { draftQuestionsSafely, QuestionDraftItem } from '../ai/question-draft-prompt';
 import { AppError } from '../../utils/AppError';
-import { runAuditedMutation } from '../audited-mutation';
-import { IExpectedKeyPoint, IQuestionBankItem, IQuestionFollowUp } from '../../models/QuestionBankItem';
+import { runAuditedMutation } from '../audit/audited-mutation';
+import { IExpectedKeyPoint, IQuestionBankItem, IQuestionFollowUp } from '../../models/question-bank-item.model';
 
 // v2.1: a PUBLISHED item needs >= 2 followUps (see P2-16). Drafts inherit coverage
 // thresholds that decrease with follow-up order so the interview only escalates to

@@ -1,4 +1,4 @@
-import FitPolicy from '../models/FitPolicy';
+import FitPolicy from '../models/fit-policy.model';
 
 const CV_RULE_IDS = [
   'CV-R01', 'CV-R02', 'CV-R03', 'CV-R04', 'CV-R05',

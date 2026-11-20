@@ -1,4 +1,4 @@
-import { IInterviewBlueprint } from '../../models/InterviewBlueprint';
+import { IInterviewBlueprint } from '../../models/interview-blueprint.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface IInterviewBlueprintRepository extends IBaseRepository<IInterviewBlueprint> {

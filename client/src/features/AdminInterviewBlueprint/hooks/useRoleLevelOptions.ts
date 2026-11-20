@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { adminTaxonomyApi } from '../../../services/api/adminTaxonomyApi';
+import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 
 export interface RoleLevelOption {
   _id: string;
@@ -18,8 +18,8 @@ export const useRoleLevelOptions = () => {
       setLoading(true);
       try {
         const [roleResult, levelResult] = await Promise.all([
-          adminTaxonomyApi.list('roles', { limit: 200, status: 'ACTIVE' }),
-          adminTaxonomyApi.list('levels', { limit: 200, status: 'ACTIVE' }),
+          adminRoleLevelTechApi.list('roles', { limit: 200, status: 'ACTIVE' }),
+          adminRoleLevelTechApi.list('levels', { limit: 200, status: 'ACTIVE' }),
         ]);
         if (cancelled) return;
         setRoles(roleResult.items.map((r) => ({ _id: r._id, code: r.code, name: r.name })));

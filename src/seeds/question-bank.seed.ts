@@ -1,8 +1,8 @@
 import Role from '../models/role.model';
 import Level from '../models/level.model';
 import Technology from '../models/technology.model';
-import SkillNode from '../models/SkillNode';
-import QuestionBankItem, { IExpectedKeyPoint, IQuestionFollowUp, QuestionBankItemType } from '../models/QuestionBankItem';
+import SkillNode from '../models/skill-node.model';
+import QuestionBankItem, { IExpectedKeyPoint, IQuestionFollowUp, QuestionBankItemType } from '../models/question-bank-item.model';
 
 // P2-16: template-driven generator for >= 150 PUBLISHED, already-reviewed questions
 // across 3 roles x 3 levels x 5 tech stacks (Frontend / Backend / Tester x Fresher / Junior /

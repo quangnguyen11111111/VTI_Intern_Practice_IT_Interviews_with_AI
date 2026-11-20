@@ -1,0 +1,590 @@
+import { randomUUID } from 'node:crypto';
+import mongoose, { ClientSession } from 'mongoose';
+import { inject, singleton } from 'tsyringe';
+import { IEventPublisher } from '../../domain/events/IEventPublisher';
+import { IAiProvider, AiUsageMetadata } from '../../domain/interview/types';
+import { InterviewEvaluationResultModel } from '../../models/interview-evaluation-result.model';
+import { InterviewQuestionModel } from '../../models/interview-question.model';
+import { InterviewSessionModel } from '../../models/interview-session.model';
+import { InterviewSubmissionModel } from '../../models/interview-submission.model';
+import { OperationAction, OperationRecordModel } from '../../models/operation-record.model';
+import { OutboxEventModel } from '../../models/outbox-event.model';
+import { ProviderUsageAttemptModel } from '../../models/provider-usage-attempt.model';
+import { UserQuotaLedgerModel } from '../../models/user-quota-ledger.model';
+import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
+import { classifyProviderError } from '../ai/provider-errors';
+import { validateEvaluationResult } from '../ai/output-validation';
+import { EvaluationContext, evaluateThroughBoundary } from '../ai/prompt-security';
+import FitAssessment from '../../models/fit-assessment.model';
+import JobRequirementProfile from '../../models/job-requirement-profile.model';
+import { QuestionSelectionService } from '../selection/QuestionSelectionService';
+import { SelectionResult } from '../selection/types';
+import { ConversationState } from '../../domain/interview/conversation';
+import { buildInitialConversation, toQuestionDoc } from '../conversation/conversation-builder';
+import { greetingLead } from '../conversation/interviewer-lines';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface OperationProcessorHooks {
+  afterProviderBeforeCommit?: (operationId: string) => void | Promise<void>;
+  afterCommitBeforeAck?: (operationId: string) => void | Promise<void>;
+}
+
+export interface OperationProcessorOptions {
+  now?: () => Date;
+  random?: () => number;
+  leaseMs?: number;
+  maxAttempts?: number;
+  baseRetryMs?: number;
+  maxRetryMs?: number;
+  hooks?: OperationProcessorHooks;
+}
+
+const withTransaction = async <T>(work: (session: ClientSession) => Promise<T>): Promise<T | undefined> => {
+  const session = await mongoose.startSession();
+  let result: T | undefined;
+  try {
+    await session.withTransaction(async () => {
+      result = await work(session);
+    });
+  } finally {
+    await session.endSession();
+  }
+  return result;
+};
+
+const usageFields = (usage: AiUsageMetadata) => ({
+  promptTokens: usage.promptTokenCount,
+  candidatesTokens: usage.candidatesTokenCount,
+  totalTokens: usage.totalTokenCount
+});
+
+@singleton()
+export class InterviewOperationProcessor {
+  private readonly now: () => Date;
+  private readonly random: () => number;
+  private readonly leaseMs: number;
+  private readonly maxAttempts: number;
+  private readonly baseRetryMs: number;
+  private readonly maxRetryMs: number;
+  private readonly hooks: OperationProcessorHooks;
+
+  constructor(
+    @inject('IAiProvider') private readonly aiProvider: IAiProvider,
+    @inject('IEventPublisher') private readonly eventPublisher: IEventPublisher,
+    @inject(QuestionSelectionService) private readonly questionSelectionService: QuestionSelectionService,
+    @inject('OperationProcessorOptions') options: OperationProcessorOptions = {}
+  ) {
+    this.now = options.now ?? (() => new Date());
+    this.random = options.random ?? Math.random;
+    this.leaseMs = options.leaseMs ?? 60_000;
+    this.maxAttempts = options.maxAttempts ?? 3;
+    this.baseRetryMs = options.baseRetryMs ?? 1_000;
+    this.maxRetryMs = options.maxRetryMs ?? 30_000;
+    this.hooks = options.hooks ?? {};
+  }
+
+  async process(operationId: string, expectedAction: OperationAction): Promise<void> {
+    if (!mongoose.isObjectIdOrHexString(operationId)) return;
+    const now = this.now();
+    const leaseToken = randomUUID();
+    const operation = await OperationRecordModel.findOneAndUpdate(
+      {
+        _id: operationId,
+        action: expectedAction,
+        nextAttemptAt: { $lte: now },
+        $or: [
+          { status: 'PENDING' },
+          { status: 'PROCESSING', leaseExpiresAt: { $lte: now } }
+        ]
+      },
+      {
+        $set: {
+          status: 'PROCESSING',
+          leaseToken,
+          leaseExpiresAt: new Date(now.getTime() + this.leaseMs)
+        },
+        $inc: { attempts: 1 }
+      },
+      { returnDocument: 'after' }
+    );
+    if (!operation) return;
+
+    await ProviderUsageAttemptModel.updateMany(
+      { operationId: operation._id, status: 'STARTED' },
+      { $set: { status: 'UNKNOWN', safeErrorCode: 'WORKER_RESTARTED', finishedAt: now } }
+    );
+
+    let selection: SelectionResult | undefined;
+    let evaluated: ReturnType<typeof validateEvaluationResult> | undefined;
+    let usage: AiUsageMetadata | undefined;
+    let firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [];
+
+    try {
+      if (expectedAction === 'GENERATE_QUESTIONS') {
+        const interview = await InterviewSessionModel.findById(operation.targetId).lean();
+        if (!interview) throw new Error('Missing interview aggregate');
+        await this.startUsageAttempt(operation._id, operation.attempts, now);
+        // P2-9: khong goi AI o buoc GENERATE nua — chon tu ngan hang cau hoi (B1-B6). AI chi con
+        // duoc goi ben trong QuestionSelectionService nhu tang fallback cuoi (B6, tang 4).
+        // strategy ADAPTIVE = phong van hoi thoai theo luot: chi chuan bi ke hoach + cau dau tien.
+        const conversation = interview.setupData?.strategy === 'ADAPTIVE';
+        selection = await this.questionSelectionService.selectForSession(
+          interview.setupData,
+          interview.userId ?? '',
+          operation.targetId.toString(),
+          { conversation }
+        );
+        if (conversation && (!selection.slots || selection.questions.length === 0)) {
+          throw new Error('Conversation plan is empty');
+        }
+        if (conversation && selection.questions[0]?.bankItemId) {
+          firstFollowUps = (await this.questionSelectionService.loadBankFollowUps([selection.questions[0].bankItemId]))
+            .get(selection.questions[0].bankItemId) ?? [];
+        }
+        usage = selection.usage;
+        await this.recordObservedUsage(operation._id, operation.attempts, usage);
+      } else {
+        const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).lean();
+        const allQuestions = await InterviewQuestionModel.find({ sessionId: operation.targetId })
+          .sort({ order: 1 })
+          .lean();
+        // Phien hoi thoai: cham cac cau chinh + noi tiep co trong ban nop (bo cau ket CLOSING).
+        // Phien bai thi: dung QUESTION_COUNT cau nhu cu.
+        const conversational = allQuestions.some((question) => !!question.kind);
+        const submittedIds = new Set((submission?.answers ?? []).map((answer) => answer.questionId.toString()));
+        const questions = conversational
+          ? allQuestions.filter((question) => question.kind !== 'CLOSING' && submittedIds.has(question._id.toString()))
+          : allQuestions;
+        const validSnapshot = conversational
+          ? questions.length >= 1 && questions.length <= GRADED_TURNS_MAX && questions.length === submittedIds.size
+          : questions.length === QUESTION_COUNT;
+        if (!submission || !validSnapshot) throw new Error('Missing accepted submission snapshot');
+        await this.startUsageAttempt(operation._id, operation.attempts, now);
+        const answers = submission.answers.map((answer) => ({
+          questionId: answer.questionId.toString(),
+          candidateAnswer: answer.state === 'ANSWERED' ? answer.candidateAnswer ?? '' : ''
+        }));
+        const evaluationContext = await this.loadEvaluationContext(operation.targetId);
+        const providerResult = await evaluateThroughBoundary(
+          this.aiProvider,
+          questions.map((question) => ({
+            id: question._id.toString(),
+            content: question.content,
+            // Phien JD+CV: gui giai doan, nhan ngu canh va y chinh can co de cham theo rubric.
+            ...(question.phase ? { phase: question.phase } : {}),
+            ...(question.provenance?.contextLabel ? { contextLabel: question.provenance.contextLabel } : {}),
+            ...(question.expectedKeyPoints?.length
+              ? { expectedKeyPoints: question.expectedKeyPoints.map((kp) => kp.label.en) }
+              : {}),
+            // Phien hoi thoai: cau noi tiep duoc cham cung ngu canh cau chinh.
+            ...(question.kind ? { kind: question.kind } : {}),
+            ...(question.parentQuestionId ? { parentQuestionId: question.parentQuestionId.toString() } : {}),
+          })),
+          answers,
+          evaluationContext,
+        );
+        usage = providerResult.audit;
+        await this.recordObservedUsage(operation._id, operation.attempts, usage);
+        evaluated = validateEvaluationResult(
+          providerResult.data,
+          questions.map((question) => question._id.toString())
+        );
+      }
+    } catch (error) {
+      console.error('OperationProcessor error caught:', error);
+      await this.handleProviderFailure(operation, leaseToken, error, usage);
+      return;
+    }
+
+    await this.hooks.afterProviderBeforeCommit?.(operation._id.toString());
+    let finalVersion: number | undefined;
+    try {
+      finalVersion = expectedAction === 'GENERATE_QUESTIONS'
+        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!, firstFollowUps)
+        : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
+    } catch (error) {
+      // Commit errors (e.g. schema validation) must settle the operation too; otherwise it stays
+      // PROCESSING, the lease expires and the outbox redelivers it forever.
+      console.error('OperationProcessor commit error caught:', error);
+      await this.handleProviderFailure(operation, leaseToken, error, usage);
+      return;
+    }
+    if (finalVersion === undefined) return;
+
+    this.eventPublisher.publish('STATE_CHANGED', {
+      interviewId: operation.targetId.toString(),
+      status: expectedAction === 'GENERATE_QUESTIONS' ? 'IN_PROGRESS' : 'COMPLETED',
+      version: finalVersion,
+      updatedAt: this.now()
+    });
+    await this.hooks.afterCommitBeforeAck?.(operation._id.toString());
+  }
+
+  private async startUsageAttempt(
+    operationId: mongoose.Types.ObjectId,
+    attempt: number,
+    startedAt: Date
+  ): Promise<void> {
+    await ProviderUsageAttemptModel.create({
+      operationId,
+      attempt,
+      status: 'STARTED',
+      startedAt
+    });
+  }
+
+  // Tom tat vi tri tu JD (chi khi phien co fitAssessmentId); khong co thi tra undefined, cham nhu cu.
+  private async loadEvaluationContext(sessionId: mongoose.Types.ObjectId): Promise<EvaluationContext | undefined> {
+    const session = await InterviewSessionModel.findById(sessionId).select('setupData.fitAssessmentId').lean();
+    const fitAssessmentId = session?.setupData?.fitAssessmentId;
+    if (!fitAssessmentId || !mongoose.isValidObjectId(fitAssessmentId)) return undefined;
+    const assessment = await FitAssessment.findById(fitAssessmentId).select('jobProfileId').lean();
+    if (!assessment) return undefined;
+    const jd = await JobRequirementProfile.findById(assessment.jobProfileId).select('interviewInsights').lean();
+    const insights = jd?.interviewInsights;
+    if (!insights) return undefined;
+    return {
+      position: insights.jobTitle ?? null,
+      seniority: insights.seniority ?? null,
+      mustHaveSkills: insights.mustHaveSkills ?? [],
+    };
+  }
+
+  private async recordObservedUsage(
+    operationId: mongoose.Types.ObjectId,
+    attempt: number,
+    usage: AiUsageMetadata
+  ): Promise<void> {
+    await ProviderUsageAttemptModel.updateOne(
+      { operationId, attempt, status: { $in: ['STARTED', 'UNKNOWN'] } },
+      { $set: { usage: usageFields(usage) } }
+    );
+  }
+
+  private async commitGeneratedQuestions(
+    operation: any,
+    leaseToken: string,
+    selection: SelectionResult,
+    usage: AiUsageMetadata,
+    firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = []
+  ): Promise<number | undefined> {
+    return withTransaction(async (session) => {
+      const claimed = await OperationRecordModel.findOne({
+        _id: operation._id,
+        status: 'PROCESSING',
+        leaseToken
+      }).session(session);
+      if (!claimed) return undefined;
+
+      // Phien hoi thoai: chi tao cau dau tien; cac chu de con lai nam trong conversation.plan
+      // va duoc quyet dinh sau tung cau tra loi (ConversationService.answerTurn).
+      let conversationState: ConversationState | null = null;
+      if (selection.slots) {
+        const firstId = new mongoose.Types.ObjectId();
+        const interview = await InterviewSessionModel.findById(operation.targetId).select('userId').session(session).lean();
+        await InterviewQuestionModel.insertMany(
+          [
+            toQuestionDoc(selection.questions[0], {
+              id: firstId,
+              sessionId: operation.targetId,
+              ownerId: interview?.userId ?? undefined,
+              order: 1,
+              answerVersion: operation.aggregateVersion,
+              kind: 'MAIN',
+              interviewerLead: greetingLead(),
+              followUps: firstFollowUps,
+              askedAt: this.now(),
+            }),
+          ],
+          { session }
+        );
+        conversationState = buildInitialConversation(selection.questions, selection.slots, firstId.toString());
+      } else await InterviewQuestionModel.insertMany(
+        selection.questions.map((question) => ({
+          sessionId: operation.targetId,
+          order: question.order,
+          difficulty: question.difficulty,
+          content: question.content,
+          candidateAnswer: null,
+          answerVersion: operation.aggregateVersion,
+          bankItemId: question.bankItemId,
+          skillIds: question.skillIds,
+          expectedKeyPoints: question.expectedKeyPoints,
+          type: question.type,
+          provenance: {
+            source: question.provenance.source,
+            requirementId: question.provenance.requirementId ?? null,
+            cvProjectIndex: question.provenance.cvProjectIndex ?? null,
+            contextLabel: question.provenance.contextLabel ?? null
+          },
+          phase: question.phase ?? null
+        })),
+        { session }
+      );
+
+      const transition = await InterviewSessionModel.updateOne(
+        {
+          _id: operation.targetId,
+          status: 'GENERATING',
+          version: operation.aggregateVersion,
+          activeOperationId: operation._id
+        },
+        {
+          $set: {
+            status: 'IN_PROGRESS',
+            activeOperationId: null,
+            safeErrorCode: null,
+            ...(conversationState ? { conversation: conversationState } : {})
+          },
+          $inc: {
+            version: 1,
+            'metadata.promptTokens': usage.promptTokenCount,
+            'metadata.candidatesTokens': usage.candidatesTokenCount,
+            'metadata.totalTokens': usage.totalTokenCount
+          }
+        },
+        { session }
+      );
+      if (transition.modifiedCount !== 1) throw new Error('Stale generation operation');
+
+      await this.finishAccounting(operation, leaseToken, usage, session, operation.targetId);
+      return operation.aggregateVersion + 1;
+    });
+  }
+
+  private async commitEvaluation(
+    operation: any,
+    leaseToken: string,
+    evaluation: ReturnType<typeof validateEvaluationResult>,
+    usage: AiUsageMetadata
+  ): Promise<number | undefined> {
+    return withTransaction(async (session) => {
+      const claimed = await OperationRecordModel.findOne({
+        _id: operation._id,
+        status: 'PROCESSING',
+        leaseToken
+      }).session(session);
+      if (!claimed) return undefined;
+
+      const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).session(session);
+      if (!submission || submission.status === 'COMPLETED') return undefined;
+      const resultId = new mongoose.Types.ObjectId();
+      await new InterviewEvaluationResultModel({
+        _id: resultId,
+        sessionId: operation.targetId,
+        submissionVersion: submission.submissionVersion,
+        operationId: operation._id,
+        evaluations: evaluation.evaluations,
+        overallScore: evaluation.overallScore,
+        dimensions: evaluation.dimensions,
+        learningPath: evaluation.learningPath
+      }).save({ session });
+
+      await InterviewQuestionModel.bulkWrite(
+        evaluation.evaluations.map((item) => ({
+          updateOne: {
+            filter: { _id: item.questionId, sessionId: operation.targetId },
+            update: { $set: { feedback: item.feedback, score: item.score } }
+          }
+        })),
+        { session }
+      );
+
+      const completedAt = this.now();
+      const transition = await InterviewSessionModel.updateOne(
+        {
+          _id: operation.targetId,
+          status: 'EVALUATING',
+          version: operation.aggregateVersion,
+          activeOperationId: operation._id
+        },
+        {
+          $set: {
+            status: 'COMPLETED',
+            activeOperationId: null,
+            safeErrorCode: null,
+            overallScore: evaluation.overallScore,
+            dimensions: evaluation.dimensions,
+            learningPath: evaluation.learningPath,
+            terminalAt: completedAt,
+            contentPurgeAt: new Date(completedAt.getTime() + 30 * DAY_MS),
+            recordPurgeAt: new Date(completedAt.getTime() + 365 * DAY_MS)
+          },
+          $inc: {
+            version: 1,
+            'metadata.promptTokens': usage.promptTokenCount,
+            'metadata.candidatesTokens': usage.candidatesTokenCount,
+            'metadata.totalTokens': usage.totalTokenCount
+          }
+        },
+        { session }
+      );
+      if (transition.modifiedCount !== 1) throw new Error('Stale evaluation operation');
+
+      await InterviewSubmissionModel.updateOne(
+        { _id: submission._id, status: { $in: ['ACCEPTED', 'EVALUATING'] } },
+        { $set: { status: 'COMPLETED', resultRef: resultId } },
+        { session }
+      );
+      await this.finishAccounting(operation, leaseToken, usage, session, resultId);
+      return operation.aggregateVersion + 1;
+    });
+  }
+
+  private async finishAccounting(
+    operation: any,
+    leaseToken: string,
+    usage: AiUsageMetadata,
+    session: ClientSession,
+    responseRef: mongoose.Types.ObjectId
+  ): Promise<void> {
+    const usageDocument = usageFields(usage);
+    await UserQuotaLedgerModel.updateOne(
+      { operationId: operation._id, status: 'RESERVED' },
+      { $set: { status: 'SETTLED', usage: usageDocument } },
+      { session }
+    );
+    await ProviderUsageAttemptModel.updateOne(
+      { operationId: operation._id, attempt: operation.attempts, status: 'STARTED' },
+      { $set: { status: 'SUCCEEDED', usage: usageDocument, finishedAt: this.now() } },
+      { session }
+    );
+    await OperationRecordModel.updateOne(
+      { _id: operation._id, status: 'PROCESSING', leaseToken },
+      {
+        $set: {
+          status: 'SUCCEEDED',
+          responseRef,
+          expiresAt: new Date(this.now().getTime() + 7 * DAY_MS)
+        },
+        $unset: { leaseToken: 1, leaseExpiresAt: 1 }
+      },
+      { session }
+    );
+  }
+
+  private async handleProviderFailure(
+    operation: any,
+    leaseToken: string,
+    error: unknown,
+    usage?: AiUsageMetadata
+  ): Promise<void> {
+    const failure = classifyProviderError(error);
+    const now = this.now();
+    if (failure.retryable && operation.attempts < this.maxAttempts) {
+      const exponential = Math.min(
+        this.maxRetryMs,
+        this.baseRetryMs * (2 ** Math.max(0, operation.attempts - 1))
+      );
+      const delay = Math.min(this.maxRetryMs, exponential + Math.floor(this.random() * this.baseRetryMs));
+      const nextAttemptAt = new Date(now.getTime() + delay);
+      await withTransaction(async (session) => {
+        await ProviderUsageAttemptModel.updateOne(
+          { operationId: operation._id, attempt: operation.attempts, status: 'STARTED' },
+          {
+            $set: {
+              status: 'FAILED',
+              safeErrorCode: failure.safeCode,
+              finishedAt: now,
+              ...(usage ? { usage: usageFields(usage) } : {})
+            }
+          },
+          { session }
+        );
+        await OperationRecordModel.updateOne(
+          { _id: operation._id, status: 'PROCESSING', leaseToken },
+          {
+            $set: { status: 'PENDING', safeErrorCode: failure.safeCode, nextAttemptAt },
+            $unset: { leaseToken: 1, leaseExpiresAt: 1 }
+          },
+          { session }
+        );
+        await OutboxEventModel.updateOne(
+          { operationId: operation._id },
+          {
+            $set: { status: 'PENDING', safeErrorCode: failure.safeCode, nextAttemptAt },
+            $unset: { leaseToken: 1, leasedUntil: 1, publishedAt: 1 }
+          },
+          { session }
+        );
+      });
+      return;
+    }
+
+    const safeCode = failure.retryable ? 'AI_RETRY_EXHAUSTED' : failure.safeCode;
+    const failedVersion = await withTransaction(async (session) => {
+      await ProviderUsageAttemptModel.updateOne(
+        { operationId: operation._id, attempt: operation.attempts, status: 'STARTED' },
+        {
+          $set: {
+            status: 'FAILED',
+            safeErrorCode: safeCode,
+            finishedAt: now,
+            ...(usage ? { usage: usageFields(usage) } : {})
+          }
+        },
+        { session }
+      );
+      await UserQuotaLedgerModel.updateOne(
+        { operationId: operation._id, status: 'RESERVED' },
+        { $set: { status: 'RELEASED' } },
+        { session }
+      );
+      await OperationRecordModel.updateOne(
+        { _id: operation._id, status: 'PROCESSING', leaseToken },
+        {
+          $set: {
+            status: 'FAILED',
+            safeErrorCode: safeCode,
+            expiresAt: new Date(now.getTime() + 7 * DAY_MS)
+          },
+          $unset: { leaseToken: 1, leaseExpiresAt: 1 }
+        },
+        { session }
+      );
+      await OutboxEventModel.updateOne(
+        { operationId: operation._id },
+        { $set: { status: 'FAILED', safeErrorCode: safeCode } },
+        { session }
+      );
+      const transition = await InterviewSessionModel.updateOne(
+        {
+          _id: operation.targetId,
+          version: operation.aggregateVersion,
+          activeOperationId: operation._id
+        },
+        {
+          $set: {
+            status: 'FAILED',
+            activeOperationId: null,
+            failedStage: operation.action === 'GENERATE_QUESTIONS' ? 'GENERATION' : 'EVALUATION',
+            safeErrorCode: safeCode,
+            terminalAt: now,
+            contentPurgeAt: new Date(now.getTime() + 30 * DAY_MS),
+            recordPurgeAt: new Date(now.getTime() + 365 * DAY_MS)
+          },
+          $inc: { version: 1 }
+        },
+        { session }
+      );
+      if (operation.action === 'SUBMIT_ANSWERS') {
+        await InterviewSubmissionModel.updateOne(
+          { operationId: operation._id },
+          { $set: { status: 'FAILED', safeErrorCode: safeCode } },
+          { session }
+        );
+      }
+      return transition.modifiedCount === 1 ? operation.aggregateVersion + 1 : undefined;
+    });
+
+    if (failedVersion !== undefined) {
+      this.eventPublisher.publish('STATE_CHANGED', {
+        interviewId: operation.targetId.toString(),
+        status: 'FAILED',
+        version: failedVersion,
+        updatedAt: now
+      });
+    }
+  }
+}

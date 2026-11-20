@@ -1,4 +1,4 @@
-import { ICandidateProfile } from '../../models/CandidateProfile';
+import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface UnmappedTermCount {

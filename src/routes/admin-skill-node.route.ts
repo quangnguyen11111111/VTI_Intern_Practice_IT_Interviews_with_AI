@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { container } from '../config/di';
-import { SkillNodeController } from '../controllers/skill-node.controller';
+import { SkillNodeController } from '../controllers/admin-skill-node.controller';
 import { validate } from '../middlewares/validate.middleware';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import {

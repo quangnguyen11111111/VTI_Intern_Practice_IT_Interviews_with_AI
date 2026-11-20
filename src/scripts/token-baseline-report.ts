@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { getEnv } from '../config/env';
-import { OperationRecordModel } from '../models/OperationRecord';
-import { ProviderUsageAttemptModel } from '../models/ProviderUsageAttempt';
-import { InterviewSessionModel } from '../models/InterviewSession';
+import { OperationRecordModel } from '../models/operation-record.model';
+import { ProviderUsageAttemptModel } from '../models/provider-usage-attempt.model';
+import { InterviewSessionModel } from '../models/interview-session.model';
 import { formatTokenBaselineTable, TokenBaselineRow } from './token-baseline-format';
 
 dotenv.config();

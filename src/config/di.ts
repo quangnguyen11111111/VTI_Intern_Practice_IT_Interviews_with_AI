@@ -14,7 +14,7 @@ import { LevelRepository } from '../repositories/level.repository';
 
 import { TechnologyRepository } from '../repositories/technology.repository';
 
-import { MongoInterviewRepository } from '../repositories/MongoInterviewRepository';
+import { MongoInterviewRepository } from '../repositories/interview.repository';
 
 import { UserRepository } from '../repositories/user.repository';
 
@@ -45,21 +45,21 @@ import { InterviewBlueprintRepository } from '../repositories/interview-blueprin
 
 // Services
 
-import { RoleService } from '../services/role.service';
-import { SkillNodeService } from '../services/skill-node.service';
+import { RoleService } from '../services/catalog/RoleService';
+import { SkillNodeService } from '../services/taxonomy/SkillNodeService';
 
-import { LevelService } from '../services/level.service';
+import { LevelService } from '../services/catalog/LevelService';
 
-import { TechnologyService } from '../services/technology.service';
+import { TechnologyService } from '../services/catalog/TechnologyService';
 
-import { InterviewService } from '../services/InterviewService';
+import { InterviewService } from '../services/interview/InterviewService';
 
-import { SystemPromptService } from '../services/system-prompt.service';
+import { SystemPromptService } from '../services/ai/SystemPromptService';
 
-import { AdminMetricsService } from '../services/admin-metrics.service';
+import { AdminMetricsService } from '../services/admin/AdminMetricsService';
 
-import { InterviewQuotaService } from '../services/interview-quota.service';
-import { IntakeQuotaService } from '../services/intake-quota.service';
+import { InterviewQuotaService } from '../services/quota/InterviewQuotaService';
+import { IntakeQuotaService } from '../services/quota/IntakeQuotaService';
 
 import { SkillNormalizer } from '../services/taxonomy/SkillNormalizer';
 
@@ -71,7 +71,7 @@ import { FitAssessmentService } from '../services/fit/FitAssessmentService';
 
 import { DemonstratedSkillDetector } from '../services/discovery/DemonstratedSkillDetector';
 
-import { InterviewBlueprintService } from '../services/interview-blueprint.service';
+import { InterviewBlueprintService } from '../services/question/InterviewBlueprintService';
 import { QuestionReviewService } from '../services/question/QuestionReviewService';
 import { QuestionAuthoringService } from '../services/question/QuestionAuthoringService';
 import { QuestionBankAdminService } from '../services/question/QuestionBankAdminService';
@@ -95,13 +95,13 @@ import { GeminiSpeechToTextProvider } from '../services/speech/providers/GeminiS
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
 import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
 
-import { AdminUserService } from '../services/admin-user.service';
+import { AdminUserService } from '../services/admin/AdminUserService';
 
-import { AuditService } from '../services/audit.service';
+import { AuditService } from '../services/audit/AuditService';
 
 import { EvaluateAnswersJobHandler } from '../domain/jobs/handlers/EvaluateAnswersJobHandler';
 import { TaxonomyProposalJobHandler } from '../domain/jobs/handlers/TaxonomyProposalJobHandler';
-import { InterviewOperationProcessor } from '../services/InterviewOperationProcessor';
+import { InterviewOperationProcessor } from '../services/interview/InterviewOperationProcessor';
 import { OutboxDispatcher } from '../infrastructure/jobs/OutboxDispatcher';
 
 // Register Repositories

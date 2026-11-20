@@ -1,6 +1,6 @@
 import { injectable } from 'tsyringe';
 import { AppError } from '../../../utils/AppError';
-import { ISpeechToTextProvider, TranscribeResult } from '../ISpeechToTextProvider';
+import { ISpeechToTextProvider, TranscribeResult } from './ISpeechToTextProvider';
 
 // STT_PROVIDER=disabled: client nhan 503 STT_UNAVAILABLE va an nut mic cho het phien.
 @injectable()

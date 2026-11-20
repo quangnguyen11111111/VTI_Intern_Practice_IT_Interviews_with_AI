@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import JobRequirementProfile, { IJobRequirementProfile } from '../models/JobRequirementProfile';
+import JobRequirementProfile, { IJobRequirementProfile } from '../models/job-requirement-profile.model';
 import { BaseRepository } from './base.repository';
 import { IJobRequirementProfileRepository, UnmappedTermCount } from './interfaces/IJobRequirementProfileRepository';
 

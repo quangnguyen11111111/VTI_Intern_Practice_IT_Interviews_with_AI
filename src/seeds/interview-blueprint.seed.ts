@@ -1,6 +1,6 @@
 import Role from '../models/role.model';
 import Level from '../models/level.model';
-import InterviewBlueprint, { IDifficultyMatrix, ITypeQuota } from '../models/InterviewBlueprint';
+import InterviewBlueprint, { IDifficultyMatrix, ITypeQuota } from '../models/interview-blueprint.model';
 
 // P2-17: default blueprint per role/level pair. Every blueprint reserves one
 // DISCOVERY slot so the interview can open with a rapport-building question

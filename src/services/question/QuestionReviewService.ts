@@ -10,7 +10,7 @@ import { IRoleRepository } from '../../repositories/interfaces/IRoleRepository';
 import { ILevelRepository } from '../../repositories/interfaces/ILevelRepository';
 import { IAiProvider } from '../../domain/interview/types';
 import { AppError } from '../../utils/AppError';
-import { IQuestionBankItem } from '../../models/QuestionBankItem';
+import { IQuestionBankItem } from '../../models/question-bank-item.model';
 import { reviewQuestionWithAi } from '../ai/question-review-prompt';
 
 const KEY_POINT_WEIGHT_EPSILON = 0.05;

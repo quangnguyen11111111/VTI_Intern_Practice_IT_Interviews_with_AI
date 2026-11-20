@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { resetPasswordSchema, type ResetPasswordInput } from '../auth/schemas';
 import { resetPassword } from '../auth/apiClient';
 import { toApiError, type ApiError } from '../auth/types';
-import { PasswordInput } from '../features/auth/PasswordInput';
+import { PasswordInput } from '../features/AuthForms/PasswordInput';
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();

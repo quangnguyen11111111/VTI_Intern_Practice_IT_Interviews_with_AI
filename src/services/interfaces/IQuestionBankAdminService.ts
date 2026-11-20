@@ -1,4 +1,4 @@
-import { IQuestionBankItem } from '../../models/QuestionBankItem';
+import { IQuestionBankItem } from '../../models/question-bank-item.model';
 
 export interface IQuestionBankListQuery {
   page?: number;

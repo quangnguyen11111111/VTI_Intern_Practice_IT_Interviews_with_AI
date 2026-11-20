@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { container } from '../config/di';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
-import { FitPolicyAdminController } from '../controllers/FitPolicyAdminController';
+import { FitPolicyAdminController } from '../controllers/admin-fit-policy.controller';
 import {
   createFitPolicyDraftSchema,
   fitPolicyIdSchema,

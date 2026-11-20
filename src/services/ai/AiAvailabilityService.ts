@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import { AiSettingsModel, AI_SETTINGS_KEY, ProviderCircuitStatus } from '../../models/AiSettings';
+import { AiSettingsModel, AI_SETTINGS_KEY, ProviderCircuitStatus } from '../../models/ai-settings.model';
 
 // Nguong de mo circuit: sau tung nay loi lien tiep, coi provider la "chet" trong mot khoang nghi.
 const FAILURE_THRESHOLD = 3;

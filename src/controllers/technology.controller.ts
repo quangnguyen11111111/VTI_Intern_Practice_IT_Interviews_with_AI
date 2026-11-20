@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { ITechnologyService } from '../services/interfaces/ITechnologyService';
-import { catchAsync } from '../utils/catchAsync';
+import { catchAsync } from '../utils/catch-async';
 import { ApiResponse } from '../types/response.type';
 
 @injectable()

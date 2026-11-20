@@ -4,16 +4,16 @@ import { AppError } from '../../utils/AppError';
 import { IAiProvider, AiUsageMetadata } from '../../domain/interview/types';
 import { ConversationSlotState, ConversationState, ConversationSummary } from '../../domain/interview/conversation';
 import { MAX_AI_PROBES } from '../../domain/interview/constants';
-import { InterviewSessionModel } from '../../models/InterviewSession';
-import { IInterviewQuestionFollowUp, InterviewQuestionModel } from '../../models/InterviewQuestion';
-import { OperationRecordModel } from '../../models/OperationRecord';
-import { SubmissionAnswerState } from '../../models/InterviewSubmission';
-import { InterviewQuestionEntity } from '../../repositories/IInterviewRepository';
+import { InterviewSessionModel } from '../../models/interview-session.model';
+import { IInterviewQuestionFollowUp, InterviewQuestionModel } from '../../models/interview-question.model';
+import { OperationRecordModel } from '../../models/operation-record.model';
+import { SubmissionAnswerState } from '../../models/interview-submission.model';
+import { InterviewQuestionEntity } from '../../repositories/interfaces/IInterviewRepository';
 import { QuestionSelectionService } from '../selection/QuestionSelectionService';
 import { CvGroundedQuestionBuilder } from '../selection/CvGroundedQuestionBuilder';
 import { AdaptivePlanner } from '../selection/AdaptivePlanner';
 import { InterviewPhase, QuestionSource, SelectedQuestion } from '../selection/types';
-import { QuestionBankItemType } from '../../models/QuestionBankItem';
+import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import { DemonstratedSkillDetector } from '../discovery/DemonstratedSkillDetector';
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
 import { probeQuestionSafely } from '../ai/interview-probe-prompt';
@@ -23,7 +23,7 @@ import {
   isDuplicateKeyError,
   sha256,
   transaction,
-} from '../InterviewWorkflowService';
+} from '../interview/InterviewWorkflowService';
 import { assessAnswer, AnswerAssessment } from './AnswerAssessor';
 import { decideTurn, isGreyZone, recentScoreFor, TurnDecision } from './TurnDecider';
 import { AnswerQuality, fallbackFollowUp, followUpLead, Line, transitionLead } from './interviewer-lines';

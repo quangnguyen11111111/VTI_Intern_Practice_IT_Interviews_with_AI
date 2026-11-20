@@ -6,15 +6,15 @@ import { ICandidateProfileRepository } from '../../repositories/interfaces/ICand
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
-import { IInterviewBlueprint } from '../../models/InterviewBlueprint';
-import { IQuestionBankItem } from '../../models/QuestionBankItem';
-import { InterviewQuestionModel } from '../../models/InterviewQuestion';
-import { InterviewSessionModel } from '../../models/InterviewSession';
+import { IInterviewBlueprint } from '../../models/interview-blueprint.model';
+import { IQuestionBankItem } from '../../models/question-bank-item.model';
+import { InterviewQuestionModel } from '../../models/interview-question.model';
+import { InterviewSessionModel } from '../../models/interview-session.model';
 import Level, { ILevel } from '../../models/level.model';
 import { LEVEL_RANK } from '../fit/FitEngine';
 import { MAIN_QUESTION_COUNT, QUESTION_COUNT } from '../../domain/interview/constants';
 import type { ConversationSkillSignal } from '../../domain/interview/conversation';
-import QuestionBankItem from '../../models/QuestionBankItem';
+import QuestionBankItem from '../../models/question-bank-item.model';
 import { InterviewSetupPayload, IAiProvider } from '../../domain/interview/types';
 import { generateThroughBoundary } from '../ai/prompt-security';
 import { resolveGenerationSetup } from '../ai/job-security';
@@ -80,10 +80,10 @@ import {
 import { InterviewPhase, QuestionSource, SelectedQuestion } from './types';
 import { PlannedSlot, buildInterviewPlan, difficultyForSeniority } from './InterviewPlanBuilder';
 import { PersonalizePhase, personalizeQuestionsSafely } from '../ai/interview-personalize-prompt';
-import { IFitAssessment } from '../../models/FitAssessment';
-import { ICandidateProfile } from '../../models/CandidateProfile';
-import { IJobRequirement, IJobRequirementProfile } from '../../models/JobRequirementProfile';
-import { QuestionBankItemType } from '../../models/QuestionBankItem';
+import { IFitAssessment } from '../../models/fit-assessment.model';
+import { ICandidateProfile } from '../../models/candidate-profile.model';
+import { IJobRequirement, IJobRequirementProfile } from '../../models/job-requirement-profile.model';
+import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import { InterviewPracticeMode } from '../../domain/interview/types';
 
 const HEX24 = /^[a-f0-9]{24}$/i;

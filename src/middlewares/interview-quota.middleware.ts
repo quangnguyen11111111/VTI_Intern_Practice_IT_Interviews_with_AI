@@ -11,7 +11,7 @@ import {
 
 import {
   InterviewSessionModel,
-} from '../models/InterviewSession';
+} from '../models/interview-session.model';
 
 import {
   IInterviewQuotaService,

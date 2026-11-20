@@ -1,4 +1,4 @@
-import SkillNode from '../models/SkillNode';
+import SkillNode from '../models/skill-node.model';
 import { normalize } from '../services/taxonomy/SkillNormalizer';
 
 type SeedSkillNode = {

@@ -1,7 +1,7 @@
 import { injectable } from 'tsyringe';
 import mongoose from 'mongoose';
-import { InterviewSessionModel } from '../../models/InterviewSession';
-import { InterviewQuestionModel } from '../../models/InterviewQuestion';
+import { InterviewSessionModel } from '../../models/interview-session.model';
+import { InterviewQuestionModel } from '../../models/interview-question.model';
 
 const NEUTRAL_WEAKNESS = 0.5; // khong co lich su -> khong thien vi, coi nhu trung binh.
 const MAX_SCORE = 10; // thang diem cua InterviewQuestion.score (0-10, xem output-validation.ts).

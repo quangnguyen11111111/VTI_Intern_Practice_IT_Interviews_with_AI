@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { inject, singleton } from 'tsyringe';
 import { IJobScheduler } from '../../domain/jobs/IJobScheduler';
-import { OutboxEventModel } from '../../models/OutboxEvent';
-import { OperationRecordModel } from '../../models/OperationRecord';
+import { OutboxEventModel } from '../../models/outbox-event.model';
+import { OperationRecordModel } from '../../models/operation-record.model';
 
 export interface OutboxDispatcherOptions {
   now?: () => Date;

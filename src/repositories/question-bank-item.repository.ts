@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import QuestionBankItem, { IQuestionBankItem, QuestionBankItemStatus } from '../models/QuestionBankItem';
+import QuestionBankItem, { IQuestionBankItem, QuestionBankItemStatus } from '../models/question-bank-item.model';
 import { BaseRepository } from './base.repository';
 import { IPublishedCandidateFilter, IQuestionBankItemRepository } from './interfaces/IQuestionBankItemRepository';
 

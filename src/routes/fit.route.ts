@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import { container } from '../config/di';
-import { FitController } from '../controllers/FitController';
+import { FitController } from '../controllers/fit.controller';
 import {
   acknowledgeFitAssessmentSchema,
   confirmRequirementSchema,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { ConversationRoom } from './ConversationRoom';
-import { FeedbackList } from '../ResultScreen/components/FeedbackList';
+import { FeedbackList } from '../InterviewResult/components/FeedbackList';
 import type { InterviewSession, Question } from './types';
 import { installFakeRecorder, installFakeSpeech, uninstallFakeRecorder, uninstallFakeSpeech, voice } from './voice/testFakes';
 

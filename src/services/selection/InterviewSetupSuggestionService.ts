@@ -6,7 +6,7 @@ import { ICandidateProfileRepository } from '../../repositories/interfaces/ICand
 import Role from '../../models/role.model';
 import Level from '../../models/level.model';
 import Technology from '../../models/technology.model';
-import SkillNodeModel from '../../models/SkillNode';
+import SkillNodeModel from '../../models/skill-node.model';
 import { AppError } from '../../utils/AppError';
 import { InterviewPracticeMode } from '../../domain/interview/types';
 

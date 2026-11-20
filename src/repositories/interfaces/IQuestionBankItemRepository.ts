@@ -1,4 +1,4 @@
-import { IQuestionBankItem, QuestionBankItemStatus } from '../../models/QuestionBankItem';
+import { IQuestionBankItem, QuestionBankItemStatus } from '../../models/question-bank-item.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface IPublishedCandidateFilter {

@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import SkillNode, { ISkillNode } from '../models/SkillNode';
+import SkillNode, { ISkillNode } from '../models/skill-node.model';
 import { BaseRepository } from './base.repository';
 import { ISkillNodeRepository } from './interfaces/ISkillNodeRepository';
 

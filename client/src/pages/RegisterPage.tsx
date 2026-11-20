@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { AuthForm } from '../features/auth/AuthForm';
-import { GoogleSignInButton } from '../features/auth/GoogleSignInButton';
+import { AuthForm } from '../features/AuthForms/AuthForm';
+import { GoogleSignInButton } from '../features/AuthForms/GoogleSignInButton';
 import { registerSchema, type RegisterInput } from '../auth/schemas';
 import { register } from '../auth/apiClient';
 import { setAccessToken, setRefreshToken } from '../auth/session';

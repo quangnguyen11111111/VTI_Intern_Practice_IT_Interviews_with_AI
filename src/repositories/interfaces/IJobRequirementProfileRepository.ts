@@ -1,4 +1,4 @@
-import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
+import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface UnmappedTermCount {

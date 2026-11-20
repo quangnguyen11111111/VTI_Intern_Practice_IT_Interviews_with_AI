@@ -3,13 +3,13 @@ import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';
 import { logger } from '../../infrastructure/logging/logger';
 import { getEnv } from '../../config/env';
-import { InterviewSessionModel } from '../../models/InterviewSession';
-import { InterviewQuestionModel } from '../../models/InterviewQuestion';
-import SkillNode from '../../models/SkillNode';
+import { InterviewSessionModel } from '../../models/interview-session.model';
+import { InterviewQuestionModel } from '../../models/interview-question.model';
+import SkillNode from '../../models/skill-node.model';
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
 import { acceptAudio } from './audio-validation';
-import { ISpeechToTextProvider, TranscribeLanguage } from './ISpeechToTextProvider';
-import { SttQuotaService } from './SttQuotaService';
+import { ISpeechToTextProvider, TranscribeLanguage } from './providers/ISpeechToTextProvider';
+import { SttQuotaService } from '../quota/SttQuotaService';
 import { TRANSCRIBE_PROMPT_VERSION } from './transcribe-prompt';
 import { buildTranscriptionHints, postProcessTranscript } from './transcript';
 

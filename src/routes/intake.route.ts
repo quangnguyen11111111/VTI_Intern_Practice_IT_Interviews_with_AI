@@ -3,7 +3,7 @@ import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import { uploadMiddleware } from '../middlewares/upload.middleware';
 import { container } from '../config/di';
-import { IntakeController } from '../controllers/IntakeController';
+import { IntakeController } from '../controllers/intake.controller';
 import {
   intakeCvSchema,
   intakeJdSchema,

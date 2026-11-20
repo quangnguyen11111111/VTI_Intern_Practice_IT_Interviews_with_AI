@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           for run in {1..10}; do
-            npx vitest run tests/ai-provider.contract.test.ts tests/interview-concurrency.integration.test.ts
+            npx vitest run tests/ai/ai-provider.contract.test.ts tests/interview/interview-concurrency.integration.test.ts
           done
 
       - name: Test Client with Coverage

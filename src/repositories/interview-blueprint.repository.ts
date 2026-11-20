@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import InterviewBlueprint, { IInterviewBlueprint } from '../models/InterviewBlueprint';
+import InterviewBlueprint, { IInterviewBlueprint } from '../models/interview-blueprint.model';
 import { BaseRepository } from './base.repository';
 import { IInterviewBlueprintRepository } from './interfaces/IInterviewBlueprintRepository';
 

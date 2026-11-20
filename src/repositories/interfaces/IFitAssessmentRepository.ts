@@ -1,4 +1,4 @@
-import { IFitAssessment } from '../../models/FitAssessment';
+import { IFitAssessment } from '../../models/fit-assessment.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface IFitAssessmentRepository extends IBaseRepository<IFitAssessment> {

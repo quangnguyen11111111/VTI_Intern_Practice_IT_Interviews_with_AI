@@ -1,4 +1,4 @@
-import { IFitPolicy } from '../../models/FitPolicy';
+import { IFitPolicy } from '../../models/fit-policy.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface IFitPolicyRepository extends IBaseRepository<IFitPolicy> {

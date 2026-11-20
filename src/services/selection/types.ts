@@ -1,5 +1,5 @@
-import { QuestionBankItemType } from '../../models/QuestionBankItem';
-import type { InterviewQuestionPhase } from '../../models/InterviewQuestion';
+import { QuestionBankItemType } from '../../models/question-bank-item.model';
+import type { InterviewQuestionPhase } from '../../models/interview-question.model';
 
 // Nguon goc cua mot cau hoi duoc chon, dung de do luong "bam JD/CV" (P2-10).
 export type QuestionSource = 'VERIFY_CLAIMED' | 'PROBE_GAP' | 'CV_GROUNDED' | 'GENERIC' | 'AI_DRAFT';

@@ -9,7 +9,7 @@ import { InProgressState } from './states/InProgressState';
 import { EvaluatingState } from './states/EvaluatingState';
 import { CompletedState } from './states/CompletedState';
 import { FailedState } from './states/FailedState';
-import { IInterviewRepository } from '../../repositories/IInterviewRepository';
+import { IInterviewRepository } from '../../repositories/interfaces/IInterviewRepository';
 import { IEventPublisher } from '../events/IEventPublisher';
 
 export class InterviewContext {

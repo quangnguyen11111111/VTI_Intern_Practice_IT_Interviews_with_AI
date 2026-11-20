@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useSystemPrompts } from '../features/AdminSystemPrompt/hooks/useSystemPrompts';
-import { usePromptMutations } from '../features/AdminSystemPrompt/hooks/usePromptMutations';
-import { SystemPromptFilter } from '../features/AdminSystemPrompt/components/SystemPromptFilter';
-import { SystemPromptList } from '../features/AdminSystemPrompt/components/SystemPromptList';
-import { SystemPromptFormModal } from '../features/AdminSystemPrompt/components/SystemPromptFormModal';
-import type { SystemPrompt, CreateSystemPromptDto, PromptType, PromptLanguage, PromptStatus } from '../features/AdminSystemPrompt/types';
+import { useSystemPrompts } from '../features/AdminSystemPrompts/hooks/useSystemPrompts';
+import { usePromptMutations } from '../features/AdminSystemPrompts/hooks/usePromptMutations';
+import { SystemPromptFilter } from '../features/AdminSystemPrompts/components/SystemPromptFilter';
+import { SystemPromptList } from '../features/AdminSystemPrompts/components/SystemPromptList';
+import { SystemPromptFormModal } from '../features/AdminSystemPrompts/components/SystemPromptFormModal';
+import type { SystemPrompt, CreateSystemPromptDto, PromptType, PromptLanguage, PromptStatus } from '../features/AdminSystemPrompts/types';
 
 const AdminSystemPromptsPage: React.FC = () => {
   const { prompts, loading, error: fetchError, fetchPrompts } = useSystemPrompts();

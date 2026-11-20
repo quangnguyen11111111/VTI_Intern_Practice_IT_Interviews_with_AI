@@ -19,11 +19,11 @@ import { CvLintInput, JdLintInput } from './rules';
 import { classifyGaps, ConfirmationAnswer, GapAction, GapCvContext, GapRequirementContext } from './GapClassifier';
 import { computeDomainMatch, CvNonSkillEvidence, matchNonSkillRequirement } from './RequirementEvidenceMatcher';
 import { AppError } from '../../utils/AppError';
-import { IFitAssessment, IGapAction } from '../../models/FitAssessment';
-import { ICandidateProfile } from '../../models/CandidateProfile';
-import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
-import { IFitPolicy } from '../../models/FitPolicy';
-import { ISkillNode } from '../../models/SkillNode';
+import { IFitAssessment, IGapAction } from '../../models/fit-assessment.model';
+import { ICandidateProfile } from '../../models/candidate-profile.model';
+import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
+import { IFitPolicy } from '../../models/fit-policy.model';
+import { ISkillNode } from '../../models/skill-node.model';
 import Level from '../../models/level.model';
 import Role from '../../models/role.model';
 

@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from '../ISpeechToTextProvider';
+import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from './ISpeechToTextProvider';
 
 // Dung khi NODE_ENV=test. Buffer chua marker __EMPTY__ -> gia lap "khong nghe thay loi noi".
 export const MOCK_EMPTY_MARKER = '__EMPTY__';

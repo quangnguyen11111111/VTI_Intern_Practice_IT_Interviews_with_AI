@@ -1,4 +1,4 @@
-import { QuestionBankItemType } from '../../models/QuestionBankItem';
+import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import {
   DEFAULT_PRIORITY_WEIGHTS,
   PriorityWeights,

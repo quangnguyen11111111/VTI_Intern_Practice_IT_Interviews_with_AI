@@ -2,7 +2,7 @@ import type {
   AdminUser,
   GetUsersParams,
   GetUsersResponse
-} from '../../features/AdminUserManagement/types';
+} from '../../features/AdminUsers/types';
 import { request } from '../../auth/apiClient';
 
 interface AdminUserApiItem {

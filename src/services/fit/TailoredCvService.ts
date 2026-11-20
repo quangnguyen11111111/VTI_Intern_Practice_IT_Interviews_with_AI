@@ -9,10 +9,10 @@
 import { injectable, inject } from 'tsyringe';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
-import { IFitAssessment, IGapAction, ITailoredCv, ITailoredCvEntry } from '../../models/FitAssessment';
-import { ICandidateProfile } from '../../models/CandidateProfile';
-import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
-import { ISkillNode } from '../../models/SkillNode';
+import { IFitAssessment, IGapAction, ITailoredCv, ITailoredCvEntry } from '../../models/fit-assessment.model';
+import { ICandidateProfile } from '../../models/candidate-profile.model';
+import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
+import { ISkillNode } from '../../models/skill-node.model';
 import { AppError } from '../../utils/AppError';
 import { compute, FitBand, FitEngineInput } from './FitEngine';
 import { withRequirementFixed } from './GapClassifier';

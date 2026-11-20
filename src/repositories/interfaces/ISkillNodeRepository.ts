@@ -1,4 +1,4 @@
-import { ISkillNode } from '../../models/SkillNode';
+import { ISkillNode } from '../../models/skill-node.model';
 import { IBaseRepository } from './IBaseRepository';
 
 export interface ISkillNodeRepository extends IBaseRepository<ISkillNode> {

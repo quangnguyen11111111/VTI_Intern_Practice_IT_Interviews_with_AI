@@ -8,7 +8,7 @@ import {
 
 import {
   SystemPromptController
-} from '../controllers/system-prompt.controller';
+} from '../controllers/admin-system-prompt.controller';
 
 const router = Router();
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { container } from '../config/di';
-import { InterviewBlueprintController } from '../controllers/interview-blueprint.controller';
+import { InterviewBlueprintController } from '../controllers/admin-interview-blueprint.controller';
 import { validate } from '../middlewares/validate.middleware';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import {

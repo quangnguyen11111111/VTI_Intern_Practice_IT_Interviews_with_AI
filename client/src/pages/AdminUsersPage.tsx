@@ -5,12 +5,12 @@ import {
   AdminUserTable,
   ConfirmActionModal,
   useAdminUsers
-} from '../features/AdminUserManagement';
+} from '../features/AdminUsers';
 
 import type {
   AdminUser,
   UserAction
-} from '../features/AdminUserManagement';
+} from '../features/AdminUsers';
 
 
 export const AdminUsersPage = () => {

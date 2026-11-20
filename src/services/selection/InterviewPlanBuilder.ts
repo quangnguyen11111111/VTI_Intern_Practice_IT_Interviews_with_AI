@@ -1,5 +1,5 @@
 import { InterviewPracticeMode } from '../../domain/interview/types';
-import { QuestionBankItemType } from '../../models/QuestionBankItem';
+import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import { InterviewPhase, QuestionSource } from './types';
 
 // Ke hoach phien phong van mo phong khi co JD+CV (5 cau): mo dau -> du an trong CV -> ky thuat theo JD -> tinh huong.

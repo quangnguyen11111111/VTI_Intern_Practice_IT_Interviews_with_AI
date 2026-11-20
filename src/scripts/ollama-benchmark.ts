@@ -16,7 +16,7 @@ import { getEnv } from '../config/env';
 import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
 import { extractCvSafely, extractJdSafely } from '../services/ai/extraction-prompt';
 import { generateSafely, evaluateSafely, EvaluationQuestion } from '../services/ai/prompt-security';
-import SkillNode from '../models/SkillNode';
+import SkillNode from '../models/skill-node.model';
 import { SAMPLE_CV, SAMPLE_JD, SAMPLE_ANSWERS, FALLBACK_SKILL_CODES } from './ollama-benchmark-fixtures';
 
 interface OllamaMetrics {

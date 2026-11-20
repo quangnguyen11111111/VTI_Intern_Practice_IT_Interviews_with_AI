@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { getCurrentProfile, updateCurrentProfile, setCvConsent } from '../services/profile.service';
+import { getCurrentProfile, updateCurrentProfile, setCvConsent } from '../services/auth/ProfileService';
 import { ApiResponse } from '../types/response.type';
 import { SafeUser } from '../types/auth.type';
 

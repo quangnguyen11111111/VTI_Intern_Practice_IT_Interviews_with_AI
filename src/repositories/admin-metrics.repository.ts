@@ -1,7 +1,7 @@
 import { injectable } from 'tsyringe';
 
 import User from '../models/user.model';
-import { InterviewSessionModel } from '../models/InterviewSession';
+import { InterviewSessionModel } from '../models/interview-session.model';
 
 import {
   AdminMetricsDateRange,

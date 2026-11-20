@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { container } from '../config/di';
-import { QuestionBankController } from '../controllers/question-bank.controller';
+import { QuestionBankController } from '../controllers/admin-question-bank.controller';
 import { validate } from '../middlewares/validate.middleware';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import {

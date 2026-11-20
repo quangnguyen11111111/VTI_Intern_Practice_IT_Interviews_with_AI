@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import CandidateProfile, { ICandidateProfile } from '../models/CandidateProfile';
+import CandidateProfile, { ICandidateProfile } from '../models/candidate-profile.model';
 import { BaseRepository } from './base.repository';
 import { ICandidateProfileRepository, UnmappedTermCount } from './interfaces/ICandidateProfileRepository';
 

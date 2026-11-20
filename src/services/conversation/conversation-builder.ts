@@ -7,7 +7,7 @@ import {
 import type {
   IInterviewQuestionFollowUp,
   InterviewQuestionKind,
-} from '../../models/InterviewQuestion';
+} from '../../models/interview-question.model';
 import type { ConversationSlotSeed, SelectedQuestion } from '../selection/types';
 import { Line } from './interviewer-lines';
 

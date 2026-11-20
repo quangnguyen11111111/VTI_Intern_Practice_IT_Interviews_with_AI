@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import FitPolicy, { IFitPolicy } from '../models/FitPolicy';
+import FitPolicy, { IFitPolicy } from '../models/fit-policy.model';
 import { BaseRepository } from './base.repository';
 import { IFitPolicyRepository } from './interfaces/IFitPolicyRepository';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { adminTaxonomyApi } from '../../../services/api/adminTaxonomyApi';
+import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';
 
 export interface TaxonomyOption {
@@ -24,9 +24,9 @@ export const useTaxonomyOptions = () => {
       setLoading(true);
       try {
         const [roleResult, levelResult, techResult, skillResult] = await Promise.all([
-          adminTaxonomyApi.list('roles', { limit: 200, status: 'ACTIVE' }),
-          adminTaxonomyApi.list('levels', { limit: 200, status: 'ACTIVE' }),
-          adminTaxonomyApi.list('technologies', { limit: 200, status: 'ACTIVE' }),
+          adminRoleLevelTechApi.list('roles', { limit: 200, status: 'ACTIVE' }),
+          adminRoleLevelTechApi.list('levels', { limit: 200, status: 'ACTIVE' }),
+          adminRoleLevelTechApi.list('technologies', { limit: 200, status: 'ACTIVE' }),
           adminSkillNodeApi.getSkillNodes({ limit: 500, status: 'ACTIVE' }),
         ]);
         if (cancelled) return;

@@ -4,7 +4,7 @@ import {
   authorize,
   requireOwnership
 } from '../middlewares/auth.middleware';
-import { InterviewController } from '../controllers/InterviewController';
+import { InterviewController } from '../controllers/interview.controller';
 import { container } from '../config/di';
 import { uploadMiddleware } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -22,8 +22,8 @@ import {
   interviewTurnSchema
 } from '../validators/interview.validator';
 import { audioUploadSingle } from '../middlewares/upload.middleware';
-import { SpeechController } from '../controllers/SpeechController';
-import { InterviewSessionModel } from '../models/InterviewSession';
+import { SpeechController } from '../controllers/speech.controller';
+import { InterviewSessionModel } from '../models/interview-session.model';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { InterviewQuotaMiddleware } from '../middlewares/interview-quota.middleware';
 import { getEnv } from '../config/env';

@@ -22,12 +22,12 @@ import {
 
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AdminMetricsPage } from './pages/AdminMetricsPage';
-import { ResultPage } from './pages/ResultPage';
-import { HistoryPage } from './pages/HistoryPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
+import { InterviewResultPage } from './pages/InterviewResultPage';
+import { InterviewHistoryPage } from './pages/InterviewHistoryPage';
+import { InterviewAnalyticsPage } from './pages/InterviewAnalyticsPage';
 import AdminSystemPromptsPage from './pages/AdminSystemPromptsPage';
 import AdminSkillTaxonomyPage from './pages/AdminSkillTaxonomyPage';
-import AdminTaxonomyPage from './pages/AdminTaxonomyPage';
+import AdminRoleLevelTechPage from './pages/AdminRoleLevelTechPage';
 import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
 import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
 import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
@@ -120,7 +120,7 @@ function App() {
 
               <Route
                 path="/admin/taxonomy"
-                element={<AdminTaxonomyPage />}
+                element={<AdminRoleLevelTechPage />}
               />
 
               <Route
@@ -156,12 +156,12 @@ function App() {
 
               <Route
                 path="/history"
-                element={<HistoryPage />}
+                element={<InterviewHistoryPage />}
               />
 
               <Route
                 path="/analytics"
-                element={<AnalyticsPage />}
+                element={<InterviewAnalyticsPage />}
               />
 
               <Route
@@ -171,7 +171,7 @@ function App() {
 
               <Route
                 path="/interview/:sessionId/result"
-                element={<ResultPage />}
+                element={<InterviewResultPage />}
               />
 
               <Route

@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe';
-import FitAssessment, { IFitAssessment } from '../models/FitAssessment';
+import FitAssessment, { IFitAssessment } from '../models/fit-assessment.model';
 import { BaseRepository } from './base.repository';
 import { IFitAssessmentRepository } from './interfaces/IFitAssessmentRepository';
 

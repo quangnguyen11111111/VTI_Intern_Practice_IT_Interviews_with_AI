@@ -1,5 +1,5 @@
 import { delimit } from '../ai/prompt-security';
-import { TranscribeLanguage } from './ISpeechToTextProvider';
+import { TranscribeLanguage } from './providers/ISpeechToTextProvider';
 
 // P4-21: prompt chep loi cho Gemini. Sua noi dung prompt thi tang hang so nay.
 export const TRANSCRIBE_PROMPT_VERSION = 'STT-v1';

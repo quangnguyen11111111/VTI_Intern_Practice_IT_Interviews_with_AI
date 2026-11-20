@@ -3,7 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';
 import { providerRetry } from '../../ai/provider-retry';
 import { outputError } from '../../ai/prompt-security';
-import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from '../ISpeechToTextProvider';
+import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from './ISpeechToTextProvider';
 import { transcribePrompt } from '../transcribe-prompt';
 
 const MAX_OUTPUT_TOKENS = 2048;

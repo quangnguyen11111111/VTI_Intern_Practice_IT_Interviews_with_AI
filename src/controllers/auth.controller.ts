@@ -9,7 +9,7 @@ import {
   changePassword,
   requestPasswordReset,
   resetPassword,
-} from '../services/auth.service';
+} from '../services/auth/AuthService';
 import { ApiResponse } from '../types/response.type';
 import { AuthResponseData, SafeUser } from '../types/auth.type';
 import { container } from 'tsyringe';

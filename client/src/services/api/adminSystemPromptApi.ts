@@ -3,7 +3,7 @@ import type {
   SystemPrompt,
   GetSystemPromptsParams,
   CreateSystemPromptDto
-} from '../../features/AdminSystemPrompt/types';
+} from '../../features/AdminSystemPrompts/types';
 
 const buildQuery = (params: GetSystemPromptsParams): string => {
   const searchParams = new URLSearchParams();

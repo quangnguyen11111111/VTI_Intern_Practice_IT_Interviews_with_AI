@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { getEnv } from '../config/env';
-import QuestionBankItem from '../models/QuestionBankItem';
+import QuestionBankItem from '../models/question-bank-item.model';
 import { buildVariant, QUESTION_BANK_TECHS } from '../seeds/question-bank.seed';
 
 dotenv.config();

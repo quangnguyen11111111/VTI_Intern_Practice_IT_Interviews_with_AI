@@ -1,4 +1,4 @@
-import { AudioMimeType } from './ISpeechToTextProvider';
+import { AudioMimeType } from './providers/ISpeechToTextProvider';
 
 // P4-21: kiem tra file audio truoc khi gui cho provider. Mimetype do trinh duyet khai bao nen khong
 // tin duoc; phai khop voi magic bytes cua noi dung that.

@@ -1,8 +1,8 @@
 import { IJobHandler } from '../IJobHandler';
 import { inject, injectable } from 'tsyringe';
-import { InterviewOperationProcessor } from '../../../services/InterviewOperationProcessor';
+import { InterviewOperationProcessor } from '../../../services/interview/InterviewOperationProcessor';
 import { IAiProvider } from '../../interview/types';
-import { IInterviewRepository } from '../../../repositories/IInterviewRepository';
+import { IInterviewRepository } from '../../../repositories/interfaces/IInterviewRepository';
 import { InterviewContext } from '../../interview/InterviewContext';
 import { IEventPublisher } from '../../events/IEventPublisher';
 import { logger } from '../../../infrastructure/logging/logger';

@@ -15,6 +15,4 @@ logs/
 deploy.tar.gz
 *.log
 .DS_Store
-
-# Ban sao luu client/src khi thu cac bang mau giao dien (10/11/2026), chi giu tren may
-client_src_backup_*/
+tsconfig.tsbuildinfo

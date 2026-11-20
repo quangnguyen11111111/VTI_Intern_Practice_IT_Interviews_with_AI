@@ -7,7 +7,7 @@ import { changePassword } from '../auth/apiClient';
 import { clearSession } from '../auth/session';
 import { authBridge } from '../auth/authStore';
 import { toApiError, type ApiError } from '../auth/types';
-import { PasswordInput } from '../features/auth/PasswordInput';
+import { PasswordInput } from '../features/AuthForms/PasswordInput';
 
 export function ChangePasswordPage() {
   const navigate = useNavigate();

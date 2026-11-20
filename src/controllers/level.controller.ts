@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { ILevelService } from '../services/interfaces/ILevelService';
-import { catchAsync } from '../utils/catchAsync';
+import { catchAsync } from '../utils/catch-async';
 import { ApiResponse } from '../types/response.type';
 
 @injectable()

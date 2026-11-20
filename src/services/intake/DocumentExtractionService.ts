@@ -11,8 +11,8 @@ import { extractCvSafely, extractJdSafely, EXTRACTION_PROMPT_VERSION } from '../
 import { logger } from '../../infrastructure/logging/logger';
 import { minimizeText, INPUT_LIMITS } from '../ai/prompt-security';
 import { AppError } from '../../utils/AppError';
-import { ICandidateProfile } from '../../models/CandidateProfile';
-import { IJobRequirementProfile } from '../../models/JobRequirementProfile';
+import { ICandidateProfile } from '../../models/candidate-profile.model';
+import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 
 export const EXTRACTOR_VERSION = EXTRACTION_PROMPT_VERSION;
 
