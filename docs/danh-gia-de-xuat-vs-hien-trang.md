@@ -119,7 +119,7 @@ v2 **không phải code**, nhưng là bản thiết kế đã viết xong 1.673 
 
 | # | Vấn đề | Đề nghị |
 |---|---|---|
-| **R1** | `docs/Phạm vi dự án.text` **không hề nhắc tới CV**. Đề cương đã duyệt chỉ có: quản lý người dùng, ngân hàng câu hỏi, phỏng vấn AI, báo cáo đánh giá | Cập nhật phạm vi, bổ sung "Đối chiếu CV với JD", **lấy duyệt trước khi viết dòng code nào**. Đây là mở rộng phạm vi, không phải chi tiết kỹ thuật |
+| **R1** | `docs/pham-vi-du-an.md` **không hề nhắc tới CV**. Đề cương đã duyệt chỉ có: quản lý người dùng, ngân hàng câu hỏi, phỏng vấn AI, báo cáo đánh giá | Cập nhật phạm vi, bổ sung "Đối chiếu CV với JD", **lấy duyệt trước khi viết dòng code nào**. Đây là mở rộng phạm vi, không phải chi tiết kỹ thuật |
 | **R2** | Đề xuất giới hạn **3 vị trí** (FE/BE/Tester). Code đang seed **14 role** và 35 technology | Chốt: ngân hàng câu hỏi + blueprint + rubric chỉ phủ **3 role × 3 level**. 11 role còn lại vẫn chọn được ở luồng `MANUAL` nhưng hiện cảnh báo *"chưa có ngân hàng câu hỏi, phiên này dùng câu do AI sinh"*. Nếu rải mỏng 150 câu cho 14 role thì fallback AI sẽ chạy suốt → mất luôn lập luận "đã đưa LLM ra khỏi runtime" |
 
 ---
@@ -342,6 +342,6 @@ Xem `docs/ke-hoach-phase-checklist.md` — bảng theo dõi tiến độ 7 phase
 
 **Ba việc nên làm ngay tuần này, trước khi code:**
 
-1. **Chốt phạm vi** (R1, R2) — cập nhật `docs/Phạm vi dự án.text` bổ sung CV, chốt 3 role cho ngân hàng câu hỏi, lấy duyệt.
+1. **Chốt phạm vi** (R1, R2) — cập nhật `docs/pham-vi-du-an.md` bổ sung CV, chốt 3 role cho ngân hàng câu hỏi, lấy duyệt.
 2. **Cập nhật v2** — bổ sung 6 nhóm ở §2.2 vào `docs/redesign-hybrid-ai-architecture.md`, đổi trạng thái sang "Đang triển khai".
 3. **Ghi baseline token** — chạy 10 phiên thật trên Gemini theo kịch bản cố định, lưu `docs/metrics/token-baseline.md`. **Không làm bước này trước khi sửa code thì sẽ mất vĩnh viễn cơ hội có bảng so sánh trước/sau** — mà đó là một trong những slide thuyết phục nhất khi bảo vệ.

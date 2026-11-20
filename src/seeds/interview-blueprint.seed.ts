@@ -7,7 +7,7 @@ import InterviewBlueprint, { IDifficultyMatrix, ITypeQuota } from '../models/int
 // (P4) before moving into the difficulty-matrix-driven technical questions.
 //
 // Role/level scope is pinned to the instructor-approved decision in
-// `docs/Phạm vi dự án.text` ("ĐÃ DUYỆT 13/10/2026"): question bank + blueprint
+// `docs/pham-vi-du-an.md` ("ĐÃ DUYỆT 13/10/2026"): question bank + blueprint
 // coverage is limited to Frontend / Backend / Tester × Fresher / Junior / Senior.
 // Do not add roles/levels here without updating that approval record first.
 const QUESTION_COUNT = 8;

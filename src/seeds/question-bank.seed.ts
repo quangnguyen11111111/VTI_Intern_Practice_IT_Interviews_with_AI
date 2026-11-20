@@ -6,7 +6,7 @@ import QuestionBankItem, { IExpectedKeyPoint, IQuestionFollowUp, QuestionBankIte
 
 // P2-16: template-driven generator for >= 150 PUBLISHED, already-reviewed questions
 // across 3 roles x 3 levels x 5 tech stacks (Frontend / Backend / Tester x Fresher / Junior /
-// Senior, per the instructor-approved scope in docs/Phạm vi dự án.text). Each concept below
+// Senior, per the instructor-approved scope in docs/pham-vi-du-an.md). Each concept below
 // produces one FRESHER, one JUNIOR and one SENIOR variant (10 concepts x 3 tiers x 5 techs = 150 items),
 // plus a handful of role/level-agnostic DISCOVERY openers (P2-17 / P4 opening phase).
 // v2.1: every PUBLISHED item carries exactly 2 followUps so the "follow-up 0 token"

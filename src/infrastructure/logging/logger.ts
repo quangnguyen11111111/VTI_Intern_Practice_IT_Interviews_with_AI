@@ -93,7 +93,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     // Dev-only by convention: callers must check AppEnv.NODE_ENV themselves
     // (see GeminiAiProvider) so this module stays out of the raw environment
     // object — only src/config/env.ts may read it directly (see
-    // tests/runtime-env-boundary.unit.test.ts).
+    // tests/security/runtime-env-boundary.unit.test.ts).
     debug: (event: LogEvent, fields?: LogFields) => write('debug', event, fields),
     info: (event: LogEvent, fields?: LogFields) => write('info', event, fields),
     warn: (event: LogEvent, fields?: LogFields) => write('warn', event, fields),

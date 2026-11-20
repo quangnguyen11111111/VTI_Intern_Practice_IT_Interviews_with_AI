@@ -111,7 +111,7 @@ describe('P1 end-to-end: upload JD + CV -> fit report with score, breakdown, CV 
     // MockAiProvider.extractDocument normally returns `{}`, which the strict-but-all-optional
     // extraction schemas accept as "zero skills/requirements found" rather than rejecting -
     // so force the provider call to fail here, exercising the same LEXICAL fallback path a
-    // real Gemini outage or malformed response would take (see tests/fit-degraded.unit.test.ts).
+    // real Gemini outage or malformed response would take (see tests/fit/fit-degraded.unit.test.ts).
     vi.spyOn(MockAiProvider.prototype, 'extractDocument').mockRejectedValue(
       new Error('simulated AI provider outage for the JD/CV e2e test')
     );

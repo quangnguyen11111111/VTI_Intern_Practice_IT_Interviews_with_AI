@@ -38,7 +38,7 @@ Hệ thống hiện tại có hạ tầng kỹ thuật tốt (outbox, idempotenc
 2. `ScoringEngine` và `QuestionSelectionService` đạt ≥ 90% branch coverage bằng unit test **không gọi AI**.
 3. Có báo cáo đo token trước/sau trích từ `ProviderUsageAttempt`.
 4. Không còn code chết: `promptVersions`, `rubricVersion`, `strategy: ADAPTIVE`, System Prompt CRUD đều có tác dụng thật hoặc bị gỡ.
-5. Tài liệu `docs/Phạm vi dự án.text` được cập nhật khớp với hệ thống thực tế.
+5. Tài liệu `docs/pham-vi-du-an.md` được cập nhật khớp với hệ thống thực tế.
 
 ---
 
@@ -48,9 +48,9 @@ Hệ thống hiện tại có hạ tầng kỹ thuật tốt (outbox, idempotenc
 
 | Thành phần | Vị trí | Ghi chú |
 |---|---|---|
-| Outbox + OperationRecord + Idempotency fingerprint | `src/services/InterviewWorkflowService.ts` | Mức production |
-| Lease + retry + exponential backoff | `src/services/InterviewOperationProcessor.ts` | Worker an toàn khi restart |
-| Quota ledger reserve/commit/release | `src/models/UserQuotaLedger.ts` | Saga thu nhỏ |
+| Outbox + OperationRecord + Idempotency fingerprint | `src/services/interview/InterviewWorkflowService.ts` | Mức production |
+| Lease + retry + exponential backoff | `src/services/interview/InterviewOperationProcessor.ts` | Worker an toàn khi restart |
+| Quota ledger reserve/commit/release | `src/models/user-quota-ledger.model.ts` | Saga thu nhỏ |
 | Prompt injection boundary | `src/services/ai/prompt-security.ts` | Delimiter encoding, NFKC, redact PII, Zod validate |
 | Audit log, data retention, SSE, autosave | rải rác | Đầy đủ |
 | DI (tsyringe), Repository pattern, State pattern | `src/domain`, `src/repositories` | Kiến trúc sạch |
@@ -75,8 +75,8 @@ data.overallScore = Math.round(data.evaluations.reduce((sum,e) => sum + e.score,
 
 #### P2 — "Ngân hàng câu hỏi" trong scope không tồn tại `MỨC ĐỘ: CAO`
 
-`docs/Phạm vi dự án.text` cam kết *"Ngân hàng câu hỏi: Theo vị trí IT, cấp độ kinh nghiệm"*.
-Thực tế: không có model nào là question bank. `src/models/InterviewQuestion.ts` luôn gắn cứng `sessionId`.
+`docs/pham-vi-du-an.md` cam kết *"Ngân hàng câu hỏi: Theo vị trí IT, cấp độ kinh nghiệm"*.
+Thực tế: không có model nào là question bank. `src/models/interview-question.model.ts` luôn gắn cứng `sessionId`.
 → **Lệch scope so với đề cương đã duyệt.**
 
 #### P3 — Vai trò Admin là đồ trang trí `MỨC ĐỘ: CAO`
@@ -84,7 +84,7 @@ Thực tế: không có model nào là question bank. `src/models/InterviewQuest
 Có đầy đủ model versioning, repository, service, controller và 3 màn hình React cho System Prompt — nhưng chúng **không ảnh hưởng tới AI**. Code tự thừa nhận:
 
 ```ts
-// src/services/InterviewService.ts:73-76
+// src/services/interview/InterviewService.ts:73-76
 /**
  * Store prompt provenance without passing mutable admin content to the AI path.
  * AIP-54 always uses the fixed prompt-security templates for execution.
@@ -224,7 +224,7 @@ Submission
 ### 6.1. `QuestionBankItem` — trái tim của hệ thống
 
 ```ts
-// src/models/QuestionBankItem.ts
+// src/models/question-bank-item.model.ts
 {
   _id, code,                                    // "NODE-EVENTLOOP-001"
   content: { en: string, vi: string },
@@ -307,7 +307,7 @@ Session đã có sẵn `rubricVersion` (`InterviewSession.ts:72`) → **đổi r
 ### 6.3. `InterviewBlueprint` — chuyển luật hardcode trong prompt ra DB
 
 ```ts
-// src/models/InterviewBlueprint.ts
+// src/models/interview-blueprint.model.ts
 {
   _id, name, roleId, levelId, status,
   questionCount: number,                        // thay cho hardcode 5
@@ -509,7 +509,7 @@ Cảnh báo cho admin:
 
 ### 8.3. Cách đo (bắt buộc — dùng cho slide bảo vệ)
 
-Dữ liệu đã có sẵn: `src/models/ProviderUsageAttempt.ts` và `InterviewSession.metadata.totalTokens`.
+Dữ liệu đã có sẵn: `src/models/provider-usage-attempt.model.ts` và `InterviewSession.metadata.totalTokens`.
 
 ```
 Trước khi bắt đầu Phase 1:
@@ -550,7 +550,7 @@ Sau Phase 4:
 |---|---|---|---|
 | P0-1 | **Gỡ `console.log` in prompt** | `src/services/ai/providers/GeminiAiProvider.ts:27` | Thay bằng `logger.debug` chỉ bật ở `NODE_ENV=development`, và chỉ log độ dài + hash, **không log nội dung** |
 | P0-2 | Đưa model name, temperature, maxOutputTokens vào env/config | `GeminiAiProvider.ts:29-34`, `src/config/env.ts` | `AI_MODEL`, `AI_TEMPERATURE`, `AI_MAX_OUTPUT_TOKENS` |
-| P0-3 | **Chọn MỘT luồng xử lý** | `src/services/InterviewService.ts` vs `InterviewWorkflowService.ts` + `InterviewOperationProcessor.ts` | Khuyến nghị **giữ Outbox**, đánh dấu `@deprecated` luồng State+Agenda hoặc gỡ hẳn. Ghi ADR giải thích lựa chọn |
+| P0-3 | **Chọn MỘT luồng xử lý** | `src/services/interview/InterviewService.ts` vs `InterviewWorkflowService.ts` + `InterviewOperationProcessor.ts` | Khuyến nghị **giữ Outbox**, đánh dấu `@deprecated` luồng State+Agenda hoặc gỡ hẳn. Ghi ADR giải thích lựa chọn |
 | P0-4 | Gỡ hardcode số `5` → hằng số cấu hình `QUESTION_COUNT` | `prompt-security.ts:94,98`; `InterviewWorkflowService.ts:248-249`; `interview.validator.ts` | Chuẩn bị cho `blueprint.questionCount` ở P1 |
 | P0-5 | Nối `secondsPerQuestion` từ model xuống FE | `InterviewRoom.tsx:70-71`, `useInterviewTimer.ts:3` | Bỏ hardcode 1200s |
 | P0-6 | Hạ `maxOutputTokens` theo loại request | `GeminiAiProvider.ts` | generation 4096 / evaluation 3072 |
@@ -565,7 +565,7 @@ Sau Phase 4:
 - Toàn bộ test hiện có vẫn pass.
 
 #### DoD
-Build + lint + test xanh; ADR mới cho quyết định P0-3 nằm trong `docs/adr/`.
+Build + lint + test xanh; ADR mới cho quyết định P0-3 nằm trong `docs/architecture/adrs/`.
 
 ---
 
@@ -577,8 +577,8 @@ Build + lint + test xanh; ADR mới cho quyết định P0-3 nằm trong `docs/a
 
 | ID | Task | File |
 |---|---|---|
-| P1-1 | Model `QuestionBankItem` (theo §6.1) + index | `src/models/QuestionBankItem.ts` |
-| P1-2 | Model `InterviewBlueprint` (theo §6.3) | `src/models/InterviewBlueprint.ts` |
+| P1-1 | Model `QuestionBankItem` (theo §6.1) + index | `src/models/question-bank-item.model.ts` |
+| P1-2 | Model `InterviewBlueprint` (theo §6.3) | `src/models/interview-blueprint.model.ts` |
 | P1-3 | Interface + Mongo repository cho bank | `src/repositories/interfaces/IQuestionBankRepository.ts`, `src/repositories/question-bank.repository.ts` |
 | P1-4 | Interface + repository cho blueprint | `src/repositories/interfaces/IInterviewBlueprintRepository.ts`, `src/repositories/interview-blueprint.repository.ts` |
 | P1-5 | Đăng ký DI | `src/config/container.ts` (hoặc nơi đang đăng ký tsyringe) |
@@ -590,8 +590,8 @@ Build + lint + test xanh; ADR mới cho quyết định P0-3 nằm trong `docs/a
 | P1-6 | `JdMatcher` — TF-IDF/BM25 (theo §7.4) + từ điển stopwords VI/EN | `src/services/selection/JdMatcher.ts`, `src/services/selection/stopwords.ts` |
 | P1-7 | `QuestionSelectionService` — B1..B5 (theo §7.1) | `src/services/selection/QuestionSelectionService.ts` |
 | P1-8 | `UserSkillProfileService` — tính `weaknessMatch` từ lịch sử phiên | `src/services/selection/UserSkillProfileService.ts` |
-| P1-9 | Thay bước GENERATE trong processor: gọi selection thay vì gọi AI | `src/services/InterviewOperationProcessor.ts` (nhánh `GENERATE_QUESTIONS`) |
-| P1-10 | Snapshot `expectedKeyPoints`, `skillTags`, `bankItemId` vào `InterviewQuestion` khi tạo phiên | `src/models/InterviewQuestion.ts`, repository tương ứng |
+| P1-9 | Thay bước GENERATE trong processor: gọi selection thay vì gọi AI | `src/services/interview/InterviewOperationProcessor.ts` (nhánh `GENERATE_QUESTIONS`) |
+| P1-10 | Snapshot `expectedKeyPoints`, `skillTags`, `bankItemId` vào `InterviewQuestion` khi tạo phiên | `src/models/interview-question.model.ts`, repository tương ứng |
 | P1-11 | Nhánh fallback B5: bank thiếu câu → gọi AI sinh AI_DRAFT + cảnh báo admin | `QuestionSelectionService.ts` |
 
 #### 1C. Backend — Authoring offline (AI soạn nháp)
@@ -680,8 +680,8 @@ Coverage `src/services/selection/` ≥ 90% branch, **không gọi mạng**.
 |---|---|---|
 | P2-13 | `ScoringEngine` — 5 bước theo §7.2 | `src/services/scoring/ScoringEngine.ts` |
 | P2-14 | `FeedbackComposer`: sinh feedback từ evidence + template i18n (**không gọi AI**) | `src/services/scoring/FeedbackComposer.ts` |
-| P2-15 | Nối vào processor nhánh `SUBMIT_ANSWERS`: PreScoring → Extraction → Engine | `src/services/InterviewOperationProcessor.ts` |
-| P2-16 | Mở rộng `InterviewEvaluationResult`: `rubricVersion`, `evidence[]`, `scoreBreakdown` | `src/models/InterviewEvaluationResult.ts` |
+| P2-15 | Nối vào processor nhánh `SUBMIT_ANSWERS`: PreScoring → Extraction → Engine | `src/services/interview/InterviewOperationProcessor.ts` |
+| P2-16 | Mở rộng `InterviewEvaluationResult`: `rubricVersion`, `evidence[]`, `scoreBreakdown` | `src/models/interview-evaluation-result.model.ts` |
 | P2-17 | Degraded mode: AI extraction lỗi → dùng kết quả `AliasMatcher`, đánh dấu `scoringMode: 'DEGRADED'` | `EvidenceRouter.ts` |
 
 #### 2E. Frontend — Màn kết quả giải thích được
@@ -689,7 +689,7 @@ Coverage `src/services/selection/` ≥ 90% branch, **không gọi mạng**.
 | ID | Task | File |
 |---|---|---|
 | P2-18 | Hiển thị breakdown từng câu: key point nào đạt / thiếu | `client/src/features/ResultScreen/components/ScoreBreakdown.tsx` |
-| P2-19 | Radar chart đọc `dimensions` đã tính bởi engine | `client/src/features/ResultScreen/components/RadarScoreChart.tsx` |
+| P2-19 | Radar chart đọc `dimensions` đã tính bởi engine | `client/src/features/InterviewResult/components/RadarScoreChart.tsx` |
 | P2-20 | Badge "Chấm ở chế độ dự phòng" khi `scoringMode = DEGRADED` | `ResultScreen` |
 
 #### Acceptance Criteria
@@ -735,7 +735,7 @@ G2 đạt; T3, T4, T5 đạt; đo lại token và cập nhật `docs/metrics/`.
 | P3-5 | `probeBudget` từ blueprint — hết budget thì chỉ dùng follow-up soạn sẵn | `ConversationStateMachine.ts` |
 | P3-6 | AI probe: prompt riêng, `maxOutputTokens ≤ 120`, schema chặt | `src/services/ai/probe-prompt.ts` |
 | P3-7 | Bật thật `strategy: 'ADAPTIVE'` (STANDARD = không follow-up) | `InterviewService.ts:154-156` |
-| P3-8 | Nhận và lưu `telemetry` trong payload nộp câu | `src/models/InterviewSubmission.ts`, validator |
+| P3-8 | Nhận và lưu `telemetry` trong payload nộp câu | `src/models/interview-submission.model.ts`, validator |
 | P3-9 | Đưa telemetry vào `penalty` và dimension COMMUNICATION | `ScoringEngine.ts` |
 | P3-10 | Seed persona mặc định | `src/seeds/persona.seed.ts` |
 
@@ -793,9 +793,9 @@ G5 đạt; T9 đạt; quay video demo 1 phiên hoàn chỉnh để dùng khi b�
 | P4-6 | `ItemAnalysisJob` — tính pValue + discriminationIndex theo §7.5 | `src/domain/jobs/handlers/ItemAnalysisJobHandler.ts` |
 | P4-7 | Màn **Question QA**: cảnh báo câu hỏi kém chất lượng, đề xuất retire | `client/src/features/AdminQuestionBank/QuestionQAPanel.tsx` |
 | P4-8 | `EvaluationCache`: khóa `hash(rubricVersion + questionId + normalize(answer))` | `src/services/scoring/EvaluationCache.ts` |
-| P4-9 | Model tiering: `AI_MODEL_EXTRACTION` / `AI_MODEL_PROBE` qua config, admin đổi được | `src/config/env.ts`, `src/models/AiSettings.ts` |
-| P4-10 | **Cost Dashboard admin**: token theo ngày/user/operation, chi phí ước tính, hạn mức | `client/src/features/AdminMetrics/CostPanel.tsx`, `src/services/admin-metrics.service.ts` |
-| P4-11 | Nâng cấp System Prompt CRUD đang chết → **Prompt Template có kiểm soát** (xem §9.4-bis bên dưới) | `src/services/system-prompt.service.ts` |
+| P4-9 | Model tiering: `AI_MODEL_EXTRACTION` / `AI_MODEL_PROBE` qua config, admin đổi được | `src/config/env.ts`, `src/models/ai-settings.model.ts` |
+| P4-10 | **Cost Dashboard admin**: token theo ngày/user/operation, chi phí ước tính, hạn mức | `client/src/features/AdminMetrics/CostPanel.tsx`, `src/services/admin/AdminMetricsService.ts` |
+| P4-11 | Nâng cấp System Prompt CRUD đang chết → **Prompt Template có kiểm soát** (xem §9.4-bis bên dưới) | `src/services/ai/SystemPromptService.ts` |
 
 #### §9.4-bis — Cứu feature System Prompt mà vẫn an toàn (P4-11)
 
@@ -833,7 +833,7 @@ G3, G4 đạt; T2, T7, T8 đạt.
 | P5-1 | Đo lại token 10 phiên theo đúng kịch bản baseline | `docs/metrics/token-after.md` |
 | P5-2 | Kiểm thử degraded mode end-to-end (ngắt API key) | Test report |
 | P5-3 | Viết ADR mới | `docs/architecture/adrs/003-hybrid-ai-scoring.md`, `004-question-bank-over-runtime-generation.md` |
-| P5-4 | Cập nhật `docs/Phạm vi dự án.text` cho khớp thực tế | Tài liệu |
+| P5-4 | Cập nhật `docs/pham-vi-du-an.md` cho khớp thực tế | Tài liệu |
 | P5-5 | Cập nhật `docs/architecture/architecture.md` và `data_model.md` | Tài liệu |
 | P5-6 | Cập nhật `docs/openapi.yaml` cho toàn bộ endpoint mới | Tài liệu |
 | P5-7 | Rà soát code chết còn sót | Checklist §10 |

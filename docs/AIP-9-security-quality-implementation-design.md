@@ -361,11 +361,11 @@ Danh sách này là baseline để chia PR và tránh scope drift; chỉ thêm p
 
 | Workstream | Path chính |
 |---|---|
-| SEC-01 | `src/app.ts`, `src/config/env.ts`, `src/middlewares/error.middleware.ts`, `src/middlewares/validate.middleware.ts`, `src/middlewares/request-context.middleware.ts`, `src/validators/interview.validator.ts`, `tests/http-security.integration.test.ts`, `tests/interview-validation.integration.test.ts` |
+| SEC-01 | `src/app.ts`, `src/config/env.ts`, `src/middlewares/error.middleware.ts`, `src/middlewares/validate.middleware.ts`, `src/middlewares/request-context.middleware.ts`, `src/validators/interview.validator.ts`, `tests/security/http-security.integration.test.ts`, `tests/interview-validation.integration.test.ts` |
 | SEC-02 | `src/infrastructure/logging/logger.ts`, `src/utils/redaction.ts`, runtime files đang dùng `console.*`, auth/admin audit paths, `.env.example`, `.github/workflows/ci.yml`, `docs/security-runbook.md` |
-| SEC-03 | `src/middlewares/upload.middleware.ts`, parsers, `src/services/ai/prompt-security.ts`, AI providers, interview models/repositories/services, `tests/ai-data-protection.test.ts`, `docs/data-retention.md` |
-| QA-01 | `tests/auth.integration.test.ts`, `tests/authorization.integration.test.ts`, `tests/profile.integration.test.ts`, taxonomy/setup/state tests, shared fixture factories, Vitest config |
-| QA-02 | interview models/repository/service, state handlers, Agenda scheduler/handlers, operation/outbox models, `tests/interview-concurrency.integration.test.ts`, `tests/ai-provider.contract.test.ts` |
+| SEC-03 | `src/middlewares/upload.middleware.ts`, parsers, `src/services/ai/prompt-security.ts`, AI providers, interview models/repositories/services, `tests/ai/ai-data-protection.test.ts`, `docs/data-retention.md` |
+| QA-01 | `tests/auth/auth.integration.test.ts`, `tests/auth/authorization.integration.test.ts`, `tests/auth/profile.integration.test.ts`, taxonomy/setup/state tests, shared fixture factories, Vitest config |
+| QA-02 | interview models/repository/service, state handlers, Agenda scheduler/handlers, operation/outbox models, `tests/interview/interview-concurrency.integration.test.ts`, `tests/ai/ai-provider.contract.test.ts` |
 | QA-03 | `playwright.config.ts`, `tests/e2e/**`, client auth/route/interview/result/history/admin paths, `.github/workflows/ci.yml`, package manifests/lockfiles |
 
 Dependency hoặc lockfile thay đổi phải được review riêng. Không sửa Jira, commit, push hoặc deploy trong các bước triển khai nếu chưa có ủy quyền tương ứng.

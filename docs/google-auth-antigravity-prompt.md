@@ -180,12 +180,12 @@ Cấu hình Helmet vừa đủ cho GIS:
   - Thêm `googleSubject` nội bộ và unique sparse index.
   - Bảo đảm transform không lộ field auth nội bộ.
 
-- `src/services/google-identity.service.ts` — file mới
+- `src/services/auth/GoogleIdentityService.ts` — file mới
   - Xác minh Google ID token.
   - Quản lý cache JWKS, in-flight fetch, timeout và key rotation.
   - Chuẩn hóa verified identity.
 
-- `src/services/auth.service.ts`
+- `src/services/auth/AuthService.ts`
   - Thêm `loginWithGoogle`.
   - Tái sử dụng logic phát hành application session.
   - Xử lý create/link/race/status trong transaction.
@@ -197,7 +197,7 @@ Cấu hình Helmet vừa đủ cho GIS:
 - `src/controllers/auth.controller.ts`
   - Thêm handler Google.
 
-- `src/routes/auth.routes.ts`
+- `src/routes/auth.route.ts`
   - Thêm `POST /google` với login rate limiter.
 
 - `src/app.ts`
@@ -216,7 +216,7 @@ Cấu hình Helmet vừa đủ cho GIS:
   - Thêm `googleLogin`.
   - Đưa `auth/google` vào nhóm endpoint không được kích hoạt refresh recursion.
 
-- `client/src/features/auth/GoogleSignInButton.tsx` — file mới
+- `client/src/features/AuthForms/GoogleSignInButton.tsx` — file mới
   - Render nút GIS chính thức.
   - Có busy, error và cleanup state.
   - Không hoạt động khi thiếu `VITE_GOOGLE_CLIENT_ID`.
@@ -231,9 +231,9 @@ Cấu hình Helmet vừa đủ cho GIS:
 
 ### Contract, test và tài liệu
 
-- `tests/google-identity.unit.test.ts` — file mới.
-- `tests/google-auth.integration.test.ts` — file mới.
-- `tests/openapi-auth-profile.contract.test.ts` — bổ sung route/schema.
+- `tests/auth/google-identity.unit.test.ts` — file mới.
+- `tests/auth/google-auth.integration.test.ts` — file mới.
+- `tests/auth/openapi-auth-profile.contract.test.ts` — bổ sung route/schema.
 - `docs/openapi-auth-profile.json` — mô tả endpoint và lỗi mới.
 - `.env.example` — thêm placeholder `GOOGLE_CLIENT_ID`.
 - `client/.env.example` — thêm placeholder `VITE_GOOGLE_CLIENT_ID`.
@@ -289,10 +289,10 @@ Dùng RSA key pair tạo trong memory và mock JWKS fetch; tuyệt đối không
 
 ```powershell
 npm run build
-npm test -- --run tests/google-identity.unit.test.ts tests/google-auth.integration.test.ts tests/openapi-auth-profile.contract.test.ts
+npm test -- --run tests/auth/google-identity.unit.test.ts tests/auth/google-auth.integration.test.ts tests/auth/openapi-auth-profile.contract.test.ts
 npm test
 npm --prefix client run build
-npm --prefix client test -- --run src/auth/apiClient.test.ts src/features/auth/GoogleSignInButton.test.tsx src/features/auth/AuthForm.test.tsx
+npm --prefix client test -- --run src/auth/apiClient.test.ts src/features/AuthForms/GoogleSignInButton.test.tsx src/features/AuthForms/AuthForm.test.tsx
 npm --prefix client test
 ```
 
@@ -388,7 +388,7 @@ F. Frontend
 - Tạo client/src/auth/googleIdentity.ts làm singleton loader cho https://accounts.google.com/gsi/client; concurrent calls dùng chung promise, initialize an toàn và cleanup callback khi unmount.
 - Thêm googleLogin trong client/src/auth/apiClient.ts.
 - Đưa auth/google vào AUTH_ENDPOINTS để không gửi application bearer token và không kích hoạt refresh recursion.
-- Tạo reusable client/src/features/auth/GoogleSignInButton.tsx với accessible state, busy/error handling và cleanup.
+- Tạo reusable client/src/features/AuthForms/GoogleSignInButton.tsx với accessible state, busy/error handling và cleanup.
 - Khi thiếu VITE_GOOGLE_CLIENT_ID, không gửi request hỏng; ẩn hoặc disable nút với hành vi rõ ràng.
 - Thêm separator và nút Google vào cả LoginPage và RegisterPage.
 - Thành công chỉ lưu application access/refresh tokens bằng helper hiện tại, cập nhật Zustand và điều hướng như auth thường.
@@ -396,26 +396,26 @@ F. Frontend
 - Không lưu Google credential vào memory store lâu dài, sessionStorage, localStorage, URL, log hoặc rendered error.
 
 G. Test và contract
-- Tạo tests/google-identity.unit.test.ts dùng RSA key pair trong memory và mocked JWKS fetch; không gọi Google thật.
+- Tạo tests/auth/google-identity.unit.test.ts dùng RSA key pair trong memory và mocked JWKS fetch; không gọi Google thật.
 - Bao phủ success, wrong signature/aud/iss, expiry, email unverified, malformed claims, cache reuse, concurrent fetch, key rotation, missing config và JWKS failure.
-- Tạo tests/google-auth.integration.test.ts bao phủ create/re-login, authoritative linking, rejected third-party collision, subject conflict, locked/inactive, refresh hash, password login cho Google-only account, validation và race behavior.
+- Tạo tests/auth/google-auth.integration.test.ts bao phủ create/re-login, authoritative linking, rejected third-party collision, subject conflict, locked/inactive, refresh hash, password login cho Google-only account, validation và race behavior.
 - Test CSP/COOP liên quan.
-- Tạo client/src/features/auth/GoogleSignInButton.test.tsx và cập nhật apiClient/AuthForm tests cho GIS success/error/missing config, storage, navigation và no-refresh boundary.
-- Cập nhật docs/openapi-auth-profile.json và tests/openapi-auth-profile.contract.test.ts cho POST /api/v1/auth/google cùng response/error schemas.
+- Tạo client/src/features/AuthForms/GoogleSignInButton.test.tsx và cập nhật apiClient/AuthForm tests cho GIS success/error/missing config, storage, navigation và no-refresh boundary.
+- Cập nhật docs/openapi-auth-profile.json và tests/auth/openapi-auth-profile.contract.test.ts cho POST /api/v1/auth/google cùng response/error schemas.
 - Cập nhật .env.example với GOOGLE_CLIENT_ID placeholder và client/.env.example với VITE_GOOGLE_CLIENT_ID placeholder. Không ghi client secret hoặc credential thật.
 
 Các file chính được phép thay đổi/tạo:
 - src/config/env.ts
 - src/app.ts
 - src/models/user.model.ts
-- src/services/google-identity.service.ts
-- src/services/auth.service.ts
+- src/services/auth/GoogleIdentityService.ts
+- src/services/auth/AuthService.ts
 - src/controllers/auth.controller.ts
-- src/routes/auth.routes.ts
+- src/routes/auth.route.ts
 - src/validators/auth.validator.ts
-- tests/google-identity.unit.test.ts
-- tests/google-auth.integration.test.ts
-- tests/openapi-auth-profile.contract.test.ts
+- tests/auth/google-identity.unit.test.ts
+- tests/auth/google-auth.integration.test.ts
+- tests/auth/openapi-auth-profile.contract.test.ts
 - docs/openapi-auth-profile.json
 - .env.example
 - client/.env.example
@@ -423,9 +423,9 @@ Các file chính được phép thay đổi/tạo:
 - client/src/auth/googleIdentity.ts
 - client/src/auth/apiClient.ts
 - client/src/auth/apiClient.test.ts
-- client/src/features/auth/GoogleSignInButton.tsx
-- client/src/features/auth/GoogleSignInButton.test.tsx
-- client/src/features/auth/AuthForm.test.tsx
+- client/src/features/AuthForms/GoogleSignInButton.tsx
+- client/src/features/AuthForms/GoogleSignInButton.test.tsx
+- client/src/features/AuthForms/AuthForm.test.tsx
 - client/src/pages/LoginPage.tsx
 - client/src/pages/RegisterPage.tsx
 
@@ -435,10 +435,10 @@ Sau khi triển khai:
 1. Tự review toàn bộ diff, đặc biệt các đường dữ liệu raw Google credential và account-linking race.
 2. Chạy lần lượt các kiểm tra khả dụng:
    npm run build
-   npm test -- --run tests/google-identity.unit.test.ts tests/google-auth.integration.test.ts tests/openapi-auth-profile.contract.test.ts
+   npm test -- --run tests/auth/google-identity.unit.test.ts tests/auth/google-auth.integration.test.ts tests/auth/openapi-auth-profile.contract.test.ts
    npm test
    npm --prefix client run build
-   npm --prefix client test -- --run src/auth/apiClient.test.ts src/features/auth/GoogleSignInButton.test.tsx src/features/auth/AuthForm.test.tsx
+   npm --prefix client test -- --run src/auth/apiClient.test.ts src/features/AuthForms/GoogleSignInButton.test.tsx src/features/AuthForms/AuthForm.test.tsx
    npm --prefix client test
 3. Sửa mọi lỗi nằm trong phạm vi tính năng.
 4. Kiểm tra git diff và git status lần cuối; không xử lý hoặc xóa thay đổi ngoài phạm vi.

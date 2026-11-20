@@ -66,7 +66,7 @@ Use the response request ID to correlate a client failure with server-side logs.
 Focused AIP-52 checks:
 
 ```powershell
-npx vitest run tests/http-security.integration.test.ts tests/http-env.unit.test.ts
+npx vitest run tests/security/http-security.integration.test.ts tests/security/http-env.unit.test.ts
 ```
 
 Repository acceptance checks:

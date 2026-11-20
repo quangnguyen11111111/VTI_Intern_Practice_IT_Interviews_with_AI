@@ -52,7 +52,7 @@ confirmed separately before changing the issue.
 ## Machine-verified OpenAPI Specification
 
 - The API contract is specified in `docs/openapi-auth-profile.json` (OpenAPI 3.1.0) covering all 11 authentication, password lifecycle, account lock, and profile routes.
-- The contract is machine-verified via Vitest contract tests in `tests/openapi-auth-profile.contract.test.ts`.
+- The contract is machine-verified via Vitest contract tests in `tests/auth/openapi-auth-profile.contract.test.ts`.
 
 ## Required environment
 
@@ -92,15 +92,15 @@ src/models/password-reset-rate-limit.model.ts
 src/types/auth.type.ts
 src/utils/token.ts
 src/middlewares/auth.middleware.ts
-src/services/email.service.ts
-src/services/auth.service.ts
+src/services/email/EmailService.ts
+src/services/auth/AuthService.ts
 src/controllers/auth.controller.ts
-src/routes/auth.routes.ts
+src/routes/auth.route.ts
 src/validators/auth.validator.ts
-tests/auth.integration.test.ts
-tests/authorization.integration.test.ts
-tests/password-recovery.integration.test.ts
-tests/openapi-auth-profile.contract.test.ts
+tests/auth/auth.integration.test.ts
+tests/auth/authorization.integration.test.ts
+tests/auth/password-recovery.integration.test.ts
+tests/auth/openapi-auth-profile.contract.test.ts
 client/src/App.tsx
 client/src/auth/apiClient.ts
 client/src/auth/schemas.ts
@@ -123,7 +123,7 @@ not part of AIP-20.
 Run before commit/push:
 
 ```text
-npm test -- tests/password-recovery.integration.test.ts tests/auth.integration.test.ts tests/authorization.integration.test.ts tests/openapi-auth-profile.contract.test.ts
+npm test -- tests/auth/password-recovery.integration.test.ts tests/auth/auth.integration.test.ts tests/auth/authorization.integration.test.ts tests/auth/openapi-auth-profile.contract.test.ts
 npm test
 npm run build
 npm --prefix client test -- PasswordRecoveryPage.test.tsx
