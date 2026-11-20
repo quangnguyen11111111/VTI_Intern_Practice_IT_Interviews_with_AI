@@ -112,6 +112,13 @@ docker-compose down
 - **Database:** MongoDB (sử dụng Mongoose) - Multi-Document Transactions trên Replica Set.
 - **Mẫu Thiết Kế (Design Patterns):** State Pattern, Layered Architecture, Dependency Injection.
 
+## 🗺️ Tìm file nhanh (đọc bằng tiếng Việt)
+
+- **Mỗi thư mục code có một `README.md` tiếng Việt** giải thích thư mục để làm gì và bảng tác dụng từng file. Bắt đầu từ: [`src/`](./src/README.md) (backend), [`client/src/`](./client/src/README.md) (frontend), [`tests/`](./tests/README.md) (kiểm thử), [`docs/`](./docs/README.md) (tài liệu).
+- **Dòng đầu tiên của mỗi file code** là `// Tác dụng: ...` mô tả file bằng tiếng Việt.
+- Quy ước đặt tên để đoán được vị trí file: xem [docs/backend-pattern.md](./docs/backend-pattern.md) mục 0. Tóm tắt: một chức năng `xxx` thì có `routes/xxx.route.ts` ↔ `controllers/xxx.controller.ts` ↔ `validators/xxx.validator.ts` ↔ `services/<module>/`; frontend có `pages/XxxPage.tsx` ↔ `features/Xxx/` ↔ `services/api/xxxApi.ts`.
+- Trong VS Code: `Ctrl+P` rồi gõ một phần tên file (ví dụ `fit.controller`) để mở nhanh; mở `README.md` rồi bấm `Ctrl+Shift+V` để xem dạng bảng.
+
 ## 📐 Kiến trúc và Tài liệu nâng cao
 
 Bạn có thể tìm hiểu thêm về cấu trúc chuyên sâu của hệ thống tại thư mục `docs/`:
@@ -119,7 +126,7 @@ Bạn có thể tìm hiểu thêm về cấu trúc chuyên sâu của hệ thố
 - **[Architecture & Data Model](./docs/architecture/architecture.md)**: Sơ đồ tương tác các module và biểu đồ cơ sở dữ liệu (MongoDB Schema).
 - **[OpenAPI / Swagger](./docs/openapi.yaml)**: Tài liệu mô tả RESTful API Contracts.
 - **[Runbooks](./docs/runbooks.md)**: Sổ tay xử lý sự cố (Troubleshooting), backup, secret rotation.
-- **[Security Policy](../SECURITY.md)**: Hướng dẫn báo cáo và xử lý lỗi bảo mật an toàn.
+- **[Security Policy](./SECURITY.md)**: Hướng dẫn báo cáo và xử lý lỗi bảo mật an toàn.
 
 ## 📐 Tuân thủ nguyên tắc S.O.L.I.D
 

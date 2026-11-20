@@ -1,0 +1,75 @@
+# `docs/` – Mục lục tài liệu
+
+**Thư mục này để làm gì:** chứa toàn bộ tài liệu thiết kế, kế hoạch, vận hành và hợp đồng API của dự án. Code không đọc các file ở đây (trừ test hợp đồng đọc `openapi-auth-profile.json`).
+
+## Bắt đầu từ đâu?
+
+| Bạn cần | Đọc file |
+|---|---|
+| Dự án làm những gì (phạm vi đã duyệt) | [pham-vi-du-an.md](pham-vi-du-an.md) |
+| Tiến độ, việc tiếp theo | [ke-hoach-phase-checklist.md](ke-hoach-phase-checklist.md) |
+| Quy ước đặt tên file, viết model, seed | [backend-pattern.md](backend-pattern.md) |
+| Quy trình nhánh / commit | [git-workflow.md](git-workflow.md) |
+| Thế nào là "xong" một task | [dinh-nghia-hoan-thanh-dod.md](dinh-nghia-hoan-thanh-dod.md) |
+| Kiến trúc hiện tại + sơ đồ luồng | [architecture/architecture.md](architecture/architecture.md) |
+| Cấu trúc các bảng MongoDB | [architecture/data_model.md](architecture/data_model.md) |
+| Danh sách API | [openapi.yaml](openapi.yaml) |
+
+## Toàn bộ tài liệu
+
+### Kế hoạch & phạm vi
+| File | Nội dung |
+|---|---|
+| [pham-vi-du-an.md](pham-vi-du-an.md) | Phạm vi chức năng đã được người hướng dẫn duyệt (13/10/2026). |
+| [ke-hoach-phase-checklist.md](ke-hoach-phase-checklist.md) | Checklist tiến độ theo phase (P−1 … P6) + nhật ký cập nhật. **Nguồn chính thức về tiến độ.** |
+| [redesign-hybrid-ai-architecture.md](redesign-hybrid-ai-architecture.md) | Thiết kế tổng thể v2.1 (rất dài, ~1800 dòng). |
+| [danh-gia-de-xuat-vs-hien-trang.md](danh-gia-de-xuat-vs-hien-trang.md) | So sánh đề xuất đề tài ↔ hiện trạng ↔ thiết kế v2, các quyết định R1/R2. |
+| [dinh-nghia-hoan-thanh-dod.md](dinh-nghia-hoan-thanh-dod.md) | Định nghĩa "Hoàn thành" (Definition of Done). |
+
+### Kiến trúc (`architecture/`)
+| File | Nội dung |
+|---|---|
+| [architecture/architecture.md](architecture/architecture.md) | Kiến trúc hiện tại, sơ đồ luồng hội thoại. |
+| [architecture/data_model.md](architecture/data_model.md) | Schema MongoDB. |
+| [architecture/kien-truc-tong-quan-ban-dau.md](architecture/kien-truc-tong-quan-ban-dau.md) | Phác thảo kiến trúc lúc khởi động dự án (đã cũ, giữ để tham khảo). |
+| [architecture/adrs/](architecture/adrs/) | Các quyết định kiến trúc (ADR), đánh số 001 → 005: AI provider, state machine, luồng Outbox, chọn MongoDB, chọn Express. |
+
+### Quy ước làm việc
+| File | Nội dung |
+|---|---|
+| [backend-pattern.md](backend-pattern.md) | Quy ước đặt tên & vị trí file (backend, test, frontend), cách viết model và seed. |
+| [git-workflow.md](git-workflow.md) | Đặt tên nhánh, commit message, hook husky. |
+
+### Thiết kế tính năng theo ticket
+| File | Nội dung |
+|---|---|
+| [AIP-9-security-quality-implementation-design.md](AIP-9-security-quality-implementation-design.md) | AIP-9: thiết kế bảo mật & đảm bảo chất lượng. |
+| [AIP-20-password-recovery.md](AIP-20-password-recovery.md) | AIP-20: quên / đổi mật khẩu. |
+| [AIP-52-http-security-hardening.md](AIP-52-http-security-hardening.md) | AIP-52: tăng cường bảo mật HTTP. |
+| [google-auth-antigravity-prompt.md](google-auth-antigravity-prompt.md) | Kế hoạch triển khai đăng nhập bằng Google. |
+
+### Vận hành & bảo mật
+| File | Nội dung |
+|---|---|
+| [runbooks.md](runbooks.md) | Sổ tay xử lý sự cố, backup, xoay vòng secret. |
+| [security-runbook.md](security-runbook.md) | Quy trình vận hành bảo mật. |
+| [data-retention.md](data-retention.md) | Bảo vệ và lưu trữ dữ liệu (AIP-54). |
+
+### API
+| File | Nội dung |
+|---|---|
+| [openapi.yaml](openapi.yaml) | Hợp đồng toàn bộ REST API. |
+| [openapi-auth-profile.json](openapi-auth-profile.json) | Hợp đồng riêng cho auth/profile (test `tests/auth/openapi-auth-profile.contract.test.ts` đọc file này). |
+
+### Số liệu (`metrics/`)
+| File | Nội dung |
+|---|---|
+| [metrics/token-baseline.md](metrics/token-baseline.md) | Báo cáo token AI (`npm run metrics:token-baseline`). |
+| [metrics/fit-calibration-pairs.example.json](metrics/fit-calibration-pairs.example.json) | Mẫu cặp CV-JD đã gán nhãn để hiệu chỉnh điểm Fit. |
+
+### Lưu trữ (`archive/`)
+| File | Nội dung |
+|---|---|
+| [archive/redesign-hybrid-ai-architecture-v1.md](archive/redesign-hybrid-ai-architecture-v1.md) | Bản thiết kế v1 (đã thay bằng v2.1). |
+
+> Quy ước tên tài liệu: chữ thường, không dấu, nối bằng gạch ngang (`ten-tai-lieu.md`). Tài liệu theo ticket giữ tiền tố mã ticket (`AIP-20-...`).
