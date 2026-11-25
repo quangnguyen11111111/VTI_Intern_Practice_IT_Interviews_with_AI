@@ -188,6 +188,14 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
                 <td className="px-4 py-2.5 font-semibold text-fg-soft min-w-[160px]">
                   {skillRefLabel(row.skillId, skillRefId(row.skillId) ?? 'Kỹ năng')}
                   <span className="block text-xs font-normal text-fg-subtle">{row.mentions} lần xuất hiện</span>
+                  {row.textVerified === false && (
+                    <span
+                      className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700"
+                      title="AI ghi kỹ năng này nhưng không tìm thấy tên nó trong CV. Hệ thống đã hạ mức bằng chứng. Nếu bạn thật sự có kỹ năng này, hãy ghi rõ vào CV; nếu không, bấm xoá."
+                    >
+                      Không thấy trong CV
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-2.5">
                   <select

@@ -263,6 +263,7 @@ export const flow: FeatureFlowSpec = {
                         'Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.',
                         'Hậu kiểm: AI khai `documentType` khác "CV" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.',
                         'Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`; mã lạ vào `unmappedTerms`.',
+                        'Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.',
                         'Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa.'
                       ],
                       children: [
@@ -287,6 +288,16 @@ export const flow: FeatureFlowSpec = {
                             'Cắt còn tối đa 10.000 ký tự nhưng cố giữ đủ các mục.',
                             '`redactContacts` dùng lại cho bản nháp "CV theo JD".'
                           ]
+                        }),
+                        service('Hậu kiểm kỹ năng AI ghi ra', 'services/intake/skill-text-verification.ts', {
+                          symbols: ['supportedSkillIds', 'verifySkillsAgainstText'],
+                          does: 'Kiểm từng kỹ năng AI trích ra có thật trong chữ của CV không, để AI không thổi phồng điểm phù hợp bằng kỹ năng ứng viên không ghi.',
+                          how: [
+                            '`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng).',
+                            'Kỹ năng con có trong CV thì kỹ năng cha cũng tính là có (CV ghi React → JavaScript hợp lệ).',
+                            'Không thấy → `INFERRED`, bỏ số năm, độ mạnh × 0,5, `textVerified: false`; bảng duyệt hiện nhãn "Không thấy trong CV".'
+                          ],
+                          note: 'Không xoá kỹ năng: AI có thể suy đúng từ mô tả công việc, người dùng tự quyết khi duyệt.'
                         }),
                         repository('Tra cache theo hash file', 'repositories/candidate-profile.repository.ts', {
                           symbols: ['findByUserAndHash'],

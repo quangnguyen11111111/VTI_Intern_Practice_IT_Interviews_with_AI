@@ -115,7 +115,7 @@ erDiagram
         Number totalYears "Optional"
         Boolean hasPortfolioLink
         ObjectId seniorityGuess FK "Ref: Level, optional"
-        Array skills "Sub-document: skillId, evidence, source, yearsUsed, lastUsedYear, strength, mentions"
+        Array skills "Sub-document: skillId, evidence, source, yearsUsed, lastUsedYear, strength, mentions, textVerified (H3: true/false/null)"
         Array experiences "Sub-document: title, company(=[REDACTED]), fromYear, toYear, skillIds"
         Array projects "Sub-document: title, summary, skillIds, role"
         Array educations

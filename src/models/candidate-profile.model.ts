@@ -20,6 +20,8 @@ export interface ICandidateSkill {
   lastUsedYear: number | null;
   strength: number;
   mentions: number;
+  // H3: ten/alias ky nang (hoac ky nang con) co trong chu CV khong. null = ho so cu / sua tay, chua hau kiem.
+  textVerified?: boolean | null;
 }
 
 export interface ICandidateExperience {
@@ -121,6 +123,7 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
         lastUsedYear: { type: Number, default: null },
         strength: { type: Number, required: true, min: 0, max: 1 },
         mentions: { type: Number, required: true, min: 0 },
+        textVerified: { type: Boolean, default: null },
       },
     ],
     experiences: [

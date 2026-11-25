@@ -138,6 +138,8 @@ export interface ICandidateSkill {
   lastUsedYear: number | null;
   strength: number;
   mentions: number;
+  // H3: false = AI ghi kỹ năng này nhưng không thấy tên nó trong chữ của CV (đã bị hạ bằng chứng). null = chưa kiểm.
+  textVerified?: boolean | null;
 }
 
 export interface ICandidateExperience {

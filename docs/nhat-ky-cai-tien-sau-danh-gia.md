@@ -341,3 +341,31 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 **Hội đồng có thể hỏi:**
 - *"Làm sao biết người trả lời hiểu, chứ không chỉ nhắc lại?"* → Ở tầng 0 token: chỉ tính thuật ngữ người trả lời **tự thêm vào** (không có trong câu hỏi), có test cho đúng các kiểu lừa. Ở tầng AI: chấm theo rubric cuối buổi. Hai tầng có vai trò khác nhau: tầng 0 token để điều phối nhanh và miễn phí, tầng AI để chấm.
 - *"Sao câu mở đầu lại được cộng điểm khi có số liệu?"* → Câu hỏi về bản thân ("kể về dự án") thì số liệu và "tôi đã…" là dấu hiệu câu trả lời cụ thể. Câu lý thuyết ("props khác state thế nào") thì không, nên đã bỏ thưởng ở đó.
+
+### H3. Hậu kiểm kỹ năng AI trích từ CV ✅
+
+**Vấn đề.** AI trả về danh sách kỹ năng (`skillCode`, `evidence`, `yearsUsed`…); code chỉ kiểm khuôn bằng zod, còn "không bịa" chỉ là lời dặn trong prompt. AI gán `EXPLICIT` / 3 năm cho kỹ năng CV không hề ghi thì Fit Engine nhân hệ số bằng chứng cao (điểm phù hợp bị thổi phồng) và câu CV_DEEP_DIVE hỏi về thứ ứng viên chưa làm.
+
+**Cách sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/services/intake/skill-text-verification.ts`](../src/services/intake/skill-text-verification.ts) (mới) | `supportedSkillIds(foundInText, parentOf)`: kỹ năng tìm thấy trong chữ CV **cộng toàn bộ kỹ năng cha** (CV ghi React → AI suy ra JavaScript là hợp lệ; có chặn vòng lặp cha-con). `verifySkillsAgainstText`: kỹ năng không được hỗ trợ → `evidence: INFERRED`, `yearsUsed: null`, `strength × 0,5`, `textVerified: false`; có thật → `textVerified: true`, giữ nguyên. |
+| [`DocumentExtractionService.extractCandidateProfile`](../src/services/intake/DocumentExtractionService.ts) | Nhánh AI: gọi `SkillNormalizer.findAllExact(chữ CV)` (khớp alias chính xác 1–3 từ, không fuzzy, 0 token) rồi hậu kiểm. Nhánh LEXICAL dò thẳng từ chữ CV nên luôn `true`. `EXTRACTOR_VERSION` = `EXTRACTION_PROMPT_VERSION + "+SV1"`: hồ sơ AI cũ trong cache sẽ được bóc tách lại ở lần tải sau để cũng được hậu kiểm. |
+| [`src/models/candidate-profile.model.ts`](../src/models/candidate-profile.model.ts) | Trường `skills[].textVerified` (Boolean, mặc định `null` = hồ sơ cũ, chưa kiểm). |
+| [`src/validators/intake.validator.ts`](../src/validators/intake.validator.ts) | Cho phép `textVerified` khi người dùng lưu bảng duyệt (client gửi lại nguyên dòng; schema `strict` sẽ từ chối nếu không khai). |
+| [`client/src/features/Intake/ExtractionReview.tsx`](../client/src/features/Intake/ExtractionReview.tsx) + `types/intake.ts` | Nhãn vàng **"Không thấy trong CV"** cạnh kỹ năng `textVerified === false`, tooltip giải thích và gợi ý: có thật thì ghi rõ vào CV, không thì bấm xoá. |
+
+**Vì sao không xoá kỹ năng mà chỉ hạ bằng chứng?** AI có thể suy đúng từ mô tả công việc ("xây dựng API thanh toán" → REST API) mà alias không khớp nguyên văn. Xoá thì mất thông tin đúng; giữ nguyên thì thổi phồng. Hạ bằng chứng + hiện cảnh báo để người dùng quyết là cân bằng. Fit: `evidenceFactor` INFERRED 0,8 (EXPLICIT 1,0), `yearsFit(null)` = 0,6, và `strength` thấp hơn làm giảm hệ số `(0,5 + 0,5 × strength)`.
+
+**Lưu ý:** `computeStrength` cho INFERRED hệ số 1,0 cao hơn EXPLICIT 0,6 (thiết kế cũ: kỹ năng được *mô tả trong kinh nghiệm* là bằng chứng mạnh hơn *chỉ liệt kê*). Vì thế hậu kiểm **không tính lại** `strength` theo evidence mới (sẽ làm nó tăng), mà nhân thẳng 0,5. Fit Engine không đổi logic nên không tăng `ENGINE_VERSION`; hồ sơ đổi thì `inputsHash` của Fit tự đổi.
+
+**Test:**
+- Mới [`tests/intake/skill-text-verification.unit.test.ts`](../tests/intake/skill-text-verification.unit.test.ts) (5 test): kỹ năng cha được hỗ trợ bởi kỹ năng con (và chiều ngược lại thì không); dữ liệu cha-con vòng lặp không treo; kỹ năng bịa bị hạ đúng 4 trường; qua `DocumentExtractionService` thật với AI giả khai React (có), JavaScript (suy ra từ React) và Kubernetes (bịa): chỉ Kubernetes bị `textVerified: false`; nhánh LEXICAL mọi kỹ năng `true`.
+- Client [`ExtractionReview.test.tsx`](../client/src/features/Intake/ExtractionReview.test.tsx): chỉ dòng `false` có nhãn; `true`, `null`, thiếu trường thì không.
+
+**Giới hạn:** `findAllExact` dựa vào alias trong taxonomy (~229 kỹ năng). Kỹ năng có alias nghèo có thể bị gắn cờ oan (người dùng thấy nhãn và giữ lại được); thêm alias ở trang admin Skill Taxonomy là cách sửa. Kỹ năng trong `experiences[].skillIds` / `projects[].skillIds` chưa hậu kiểm (chỉ `skills[]`, là thứ Fit Engine dùng).
+
+**Hội đồng có thể hỏi:**
+- *"Làm sao biết AI không bịa kỹ năng?"* → Không tin lời AI: sau khi AI trả kết quả, code dò lại từng kỹ năng trong chữ của CV (0 token). Không thấy thì hạ bằng chứng trước khi tính điểm phù hợp và báo cho người dùng.
+- *"Sao không làm hậu kiểm cho cả JD?"* → Yêu cầu JD bịa ra làm *giảm* điểm phù hợp chứ không thổi phồng, và người dùng đã có bước duyệt yêu cầu JD. Rủi ro chính là phía CV (thổi phồng), nên ưu tiên ở đó.

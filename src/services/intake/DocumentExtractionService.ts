@@ -12,6 +12,8 @@
  *   4. extractCvSafely (AI). AI lỗi → lexicalExtractCv (dò tên kỹ năng bằng SkillNormalizer, 0 token).
  *   5. Kiểm tra sau trích xuất: AI khai sai documentType → 422; không có nội dung → CV_NO_CONTENT.
  *   6. Đổi mã kỹ năng → skillId, tính strength; mã lạ gom vào unmappedTerms (job 24h đề xuất kỹ năng mới).
+ *   7. (H3) Nhánh AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (skill-text-verification.ts, 0 token);
+ *      không thấy → textVerified false, hạ bằng chứng trước khi vào Fit.
  * → Đọc tiếp: services/ai/extraction-prompt.ts (prompt + schema zod), services/fit/FitAssessmentService.ts (bước sau).
  */
 import { injectable, inject } from 'tsyringe';
@@ -29,8 +31,12 @@ import { minimizeText, INPUT_LIMITS } from '../ai/prompt-security';
 import { AppError } from '../../utils/AppError';
 import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
+import { supportedSkillIds, verifySkillsAgainstText } from './skill-text-verification';
 
-export const EXTRACTOR_VERSION = EXTRACTION_PROMPT_VERSION;
+// Phien ban bo boc tach = phien ban prompt + phien ban hau kiem (H3). Doi mot trong hai thi cache CV cu (AI) duoc
+// boc tach lai lan tai sau, de ho so cu cung duoc hau kiem.
+export const SKILL_VERIFICATION_VERSION = 'SV1';
+export const EXTRACTOR_VERSION = `${EXTRACTION_PROMPT_VERSION}+${SKILL_VERIFICATION_VERSION}`;
 
 export type SourceFormat = 'PDF' | 'DOCX' | 'PASTED';
 
@@ -179,6 +185,18 @@ export class DocumentExtractionService {
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
 
+    // H3: AI co the gan ky nang khong co trong CV. Nhanh LEXICAL do thang tu chu CV nen luon co that.
+    const checkedSkills =
+      extractionMode === 'AI'
+        ? verifySkillsAgainstText(
+            skills,
+            supportedSkillIds(
+              await this.skillNormalizer.findAllExact(text),
+              new Map(skillNodes.map((n) => [(n._id as any).toString(), n.parentId ? n.parentId.toString() : null]))
+            )
+          )
+        : skills.map((skill) => ({ ...skill, textVerified: true }));
+
     const mapSkillCodes = (codes: string[]): string[] =>
       codes.map((c) => codeToId.get(c)).filter((id): id is string => Boolean(id));
 
@@ -205,7 +223,7 @@ export class DocumentExtractionService {
       hasPortfolioLink,
       seniorityGuess: null,
       targetRoleIds: [],
-      skills: skills as any,
+      skills: checkedSkills as any,
       experiences: experiences as any,
       projects: extraction.projects.map((p) => ({
         title: p.title,

@@ -106,7 +106,8 @@ Logic của `extractCandidateProfile` (đọc kèm code):
 4. **Gọi AI** `extractCvSafely` ([services/ai/extraction-prompt.ts](../src/services/ai/extraction-prompt.ts)) với danh sách mã kỹ năng được phép. AI lỗi → **dự phòng lexical** `lexicalExtractCv` (dò tên kỹ năng bằng `SkillNormalizer`).
 5. **Kiểm tra sau trích xuất**: AI khai sai `documentType` → 422; không ra nội dung → `CV_NO_CONTENT`.
 6. Đổi mã kỹ năng → `skillId`, tính `strength` 0–1 ([SkillNormalizer.ts](../src/services/taxonomy/SkillNormalizer.ts) `computeStrength`), mã không khớp gom vào `unmappedTerms` (job 24h đề xuất thành kỹ năng mới).
-7. Lưu `CandidateProfile`.
+7. **Hậu kiểm kỹ năng (H3, chỉ bản AI)**: [skill-text-verification.ts](../src/services/intake/skill-text-verification.ts) dò tên/alias từng kỹ năng (hoặc kỹ năng con) trong chữ CV bằng `SkillNormalizer.findAllExact`; không thấy → `textVerified: false`, `INFERRED`, bỏ `yearsUsed`, `strength` × 0,5. Bảng duyệt (`ExtractionReview`) hiện nhãn "Không thấy trong CV".
+8. Lưu `CandidateProfile`.
 
 Đọc tiếp: người dùng sửa kết quả (`PATCH /intake/candidate-profiles/:id`, đổi `sourceHash` để Fit không dùng cache cũ) rồi sang mục 3.5.
 

@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 589,
-    "files": 348
+    "nodes": 590,
+    "files": 349
   },
   "features": [
     {
@@ -1020,7 +1020,7 @@
       "title": "Tải & bóc tách JD / CV",
       "group": "USER",
       "summary": "Bước 1–2 của trang /setup: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.",
-      "nodeCount": 54,
+      "nodeCount": 55,
       "children": [
         {
           "id": "intake.0",
@@ -1512,6 +1512,24 @@
                             },
                             {
                               "id": "intake.2.0.0.4.0.2",
+                              "title": "Hậu kiểm kỹ năng AI ghi ra",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/intake/skill-text-verification.ts",
+                              "symbols": [
+                                "supportedSkillIds",
+                                "verifySkillsAgainstText"
+                              ],
+                              "does": "Kiểm từng kỹ năng AI trích ra có thật trong chữ của CV không, để AI không thổi phồng điểm phù hợp bằng kỹ năng ứng viên không ghi.",
+                              "how": [
+                                "`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng).",
+                                "Kỹ năng con có trong CV thì kỹ năng cha cũng tính là có (CV ghi React → JavaScript hợp lệ).",
+                                "Không thấy → `INFERRED`, bỏ số năm, độ mạnh × 0,5, `textVerified: false`; bảng duyệt hiện nhãn \"Không thấy trong CV\"."
+                              ],
+                              "note": "Không xoá kỹ năng: AI có thể suy đúng từ mô tả công việc, người dùng tự quyết khi duyệt."
+                            },
+                            {
+                              "id": "intake.2.0.0.4.0.3",
                               "title": "Tra cache theo hash file",
                               "layer": "repository",
                               "children": [],
@@ -1522,7 +1540,7 @@
                               "does": "Tìm CV đang ACTIVE của cùng người dùng có cùng `sourceHash`."
                             },
                             {
-                              "id": "intake.2.0.0.4.0.3",
+                              "id": "intake.2.0.0.4.0.4",
                               "title": "AI bóc tách có cấu trúc",
                               "layer": "ai",
                               "children": [],
@@ -1535,7 +1553,7 @@
                               "note": "Dùng chung file prompt với JD; sửa prompt thì tăng `EXTRACTION_PROMPT_VERSION`."
                             },
                             {
-                              "id": "intake.2.0.0.4.0.4",
+                              "id": "intake.2.0.0.4.0.5",
                               "title": "Bóc tách dự phòng không dùng AI",
                               "layer": "service",
                               "children": [],
@@ -1547,7 +1565,7 @@
                               "note": "Bản dự phòng không biết số năm dùng hay kinh nghiệm theo dự án, nên điểm Fit sẽ kém chính xác hơn."
                             },
                             {
-                              "id": "intake.2.0.0.4.0.5",
+                              "id": "intake.2.0.0.4.0.6",
                               "title": "Chuẩn hoá tên kỹ năng",
                               "layer": "service",
                               "children": [],
@@ -1563,7 +1581,7 @@
                               ]
                             },
                             {
-                              "id": "intake.2.0.0.4.0.6",
+                              "id": "intake.2.0.0.4.0.7",
                               "title": "Hồ sơ ứng viên",
                               "layer": "model",
                               "children": [],
@@ -1582,6 +1600,7 @@
                             "Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.",
                             "Hậu kiểm: AI khai `documentType` khác \"CV\" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.",
                             "Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`; mã lạ vào `unmappedTerms`.",
+                            "Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.",
                             "Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa."
                           ]
                         }
@@ -8308,6 +8327,7 @@
     "src/services/intake/DocumentExtractionService.ts": "Bóc tách CandidateProfile/JobRequirementProfile: parse file (worker cô lập) → ParseQualityGuard (CV và JD) → CvSanitizer → AI extraction (hoặc LEXICAL fallback) → kiểm loại tài liệu AI khai + nội dung tối thiểu → SkillNormalizer; cache theo `sourceHash`.",
     "src/services/intake/DocumentKindClassifier.ts": "Chấm điểm 0 token \"văn bản này giống CV hay giống JD\" bằng tiêu đề mục và cụm từ đặc trưng, để ParseQualityGuard từ chối file không phải CV/JD hoặc bị tải nhầm ô (CV ↔ JD) trước khi gọi AI.",
     "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
+    "src/services/intake/skill-text-verification.ts": "Hậu kiểm kỹ năng AI trích từ CV (H3, 0 token): kỹ năng mà tên/alias của nó (hoặc của một kỹ năng con) không xuất hiện trong chữ của CV bị đánh dấu `textVerified: false` và giảm bằng chứng trước khi vào Fit.",
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
     "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",

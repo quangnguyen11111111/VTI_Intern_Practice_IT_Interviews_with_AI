@@ -80,6 +80,8 @@ const candidateSkillSchema = z
     lastUsedYear: z.number().int().min(1990).max(2100).nullable(),
     strength: z.number().min(0).max(1),
     mentions: z.number().int().min(0).max(1000),
+    // H3: client gui lai nguyen dong da nhan; khong dung gia tri nay de tin la "da kiem" (server khong doi no).
+    textVerified: z.boolean().nullable().optional(),
   })
   .strict();
 
