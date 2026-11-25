@@ -1,4 +1,6 @@
 // Tác dụng: Kiểm thử quyền sở hữu dữ liệu AI và việc dọn dữ liệu cũ.
+//   M1 (25/11/2026): các test từng chạy qua luồng cũ (InterviewService.generate/submit + State pattern) nay
+//   kiểm cùng tính chất trên luồng Outbox (InterviewWorkflowService + InterviewOperationProcessor).
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, afterAll, describe, it, expect, vi } from 'vitest';
 import mongoose from 'mongoose';
@@ -18,8 +20,11 @@ import { RetentionRun } from '../../src/models/retention-run.model';
 import { MongoInterviewRepository } from '../../src/repositories/interview.repository';
 import { InterviewService } from '../../src/services/interview/InterviewService';
 import { MockAiProvider } from '../../src/services/ai/providers/MockAiProvider';
-import { GenerateQuestionJobHandler } from '../../src/domain/jobs/handlers/GenerateQuestionJobHandler';
-import { EvaluateAnswersJobHandler } from '../../src/domain/jobs/handlers/EvaluateAnswersJobHandler';
+import { InterviewWorkflowService } from '../../src/services/interview/InterviewWorkflowService';
+import { InterviewOperationProcessor } from '../../src/services/interview/InterviewOperationProcessor';
+import { OperationRecordModel } from '../../src/models/operation-record.model';
+import { OutboxEventModel } from '../../src/models/outbox-event.model';
+import { InterviewSubmissionModel } from '../../src/models/interview-submission.model';
 import { generateAuthTokens } from '../../src/utils/token';
 import { runRetentionBatch } from '../../src/services/retention/DataRetentionService';
 import { DAY_MS } from '../../src/services/retention/retention-policy';
@@ -40,7 +45,8 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
     await mongoose.disconnect();
     // Never use getEnv().MONGODB_URI: every test gets a database on the newly created disposable replica set.
     await mongoose.connect(repl.getUri('aip54_'+randomUUID().replaceAll('-','')));
-    await Promise.all([InterviewSessionModel.createIndexes(),InterviewQuestionModel.createIndexes(),RetentionRun.createIndexes()]);
+    await Promise.all([InterviewSessionModel.createIndexes(),InterviewQuestionModel.createIndexes(),RetentionRun.createIndexes(),
+      OperationRecordModel.createIndexes(),OutboxEventModel.createIndexes(),InterviewSubmissionModel.createIndexes()]);
     taxonomy = await createTaxonomyFixture();
   });
   afterAll(async () => { await mongoose.disconnect(); await repl.stop(); });
@@ -56,9 +62,18 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
   const fixture = async () => {
     const owner=await user(); const ownerId=owner._id.toString(); const scoped=repo.forOwner(ownerId);
     const session=await scoped.create({jdText:'OWNER_PRIVATE_JD',jobPosition:'Developer'},ownerId);
-    const qs=await scoped.createQuestions(session.id,generated().map((q) => ({ ...q, difficulty: mapLegacyDifficulty(q.difficulty) })));
+    const docs=await InterviewQuestionModel.insertMany(generated().map((q) => ({ ...q, difficulty: mapLegacyDifficulty(q.difficulty),
+      sessionId:session.id, candidateAnswer:null, answerVersion:0 })));
+    const qs=docs.map((d)=>({id:d._id.toString()}));
     return {owner,ownerId,scoped,session,qs};
   };
+  // Repository khong con ham ghi sau M1: doi trang thai / dat moc ket thuc bang model.
+  const setStatus = (id:string,status:string) => InterviewSessionModel.updateOne({_id:id},{$set:{status}});
+  // Phien ket thuc: dat moc xoa du lieu giong InterviewOperationProcessor (30 ngay noi dung, 365 ngay ban ghi).
+  const markTerminal = (id:string,status:'COMPLETED'|'FAILED',now=new Date()) => InterviewSessionModel.updateOne({_id:id},{$set:{
+    status,terminalAt:now,contentPurgeAt:new Date(now.getTime()+30*DAY_MS),recordPurgeAt:new Date(now.getTime()+365*DAY_MS)}});
+  const processor = (provider: unknown) => new InterviewOperationProcessor(provider as never,{publish(){},subscribe(){},unsubscribe(){}} as never,{} as never,{});
+  const workflow = new InterviewWorkflowService(repo);
   const approve = () => { process.env.RETENTION_MUTATION_ENABLED='true'; process.env.RETENTION_APPROVAL_ID='POLICY-DISPOSABLE-TEST'; };
 
   it('requires auth before upload and rejects body owner injection', async () => {
@@ -78,19 +93,18 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
       for(const action of ['submit','progress']) await request(app).post(`/api/v1/interviews/${session.id}/${action}`)
         .set('Authorization',token(actor)).send({answers:[{questionId:new mongoose.Types.ObjectId().toString(),candidateAnswer:'CROSS_USER_CANARY'}]}).expect(403);
     }
-    const service=new InterviewService(repo,mock);
+    const service=new InterviewService(repo);
     await expect(service.getInterviewSession(session.id,other.id)).rejects.toMatchObject({code:'AUTH_FORBIDDEN'});
     await expect(repo.findById(session.id)).rejects.toMatchObject({code:'AUTH_FORBIDDEN'});
     expect((await service.getInterviewSession(session.id,ownerId)).setupData.jdText).toBe('OWNER_PRIVATE_JD');
   });
   it('blocks cross-session question IDs before writing any answer', async () => {
-    const a=await fixture(),b=await fixture(); await a.scoped.updateStatus(a.session.id,'IN_PROGRESS');
-    const service=new InterviewService(repo,mock);
-    await expect(service.submitAnswers(a.session.id,[{questionId:a.qs[0].id,candidateAnswer:'SHOULD_NOT_WRITE'},
-      {questionId:b.qs[0].id,candidateAnswer:'CROSS_USER_CANARY'}],a.ownerId)).rejects.toMatchObject({code:'AI_INPUT_INVALID'});
-    expect((await a.scoped.findById(a.session.id))!.questions![0].candidateAnswer).toBeNull();
+    const a=await fixture(),b=await fixture(); await setStatus(a.session.id,'IN_PROGRESS');
+    const answers=[...a.qs.slice(0,4),b.qs[0]].map((q,i)=>({questionId:q.id,state:'ANSWERED' as const,candidateAnswer:i===4?'CROSS_USER_CANARY':'SHOULD_NOT_WRITE'}));
+    await expect(workflow.submitAnswers(a.session.id,a.ownerId,'cross-session-submit-01',0,answers)).rejects.toMatchObject({code:'VALIDATION_ERROR'});
+    expect((await a.scoped.findById(a.session.id))!.questions!.every(q=>q.candidateAnswer===null)).toBe(true);
     expect((await b.scoped.findById(b.session.id))!.questions![0].candidateAnswer).toBeNull();
-    await expect(a.scoped.updateQuestionAnswer(b.qs[0].id,'bad',a.session.id)).rejects.toMatchObject({code:'AUTH_FORBIDDEN'});
+    expect(await OperationRecordModel.countDocuments()).toBe(0);
   });
   it('keeps raw content out of Admin metadata DTOs', async () => {
     await fixture(); const admin=await user('ADMIN');
@@ -100,7 +114,7 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
     }
   });
   it('stores only minimized extracted text and releases original buffer on success/failure', async () => {
-    const owner=await user(); const service=new InterviewService(repo,mock);
+    const owner=await user(); const service=new InterviewService(repo);
     const buffer=docx('Mô tả công việc\nBuild APIs for the payment platform.\nYêu cầu\nNode.js, at least 2 years of experience.\nEmail: private.person@example.invalid');
     const session=await service.createInterviewSessionFromJD(validSetup(),buffer,'application/vnd.openxmlformats-officedocument.wordprocessingml.document',owner.id);
     expect(buffer.every(byte=>byte===0)).toBe(true);
@@ -109,45 +123,24 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
     await expect(service.createInterviewSessionFromJD({},invalid,'application/pdf',owner.id)).rejects.toMatchObject({code:'FILE_PARSE_FAILED'});
     expect(invalid.every(byte=>byte===0)).toBe(true);
   });
-  it('sync flow validates mock output, stores derived results and terminal timestamps', async () => {
-    const owner=await user();const service=new InterviewService(repo,mock);
-    const session=await service.createInterviewSession(validSetup(),owner.id);
-    const ready=await service.generateQuestions(session.id,owner.id); expect(ready.questions).toHaveLength(5);
-    const result=await service.submitAnswers(session.id,ready.questions!.map(q=>({questionId:q.id,candidateAnswer:'Technical evidence'})),owner.id);
-    expect(result.status).toBe('COMPLETED'); expect(result.overallScore).toBe(8); expect(result.dimensions).toHaveLength(4);
-    expect(result.contentPurgeAt!.getTime()-result.terminalAt!.getTime()).toBe(30*DAY_MS);
-    expect(result.recordPurgeAt!.getTime()-result.terminalAt!.getTime()).toBe(365*DAY_MS);
-    await repo.forOwner(owner.id).updateStatus(session.id,'FAILED');
-    expect((await service.getInterviewSession(session.id,owner.id)).terminalAt).toEqual(result.terminalAt);
+  it('Outbox flow keeps only IDs in the queue, validates output and sets terminal timestamps', async () => {
+    const f=await fixture(); await setStatus(f.session.id,'IN_PROGRESS');
+    const answers=f.qs.map(q=>({questionId:q.id,state:'ANSWERED' as const,candidateAnswer:'PRIVATE_ANSWER_CONTENT'}));
+    const receipt=await workflow.submitAnswers(f.session.id,f.ownerId,'outbox-ids-only-key-01',0,answers);
+    // Hang doi chi mang id; noi dung cau tra loi nam o InterviewSubmission (khong di qua Agenda/Outbox).
+    const queued=JSON.stringify(await OutboxEventModel.find().lean())+JSON.stringify(await OperationRecordModel.find().lean());
+    expect(queued).not.toContain('PRIVATE_');
+    await processor(mock).process(receipt.operationId,'SUBMIT_ANSWERS');
+    const done=await InterviewSessionModel.findById(f.session.id).lean();
+    expect(done).toMatchObject({status:'COMPLETED',overallScore:8});
+    expect(done!.dimensions).toHaveLength(4);
+    expect(done!.contentPurgeAt!.getTime()-done!.terminalAt!.getTime()).toBe(30*DAY_MS);
+    expect(done!.recordPurgeAt!.getTime()-done!.terminalAt!.getTime()).toBe(365*DAY_MS);
   });
-  it('queue stores IDs only and worker reads owner-scoped data through shared validation', async () => {
-    const owner=await user();const enqueue=vi.fn().mockResolvedValue(undefined);
-    const service=new InterviewService(repo,mock,{enqueue} as never);
-    const session=await service.createInterviewSession(validSetup({jdText:'PRIVATE_JOB_CONTENT'}),owner.id);
-    await service.generateQuestions(session.id,owner.id);
-    expect(enqueue.mock.calls[0]).toEqual(['GENERATE_QUESTIONS',{interviewId:session.id,ownerId:owner.id}]);
-    await new GenerateQuestionJobHandler(mock,repo).handle(enqueue.mock.calls[0][1]);
-    const ready=await service.getInterviewSession(session.id,owner.id);
-    await service.submitAnswers(session.id,ready.questions!.map(q=>({questionId:q.id,candidateAnswer:'PRIVATE_ANSWER_CONTENT'})),owner.id);
-    expect(enqueue.mock.calls[1]).toEqual(['EVALUATE_ANSWERS',{interviewId:session.id,ownerId:owner.id}]);
-    await new EvaluateAnswersJobHandler(mock,repo).handle(enqueue.mock.calls[1][1]);
-    expect((await service.getInterviewSession(session.id,owner.id)).status).toBe('COMPLETED');
-    expect(JSON.stringify(enqueue.mock.calls)).not.toContain('PRIVATE_');
-  });
-  it('does not persist malformed provider output from sync or background paths', async () => {
-    const owner=await user();const provider={generateQuestions:vi.fn().mockResolvedValue({data:[{order:1,secret:'SENTINEL'}],audit:{}})};
-    const service=new InterviewService(repo,provider as never);
-    const s=await service.createInterviewSession(validSetup(),owner.id);
-    await expect(service.generateQuestions(s.id,owner.id)).rejects.toMatchObject({code:'AI_OUTPUT_INVALID'});
-    expect(await InterviewQuestionModel.countDocuments({sessionId:s.id})).toBe(0);
-    const other=await service.createInterviewSession(validSetup(),owner.id); await repo.forOwner(owner.id).updateStatus(other.id,'GENERATING');
-    await expect(new GenerateQuestionJobHandler(provider as never,repo).handle({interviewId:other.id,ownerId:owner.id})).rejects.toMatchObject({code:'AI_OUTPUT_INVALID'});
-    expect(await InterviewQuestionModel.countDocuments({sessionId:other.id})).toBe(0);
-    const outsider=await user();
-    await expect(new GenerateQuestionJobHandler(provider as never,repo).handle({interviewId:other.id,ownerId:outsider.id})).rejects.toMatchObject({code:'AUTH_FORBIDDEN'});
-  });
+  // M1: test "does not persist malformed provider output from sync or background paths" da xoa; luong Outbox
+  // duoc kiem boi tests/interview/interview-concurrency "turns invalid provider JSON/schema into a safe terminal failure".
   it('fails closed without approval and defaults to a bounded dry run', async () => {
-    const f=await fixture(); await f.scoped.updateStatus(f.session.id,'COMPLETED');
+    const f=await fixture(); await markTerminal(f.session.id,'COMPLETED');
     const now=new Date(Date.now()+31*DAY_MS);
     const result=await runRetentionBatch({now,limit:1});
     expect(result).toMatchObject({dryRun:true,contentEligible:1,contentPurged:0});
@@ -155,21 +148,21 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
     await expect(runRetentionBatch({dryRun:false,now})).rejects.toMatchObject({code:'RETENTION_DISABLED'});
     process.env.RETENTION_MUTATION_ENABLED='true'; expect(()=>getEnv()).toThrow('policy reference');
   });
-  it('rejects foreign evaluation question IDs in both sync and job paths before feedback persistence', async () => {
-    const f=await fixture(),foreign=await fixture();
+  it('rejects foreign evaluation question IDs in the worker before feedback persistence', async () => {
+    const f=await fixture(),foreign=await fixture(); await setStatus(f.session.id,'IN_PROGRESS');
     const provider={evaluateAnswers:vi.fn(async()=>({data:{
       evaluations:f.qs.map((q,i)=>({questionId:i===0?foreign.qs[0].id:q.id,score:8,feedback:{en:'Feedback',vi:'Nhận xét'}})),
-      overallScore:8,dimensions:['Technical Depth','Problem Solving','System Design & Best Practices','Communication','Practical Experience'].map(name=>({name,score:8,reasoning:'Reason'})),learningPath:[],
+      overallScore:8,dimensions:['TECHNICAL_ACCURACY','PROBLEM_SOLVING','COMMUNICATION','PRACTICAL_APPLICATION'].map(name=>({name,score:8,reasoning:'Reason'})),learningPath:[],
     },audit:{promptTokenCount:1,candidatesTokenCount:1,totalTokenCount:2}}))};
-    await f.scoped.updateStatus(f.session.id,'IN_PROGRESS');
-    await expect(new InterviewService(repo,provider as never).submitAnswers(f.session.id,f.qs.map(q=>({questionId:q.id,candidateAnswer:'Technical answer'})),f.ownerId)).rejects.toMatchObject({code:'AI_OUTPUT_INVALID'});
-    await f.scoped.updateStatus(f.session.id,'EVALUATING');
-    await expect(new EvaluateAnswersJobHandler(provider as never,repo).handle({interviewId:f.session.id,ownerId:f.ownerId})).rejects.toMatchObject({code:'AI_OUTPUT_INVALID'});
+    const receipt=await workflow.submitAnswers(f.session.id,f.ownerId,'foreign-eval-ids-key-1',0,
+      f.qs.map(q=>({questionId:q.id,state:'ANSWERED' as const,candidateAnswer:'Technical answer'})));
+    await processor(provider).process(receipt.operationId,'SUBMIT_ANSWERS');
+    expect(await InterviewSessionModel.findById(f.session.id).lean()).toMatchObject({status:'FAILED',failedStage:'EVALUATION'});
     expect((await f.scoped.findById(f.session.id))!.questions!.every(q=>q.score===null)).toBe(true);
     expect((await foreign.scoped.findById(foreign.session.id))!.questions!.every(q=>q.score===null)).toBe(true);
   });
   it('purges fields idempotently, preserves summaries/answers and never touches non-due sessions', async () => {
-    const due=await fixture(),pending=await fixture(); await due.scoped.updateStatus(due.session.id,'COMPLETED');
+    const due=await fixture(),pending=await fixture(); await markTerminal(due.session.id,'COMPLETED');
     await InterviewSessionModel.collection.updateOne({_id:new mongoose.Types.ObjectId(due.session.id)},{$set:{providerPayload:'PRIVATE_PROVIDER'}});
     const original=await pending.scoped.findById(pending.session.id); approve();
     const now=new Date(Date.now()+31*DAY_MS);
@@ -183,7 +176,7 @@ describe('SEC-03 ownership, async boundary and disposable retention', () => {
   });
   it('record purge is exact, bounded and atomic with aggregate audit', async () => {
     const first=await fixture(),second=await fixture(),pending=await fixture();
-    for(const f of [first,second]) await f.scoped.updateStatus(f.session.id,'COMPLETED');
+    for(const f of [first,second]) await markTerminal(f.session.id,'COMPLETED');
     approve(); const now=new Date(Date.now()+366*DAY_MS);
     const before=await InterviewQuestionModel.countDocuments();
     const fail=vi.spyOn(RetentionRun,'create').mockRejectedValueOnce(new Error('SENTINEL_AUDIT_FAILURE'));

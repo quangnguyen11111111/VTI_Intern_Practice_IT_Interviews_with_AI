@@ -1,6 +1,6 @@
 // Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu phiên phỏng vấn, câu hỏi và câu trả lời. Bản
 //   cài đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
-import { InterviewStatus } from '../../domain/interview/IInterviewState';
+import { InterviewStatus } from '../../domain/interview/types';
 import { InterviewSetupPayload, LocalizedContent } from '../../domain/interview/types';
 
 export interface InterviewPromptVersion {
@@ -58,6 +58,8 @@ export interface InterviewEntity {
     priority: string;
     suggestion: LocalizedContent;
   }[] | null;
+  // M1: phien ban prompt that trong code da dung (vd evaluation 'SEC03-v4'); xem InterviewOperationProcessor.
+  aiPromptVersions?: { generation?: string | null; evaluation?: string | null } | null;
   promptVersions?: {
     generation?: InterviewPromptVersion;
     evaluation?: InterviewPromptVersion;
@@ -76,35 +78,6 @@ export interface IInterviewRepository {
   getOwnerId(): string;
   create(data: InterviewSetupPayload, userId?: string): Promise<InterviewEntity>;
   findById(id: string): Promise<InterviewEntity | null>;
-  updateStatus(
-    id: string,
-    status: InterviewStatus,
-    expectedStatus?: InterviewStatus,
-    expectedVersion?: number
-  ): Promise<number | null>;
-  update(id: string, data: Partial<InterviewEntity>): Promise<void>;
-  updateTokenUsage(
-    id: string,
-    usage: import('../../domain/interview/types').AiUsageMetadata,
-  ): Promise<void>;
-  updatePromptVersion(
-    id: string,
-    type: 'generation' | 'evaluation' | 'learningPath',
-    promptVersion: InterviewPromptVersion,
-  ): Promise<void>;
-
-  createQuestions(
-    sessionId: string,
-    questions: Omit<
-      InterviewQuestionEntity,
-      'id' | 'sessionId' | 'createdAt' | 'updatedAt' | 'candidateAnswer' | 'feedback' | 'score'
-    >[],
-  ): Promise<InterviewQuestionEntity[]>;
-  updateQuestionAnswer(questionId: string, answer: string, sessionId?: string): Promise<void>;
-  updateQuestionFeedback(
-    questionId: string,
-    feedback: LocalizedContent,
-    score: number,
-    sessionId?: string,
-  ): Promise<void>;
+  // M1 (25/11/2026): da go updateStatus/update/updateTokenUsage/updatePromptVersion/createQuestions/
+  // updateQuestionAnswer/updateQuestionFeedback (chi luong cu dung). Ghi du lieu phien nam o luong Outbox.
 }

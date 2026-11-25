@@ -1,5 +1,5 @@
-// Tác dụng: Chuẩn hoá/validate payload job (operationJobData, interviewJobData,
-//   resolveGenerationSetup).
+// Tác dụng: Chuẩn hoá/validate payload job (operationJobData, schedulerJobData: chỉ nhận { operationId }),
+//   resolveGenerationSetup.
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { InterviewSetupPayload } from '../../domain/interview/types';
@@ -8,19 +8,11 @@ import Level from '../../models/level.model';
 import Technology from '../../models/technology.model';
 import { Model } from 'mongoose';
 const id = z.string().regex(/^[a-f0-9]{24}$/i);
-const interviewJobSchema = z
-  .object({ interviewId: id, ownerId: id, requestId: z.string().uuid().nullish() })
-  .strict();
 const operationJobSchema = z
   .object({ operationId: id, requestId: z.string().uuid().nullish() })
   .strict();
-const schedulerJobSchema = z.union([interviewJobSchema, operationJobSchema]);
-
-export function interviewJobData(value: unknown) {
-  const parsed = interviewJobSchema.safeParse(value);
-  if (!parsed.success) throw new AppError('Invalid job metadata', 400, 'JOB_INPUT_INVALID');
-  return parsed.data;
-}
+// M1 (25/11/2026): job phong van chi con dang { operationId } (luong Outbox); dang cu { interviewId, ownerId } bi tu choi.
+const schedulerJobSchema = operationJobSchema;
 
 export function operationJobData(value: unknown) {
   const parsed = operationJobSchema.safeParse(value);

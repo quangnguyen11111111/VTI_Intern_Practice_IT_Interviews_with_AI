@@ -73,7 +73,7 @@ graph LR
 
 ## 3. Máy Trạng Thái (State Machine)
 
-Phiên phỏng vấn được quản lý chặt chẽ theo State Pattern để tránh tình trạng Client spam request hoặc gọi sai bước.
+Phiên phỏng vấn có vòng đời trạng thái chặt chẽ để tránh tình trạng Client spam request hoặc gọi sai bước. Từ 25/11/2026 (M1) vòng đời được đảm bảo bằng **điều kiện CAS theo `status` + `version` trong transaction** của luồng Outbox (ADR 003), thay cho State pattern cũ (ADR 002, đã gỡ).
 
 ```mermaid
 stateDiagram-v2
@@ -84,11 +84,12 @@ stateDiagram-v2
     IN_PROGRESS --> EVALUATING : Submit Answers
     EVALUATING --> COMPLETED : AI Evaluated
     EVALUATING --> FAILED : Evaluation Error
+    FAILED --> EVALUATING : Chấm lại (chỉ khi failedStage = EVALUATION)
     COMPLETED --> [*]
     FAILED --> [*]
 ```
 
-Mỗi trạng thái (ví dụ: `PendingState`) được cài đặt bằng một class độc lập triển khai interface `IInterviewState`. Bất kỳ lệnh gọi không hợp lệ nào trong trạng thái hiện tại (vd gọi `/generate` khi đang ở `IN_PROGRESS`) sẽ bị từ chối bằng Exception.
+Mỗi bước chuyển là một câu `updateOne({ _id, status: cũ, version }, …)`; lệnh gọi không hợp lệ trong trạng thái hiện tại (vd gọi `/generate` khi đang ở `IN_PROGRESS`) hoặc hai request ghi đồng thời đều nhận 409 `STATE_CONFLICT`. Bảng "bước chuyển → hàm thực hiện" ở chú thích kiểu `InterviewStatus` (`src/domain/interview/types.ts`) và ADR 002 mục 4.
 
 ### 3.1 Phỏng vấn hội thoại theo lượt (strategy `ADAPTIVE`)
 

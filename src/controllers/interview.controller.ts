@@ -1,15 +1,14 @@
 // Tác dụng: Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get,
-//   SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress (có `Idempotency-Key` →
-//   InterviewWorkflowService, không có → InterviewService cũ), turns (ConversationService).
+//   SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService,
+//   luồng Outbox), turns (ConversationService).
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được gọi từ: routes/interview.route.ts.
  * Bảng rẽ nhánh chính:
  *   createSession / createSessionFromJD → InterviewService (tạo phiên PENDING).
- *   generateQuestions / submitAnswers / saveProgress → có header Idempotency-Key ? InterviewWorkflowService (Outbox, 202)
- *                                                     : InterviewService cũ (@deprecated, 200).
+ *   generateQuestions / submitAnswers / retryEvaluation → InterviewWorkflowService (Outbox, 202). saveProgress → InterviewWorkflowService (200).
+ *   (M1, 25/11/2026: đã gỡ nhánh cũ không Idempotency-Key / không expectedVersion; validator bắt buộc các trường này.)
  *   answerTurn → ConversationService (phỏng vấn hội thoại).  streamStatus → SSE nghe InterviewEventBus.
- * Lưu ý: client hiện tại KHÔNG gửi Idempotency-Key cho /progress (tự lưu nháp phiên bài thi) nên nhánh cũ vẫn được dùng.
  * → Đọc tiếp: services/interview/InterviewWorkflowService.ts, services/conversation/ConversationService.ts.
  */
 import { injectable, inject } from 'tsyringe';
@@ -236,19 +235,10 @@ export class InterviewController {
   generateQuestions = catchAsync(async (req: Request, res: Response): Promise<void> => {
     const id = req.params.id as string;
     const userId = req.user!._id.toString();
-    const idempotencyKey = req.get('Idempotency-Key');
-
-    if (!idempotencyKey) {
-      const session = await this.interviewService.generateQuestions(id, userId);
-
-      res.status(200).json({ success: true, data: session });
-      return;
-    }
-
     const result = await this.workflowService.generateQuestions(
       id,
       userId,
-      idempotencyKey
+      req.get('Idempotency-Key') as string
     );
 
     res.status(202).json({ success: true, data: result });
@@ -261,23 +251,10 @@ export class InterviewController {
     const id = req.params.id as string;
     const { expectedVersion, answers } = req.body;
     const userId = req.user!._id.toString();
-    const idempotencyKey = req.get('Idempotency-Key');
-
-    if (!idempotencyKey || expectedVersion === undefined) {
-      const session = await this.interviewService.submitAnswers(
-        id,
-        answers,
-        userId
-      );
-
-      res.status(200).json({ success: true, data: session });
-      return;
-    }
-
     const result = await this.workflowService.submitAnswers(
       id,
       userId,
-      idempotencyKey,
+      req.get('Idempotency-Key') as string,
       expectedVersion,
       answers
     );
@@ -306,17 +283,6 @@ export class InterviewController {
     const id = req.params.id as string;
     const { expectedVersion, answers } = req.body;
     const userId = req.user!._id.toString();
-
-    if (expectedVersion === undefined) {
-      const result = await this.interviewService.saveProgress(
-        id,
-        answers,
-        userId
-      );
-
-      res.status(200).json({ success: true, data: result });
-      return;
-    }
 
     const result = await this.workflowService.saveProgress(
       id,

@@ -43,9 +43,9 @@ describe('AIP-55 validation branch contracts', () => {
       [{ questionId, candidateAnswer: 'x'.repeat(5001) }],
       [{ questionId, candidateAnswer: 'answer', ownerId: id() }],
     ]) {
-      // Route /:id/progress nhan body dang { answers } (answersBodySchema) nen kiem tra qua schema that.
+      // Route /:id/progress: body { expectedVersion, answers } (tu M1 bat buoc expectedVersion); kiem tra qua schema that.
       expect(interviewProgressSchema.safeParse({
-        body: { answers },
+        body: { expectedVersion: 0, answers },
         params: { id: id() },
         query: {},
       }).success).toBe(false);

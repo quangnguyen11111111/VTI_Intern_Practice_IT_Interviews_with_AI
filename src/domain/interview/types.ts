@@ -54,6 +54,22 @@ export interface LearningPathItem {
   suggestion: LocalizedContent;
 }
 
+// Trang thai phien phong van. Chuyen trang thai (M1, 25/11/2026: State pattern cu da go, xem ADR 002/003)
+// chi xay ra bang cau lenh CAS { status, version } trong transaction, o dung cac ham sau:
+//   PENDING     -> GENERATING   InterviewWorkflowService.generateQuestions
+//   GENERATING  -> IN_PROGRESS  InterviewOperationProcessor.commitGeneratedQuestions
+//   IN_PROGRESS -> EVALUATING   InterviewWorkflowService.submitAnswers / ConversationService.answerTurn (luot cuoi)
+//   EVALUATING  -> COMPLETED    InterviewOperationProcessor.commitEvaluation
+//   GENERATING / EVALUATING -> FAILED   InterviewOperationProcessor.handleProviderFailure (het luot thu)
+//   FAILED (failedStage EVALUATION) -> EVALUATING   InterviewWorkflowService.retryEvaluation (C1)
+export type InterviewStatus =
+  | 'PENDING'
+  | 'GENERATING'
+  | 'IN_PROGRESS'
+  | 'EVALUATING'
+  | 'COMPLETED'
+  | 'FAILED';
+
 // C1: diem so bo khi AI khong cham duoc (0 token, tinh tu do phu y chinh). KHONG phai diem chinh thuc:
 // khong vao analytics, khong co nhan xet; cham lai bang AI thanh cong thi bi xoa.
 export interface ProvisionalEvaluationItem {
@@ -145,34 +161,4 @@ export interface IAiProvider {
     data: unknown;
     audit: AiUsageMetadata;
   }>;
-}
-
-export interface GeneratePayload {
-  setupData: InterviewSetupPayload;
-
-  aiProvider?: IAiProvider;
-
-  systemPrompt?: SystemPromptContext;
-
-  useAsyncJobs?: boolean;
-
-  jobScheduler?: import('../jobs/IJobScheduler').IJobScheduler;
-}
-
-export interface SubmitPayload {
-  data: AnswerPayload[];
-
-  aiProvider?: IAiProvider;
-
-  systemPrompt?: SystemPromptContext;
-
-  learningPathPrompt?: SystemPromptContext;
-
-  useAsyncJobs?: boolean;
-
-  jobScheduler?: import('../jobs/IJobScheduler').IJobScheduler;
-}
-
-export interface SaveProgressPayload {
-  answers: AnswerPayload[];
 }

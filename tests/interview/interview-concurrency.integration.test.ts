@@ -25,7 +25,7 @@ import { ProviderUsageAttemptModel } from '../../src/models/provider-usage-attem
 import { generateAuthTokens } from '../../src/utils/token';
 import { InterviewOperationProcessor } from '../../src/services/interview/InterviewOperationProcessor';
 import { resolveGenerationSetup } from '../../src/services/ai/job-security';
-import { generateThroughBoundary } from '../../src/services/ai/prompt-security';
+import { PROMPT_VERSION, generateThroughBoundary } from '../../src/services/ai/prompt-security';
 import { validateGeneratedQuestions } from '../../src/services/ai/output-validation';
 import { mapLegacyDifficulty } from '../../src/services/selection/difficulty-mapping';
 import { SelectionResult } from '../../src/services/selection/types';
@@ -204,6 +204,8 @@ describe('AIP-56 queue, idempotency, and race contracts', () => {
 
     const persisted = await InterviewSessionModel.findById(interview._id).lean();
     expect(persisted).toMatchObject({ status: 'IN_PROGRESS', version: 2 });
+    // M1: buoc sinh cau co goi AI (phien thu cong, khong Fit) -> ghi phien ban prompt sinh cau that trong code.
+    expect(persisted!.aiPromptVersions?.generation).toBe(PROMPT_VERSION);
     expect(await InterviewQuestionModel.countDocuments({ sessionId: interview._id })).toBe(5);
     expect(await OperationRecordModel.countDocuments()).toBe(1);
     expect(await OutboxEventModel.countDocuments()).toBe(1);

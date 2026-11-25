@@ -196,3 +196,53 @@ Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:
 - *"Bấm chấm lại 2 lần liền có tạo 2 lệnh không?"* → Không. (1) Cùng Idempotency-Key thì trả lại biên nhận cũ. (2) Khác khoá thì lần thứ hai bị CAS theo `version` chặn (409), vì lần đầu đã chuyển phiên sang EVALUATING và tăng version.
 - *"Sao chấm lại không trừ quota?"* → Quota ngày giới hạn số **buổi** phỏng vấn. Chấm lại là hoàn thành một buổi đã được tính quota, lỗi lại nằm ở phía hệ thống. Chi phí được giới hạn bằng `aiRateLimit` + tối đa 3 lần / 24 giờ / phiên.
 - *"Vì sao không tự động chấm lại sau vài phút mà bắt người dùng bấm?"* → Lỗi thường gặp là hết quota ngày của Gemini, tự thử lại liên tục chỉ đốt request. Để người dùng chủ động thì dễ kiểm soát chi phí, và người dùng vẫn xem được câu trả lời ngay. Có thể thêm job tự thử lại sau, khi có số liệu.
+
+### M1. Gỡ luồng cũ (InterviewService cũ + State pattern) ✅
+
+**Vấn đề.** Controller có hai luồng song song cho `/generate`, `/submit`, `/progress`: luồng Outbox (hiện hành) và luồng cũ (`InterviewService` + `InterviewContext` + 6 class trạng thái, `@deprecated` theo ADR 003). Code không ai gọi vẫn nằm đó, dễ bị hỏi "cái này chạy ở đâu?".
+
+**Phát hiện quan trọng khi khảo sát (đính chính).** Báo cáo đánh giá và hướng dẫn đọc code (do Claude viết 25/11) ghi "tự lưu nháp `/progress` không gửi `Idempotency-Key` nên vẫn đi luồng cũ". **Điều đó sai.** Controller rẽ nhánh `/progress` theo **`expectedVersion` trong body** chứ không theo khoá, và client (`useAutosave` → `saveInterviewProgress`) luôn gửi `expectedVersion`. Vì vậy luồng cũ là **code chết hoàn toàn** và M1 không cần sửa client. ADR 003 vốn ghi đúng điều kiện này.
+
+**Cách xác định chính xác phần bị ảnh hưởng (thí nghiệm, đã hoàn tác).** Tạm cho 3 nhánh cũ trong controller + 2 nhánh cũ trong job handler ném lỗi, chạy full suite, ghi lại test fail, rồi `git checkout` trả lại. Kết quả: 8 test trong 3 file phụ thuộc luồng cũ (`ai-ownership-retention` 3, `system-prompt` 3, `quota-rate-limit` 2), cộng test riêng của State pattern.
+
+**Quyết định (chủ dự án chốt 25/11):** (1) xoá State pattern, ghi ADR thay thế; (2) ghi phiên bản prompt **thật trong code** vào phiên thay cho phiên bản system prompt admin.
+
+**Đã xoá (−2.756 dòng, +329):**
+
+| Phần | Chi tiết |
+|---|---|
+| State pattern | `domain/interview/InterviewContext.ts`, `IInterviewState.ts`, `states/` (6 class + README), `exceptions/InvalidStateTransitionException.ts` (+ README) |
+| Service cũ | `InterviewService.generateQuestions / submitAnswers / saveProgress / recordPublishedPromptVersion`; constructor còn 4 phụ thuộc (repo phiên, lịch sử, thống kê, Fit) thay vì 9 |
+| Controller | 3 nhánh rẽ "không khoá / không version → luồng cũ" |
+| Job handler | Nhánh payload `{ interviewId, ownerId }` của `GenerateQuestionJobHandler`, `EvaluateAnswersJobHandler` (mỗi file còn ~20 dòng); `interviewJobData` trong `job-security.ts` |
+| Repository | 7 hàm ghi chỉ luồng cũ dùng: `updateStatus`, `update`, `updateTokenUsage`, `updatePromptVersion`, `createQuestions`, `updateQuestionAnswer`, `updateQuestionFeedback` (+ `assertSession`) |
+| Khác | `terminalUpdate` (retention-policy), kiểu `GeneratePayload` / `SubmitPayload` / `SaveProgressPayload` |
+| Test | `interview-state-machine.integration.test.ts` (10 test chỉ kiểm State pattern); `system-prompt` test 10–12 |
+
+**Đã đổi / thêm:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/domain/interview/types.ts`](../src/domain/interview/types.ts) | `InterviewStatus` chuyển về đây, kèm **bảng bước chuyển → hàm thực hiện** (đọc bảng này để trả lời "máy trạng thái nằm ở đâu"). |
+| [`src/validators/interview.validator.ts`](../src/validators/interview.validator.ts) | `/generate`, `/submit` **bắt buộc** `Idempotency-Key`; `/progress`, `/submit` **bắt buộc** `expectedVersion` (bỏ phương án body kiểu cũ `{ answers }`). Thiếu → 400. |
+| [`src/services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | Ghi `aiPromptVersions.evaluation = PROMPT_VERSION` khi lưu kết quả chấm; `aiPromptVersions.generation` khi sinh câu **có gọi AI** (phiên JD+CV → `INTERVIEW_PERSONALIZE_PROMPT_VERSION`, phiên thủ công → `PROMPT_VERSION`), lấy hết từ ngân hàng → `null`. |
+| [`src/models/interview-session.model.ts`](../src/models/interview-session.model.ts) + repository/interface | Trường `aiPromptVersions { generation, evaluation }`; trường cũ `promptVersions` giữ cho phiên cũ, không ghi mới. |
+| [`client/src/pages/AdminSystemPromptsPage.tsx`](../client/src/pages/AdminSystemPromptsPage.tsx) | Khung ghi chú "Để tham khảo, chưa được dùng khi gọi AI". |
+| Test viết lại theo Outbox | `ai-ownership-retention`: cùng tính chất bảo mật nhưng chạy qua `InterviewWorkflowService` + `InterviewOperationProcessor` (chặn câu hỏi của phiên khác khi nộp; hàng đợi chỉ chứa id, không có nội dung trả lời; mốc xoá 30/365 ngày; chặn id câu ngoài phiên trong kết quả AI). `quota-rate-limit`: gửi `Idempotency-Key`, kỳ vọng 202 + GENERATING. `fit-gate`, `interview-generation-blockers`, `request-validation`: theo chữ ký mới. Thêm kiểm `aiPromptVersions` vào `evaluation-retry` và `interview-concurrency`. |
+| Tài liệu | ADR 002 → **Superseded** (thêm mục 4: vì sao thay, bảng bước chuyển); ADR 003 thêm mục cập nhật; `architecture.md` mục 3 (sơ đồ thêm FAILED → EVALUATING); hướng dẫn đọc code mục 3.14 + 5 (đính chính); OpenAPI (header bắt buộc); data model; sơ đồ project-map (thay nhánh "State pattern" bằng ô "Vòng đời phiên (CAS theo version)", sửa mô tả 4 flow); README 6 thư mục; `CLAUDE.md`; báo cáo đánh giá (đính chính M1). |
+
+**Ba điều phát hiện khi gỡ (quan trọng để biết):**
+1. **Lỗi thật bị test cũ che: quota phỏng vấn ngày không được trả khi worker sinh câu hỏi thất bại.** `InterviewQuotaMiddleware` chốt quota khi response 2xx. Luồng Outbox trả 202 *trước khi* gọi AI, nên khi worker lỗi chỉ `UserQuotaLedger` được trả, còn `InterviewQuota` (giới hạn số buổi/ngày) vẫn bị trừ. Test "releases quota when generation fails" chỉ đúng với luồng cũ đồng bộ. **Chưa sửa** (ngoài phạm vi M1); đã thay test bằng `it.todo` có giải thích, chờ chủ dự án quyết định.
+2. **Trang admin System Prompts không có tác dụng thật.** Tác dụng duy nhất của nó trước đây (luồng cũ ghi số phiên bản vào phiên) chỉ là ghi nhận, không phải prompt thật được dùng. Đã ghi rõ trên giao diện và trong tài liệu.
+3. **Sơ đồ ghi sai tên hàm:** ô "AI sinh câu (dự phòng)" ghi `generateSafely`, nhưng `QuestionSelectionService` thật gọi `generateThroughBoundary`. Contract test không bắt được vì `generateSafely` vẫn tồn tại (script Ollama dùng). Đã sửa.
+
+**Giữ lại có chủ đích:** `generateSafely` / `evaluateSafely` (script `ollama-benchmark` và test bảo mật `ai-data-protection` dùng), `mapLegacyDifficulty` (`QuestionSelectionService` dùng cho câu AI sinh), `SystemPromptService` + trang admin (CRUD vẫn chạy, chỉ là chưa được dùng khi gọi AI).
+
+**Kiểm chứng:** `npx tsc --noEmit` sạch (src). Backend full suite **785 pass + 1 todo / 787**, chỉ còn `google-identity` #3 (có sẵn). Client `tsc -b`, `eslint`, **165/165**. `project-map:generate` khớp (589 ô, 348 file).
+
+**Lưu ý kỹ thuật:** `npx tsc -p tests/tsconfig.json` có lỗi kiểu **có sẵn từ trước** ở một số test (`FakeScheduler` thiếu `scheduleRecurring`, kiểu của `model.init()`, `auth.integration`…). Vitest không kiểm kiểu nên các lỗi này không làm test fail. Test mới của C1 cũng dính cùng loại vì chép mẫu dựng DB. Nên dọn thành một việc riêng.
+
+**Hội đồng có thể hỏi:**
+- *"Đồ án ghi dùng State pattern, sao giờ không còn?"* → State pattern ban đầu giải quyết "trạng thái nào được làm gì", nhưng nó chạy trong bộ nhớ nên không chống được hai request đồng thời. Khi chuyển sang Outbox (ADR 003), mỗi bước chuyển là một câu cập nhật có điều kiện `{ status, version }` trong transaction: vừa kiểm "được phép không", vừa chống ghi đè đồng thời. Giữ cả hai là trùng lặp và gây nhầm, nên đã gỡ, có ADR ghi lại. Bảng bước chuyển nằm ở `InterviewStatus` (`types.ts`).
+- *"Xoá code thế này làm sao chắc không hỏng gì?"* → (1) Thí nghiệm tắt luồng cũ rồi chạy toàn bộ test để biết chính xác test nào phụ thuộc; (2) mỗi tính chất bảo mật mà test cũ kiểm đều được kiểm lại trên luồng Outbox; (3) `tsc` + full suite + contract test sơ đồ đều pass.
+- *"`aiPromptVersions` để làm gì?"* → Truy vết: mỗi điểm số biết được chấm bằng phiên bản prompt nào (`SEC03-v4`). Khi đổi prompt và tăng phiên bản, có thể so điểm trước/sau theo phiên bản.

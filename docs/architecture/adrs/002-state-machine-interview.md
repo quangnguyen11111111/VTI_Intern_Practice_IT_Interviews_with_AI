@@ -1,6 +1,6 @@
 # ADR 002: Interview Lifecycle Management via State Pattern
 
-**Trạng thái:** Đã chấp thuận (Accepted)
+**Trạng thái:** Đã bị thay thế (Superseded) bởi [ADR 003](003-standardize-on-outbox-workflow.md); code đã gỡ ngày 25/11/2026 (M1)
 **Ngày tạo:** 14/09/2026
 
 ## 1. Ngữ cảnh (Context)
@@ -23,3 +23,23 @@ Mỗi trạng thái (ví dụ: `PendingState`, `InProgressState`) là một Clas
 **Tiêu cực:**
 - Số lượng class khởi tạo nhiều hơn (mỗi trạng thái là 1 class).
 - Yêu cầu lập trình viên mới phải hiểu vững Design Pattern trước khi có thể can thiệp sửa chữa luồng chạy gốc. Tuy nhiên, nó đáng giá cho độ ổn định của một ứng dụng chịu tải cao.
+
+## 4. Cập nhật 25/11/2026: bị thay thế, đã gỡ code
+
+**Vì sao thay.** Object trạng thái trong bộ nhớ chỉ kiểm được "trạng thái này có được làm việc kia không" trong một tiến trình. Nó không chống được hai request song song cùng đọc `IN_PROGRESS` rồi cùng ghi. Luồng Outbox (ADR 003) giải quyết đúng vấn đề gốc của ADR này (spam nút, F5, nộp lại) ở tầng DB:
+
+- Mỗi lần chuyển trạng thái là **một câu CAS** `updateOne({ _id, status: cũ, version }, { $set: { status: mới }, $inc: { version: 1 } })` trong transaction; không đúng 1 dòng được sửa thì trả 409 `STATE_CONFLICT`.
+- Bấm lặp cùng thao tác được chặn bằng `Idempotency-Key` (OperationRecord), không cần class trạng thái.
+
+**Bảng chuyển trạng thái hiện hành** nằm ở chú thích của kiểu `InterviewStatus` trong [src/domain/interview/types.ts](../../../src/domain/interview/types.ts), ghi rõ hàm nào thực hiện từng bước:
+
+| Từ → Đến | Hàm |
+|---|---|
+| PENDING → GENERATING | `InterviewWorkflowService.generateQuestions` |
+| GENERATING → IN_PROGRESS | `InterviewOperationProcessor.commitGeneratedQuestions` |
+| IN_PROGRESS → EVALUATING | `InterviewWorkflowService.submitAnswers` / `ConversationService.answerTurn` (lượt cuối) |
+| EVALUATING → COMPLETED | `InterviewOperationProcessor.commitEvaluation` |
+| GENERATING / EVALUATING → FAILED | `InterviewOperationProcessor.handleProviderFailure` |
+| FAILED (failedStage EVALUATION) → EVALUATING | `InterviewWorkflowService.retryEvaluation` (C1) |
+
+**Đã xoá:** `InterviewContext.ts`, `IInterviewState.ts` (kiểu `InterviewStatus` chuyển sang `types.ts`), 6 class trong `domain/interview/states/`, `InvalidStateTransitionException`, test `interview-state-machine.integration.test.ts`. Lịch sử trong git (`git log -- src/domain/interview/states`).

@@ -403,6 +403,14 @@ paths:
           required: true
           schema:
             type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: Bắt buộc từ M1 (25/11/2026); thiếu → 400. Gửi lại cùng khoá + cùng nội dung → trả lại biên nhận cũ.
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
       responses:
         "200":
           description: Sinh câu hỏi thành công
@@ -426,6 +434,14 @@ paths:
           required: true
           schema:
             type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: Bắt buộc từ M1 (25/11/2026); thiếu → 400. Gửi lại cùng khoá + cùng nội dung → trả lại biên nhận cũ.
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
       requestBody:
         required: true
         content:

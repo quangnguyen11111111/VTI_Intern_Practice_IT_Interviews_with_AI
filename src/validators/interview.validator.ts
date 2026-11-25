@@ -59,8 +59,6 @@ const answersSchema = z
     'Mỗi câu hỏi chỉ được xuất hiện một lần'
   );
 
-const answersBodySchema = z.object({ answers: answersSchema }).strict();
-
 const idempotencyKeySchema = z
   .string()
   .min(16, 'Idempotency-Key phải có ít nhất 16 ký tự')
@@ -104,22 +102,24 @@ export const interviewSetupSuggestionSchema = z.object({
   query: z.object({ fitAssessmentId: objectIdSchema }).strict(),
 });
 export const interviewGetSchema = z.object({ params: idParamsSchema, query: resourceQuerySchema });
+// M1 (25/11/2026): /generate, /submit bat buoc Idempotency-Key; /progress bat buoc expectedVersion. Nhanh cu
+// khong co cac truong nay (InterviewService + State pattern) da go, thieu -> 400 thay vi lang le di luong cu.
 export const interviewActionSchema = z.object({
   body: z.object({}).strict().optional().default({}),
   params: idParamsSchema,
   query: emptyQuerySchema,
-  headers: idempotencyHeadersSchema.partial(),
+  headers: idempotencyHeadersSchema,
 });
 export const interviewProgressSchema = z.object({
-  body: z.union([progressBodySchema, answersBodySchema]),
+  body: progressBodySchema,
   params: idParamsSchema,
   query: emptyQuerySchema,
 });
 export const interviewSubmitSchema = z.object({
-  body: z.union([submitBodySchema, answersBodySchema]),
+  body: submitBodySchema,
   params: idParamsSchema,
   query: emptyQuerySchema,
-  headers: idempotencyHeadersSchema.partial(),
+  headers: idempotencyHeadersSchema,
 });
 
 // Phien hoi thoai: tra loi MOT luot. Bat buoc Idempotency-Key + expectedVersion (chong gui lap / tranh chap).

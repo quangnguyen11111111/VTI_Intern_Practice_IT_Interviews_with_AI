@@ -93,6 +93,16 @@ const AdminSystemPromptsPage: React.FC = () => {
         </button>
       </div>
 
+      {/* M1 (25/11/2026): noi ro cho admin rang prompt o day chua duoc dung khi goi AI (tranh hieu nham). */}
+      <div role="note" className="mb-6 rounded-md border-l-4 border-accent-300 bg-accent-300/10 p-4 text-sm text-fg-soft">
+        <p className="font-semibold text-fg">Để tham khảo, chưa được dùng khi gọi AI</p>
+        <p className="mt-1">
+          Prompt AI dùng thật nằm trong mã nguồn (<code>services/ai/*-prompt.ts</code>), mỗi prompt có hằng số phiên bản riêng.
+          Mỗi phiên phỏng vấn ghi lại phiên bản prompt thật đã dùng (<code>aiPromptVersions</code>). Bản soạn ở trang này chỉ
+          được lưu và đánh phiên bản, không thay đổi cách sinh câu hỏi hay chấm điểm.
+        </p>
+      </div>
+
       {(fetchError || mutationError) && (
         <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
           <p className="text-red-700 font-medium">Error: {fetchError || mutationError}</p>

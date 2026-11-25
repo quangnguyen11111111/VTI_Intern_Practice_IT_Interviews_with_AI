@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 597,
-    "files": 355
+    "nodes": 589,
+    "files": 348
   },
   "features": [
     {
@@ -2892,7 +2892,7 @@
                                 "Không có JD dạng chữ: `validateSetupTaxonomy` kiểm tra vị trí, cấp độ, công nghệ tồn tại và đang hoạt động (sai → 400).",
                                 "Làm sạch dữ liệu cấu hình rồi lưu phiên mới (PENDING, version 0) và trả về."
                               ],
-                              "note": "File này được đánh dấu `@deprecated` cho phần sinh câu hỏi / chấm điểm cũ, nhưng hàm tạo phiên, lịch sử, thống kê vẫn đang được dùng."
+                              "note": "Từ M1 (25/11/2026) file này chỉ còn tạo phiên, xem phiên, lịch sử, thống kê; sinh câu / nộp bài / lưu nháp nằm ở `InterviewWorkflowService` (Outbox)."
                             },
                             {
                               "id": "interview-setup.1.0.2.0.1.1",
@@ -3153,7 +3153,7 @@
                           "symbols": [
                             "generateQuestions"
                           ],
-                          "does": "Có `Idempotency-Key` → giao cho `InterviewWorkflowService` (luồng Outbox, trả 202 \"đã nhận\"); không có → luồng cũ `InterviewService` (trả 200).",
+                          "does": "Giao cho `InterviewWorkflowService` (luồng Outbox, trả 202 \"đã nhận\"). Thiếu `Idempotency-Key` bị validator chặn (400).",
                           "note": "Client hiện tại luôn gửi `Idempotency-Key`, nên luồng chính là Outbox. Luồng cũ giữ lại cho tương thích (ADR 003)."
                         }
                       ],
@@ -3377,7 +3377,7 @@
                                   "children": [],
                                   "file": "src/services/ai/prompt-security.ts",
                                   "symbols": [
-                                    "generateSafely"
+                                    "generateThroughBoundary"
                                   ],
                                   "does": "Tầng dự phòng cuối: nhờ AI sinh câu hỏi khi ngân hàng không đủ, đi qua lớp bảo vệ prompt và kiểm tra JSON.",
                                   "note": "Chỉ gọi khi cầu dao AI còn đóng (AI đang sống). Câu AI sinh được đánh dấu nguồn `AI_DRAFT`."
@@ -3503,7 +3503,7 @@
                   "symbols": [
                     "handle"
                   ],
-                  "does": "Agenda gọi hàm này khi tới lượt job. Có `operationId` → giao cho `InterviewOperationProcessor` (luồng hiện hành); không có → luồng cũ."
+                  "does": "Agenda gọi hàm này khi tới lượt job: kiểm payload chỉ có `operationId`, rồi giao cho `InterviewOperationProcessor`."
                 }
               ],
               "file": "src/infrastructure/jobs/AgendaJobScheduler.ts",
@@ -4318,7 +4318,7 @@
                             "Điểm tổng = Σ(điểm × trọng số) / Σ(trọng số), làm tròn 1 chữ số thập phân.",
                             "Điểm gộp 4 chiều = 0,35 kỹ thuật + 0,30 giải quyết vấn đề + 0,15 giao tiếp + 0,20 thực tế; lệch điểm tổng tối đa 1,5."
                           ],
-                          "note": "Provider (`validateEvaluation`) và luồng cũ cũng gọi hàm này, nên không còn hai công thức."
+                          "note": "Provider (`validateEvaluation`) cũng gọi hàm này, nên không còn hai công thức."
                         }
                       ],
                       "file": "src/services/ai/output-validation.ts",
@@ -4393,7 +4393,7 @@
               "symbols": [
                 "handle"
               ],
-              "does": "Agenda gọi job này khi tới lượt chấm. Có `operationId` → giao cho worker xử lý thao tác SUBMIT_ANSWERS; không có → chấm theo luồng cũ.",
+              "does": "Agenda gọi job này khi tới lượt chấm: kiểm payload chỉ có `operationId`, rồi giao cho worker xử lý thao tác SUBMIT_ANSWERS.",
               "note": "Đường từ Outbox tới job này giống hệt luồng sinh câu hỏi (xem \"Sinh câu hỏi cho phiên\"), chỉ khác tên job."
             }
           ],
@@ -4853,10 +4853,10 @@
     },
     {
       "id": "legacy-exam",
-      "title": "Phỏng vấn kiểu bài thi (luồng cũ)",
+      "title": "Phỏng vấn kiểu bài thi (5 câu, nộp một lần)",
       "group": "INTERVIEW",
-      "summary": "Kiểu phỏng vấn có trước hội thoại theo lượt: hiện đủ 5 câu cùng lúc như một bài thi, người dùng làm theo thứ tự tuỳ ý, nháp được tự lưu, cuối cùng nộp một lần để chấm. Vẫn chạy được cho các phiên không phải ADAPTIVE. Phía server còn State pattern và `InterviewService` cũ (đã @deprecated theo ADR 003, chưa gỡ). Người mới chỉ cần đọc phần này khi sửa phiên cũ.",
-      "nodeCount": 22,
+      "summary": "Kiểu phỏng vấn có trước hội thoại theo lượt: hiện đủ 5 câu cùng lúc như một bài thi, người dùng làm theo thứ tự tuỳ ý, nháp được tự lưu, cuối cùng nộp một lần để chấm. Dùng cho các phiên không phải ADAPTIVE và đi cùng luồng Outbox như hội thoại. Từ 25/11/2026 (M1) đã gỡ State pattern và nhánh xử lý cũ không có Idempotency-Key; vòng đời phiên nay được đảm bảo bằng điều kiện CAS trong transaction (ô cuối).",
+      "nodeCount": 14,
       "children": [
         {
           "id": "legacy-exam.0",
@@ -4920,7 +4920,7 @@
                       "symbols": [
                         "saveProgress"
                       ],
-                      "does": "Có `Idempotency-Key` → `InterviewWorkflowService.saveProgress`; không có → luồng cũ."
+                      "does": "Bắt buộc `expectedVersion` (validator), gọi `InterviewWorkflowService.saveProgress`."
                     }
                   ],
                   "file": "src/routes/interview.route.ts",
@@ -4997,7 +4997,7 @@
                       "symbols": [
                         "submitAnswers"
                       ],
-                      "does": "Có `Idempotency-Key` → `InterviewWorkflowService.submitAnswers` (trả 202); không có → luồng cũ chấm đồng bộ."
+                      "does": "Bắt buộc `Idempotency-Key` + `expectedVersion` (validator), gọi `InterviewWorkflowService.submitAnswers` và trả 202."
                     }
                   ],
                   "file": "src/routes/interview.route.ts",
@@ -5029,107 +5029,19 @@
         },
         {
           "id": "legacy-exam.1",
-          "title": "State pattern của phiên",
-          "layer": "group",
-          "children": [
-            {
-              "id": "legacy-exam.1.0",
-              "title": "Context giữ trạng thái",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/InterviewContext.ts",
-              "symbols": [
-                "InterviewContext"
-              ],
-              "does": "Đối tượng bọc một phiên: giữ \"trạng thái hiện tại\" (một object State), số version, repository; mọi thao tác được chuyển cho State quyết định có hợp lệ không.",
-              "how": [
-                "`generate()` / `submit()` gọi sang State hiện tại.",
-                "`changeState(next)` ghi trạng thái mới vào DB (kèm kiểm tra version) rồi đổi object State."
-              ],
-              "note": "State pattern = mỗi trạng thái là một class riêng, nên luật \"trạng thái nào được làm gì\" nằm gọn từng file thay vì một khối if/else lớn."
-            },
-            {
-              "id": "legacy-exam.1.1",
-              "title": "PENDING",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/PendingState.ts",
-              "symbols": [
-                "PendingState"
-              ],
-              "does": "Phiên vừa tạo, chưa có câu hỏi: cho phép \"generate\" và chuyển sang GENERATING."
-            },
-            {
-              "id": "legacy-exam.1.2",
-              "title": "GENERATING",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/GeneratingState.ts",
-              "symbols": [
-                "GeneratingState"
-              ],
-              "does": "Đang sinh câu hỏi: chặn mọi thao tác khác (nộp bài, sinh lại)."
-            },
-            {
-              "id": "legacy-exam.1.3",
-              "title": "IN_PROGRESS",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/InProgressState.ts",
-              "symbols": [
-                "InProgressState"
-              ],
-              "does": "Đang làm bài: cho lưu tiến độ và nộp bài; có đường chấm đồng bộ dự phòng và lưu nhận xét từng câu."
-            },
-            {
-              "id": "legacy-exam.1.4",
-              "title": "EVALUATING",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/EvaluatingState.ts",
-              "symbols": [
-                "EvaluatingState"
-              ],
-              "does": "Đang chấm điểm: chặn mọi thao tác, chỉ chờ kết quả."
-            },
-            {
-              "id": "legacy-exam.1.5",
-              "title": "COMPLETED",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/CompletedState.ts",
-              "symbols": [
-                "CompletedState"
-              ],
-              "does": "Đã có kết quả: trạng thái cuối, không thao tác gì thêm."
-            },
-            {
-              "id": "legacy-exam.1.6",
-              "title": "FAILED",
-              "layer": "domain",
-              "children": [],
-              "file": "src/domain/interview/states/FailedState.ts",
-              "symbols": [
-                "FailedState"
-              ],
-              "does": "Sinh câu hỏi hoặc chấm điểm thất bại hẳn: phiên dừng ở đây và cho phép thử lại."
-            }
-          ],
-          "does": "Vòng đời của một phiên: PENDING → GENERATING → IN_PROGRESS → EVALUATING → COMPLETED (hoặc FAILED)."
-        },
-        {
-          "id": "legacy-exam.2",
-          "title": "Luồng cũ (@deprecated)",
-          "layer": "service",
+          "title": "Vòng đời phiên (CAS theo version)",
+          "layer": "domain",
           "children": [],
-          "file": "src/services/interview/InterviewService.ts",
+          "file": "src/domain/interview/types.ts",
           "symbols": [
-            "generateQuestions",
-            "submitAnswers",
-            "saveProgress"
+            "InterviewStatus"
           ],
-          "does": "Cách xử lý cũ: sinh câu / chấm điểm qua `InterviewContext` + job Agenda trực tiếp, không có Outbox. Chỉ chạy khi request KHÔNG có `Idempotency-Key`.",
-          "note": "Đã thay bằng `InterviewWorkflowService` + Outbox (ADR 003). Không thêm tính năng mới vào đây; giữ lại để tương thích cho tới khi gỡ."
+          "does": "PENDING → GENERATING → IN_PROGRESS → EVALUATING → COMPLETED (hoặc FAILED); phiên chấm lỗi FAILED → EVALUATING khi chấm lại.",
+          "how": [
+            "Mỗi lần đổi trạng thái là một câu `updateOne({ _id, status: cũ, version }, { status: mới, $inc: version })` trong transaction; khác 1 dòng được sửa → 409 STATE_CONFLICT.",
+            "Ghi chú ở `InterviewStatus` liệt kê đúng hàm thực hiện từng bước chuyển (WorkflowService, OperationProcessor, ConversationService)."
+          ],
+          "note": "Thay cho State pattern cũ (ADR 002 → ADR 003): object trạng thái trong bộ nhớ không chống được hai request ghi đồng thời, điều kiện CAS trong DB thì chống được."
         }
       ]
     },
@@ -5467,7 +5379,7 @@
       "id": "admin-system-prompts",
       "title": "Admin: system prompt cho AI",
       "group": "ADMIN",
-      "summary": "Trang /admin/system-prompts quản lý các phiên bản \"system prompt\" theo khoá + loại (GENERATION / EVALUATION / LEARNING_PATH) + ngôn ngữ: tạo bản nháp, công bố (bản đang công bố trước đó tự lưu trữ), quay lại nội dung bản cũ. Lưu ý quan trọng: prompt mà AI thật sự dùng hiện nằm trong code (`services/ai/*-prompt.ts`, có hằng số phiên bản riêng); bản trong DB chỉ được luồng cũ ghi lại số phiên bản vào phiên phỏng vấn.",
+      "summary": "Trang /admin/system-prompts quản lý các phiên bản \"system prompt\" theo khoá + loại (GENERATION / EVALUATION / LEARNING_PATH) + ngôn ngữ: tạo bản nháp, công bố (bản đang công bố trước đó tự lưu trữ), quay lại nội dung bản cũ. Lưu ý quan trọng: prompt mà AI thật sự dùng hiện nằm trong code (`services/ai/*-prompt.ts`, có hằng số phiên bản riêng); bản trong DB chưa được dùng khi gọi AI (để tham khảo). Từ M1 (25/11/2026), phiên phỏng vấn ghi phiên bản prompt THẬT trong code vào `aiPromptVersions`.",
       "nodeCount": 18,
       "children": [
         {
@@ -5693,7 +5605,7 @@
             "`rollback` (gọi trên bản đang công bố): tìm bản đã từng công bố ngay trước nó, tạo một phiên bản MỚI chép nội dung bản đó và công bố.",
             "`getPublished`: lấy bản đang công bố theo (khoá, loại, ngôn ngữ)."
           ],
-          "note": "Hiện chỉ `InterviewService` (luồng cũ) gọi `getPublished(\"interview\", …, \"EN\")` để GHI LẠI phiên bản prompt vào phiên. Nội dung prompt AI dùng thật nằm trong code: sửa ở `services/ai/*-prompt.ts` và tăng hằng số phiên bản tương ứng."
+          "note": "Hiện không luồng phỏng vấn nào gọi `getPublished` (luồng cũ từng ghi số phiên bản này vào phiên đã gỡ ở M1). Nội dung prompt AI dùng thật nằm trong code: sửa ở `services/ai/*-prompt.ts` và tăng hằng số phiên bản tương ứng."
         }
       ]
     },
@@ -8248,7 +8160,7 @@
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
     "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions.",
     "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).",
-    "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress (có `Idempotency-Key` → InterviewWorkflowService, không có → InterviewService cũ), turns (ConversationService).",
+    "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService).",
     "src/controllers/level.controller.ts": "Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).",
     "src/controllers/profile.controller.ts": "Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent).",
     "src/controllers/role.controller.ts": "Nhận request API danh mục vị trí công việc (xem; admin thêm/sửa/xoá).",
@@ -8256,17 +8168,10 @@
     "src/controllers/technology.controller.ts": "Nhận request API danh mục công nghệ (xem; admin thêm/sửa/xoá).",
     "src/domain/interview/constants.ts": "Hằng số `QUESTION_COUNT` (= 5) – nguồn duy nhất cho số câu hỏi của phiên.",
     "src/domain/interview/conversation.ts": "Kiểu `ConversationState` lưu trên `InterviewSession.conversation` cho phiên hội thoại ADAPTIVE (phiên cũ = null), kèm bản nháp câu hỏi chuẩn bị sẵn cho từng ô.",
-    "src/domain/interview/InterviewContext.ts": "Context của State pattern: giữ state hiện tại, version, repository; `changeState` cập nhật DB; uỷ quyền `generate`/`submit` cho state.",
     "src/domain/interview/scoring.ts": "Công thức điểm tổng của buổi phỏng vấn (nguồn DUY NHẤT): trung bình điểm từng câu có trọng số theo giai đoạn, và kiểm tra 4 chiều kỹ năng AI cho có khớp với điểm tổng không.",
-    "src/domain/interview/states/CompletedState.ts": "State COMPLETED (kết thúc).",
-    "src/domain/interview/states/EvaluatingState.ts": "State EVALUATING: chờ chấm điểm, chặn thao tác.",
-    "src/domain/interview/states/FailedState.ts": "Trạng thái FAILED: phiên bị lỗi, cho phép thử lại.",
-    "src/domain/interview/states/GeneratingState.ts": "State GENERATING: chặn thao tác không hợp lệ.",
-    "src/domain/interview/states/InProgressState.ts": "State IN_PROGRESS: nộp bài, lưu tiến độ, có đánh giá đồng bộ dự phòng và lưu feedback từng câu.",
-    "src/domain/interview/states/PendingState.ts": "State PENDING (luồng cũ Agenda/ADR 003): xử lý generate → GENERATING.",
     "src/domain/interview/types.ts": "Kiểu domain dùng chung: interface `IAiProvider` (generateQuestions, evaluateAnswers, extractDocument tuỳ chọn), DTO câu hỏi/đánh giá.",
-    "src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts": "Job `EVALUATE_ANSWERS`: tương tự, uỷ quyền cho OperationProcessor (SUBMIT_ANSWERS) hoặc chấm theo luồng cũ.",
-    "src/domain/jobs/handlers/GenerateQuestionJobHandler.ts": "Job `GENERATE_QUESTIONS`: nếu payload có `operationId` → gọi `InterviewOperationProcessor.process` (luồng Outbox); ngược lại chạy luồng cũ qua InterviewContext + AI provider.",
+    "src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts": "Job `EVALUATE_ANSWERS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'SUBMIT_ANSWERS') (chấm điểm bằng AI).",
+    "src/domain/jobs/handlers/GenerateQuestionJobHandler.ts": "Job `GENERATE_QUESTIONS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'GENERATE_QUESTIONS') (ngân hàng câu hỏi + AI dự phòng).",
     "src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts": "Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode `PENDING_REVIEW` cho admin duyệt.",
     "src/domain/jobs/IJobHandler.ts": "Interface cho một job chạy nền (tên job + hàm xử lý).",
     "src/domain/jobs/IJobScheduler.ts": "Interface scheduler (đăng ký handler, lên lịch job).",
@@ -8314,7 +8219,7 @@
     "src/repositories/fit-assessment.repository.ts": "FitAssessment: theo inputsHash (cache), findOwned, latest cho JD, xoá cascade theo profile.",
     "src/repositories/fit-policy.repository.ts": "Đọc/ghi MongoDB cho bộ trọng số dùng để chấm độ phù hợp (cài đặt của interface tương ứng trong repositories/interfaces/).",
     "src/repositories/interview-blueprint.repository.ts": "Đọc/ghi MongoDB cho blueprint phỏng vấn (tìm bản đã công bố theo vị trí + cấp độ).",
-    "src/repositories/interview.repository.ts": "Repository chính cho InterviewSession/Question/Submission/EvaluationResult. `forOwner(userId)` ép phạm vi chủ sở hữu; history (lọc/sort/phân trang), analytics (aggregate), update có optimistic locking theo version. Đăng ký cho 3 token: IInterviewRepository, IInterviewHistoryRepository, IInterviewAnalyticsRepository.",
+    "src/repositories/interview.repository.ts": "Repository chính cho InterviewSession/Question/Submission/EvaluationResult. `forOwner(userId)` ép phạm vi chủ sở hữu; tạo/đọc phiên, history (lọc/sort/phân trang), analytics (aggregate). Ghi trạng thái/câu trả lời/điểm nằm ở luồng Outbox (transaction trên model, M1 25/11/2026). Đăng ký cho 3 token: IInterviewRepository, IInterviewHistoryRepository, IInterviewAnalyticsRepository.",
     "src/repositories/job-requirement-profile.repository.ts": "Tương tự cho JobRequirementProfile.",
     "src/repositories/level.repository.ts": "Đọc/ghi MongoDB cho cấp độ kinh nghiệm (Fresher, Junior, ...) (cài đặt của interface tương ứng trong repositories/interfaces/).",
     "src/repositories/question-bank-item.repository.ts": "Đọc/ghi MongoDB cho ngân hàng câu hỏi (tìm theo mã, trạng thái; lấy câu đã công bố để chọn cho phiên).",
@@ -8355,7 +8260,7 @@
     "src/services/ai/extraction-prompt.ts": "Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms).",
     "src/services/ai/interview-personalize-prompt.ts": "Prompt cá nhân hoá câu hỏi theo JD+CV.",
     "src/services/ai/interview-probe-prompt.ts": "Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên).",
-    "src/services/ai/job-security.ts": "Chuẩn hoá/validate payload job (operationJobData, interviewJobData, resolveGenerationSetup).",
+    "src/services/ai/job-security.ts": "Chuẩn hoá/validate payload job (operationJobData, schedulerJobData: chỉ nhận { operationId }), resolveGenerationSetup.",
     "src/services/ai/output-validation.ts": "Schema zod kiểm tra dữ liệu AI trả về (câu hỏi, chấm điểm) có đúng định dạng không trước khi dùng.",
     "src/services/ai/prompt-security.ts": "Bảo vệ prompt: delimiter, NFKC, redact PII; dựng prompt sinh câu hỏi/chấm điểm; các hàm `generateSafely`, `evaluateSafely`…; hằng `PROMPT_VERSION`.",
     "src/services/ai/provider-errors.ts": "Phân loại lỗi provider.",
@@ -8402,7 +8307,7 @@
     "src/services/intake/DocumentKindClassifier.ts": "Chấm điểm 0 token \"văn bản này giống CV hay giống JD\" bằng tiêu đề mục và cụm từ đặc trưng, để ParseQualityGuard từ chối file không phải CV/JD hoặc bị tải nhầm ô (CV ↔ JD) trước khi gọi AI.",
     "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
-    "src/services/interview/InterviewService.ts": "@deprecated – luồng cũ Agenda/State dùng khi client không gửi `Idempotency-Key`. Vẫn cung cấp createSession, history, analytics, getSession (được InterviewController gọi).",
+    "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",
     "src/services/project-map/flow-spec.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
     "src/services/project-map/flows/index.ts": "Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`.",

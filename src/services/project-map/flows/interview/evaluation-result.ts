@@ -15,7 +15,7 @@ export const flow: FeatureFlowSpec = {
       [
         job('Job EVALUATE_ANSWERS', 'domain/jobs/handlers/EvaluateAnswersJobHandler.ts', {
           symbols: ['handle'],
-          does: 'Agenda gọi job này khi tới lượt chấm. Có `operationId` → giao cho worker xử lý thao tác SUBMIT_ANSWERS; không có → chấm theo luồng cũ.',
+          does: 'Agenda gọi job này khi tới lượt chấm: kiểm payload chỉ có `operationId`, rồi giao cho worker xử lý thao tác SUBMIT_ANSWERS.',
           note: 'Đường từ Outbox tới job này giống hệt luồng sinh câu hỏi (xem "Sinh câu hỏi cho phiên"), chỉ khác tên job.',
           children: [
             service('Worker xử lý operation', 'services/interview/InterviewOperationProcessor.ts', {
@@ -64,7 +64,7 @@ export const flow: FeatureFlowSpec = {
                         'Điểm tổng = Σ(điểm × trọng số) / Σ(trọng số), làm tròn 1 chữ số thập phân.',
                         'Điểm gộp 4 chiều = 0,35 kỹ thuật + 0,30 giải quyết vấn đề + 0,15 giao tiếp + 0,20 thực tế; lệch điểm tổng tối đa 1,5.'
                       ],
-                      note: 'Provider (`validateEvaluation`) và luồng cũ cũng gọi hàm này, nên không còn hai công thức.'
+                      note: 'Provider (`validateEvaluation`) cũng gọi hàm này, nên không còn hai công thức.'
                     })
                   ]
                 }),

@@ -9,5 +9,5 @@
 | Thư mục | Tác dụng |
 |---|---|
 | [`events/`](events/README.md) | Interface phát/nhận sự kiện (cài đặt ở infrastructure/events). |
-| [`interview/`](interview/README.md) | Mô hình phiên phỏng vấn: State pattern (PENDING → GENERATING → IN_PROGRESS → EVALUATING → COMPLETED/FAILED), hằng số (QUESTION_COUNT), kiểu hội thoại, interface IAiProvider. |
+| [`interview/`](interview/README.md) | Mô hình phiên phỏng vấn: kiểu `InterviewStatus` + bảng chuyển trạng thái (thực thi bằng CAS ở luồng Outbox), công thức điểm, hằng số (QUESTION_COUNT), kiểu hội thoại, interface IAiProvider. |
 | [`jobs/`](jobs/README.md) | Interface hàng đợi job chạy nền. |

@@ -8,6 +8,6 @@
 
 | File | Tác dụng |
 |---|---|
-| [`EvaluateAnswersJobHandler.ts`](EvaluateAnswersJobHandler.ts) | Job `EVALUATE_ANSWERS`: tương tự, uỷ quyền cho OperationProcessor (SUBMIT_ANSWERS) hoặc chấm theo luồng cũ. |
-| [`GenerateQuestionJobHandler.ts`](GenerateQuestionJobHandler.ts) | Job `GENERATE_QUESTIONS`: nếu payload có `operationId` → gọi `InterviewOperationProcessor.process` (luồng Outbox); ngược lại chạy luồng cũ qua InterviewContext + AI provider. |
+| [`EvaluateAnswersJobHandler.ts`](EvaluateAnswersJobHandler.ts) | Job `EVALUATE_ANSWERS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho `InterviewOperationProcessor.process(…, 'SUBMIT_ANSWERS')` (chấm điểm bằng AI). |
+| [`GenerateQuestionJobHandler.ts`](GenerateQuestionJobHandler.ts) | Job `GENERATE_QUESTIONS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho `InterviewOperationProcessor.process` (ngân hàng câu hỏi + AI dự phòng). |
 | [`TaxonomyProposalJobHandler.ts`](TaxonomyProposalJobHandler.ts) | Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode `PENDING_REVIEW` cho admin duyệt. |

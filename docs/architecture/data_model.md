@@ -52,6 +52,7 @@ erDiagram
         String failureReason "Optional"
         String failedStage "Optional: GENERATION, EVALUATION (C1: EVALUATION = cham lai duoc)"
         Object provisionalEvaluation "Optional (C1): diem so bo 0 token {overallScore, items[], computedAt}"
+        Object aiPromptVersions "M1: phien ban prompt that trong code {generation, evaluation}"
         Date createdAt
         Date updatedAt
 

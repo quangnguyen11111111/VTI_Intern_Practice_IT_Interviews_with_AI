@@ -27,7 +27,7 @@ export const flow: FeatureFlowSpec = {
           children: [
             job('Job handler', 'domain/jobs/handlers/GenerateQuestionJobHandler.ts', {
               symbols: ['handle'],
-              does: 'Agenda gọi hàm này khi tới lượt job. Có `operationId` → giao cho `InterviewOperationProcessor` (luồng hiện hành); không có → luồng cũ.',
+              does: 'Agenda gọi hàm này khi tới lượt job: kiểm payload chỉ có `operationId`, rồi giao cho `InterviewOperationProcessor`.',
               children: [
                 service('Worker xử lý operation', 'services/interview/InterviewOperationProcessor.ts', {
                   symbols: ['process'],
@@ -126,7 +126,7 @@ export const flow: FeatureFlowSpec = {
                               ]
                             }),
                             ai('AI sinh câu (dự phòng)', 'services/ai/prompt-security.ts', {
-                              symbols: ['generateSafely'],
+                              symbols: ['generateThroughBoundary'],
                               does: 'Tầng dự phòng cuối: nhờ AI sinh câu hỏi khi ngân hàng không đủ, đi qua lớp bảo vệ prompt và kiểm tra JSON.',
                               note: 'Chỉ gọi khi cầu dao AI còn đóng (AI đang sống). Câu AI sinh được đánh dấu nguồn `AI_DRAFT`.'
                             })

@@ -10,5 +10,5 @@
 |---|---|
 | [`InterviewOperationProcessor.ts`](InterviewOperationProcessor.ts) | Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`. |
 | [`provisional-evaluation.ts`](provisional-evaluation.ts) | Tính "điểm sơ bộ" 0 token khi AI chấm điểm thất bại hết lượt thử (C1): độ phủ ý chính từng câu (AnswerAssessor) → điểm 0–10 → điểm tổng bằng cùng công thức với điểm chính thức. |
-| [`InterviewService.ts`](InterviewService.ts) | @deprecated – luồng cũ Agenda/State dùng khi client không gửi `Idempotency-Key`. Vẫn cung cấp createSession, history, analytics, getSession (được InterviewController gọi). |
+| [`InterviewService.ts`](InterviewService.ts) | Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê. |
 | [`InterviewWorkflowService.ts`](InterviewWorkflowService.ts) | Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService. |

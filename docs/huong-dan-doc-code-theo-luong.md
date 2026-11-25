@@ -240,9 +240,11 @@ Mọi trang admin cùng một khuôn: `pages/AdminXxxPage.tsx` → `features/Adm
 | `/admin/blueprints` | [question/InterviewBlueprintService.ts](../src/services/question/InterviewBlueprintService.ts) |
 | `/admin/project-map` | [project-map/](../src/services/project-map/) (đọc JSON đã sinh sẵn) |
 
-### 3.14. Luồng cũ: phỏng vấn kiểu bài thi
+### 3.14. Phỏng vấn kiểu bài thi (5 câu, nộp một lần)
 
-Phiên không phải ADAPTIVE hiện đủ 5 câu cùng lúc ([InterviewRoom.tsx](../client/src/features/InterviewRoom/InterviewRoom.tsx)), tự lưu nháp (`/progress`), nộp một lần (`/submit`). Controller rẽ nhánh theo header: **có `Idempotency-Key`** → `InterviewWorkflowService` (Outbox, như mục 3.7/3.10); **không có** → `InterviewService` cũ (`@deprecated`, ADR 003) chạy qua State pattern ở [domain/interview/states/](../src/domain/interview/states/). Client hiện tại gửi `Idempotency-Key` cho `/generate`, `/submit` và `/turns`, nhưng **tự lưu nháp `/progress` ([useAutosave.ts](../client/src/features/InterviewRoom/hooks/useAutosave.ts) → `saveInterviewProgress`) không gửi khoá**, nên vẫn đi nhánh cũ `InterviewService.saveProgress`. Chỉ cần đọc phần này khi sửa phiên cũ.
+Phiên không phải ADAPTIVE hiện đủ 5 câu cùng lúc ([InterviewRoom.tsx](../client/src/features/InterviewRoom/InterviewRoom.tsx)), tự lưu nháp (`/progress`, [useAutosave.ts](../client/src/features/InterviewRoom/hooks/useAutosave.ts) gửi `expectedVersion`) → `InterviewWorkflowService.saveProgress`, nộp một lần (`/submit`, `Idempotency-Key` + `expectedVersion`) → `InterviewWorkflowService.submitAnswers` → Outbox như mục 3.10.
+
+M1 (25/11/2026): đã gỡ nhánh cũ không có `Idempotency-Key` / `expectedVersion` (`InterviewService` cũ + State pattern). Validator bắt buộc các trường này, thiếu thì 400. (Bản trước của mục này ghi nhầm rằng tự lưu nháp vẫn đi nhánh cũ: thực ra `/progress` rẽ theo `expectedVersion` và client luôn gửi.) Vòng đời trạng thái: xem chú thích `InterviewStatus` trong [domain/interview/types.ts](../src/domain/interview/types.ts).
 
 ---
 
@@ -264,7 +266,7 @@ Phiên không phải ADAPTIVE hiện đủ 5 câu cùng lúc ([InterviewRoom.tsx
 
 - **Dọn dữ liệu theo retention** ([services/retention/DataRetentionService.ts](../src/services/retention/DataRetentionService.ts) `runRetentionBatch`): đã viết và có test, nhưng **chưa có job hay script nào gọi**. Mặc định chỉ chạy thử (dry run) vì `RETENTION_MUTATION_ENABLED=false`. Muốn bật: viết script hoặc job gọi hàm này, đặt `RETENTION_MUTATION_ENABLED=true` và `RETENTION_APPROVAL_ID`. Chính sách: [data-retention.md](data-retention.md).
 - **Ollama** (`AI_PROVIDER=ollama`) và các script `src/scripts/ollama-*.ts`: thử nghiệm chạy AI trên máy, không dùng ở production.
-- **Nhánh không có `Idempotency-Key`** của `/generate`, `/progress`, `/submit` (mục 3.14): đã `@deprecated`. `/generate` và `/submit` từ client hiện tại không còn đi nhánh này; `/progress` thì **vẫn đi** vì client chưa gửi khoá. Muốn gỡ luồng cũ: cho `saveInterviewProgress` gửi `Idempotency-Key` trước, rồi mới xoá `InterviewService.generateQuestions/submitAnswers/saveProgress`, nhánh cũ của hai job handler và State pattern (kèm sửa test).
+- ~~Nhánh không có `Idempotency-Key`~~: **đã gỡ ngày 25/11/2026 (M1)**, xem mục 3.14 và ADR 003 phần cập nhật.
 
 ## 6. Nhật ký dọn dẹp 25/11/2026
 

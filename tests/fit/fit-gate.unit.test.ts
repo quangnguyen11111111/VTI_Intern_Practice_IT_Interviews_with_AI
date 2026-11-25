@@ -5,7 +5,6 @@ import mongoose from 'mongoose';
 import { InterviewService } from '../../src/services/interview/InterviewService';
 import { IInterviewRepository } from '../../src/repositories/interfaces/IInterviewRepository';
 import { IFitAssessmentRepository } from '../../src/repositories/interfaces/IFitAssessmentRepository';
-import { IAiProvider } from '../../src/domain/interview/types';
 import { AppError } from '../../src/utils/AppError';
 
 const userId = new mongoose.Types.ObjectId().toString();
@@ -20,7 +19,6 @@ function stubInterviewRepo(): IInterviewRepository {
   return repo as IInterviewRepository;
 }
 
-const stubAiProvider = {} as IAiProvider;
 
 describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
   it('rejects session creation with FIT_NOT_ACKNOWLEDGED when the assessment has not been acknowledged', async () => {
@@ -29,11 +27,6 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     };
     const service = new InterviewService(
       stubInterviewRepo(),
-      stubAiProvider,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       undefined,
       undefined,
       fitAssessmentRepo as IFitAssessmentRepository
@@ -50,11 +43,6 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     };
     const service = new InterviewService(
       stubInterviewRepo(),
-      stubAiProvider,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       undefined,
       undefined,
       fitAssessmentRepo as IFitAssessmentRepository
@@ -71,11 +59,6 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     };
     const service = new InterviewService(
       stubInterviewRepo(),
-      stubAiProvider,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       undefined,
       undefined,
       fitAssessmentRepo as IFitAssessmentRepository
@@ -94,11 +77,6 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     };
     const service = new InterviewService(
       stubInterviewRepo(),
-      stubAiProvider,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       undefined,
       undefined,
       fitAssessmentRepo as IFitAssessmentRepository
@@ -119,11 +97,6 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
     };
     const service = new InterviewService(
       stubInterviewRepo(),
-      stubAiProvider,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       undefined,
       undefined,
       fitAssessmentRepo as IFitAssessmentRepository
@@ -135,7 +108,7 @@ describe('InterviewService — Phase 1 fit gate (P1-20)', () => {
   });
 
   it('skips the gate entirely when no fitAssessmentId is present (MANUAL/JD flows unaffected)', async () => {
-    const service = new InterviewService(stubInterviewRepo(), stubAiProvider);
+    const service = new InterviewService(stubInterviewRepo());
     const session = await service.createInterviewSession({ jdText: 'Looking for a Python developer.' }, userId);
     expect(session.id).toBe('session-1');
   });

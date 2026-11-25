@@ -28,6 +28,7 @@ import { AiProviderContractError } from '../../src/services/ai/provider-errors';
 import { IEventPublisher } from '../../src/domain/events/IEventPublisher';
 import { MAX_EVALUATION_RETRIES_PER_DAY } from '../../src/domain/interview/constants';
 import { ScriptedAiProvider, evaluationUsage, validEvaluation } from '../helpers/ScriptedAiProvider';
+import { PROMPT_VERSION } from '../../src/services/ai/prompt-security';
 
 class FakeEvents implements IEventPublisher {
   published: Array<{ event: string; payload: any }> = [];
@@ -178,6 +179,8 @@ describe('C1: chấm điểm lỗi có thể phục hồi', () => {
     expect({ status: done!.status, code: done!.safeErrorCode, stage: done!.failedStage }).toEqual({ status: 'COMPLETED', code: null, stage: null });
     expect(done!.provisionalEvaluation ?? null).toBeNull();
     expect(done!.overallScore).toBe(5.2);
+    // M1: ket qua cham truy vet duoc ve phien ban prompt cham diem that trong code.
+    expect(done!.aiPromptVersions?.evaluation).toBe(PROMPT_VERSION);
     expect(healthy.evaluateCalls).toBe(1);
   });
 

@@ -1,14 +1,14 @@
-// Tác dụng: Luồng "Phỏng vấn kiểu bài thi (luồng cũ)" trên sơ đồ: phòng thi 5 câu, tự lưu nháp, nộp một lần,
-//   State pattern của phiên và InterviewService cũ (@deprecated). Mỗi bước có mô tả làm gì, làm thế nào.
+// Tác dụng: Luồng "Phỏng vấn kiểu bài thi (5 câu, nộp một lần)" trên sơ đồ: phòng thi 5 câu, tự lưu nháp,
+//   nộp một lần qua Outbox, và vòng đời trạng thái phiên (CAS theo version). Mỗi bước có mô tả làm gì, làm thế nào.
 import { FeatureFlowSpec } from '../../flow-spec';
-import { apiClient, component, controller, domain, group, hook, model, route, service, validator } from '../helpers';
+import { apiClient, component, controller, domain, hook, model, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'legacy-exam',
-  title: 'Phỏng vấn kiểu bài thi (luồng cũ)',
+  title: 'Phỏng vấn kiểu bài thi (5 câu, nộp một lần)',
   group: 'INTERVIEW',
   summary:
-    'Kiểu phỏng vấn có trước hội thoại theo lượt: hiện đủ 5 câu cùng lúc như một bài thi, người dùng làm theo thứ tự tuỳ ý, nháp được tự lưu, cuối cùng nộp một lần để chấm. Vẫn chạy được cho các phiên không phải ADAPTIVE. Phía server còn State pattern và `InterviewService` cũ (đã @deprecated theo ADR 003, chưa gỡ). Người mới chỉ cần đọc phần này khi sửa phiên cũ.',
+    'Kiểu phỏng vấn có trước hội thoại theo lượt: hiện đủ 5 câu cùng lúc như một bài thi, người dùng làm theo thứ tự tuỳ ý, nháp được tự lưu, cuối cùng nộp một lần để chấm. Dùng cho các phiên không phải ADAPTIVE và đi cùng luồng Outbox như hội thoại. Từ 25/11/2026 (M1) đã gỡ State pattern và nhánh xử lý cũ không có Idempotency-Key; vòng đời phiên nay được đảm bảo bằng điều kiện CAS trong transaction (ô cuối).',
   children: [
     component('Phòng thi 5 câu', 'features/InterviewRoom/InterviewRoom.tsx', {
       symbols: ['InterviewRoom'],
@@ -36,7 +36,7 @@ export const flow: FeatureFlowSpec = {
               children: [
                 controller('Lưu tiến độ', 'controllers/interview.controller.ts', {
                   symbols: ['saveProgress'],
-                  does: 'Có `Idempotency-Key` → `InterviewWorkflowService.saveProgress`; không có → luồng cũ.',
+                  does: 'Bắt buộc `expectedVersion` (validator), gọi `InterviewWorkflowService.saveProgress`.',
                   children: [
                     service('Lưu tiến độ', 'services/interview/InterviewWorkflowService.ts', {
                       symbols: ['saveProgress'],
@@ -65,7 +65,7 @@ export const flow: FeatureFlowSpec = {
                 }),
                 controller('Nộp bài', 'controllers/interview.controller.ts', {
                   symbols: ['submitAnswers'],
-                  does: 'Có `Idempotency-Key` → `InterviewWorkflowService.submitAnswers` (trả 202); không có → luồng cũ chấm đồng bộ.',
+                  does: 'Bắt buộc `Idempotency-Key` + `expectedVersion` (validator), gọi `InterviewWorkflowService.submitAnswers` và trả 202.',
                   children: [
                     service('Ghi lệnh chấm vào Outbox', 'services/interview/InterviewWorkflowService.ts', {
                       symbols: ['submitAnswers'],
@@ -89,49 +89,14 @@ export const flow: FeatureFlowSpec = {
         })
       ]
     }),
-    group(
-      'State pattern của phiên',
-      [
-        domain('Context giữ trạng thái', 'domain/interview/InterviewContext.ts', {
-          symbols: ['InterviewContext'],
-          does: 'Đối tượng bọc một phiên: giữ "trạng thái hiện tại" (một object State), số version, repository; mọi thao tác được chuyển cho State quyết định có hợp lệ không.',
-          how: [
-            '`generate()` / `submit()` gọi sang State hiện tại.',
-            '`changeState(next)` ghi trạng thái mới vào DB (kèm kiểm tra version) rồi đổi object State.'
-          ],
-          note: 'State pattern = mỗi trạng thái là một class riêng, nên luật "trạng thái nào được làm gì" nằm gọn từng file thay vì một khối if/else lớn.'
-        }),
-        domain('PENDING', 'domain/interview/states/PendingState.ts', {
-          symbols: ['PendingState'],
-          does: 'Phiên vừa tạo, chưa có câu hỏi: cho phép "generate" và chuyển sang GENERATING.'
-        }),
-        domain('GENERATING', 'domain/interview/states/GeneratingState.ts', {
-          symbols: ['GeneratingState'],
-          does: 'Đang sinh câu hỏi: chặn mọi thao tác khác (nộp bài, sinh lại).'
-        }),
-        domain('IN_PROGRESS', 'domain/interview/states/InProgressState.ts', {
-          symbols: ['InProgressState'],
-          does: 'Đang làm bài: cho lưu tiến độ và nộp bài; có đường chấm đồng bộ dự phòng và lưu nhận xét từng câu.'
-        }),
-        domain('EVALUATING', 'domain/interview/states/EvaluatingState.ts', {
-          symbols: ['EvaluatingState'],
-          does: 'Đang chấm điểm: chặn mọi thao tác, chỉ chờ kết quả.'
-        }),
-        domain('COMPLETED', 'domain/interview/states/CompletedState.ts', {
-          symbols: ['CompletedState'],
-          does: 'Đã có kết quả: trạng thái cuối, không thao tác gì thêm.'
-        }),
-        domain('FAILED', 'domain/interview/states/FailedState.ts', {
-          symbols: ['FailedState'],
-          does: 'Sinh câu hỏi hoặc chấm điểm thất bại hẳn: phiên dừng ở đây và cho phép thử lại.'
-        })
+    domain('Vòng đời phiên (CAS theo version)', 'domain/interview/types.ts', {
+      symbols: ['InterviewStatus'],
+      does: 'PENDING → GENERATING → IN_PROGRESS → EVALUATING → COMPLETED (hoặc FAILED); phiên chấm lỗi FAILED → EVALUATING khi chấm lại.',
+      how: [
+        'Mỗi lần đổi trạng thái là một câu `updateOne({ _id, status: cũ, version }, { status: mới, $inc: version })` trong transaction; khác 1 dòng được sửa → 409 STATE_CONFLICT.',
+        'Ghi chú ở `InterviewStatus` liệt kê đúng hàm thực hiện từng bước chuyển (WorkflowService, OperationProcessor, ConversationService).'
       ],
-      { does: 'Vòng đời của một phiên: PENDING → GENERATING → IN_PROGRESS → EVALUATING → COMPLETED (hoặc FAILED).' }
-    ),
-    service('Luồng cũ (@deprecated)', 'services/interview/InterviewService.ts', {
-      symbols: ['generateQuestions', 'submitAnswers', 'saveProgress'],
-      does: 'Cách xử lý cũ: sinh câu / chấm điểm qua `InterviewContext` + job Agenda trực tiếp, không có Outbox. Chỉ chạy khi request KHÔNG có `Idempotency-Key`.',
-      note: 'Đã thay bằng `InterviewWorkflowService` + Outbox (ADR 003). Không thêm tính năng mới vào đây; giữ lại để tương thích cho tới khi gỡ.'
+      note: 'Thay cho State pattern cũ (ADR 002 → ADR 003): object trạng thái trong bộ nhớ không chống được hai request ghi đồng thời, điều kiện CAS trong DB thì chống được.'
     })
   ]
 };

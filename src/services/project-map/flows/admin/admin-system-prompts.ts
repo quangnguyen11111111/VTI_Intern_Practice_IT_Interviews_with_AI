@@ -8,7 +8,7 @@ export const flow: FeatureFlowSpec = {
   title: 'Admin: system prompt cho AI',
   group: 'ADMIN',
   summary:
-    'Trang /admin/system-prompts quản lý các phiên bản "system prompt" theo khoá + loại (GENERATION / EVALUATION / LEARNING_PATH) + ngôn ngữ: tạo bản nháp, công bố (bản đang công bố trước đó tự lưu trữ), quay lại nội dung bản cũ. Lưu ý quan trọng: prompt mà AI thật sự dùng hiện nằm trong code (`services/ai/*-prompt.ts`, có hằng số phiên bản riêng); bản trong DB chỉ được luồng cũ ghi lại số phiên bản vào phiên phỏng vấn.',
+    'Trang /admin/system-prompts quản lý các phiên bản "system prompt" theo khoá + loại (GENERATION / EVALUATION / LEARNING_PATH) + ngôn ngữ: tạo bản nháp, công bố (bản đang công bố trước đó tự lưu trữ), quay lại nội dung bản cũ. Lưu ý quan trọng: prompt mà AI thật sự dùng hiện nằm trong code (`services/ai/*-prompt.ts`, có hằng số phiên bản riêng); bản trong DB chưa được dùng khi gọi AI (để tham khảo). Từ M1 (25/11/2026), phiên phỏng vấn ghi phiên bản prompt THẬT trong code vào `aiPromptVersions`.',
   children: [
     page('Trang /admin/system-prompts', 'pages/AdminSystemPromptsPage.tsx', {
       does: 'Màn hình quản lý prompt: bộ lọc, danh sách phiên bản, nút tạo bản nháp, xem nội dung, công bố, quay lại.',
@@ -89,7 +89,7 @@ export const flow: FeatureFlowSpec = {
         '`rollback` (gọi trên bản đang công bố): tìm bản đã từng công bố ngay trước nó, tạo một phiên bản MỚI chép nội dung bản đó và công bố.',
         '`getPublished`: lấy bản đang công bố theo (khoá, loại, ngôn ngữ).'
       ],
-      note: 'Hiện chỉ `InterviewService` (luồng cũ) gọi `getPublished("interview", …, "EN")` để GHI LẠI phiên bản prompt vào phiên. Nội dung prompt AI dùng thật nằm trong code: sửa ở `services/ai/*-prompt.ts` và tăng hằng số phiên bản tương ứng.',
+      note: 'Hiện không luồng phỏng vấn nào gọi `getPublished` (luồng cũ từng ghi số phiên bản này vào phiên đã gỡ ở M1). Nội dung prompt AI dùng thật nằm trong code: sửa ở `services/ai/*-prompt.ts` và tăng hằng số phiên bản tương ứng.',
       children: [
         repository('Draft / publish / archive', 'repositories/system-prompt.repository.ts', {
           symbols: ['SystemPromptRepository'],

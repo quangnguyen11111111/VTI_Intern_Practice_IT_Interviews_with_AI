@@ -7,7 +7,7 @@ import mongoose, {
 
 import {
   InterviewStatus
-} from '../domain/interview/IInterviewState';
+} from '../domain/interview/types';
 
 import {
   InterviewSetupPayload,
@@ -45,6 +45,10 @@ export interface IInterviewSessionDocument
     suggestion: { en: string; vi: string } 
   }[] | null;
 
+  // M1 (25/11/2026): phien ban prompt THAT da dung (hang so trong services/ai/*-prompt.ts), ghi boi
+  // InterviewOperationProcessor. generation = null neu cau hoi lay het tu ngan hang (khong goi AI).
+  aiPromptVersions?: { generation?: string | null; evaluation?: string | null } | null;
+  // Cu (truoc M1): phien ban system prompt admin da publish; khong con ghi moi, giu cho phien cu.
   promptVersions?: {
     generation?: InterviewPromptVersion;
     evaluation?: InterviewPromptVersion;
@@ -172,6 +176,10 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
         vi: { type: String }
       }
     }],
+    aiPromptVersions: {
+      generation: { type: String, default: null },
+      evaluation: { type: String, default: null },
+    },
     promptVersions: {
       generation: {
         promptId: { type: String },

@@ -32,6 +32,8 @@ import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constan
 import { classifyProviderError } from '../ai/provider-errors';
 import { logger } from '../../infrastructure/logging/logger';
 import { buildProvisionalEvaluation } from './provisional-evaluation';
+import { PROMPT_VERSION } from '../ai/prompt-security';
+import { INTERVIEW_PERSONALIZE_PROMPT_VERSION } from '../ai/interview-personalize-prompt';
 import { ProvisionalEvaluation } from '../../domain/interview/types';
 import { validateEvaluationResult } from '../ai/output-validation';
 import { EvaluationContext, evaluateThroughBoundary } from '../ai/prompt-security';
@@ -139,6 +141,7 @@ export class InterviewOperationProcessor {
     let evaluated: ReturnType<typeof validateEvaluationResult> | undefined;
     let usage: AiUsageMetadata | undefined;
     let firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [];
+    let generationPromptVersion: string | null = null;
 
     try {
       if (expectedAction === 'GENERATE_QUESTIONS') {
@@ -163,6 +166,10 @@ export class InterviewOperationProcessor {
             .get(selection.questions[0].bankItemId) ?? [];
         }
         usage = selection.usage;
+        // M1: ghi phien ban prompt THAT (hang so trong code) neu buoc nay co goi AI; lay het tu ngan hang -> null.
+        generationPromptVersion = (usage?.totalTokenCount ?? 0) > 0
+          ? (interview.setupData?.fitAssessmentId ? INTERVIEW_PERSONALIZE_PROMPT_VERSION : PROMPT_VERSION)
+          : null;
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
       } else {
         const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).lean();
@@ -234,7 +241,7 @@ export class InterviewOperationProcessor {
     let finalVersion: number | undefined;
     try {
       finalVersion = expectedAction === 'GENERATE_QUESTIONS'
-        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!, firstFollowUps)
+        ? await this.commitGeneratedQuestions(operation, leaseToken, selection!, usage!, firstFollowUps, generationPromptVersion)
         : await this.commitEvaluation(operation, leaseToken, evaluated!, usage!);
     } catch (error) {
       // Commit errors (e.g. schema validation) must settle the operation too; otherwise it stays
@@ -306,7 +313,8 @@ export class InterviewOperationProcessor {
     leaseToken: string,
     selection: SelectionResult,
     usage: AiUsageMetadata,
-    firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = []
+    firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [],
+    generationPromptVersion: string | null = null
   ): Promise<number | undefined> {
     return withTransaction(async (session) => {
       const claimed = await OperationRecordModel.findOne({
@@ -374,6 +382,7 @@ export class InterviewOperationProcessor {
             status: 'IN_PROGRESS',
             activeOperationId: null,
             safeErrorCode: null,
+            'aiPromptVersions.generation': generationPromptVersion,
             ...(conversationState ? { conversation: conversationState } : {})
           },
           $inc: {
@@ -445,6 +454,8 @@ export class InterviewOperationProcessor {
             safeErrorCode: null,
             // C1: da co diem chinh thuc -> bo diem so bo (neu phien tung cham loi roi duoc cham lai).
             provisionalEvaluation: null,
+            // M1: ket qua cham truy vet duoc ve dung phien ban prompt cham diem trong code.
+            'aiPromptVersions.evaluation': PROMPT_VERSION,
             overallScore: evaluation.overallScore,
             dimensions: evaluation.dimensions,
             learningPath: evaluation.learningPath,

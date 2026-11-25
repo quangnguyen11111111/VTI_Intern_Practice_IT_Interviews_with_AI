@@ -103,7 +103,7 @@ export const flow: FeatureFlowSpec = {
                             'Không có JD dạng chữ: `validateSetupTaxonomy` kiểm tra vị trí, cấp độ, công nghệ tồn tại và đang hoạt động (sai → 400).',
                             'Làm sạch dữ liệu cấu hình rồi lưu phiên mới (PENDING, version 0) và trả về.'
                           ],
-                          note: 'File này được đánh dấu `@deprecated` cho phần sinh câu hỏi / chấm điểm cũ, nhưng hàm tạo phiên, lịch sử, thống kê vẫn đang được dùng.'
+                          note: 'Từ M1 (25/11/2026) file này chỉ còn tạo phiên, xem phiên, lịch sử, thống kê; sinh câu / nộp bài / lưu nháp nằm ở `InterviewWorkflowService` (Outbox).'
                         }),
                         model('Phiên phỏng vấn', 'models/interview-session.model.ts', {
                           symbols: ['InterviewSessionModel'],
@@ -212,7 +212,7 @@ export const flow: FeatureFlowSpec = {
                     }),
                     controller('Nhận lệnh generate', 'controllers/interview.controller.ts', {
                       symbols: ['generateQuestions'],
-                      does: 'Có `Idempotency-Key` → giao cho `InterviewWorkflowService` (luồng Outbox, trả 202 "đã nhận"); không có → luồng cũ `InterviewService` (trả 200).',
+                      does: 'Giao cho `InterviewWorkflowService` (luồng Outbox, trả 202 "đã nhận"). Thiếu `Idempotency-Key` bị validator chặn (400).',
                       note: 'Client hiện tại luôn gửi `Idempotency-Key`, nên luồng chính là Outbox. Luồng cũ giữ lại cho tương thích (ADR 003).',
                       children: [
                         service('Ghi lệnh vào transaction', 'services/interview/InterviewWorkflowService.ts', {

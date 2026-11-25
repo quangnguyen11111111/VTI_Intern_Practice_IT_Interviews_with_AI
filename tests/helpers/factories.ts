@@ -13,7 +13,7 @@ import {
   hashToken,
   verifyRefreshToken,
 } from '../../src/utils/token';
-import { InterviewStatus } from '../../src/domain/interview/IInterviewState';
+import { InterviewStatus } from '../../src/domain/interview/types';
 
 let fixtureSequence = 0;
 

@@ -35,3 +35,11 @@ Hai schema validate AI output (`prompt-security.ts` và `output-validation.ts`) 
 - Hai luồng vẫn cùng tồn tại trong runtime một thời gian nữa; vẫn phải bảo trì cả hai cho tới khi FE migrate xong.
 - Hai schema validate AI output trùng lặp (`prompt-security.ts` vs `output-validation.ts`) chưa được hợp nhất — rủi ro lệch nhau (đã xảy ra với hằng số "5", xem P0-4) vẫn còn nếu ai sửa một bên mà quên bên kia.
 - `AgendaJobScheduler` / `agenda` dependency chỉ còn được dùng bởi luồng deprecated; sẽ gỡ cùng lúc với `InterviewService`'s legacy methods.
+
+## Cập nhật 25/11/2026: đã gỡ luồng cũ (M1)
+
+- Client hiện tại luôn gửi `Idempotency-Key` cho `/generate`, `/submit` và luôn gửi `expectedVersion` cho `/progress` (`useAutosave` → `saveInterviewProgress`), nên **không request nào còn đi nhánh cũ**. (Tài liệu đọc code từng ghi nhầm rằng tự lưu nháp vẫn đi luồng cũ; điều kiện rẽ nhánh của `/progress` là `expectedVersion`, đúng như mục 1 ở trên.)
+- Đã xoá: 3 nhánh rẽ trong `InterviewController`; `InterviewService.generateQuestions/submitAnswers/saveProgress/recordPublishedPromptVersion`; nhánh `{ interviewId, ownerId }` của hai job handler và `interviewJobData`; 7 hàm ghi của `IInterviewRepository` chỉ luồng cũ dùng; `terminalUpdate`; State pattern (ADR 002).
+- Validator nay **bắt buộc** `Idempotency-Key` (`/generate`, `/submit`) và `expectedVersion` (`/progress`, `/submit`): thiếu thì 400, không còn lặng lẽ chạy luồng khác.
+- Phiên bản prompt: luồng cũ ghi phiên bản **system prompt admin** đã publish (không phải prompt thật được dùng). Thay bằng `InterviewSession.aiPromptVersions` do `InterviewOperationProcessor` ghi: `evaluation = PROMPT_VERSION`, `generation` = phiên bản prompt cá nhân hoá / sinh câu nếu có gọi AI, `null` nếu lấy hết từ ngân hàng.
+- Phát hiện khi gỡ: luồng Outbox **không trả lại quota phỏng vấn ngày** (`InterviewQuota`) khi worker sinh câu hỏi thất bại (chỉ trả `UserQuotaLedger`). Test cũ che lỗi này vì chạy qua luồng đồng bộ. Ghi ở `docs/nhat-ky-cai-tien-sau-danh-gia.md` (M1), test `it.todo` trong `quota-rate-limit.integration.test.ts`.

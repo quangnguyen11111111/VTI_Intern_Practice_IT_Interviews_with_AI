@@ -5,7 +5,6 @@ import { AgendaJobScheduler } from '../../src/infrastructure/jobs/AgendaJobSched
 import { EvaluateAnswersJobHandler } from '../../src/domain/jobs/handlers/EvaluateAnswersJobHandler';
 import { GenerateQuestionJobHandler } from '../../src/domain/jobs/handlers/GenerateQuestionJobHandler';
 import {
-  interviewJobData,
   operationJobData,
   schedulerJobData,
 } from '../../src/services/ai/job-security';
@@ -31,11 +30,7 @@ describe('interview generation production-path regressions', () => {
     expect(save).toHaveBeenCalledOnce();
   });
 
-  it('keeps owner-scoped jobs strict while accepting operation jobs', () => {
-    expect(interviewJobData({ interviewId: INTERVIEW_ID, ownerId: OWNER_ID })).toEqual({
-      interviewId: INTERVIEW_ID,
-      ownerId: OWNER_ID,
-    });
+  it('accepts only operation jobs; the removed legacy { interviewId, ownerId } shape is rejected (M1)', () => {
     expect(operationJobData({ operationId: OPERATION_ID })).toEqual({
       operationId: OPERATION_ID,
     });
@@ -47,7 +42,7 @@ describe('interview generation production-path regressions', () => {
       operationId: OPERATION_ID,
     });
 
-    expect(() => interviewJobData({ operationId: OPERATION_ID })).toThrowError(
+    expect(() => schedulerJobData({ interviewId: INTERVIEW_ID, ownerId: OWNER_ID })).toThrowError(
       expect.objectContaining({ code: 'JOB_INPUT_INVALID' }),
     );
     expect(() => schedulerJobData({ operationId: OPERATION_ID, interviewId: INTERVIEW_ID })).toThrowError(

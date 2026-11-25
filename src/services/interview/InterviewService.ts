@@ -1,18 +1,15 @@
-// Tác dụng: @deprecated – luồng cũ Agenda/State dùng khi client không gửi `Idempotency-Key`. Vẫn cung
-//   cấp createSession, history, analytics, getSession (được InterviewController gọi).
+// Tác dụng: Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục
+//   role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
- * ← Được gọi từ: interview.controller.ts.
- * CÒN DÙNG THẬT: createInterviewSession, createInterviewSessionFromJD, getInterviewSession, getInterviewHistory,
- *   getInterviewAnalytics; và saveProgress (client tự lưu nháp /progress không gửi Idempotency-Key).
- * CHỈ CÒN CHO CLIENT CŨ: generateQuestions, submitAnswers (client hiện tại luôn gửi Idempotency-Key → InterviewWorkflowService).
- * Muốn gỡ luồng cũ: xem mục 5 trong docs/huong-dan-doc-code-theo-luong.md.
+ * ← Được gọi từ: interview.controller.ts (createSession, createSessionFromJD, getSession, history, analytics, stream).
+ * Các thao tác đổi trạng thái (sinh câu hỏi, nộp bài, lưu nháp, chấm lại) nằm ở InterviewWorkflowService (Outbox).
+ * M1 (25/11/2026): đã gỡ luồng cũ generateQuestions / submitAnswers / saveProgress + State pattern (ADR 002 → 003).
  */
 import { injectable, inject } from 'tsyringe';
 import mongoose from 'mongoose';
 
 import { IInterviewRepository } from '../../repositories/interfaces/IInterviewRepository';
-import { InterviewPromptVersion } from '../../repositories/interfaces/IInterviewRepository';
 
 import {
   IInterviewHistoryRepository,
@@ -26,12 +23,8 @@ import {
   InterviewAnalyticsResult,
 } from '../../repositories/interfaces/IInterviewAnalyticsRepository';
 
-import { InterviewContext } from '../../domain/interview/InterviewContext';
-
 import {
   InterviewSetupPayload,
-  AnswerPayload,
-  IAiProvider,
   InterviewPracticeMode,
 } from '../../domain/interview/types';
 
@@ -44,16 +37,9 @@ import { AppError } from '../../utils/AppError';
 
 import {
   generationPrompt,
-  evaluationPrompt,
   minimizeText,
 } from '../ai/prompt-security';
 
-import { resolveGenerationSetup } from '../ai/job-security';
-
-import { IJobScheduler } from '../../domain/jobs/IJobScheduler';
-import { IEventPublisher } from '../../domain/events/IEventPublisher';
-import { AppEnv } from '../../config/env';
-import { ISystemPromptService } from '../interfaces/ISystemPromptService';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { ParseQualityGuard, rejectionError } from '../intake/ParseQualityGuard';
 
@@ -63,80 +49,15 @@ export class InterviewService {
     @inject('IInterviewRepository')
     private readonly interviewRepo: IInterviewRepository,
 
-    @inject('IAiProvider')
-    private readonly aiProvider: IAiProvider,
-
-    @inject('IJobScheduler')
-    private readonly jobScheduler?: IJobScheduler,
-
-    @inject('IEventPublisher')
-    private readonly eventPublisher?: IEventPublisher,
-
     @inject('IInterviewHistoryRepository')
     private readonly interviewHistoryRepo?: IInterviewHistoryRepository,
 
     @inject('IInterviewAnalyticsRepository')
     private readonly interviewAnalyticsRepo?: IInterviewAnalyticsRepository,
 
-    @inject('AppEnv')
-    private readonly env?: AppEnv,
-
-    @inject('ISystemPromptService')
-    private readonly systemPromptService?: ISystemPromptService,
-
     @inject('IFitAssessmentRepository')
     private readonly fitAssessmentRepo?: IFitAssessmentRepository,
   ) {}
-
-  /**
-   * Store prompt provenance without passing mutable admin content to the AI path.
-   * AIP-54 always uses the fixed prompt-security templates for execution.
-   */
-  private async recordPublishedPromptVersion(
-    repository: IInterviewRepository,
-    id: string,
-    type: 'generation' | 'evaluation' | 'learningPath',
-  ): Promise<void> {
-    if (!this.systemPromptService) return;
-
-    const promptType =
-      type === 'generation'
-        ? 'GENERATION'
-        : type === 'evaluation'
-          ? 'EVALUATION'
-          : 'LEARNING_PATH';
-
-    try {
-      const prompt =
-        await this.systemPromptService.getPublished(
-          'interview',
-          promptType,
-          'EN',
-        );
-
-      const promptVersion: InterviewPromptVersion = {
-        promptId: prompt._id.toString(),
-        version: prompt.version,
-        language: prompt.language,
-      };
-
-      await repository.updatePromptVersion(
-        id,
-        type,
-        promptVersion,
-      );
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message ===
-          'PUBLISHED_SYSTEM_PROMPT_NOT_FOUND'
-      ) {
-        return;
-      }
-
-      throw error;
-    }
-  }
 
   async createInterviewSession(setupData: InterviewSetupPayload, userId: string) {
     let mode = setupData.mode;
@@ -362,193 +283,5 @@ export class InterviewService {
       userId,
       query,
     );
-  }
-
-  /**
-   * @deprecated Legacy Agenda/State path, used only when the client omits
-   * `Idempotency-Key`. ADR 003 keeps `InterviewWorkflowService` (Outbox) as the
-   * standard path; this method stays until every caller sends the header.
-   */
-  async generateQuestions(
-    id: string,
-    userId: string,
-  ) {
-    const sessionData =
-      await this.getInterviewSession(
-        id,
-        userId,
-      );
-
-    if (!sessionData.setupData) {
-      throw new AppError(
-        'Setup data is missing from session',
-        500,
-        'INTERVIEW_SETUP_MISSING',
-      );
-    }
-
-    const repository =
-      this.interviewRepo.forOwner(userId);
-
-    const context =
-      new InterviewContext(
-        id,
-        repository,
-        InterviewContext.createStateFromStatus(
-          sessionData.status,
-        ),
-        this.eventPublisher,
-        sessionData.version,
-      );
-
-    await this.recordPublishedPromptVersion(
-      repository,
-      id,
-      'generation',
-    );
-
-    await context.generate({
-      setupData:
-        await resolveGenerationSetup(
-          sessionData.setupData,
-        ),
-
-      aiProvider: this.aiProvider,
-
-      useAsyncJobs: this.env
-        ? this.env.NODE_ENV !== 'test'
-        : undefined,
-
-      jobScheduler: this.jobScheduler,
-    });
-
-    return this.getInterviewSession(
-      id,
-      userId,
-    );
-  }
-
-  /**
-   * @deprecated Legacy Agenda/State path, used only when the client omits
-   * `Idempotency-Key` and `expectedVersion`. See ADR 003.
-   */
-  async submitAnswers(
-    id: string,
-    answers: AnswerPayload[],
-    userId: string,
-  ) {
-    const sessionData =
-      await this.getInterviewSession(
-        id,
-        userId,
-      );
-
-    if (
-      sessionData.status !==
-      'IN_PROGRESS'
-    ) {
-      throw new AppError(
-        'Invalid interview state',
-        409,
-        'STATE_CONFLICT',
-      );
-    }
-
-    // Validate every question ID before any answer is written.
-    evaluationPrompt(
-      sessionData.questions ?? [],
-      answers,
-    );
-
-    const repository =
-      this.interviewRepo.forOwner(userId);
-
-    await this.recordPublishedPromptVersion(
-      repository,
-      id,
-      'evaluation',
-    );
-
-    await this.recordPublishedPromptVersion(
-      repository,
-      id,
-      'learningPath',
-    );
-
-    for (const answer of answers) {
-      await repository.updateQuestionAnswer(
-        answer.questionId,
-        answer.candidateAnswer,
-        id,
-      );
-    }
-
-    const context =
-      new InterviewContext(
-        id,
-        repository,
-        InterviewContext.createStateFromStatus(
-          sessionData.status,
-        ),
-        this.eventPublisher,
-        sessionData.version,
-      );
-
-    await context.submit({
-      data: answers,
-      aiProvider: this.aiProvider,
-
-      useAsyncJobs: this.env
-        ? this.env.NODE_ENV !== 'test'
-        : undefined,
-
-      jobScheduler: this.jobScheduler,
-    });
-
-    return this.getInterviewSession(
-      id,
-      userId,
-    );
-  }
-
-  /**
-   * @deprecated Legacy Agenda/State path, used only when the client omits
-   * `expectedVersion`. See ADR 003.
-   */
-  async saveProgress(
-    id: string,
-    answers: AnswerPayload[],
-    userId: string,
-  ) {
-    const sessionData =
-      await this.getInterviewSession(
-        id,
-        userId,
-      );
-
-    evaluationPrompt(
-      sessionData.questions ?? [],
-      answers,
-    );
-
-    const context =
-      new InterviewContext(
-        id,
-        this.interviewRepo.forOwner(userId),
-        InterviewContext.createStateFromStatus(
-          sessionData.status,
-        ),
-        this.eventPublisher,
-        sessionData.version,
-      );
-
-    await context.saveProgress({
-      answers,
-    });
-
-    return {
-      message:
-        'Progress saved successfully',
-    };
   }
 }
