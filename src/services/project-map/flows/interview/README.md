@@ -1,0 +1,17 @@
+# `src/services/project-map/flows/interview/`
+
+<!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
+
+**Thư mục này để làm gì:** Mỗi file khai báo luồng của MỘT chức năng nhóm PHỎNG VẤN (chuẩn bị phiên, sinh câu hỏi, hội thoại theo lượt, giọng nói, chấm điểm, lịch sử, bài thi cũ) trên sơ đồ `/admin/project-map`. Tên file = mã chức năng (`id`). Thứ tự hiển thị do mảng trong `../interview-flows.ts` quyết định.
+
+## Các file
+
+| File | Tác dụng |
+|---|---|
+| [`conversation.ts`](conversation.ts) | Luồng "Phỏng vấn hội thoại theo lượt" trên sơ đồ: phòng chat, gửi từng câu trả lời, chấm độ phủ 0 token, quyết định hỏi nối tiếp / sang chủ đề mới / câu kết / kết thúc, đổi độ khó, và đưa lệnh chấm điểm vào Outbox. |
+| [`evaluation-result.ts`](evaluation-result.ts) | Luồng "Chấm điểm & xem kết quả" trên sơ đồ: worker nền gọi AI chấm cả buổi một lần, kiểm tra kết quả, lưu và chuyển phiên COMPLETED, rồi trang kết quả hiển thị điểm, radar, nhận xét, lộ trình học, mục theo JD. |
+| [`history-analytics.ts`](history-analytics.ts) | Luồng "Lịch sử & thống kê cá nhân" trên sơ đồ: trang /history (lọc, sắp xếp, phân trang các phiên) và /analytics (điểm theo thời gian, trung bình theo tiêu chí). Mỗi bước có mô tả làm gì, làm thế nào. |
+| [`interview-setup.ts`](interview-setup.ts) | Luồng "Chuẩn bị & tạo phiên phỏng vấn" trên sơ đồ: trang /setup (stepper JD → CV → Fit → chế độ hoặc tab thủ công), tạo phiên PENDING, rồi vào phòng phỏng vấn và gửi lệnh sinh câu hỏi có chống trùng. |
+| [`legacy-exam.ts`](legacy-exam.ts) | Luồng "Phỏng vấn kiểu bài thi (luồng cũ)" trên sơ đồ: phòng thi 5 câu, tự lưu nháp, nộp một lần, State pattern của phiên và InterviewService cũ (@deprecated). Mỗi bước có mô tả làm gì, làm thế nào. |
+| [`question-generation.ts`](question-generation.ts) | Luồng "Sinh câu hỏi cho phiên" trên sơ đồ: worker nền lấy lệnh từ Outbox, chọn câu hỏi (ngân hàng câu hỏi + AI cá nhân hoá / dự phòng), lưu câu hỏi, chuyển phiên sang IN_PROGRESS và báo client qua SSE. |
+| [`voice-answer.ts`](voice-answer.ts) | Luồng "Trả lời bằng giọng nói" trên sơ đồ: đọc to câu hỏi, ghi âm câu trả lời, gửi lên server chuyển thành chữ (kiểm định dạng, hạn mức, cầu dao, hậu xử lý) rồi đổ chữ vào ô trả lời để người dùng sửa. |

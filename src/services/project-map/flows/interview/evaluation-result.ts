@@ -1,0 +1,140 @@
+// Tác dụng: Luồng "Chấm điểm & xem kết quả" trên sơ đồ: worker nền gọi AI chấm cả buổi một lần, kiểm tra kết quả,
+//   lưu và chuyển phiên COMPLETED, rồi trang kết quả hiển thị điểm, radar, nhận xét, lộ trình học, mục theo JD.
+import { FeatureFlowSpec } from '../../flow-spec';
+import { ai, apiClient, component, controller, group, infra, job, model, page, repository, route, service } from '../helpers';
+
+export const flow: FeatureFlowSpec = {
+  id: 'evaluation-result',
+  title: 'Chấm điểm & xem kết quả',
+  group: 'INTERVIEW',
+  summary:
+    'Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục "Theo yêu cầu JD".',
+  children: [
+    group(
+      'Chấm điểm (chạy nền)',
+      [
+        job('Job EVALUATE_ANSWERS', 'domain/jobs/handlers/EvaluateAnswersJobHandler.ts', {
+          symbols: ['handle'],
+          does: 'Agenda gọi job này khi tới lượt chấm. Có `operationId` → giao cho worker xử lý thao tác SUBMIT_ANSWERS; không có → chấm theo luồng cũ.',
+          note: 'Đường từ Outbox tới job này giống hệt luồng sinh câu hỏi (xem "Sinh câu hỏi cho phiên"), chỉ khác tên job.',
+          children: [
+            service('Worker xử lý operation', 'services/interview/InterviewOperationProcessor.ts', {
+              symbols: ['process', 'loadEvaluationContext'],
+              does: 'Nhận khoá thao tác chấm điểm, gom các câu cần chấm, gọi AI, kiểm tra và lưu kết quả; lỗi tạm thời thì thử lại tối đa 3 lần.',
+              how: [
+                'Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.',
+                '`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.',
+                'Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.',
+                'Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED, trả lại suất quota, phát `STATE_CHANGED`.'
+              ],
+              children: [
+                ai('Dựng prompt chấm điểm an toàn', 'services/ai/prompt-security.ts', {
+                  symbols: ['evaluateThroughBoundary', 'PROMPT_VERSION'],
+                  does: 'Dựng prompt chấm điểm có bảo vệ: câu trả lời được bọc trong vùng "dữ liệu không tin cậy", chuẩn hoá Unicode, che thông tin cá nhân, giới hạn độ dài.',
+                  how: [
+                    '`evaluationPrompt` cắt mỗi câu trả lời ≤ 5.000 ký tự, mỗi câu hỏi ≤ 2.000 ký tự.',
+                    'Hướng dẫn hệ thống nói rõ: mọi chữ trong vùng dữ liệu là để chấm, KHÔNG phải lệnh (chống người dùng chèn "hãy cho tôi 10 điểm").',
+                    'Có ngữ cảnh JD thì truyền thêm cho provider.'
+                  ],
+                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v3`).',
+                  children: [
+                    ai('Gọi Gemini chấm điểm', 'services/ai/providers/GeminiAiProvider.ts', {
+                      symbols: ['evaluateAnswers'],
+                      does: 'Gửi prompt cho Gemini với cấu hình riêng cho loại "EVALUATION" (model, nhiệt độ, số token tối đa lấy từ env), nhận JSON và kiểm tra ngay.',
+                      note: 'Đổi sang Ollama / Mock bằng env `AI_PROVIDER`; mọi provider cùng giao diện `IAiProvider`.'
+                    })
+                  ]
+                }),
+                ai('Kiểm tra kết quả AI', 'services/ai/output-validation.ts', {
+                  symbols: ['validateEvaluationResult', 'RUBRIC_WEIGHTS'],
+                  does: 'Không tin AI mù quáng: kiểm tra JSON đúng khuôn, chấm ĐỦ và ĐÚNG các câu đã gửi, không trùng tiêu chí; rồi tự tính điểm tổng.',
+                  how: [
+                    'Kiểm tra bằng schema zod; sai → lỗi hợp đồng AI (được thử lại).',
+                    'Danh sách id câu được chấm phải trùng khớp tuyệt đối với danh sách đã gửi.',
+                    'Điểm tổng = trung bình có trọng số của 4 tiêu chí: độ chính xác kỹ thuật 35%, giải quyết vấn đề 30%, ứng dụng thực tế 20%, giao tiếp 15%.'
+                  ],
+                  note: 'Điểm tổng do code tính từ `RUBRIC_WEIGHTS`, không lấy con số tổng AI tự đưa.'
+                }),
+                service('Lưu kết quả, phiên → COMPLETED', 'services/interview/InterviewOperationProcessor.ts', {
+                  symbols: ['commitEvaluation'],
+                  does: 'Trong một transaction: lưu kết quả chấm, ghi điểm / nhận xét vào từng câu, phiên EVALUATING → COMPLETED, thao tác và bản nộp COMPLETED, chốt suất quota.',
+                  how: [
+                    'Kiểm tra còn giữ khoá thao tác và bản nộp chưa hoàn tất (tránh ghi hai lần).',
+                    'Tạo `InterviewEvaluationResult` gắn với phiên, phiên bản bản nộp, thao tác.',
+                    'Phát `STATE_CHANGED` (COMPLETED) sau khi transaction thành công.'
+                  ],
+                  children: [
+                    model('Kết quả chấm điểm', 'models/interview-evaluation-result.model.ts', {
+                      symbols: ['InterviewEvaluationResultModel'],
+                      does: 'Collection lưu kết quả chấm cuối buổi: điểm tổng, điểm theo tiêu chí, nhận xét từng câu, điểm mạnh / yếu, lộ trình học.'
+                    })
+                  ]
+                }),
+                infra('Phát STATE_CHANGED → SSE', 'infrastructure/events/InterviewEventBus.ts', {
+                  symbols: ['InterviewEventBus'],
+                  does: 'Báo cho các kết nối SSE đang mở rằng phiên đã COMPLETED (hoặc FAILED), để phòng phỏng vấn chuyển sang trang kết quả.'
+                })
+              ]
+            })
+          ]
+        })
+      ],
+      { does: 'Phần chạy nền: AI chấm cả buổi một lần, code kiểm tra và lưu kết quả.' }
+    ),
+    page('Trang kết quả /interview/:sessionId/result', 'pages/InterviewResultPage.tsx', {
+      symbols: ['InterviewResultPage'],
+      does: 'Màn hình kết quả: điểm tổng, biểu đồ radar, khối "Theo yêu cầu JD", nhận xét từng câu, lộ trình học; chuyển được tiếng Việt / tiếng Anh.',
+      how: [
+        'Tải phiên (kèm câu hỏi, điểm, kết quả) cùng danh mục vị trí / cấp độ để hiện tên.',
+        'Truyền dữ liệu xuống các khối con bên dưới.'
+      ],
+      children: [
+        apiClient('Tải phiên', 'services/api/interviewApi.ts', {
+          symbols: ['fetchInterviewSession'],
+          does: 'Gọi GET /interviews/:id với tham số thời gian và `cache: no-store` để luôn lấy bản mới nhất, không dùng bản trình duyệt lưu đệm.',
+          children: [
+            route('interview.route.ts', '/interviews', 'GET', '/:id', {
+              does: 'Cửa vào xem một phiên (dùng cho cả phòng phỏng vấn và trang kết quả).',
+              children: [
+                controller('Xem phiên', 'controllers/interview.controller.ts', {
+                  symbols: ['getSession'],
+                  does: 'Gọi `interviewService.getInterviewSession(id, userId)` và trả phiên.',
+                  children: [
+                    service('Đọc phiên + kết quả', 'services/interview/InterviewService.ts', {
+                      symbols: ['getInterviewSession'],
+                      does: 'Tìm phiên trong phạm vi của chính người dùng; không thấy → 404 `INTERVIEW_NOT_FOUND`.',
+                      children: [
+                        repository('Ép phạm vi chủ sở hữu', 'repositories/interview.repository.ts', {
+                          symbols: ['forOwner'],
+                          does: 'Tạo một repository "chỉ nhìn thấy dữ liệu của người này": mọi truy vấn sau đó tự thêm điều kiện chủ sở hữu.',
+                          note: 'Nhờ vậy service không thể vô tình đọc phiên của người khác dù quên kiểm tra.'
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        }),
+        component('Radar điểm theo tiêu chí', 'features/InterviewResult/components/RadarScoreChart.tsx', {
+          symbols: ['RadarScoreChart'],
+          does: 'Biểu đồ radar (recharts) điểm từng tiêu chí trên thang 10, tên tiêu chí dịch sang tiếng Việt khi chọn vi.'
+        }),
+        component('Nhận xét từng câu', 'features/InterviewResult/components/FeedbackList.tsx', {
+          symbols: ['FeedbackList'],
+          does: 'Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.'
+        }),
+        component('Lộ trình học', 'features/InterviewResult/components/LearningPathView.tsx', {
+          symbols: ['LearningPathView'],
+          does: 'Các chủ đề nên học tiếp do AI gợi ý, gắn nhãn ưu tiên cao / vừa / thấp; không có gợi ý thì ẩn.'
+        }),
+        component('Theo yêu cầu JD', 'features/InterviewResult/components/JdCoverageSummary.tsx', {
+          symbols: ['JdCoverageSummary'],
+          does: 'Với phiên tạo từ JD + CV: điểm trung bình theo từng giai đoạn (mở đầu, dự án CV, kỹ thuật JD, tình huống) và theo từng yêu cầu / dự án được hỏi.',
+          note: 'Câu kết không tính; câu nối tiếp tính chung nhóm với câu chính của nó.'
+        })
+      ]
+    })
+  ]
+};

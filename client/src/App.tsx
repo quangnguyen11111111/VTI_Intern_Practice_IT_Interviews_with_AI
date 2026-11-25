@@ -2,6 +2,12 @@
 //   (login/register/forgot/reset), ProtectedRoute mọi role (profile, change-password), chỉ ADMIN
 //   (`/admin/*`), CANDIDATE/INTERVIEWER (`/setup`, `/history`, `/analytics`, `/interview/:sessionId`,
 //   `/result`, `/fit/:id`, `/fit/:id/cv`, `/cv`).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * Điểm bắt đầu khi lần một màn hình: tìm URL ở đây → component trang trong pages/ → hook features/<Tên>/useXxx.ts
+ * → hàm gọi API trong services/api/xxxApi.ts → route backend /api/v1/... (xem backend/src/routes/index.ts).
+ * Luồng chính của người dùng: /setup (JD → CV → Fit → chọn chế độ) → /interview/:sessionId → /interview/:sessionId/result.
+ */
 import {
   BrowserRouter as Router,
   Routes,
@@ -35,6 +41,7 @@ import AdminRoleLevelTechPage from './pages/AdminRoleLevelTechPage';
 import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
 import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
 import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
+import { AdminProjectMapPage } from './pages/AdminProjectMapPage';
 import { FitReportPage } from './pages/FitReportPage';
 import { TailoredCvPage } from './pages/TailoredCvPage';
 import { CvHubPage } from './pages/CvHubPage';
@@ -140,6 +147,11 @@ function App() {
               <Route
                 path="/admin/blueprints"
                 element={<AdminInterviewBlueprintPage />}
+              />
+
+              <Route
+                path="/admin/project-map"
+                element={<AdminProjectMapPage />}
               />
             </Route>
 

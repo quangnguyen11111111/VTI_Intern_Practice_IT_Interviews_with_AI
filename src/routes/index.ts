@@ -1,4 +1,10 @@
 // Tác dụng: Gom tất cả router con và gắn vào tiền tố /api/v1.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * Muốn biết một URL `/api/v1/<tiền tố>/...` do file nào xử lý: tìm tiền tố ở đây → mở file route tương ứng.
+ * Trong file route: chuỗi middleware (authenticate → authorize → ownership → validate → rate limit/quota)
+ * rồi tới hàm controller. Controller chỉ đọc req và gọi service; logic nghiệp vụ nằm ở services/<module>/.
+ */
 import { Router } from 'express';
 
 import roleRoutes from './role.route';
@@ -16,6 +22,7 @@ import fitRoutes from './fit.route';
 import adminFitPolicyRoutes from './admin-fit-policy.route';
 import adminInterviewBlueprintRoutes from './admin-interview-blueprint.route';
 import adminQuestionBankRoutes from './admin-question-bank.route';
+import adminProjectMapRoutes from './admin-project-map.route';
 
 const router = Router();
 
@@ -35,5 +42,6 @@ router.use('/admin/skill-nodes', adminSkillNodeRoutes);
 router.use('/admin/fit-policy', adminFitPolicyRoutes);
 router.use('/admin/blueprints', adminInterviewBlueprintRoutes);
 router.use('/admin/question-bank', adminQuestionBankRoutes);
+router.use('/admin/project-map', adminProjectMapRoutes);
 
 export default router;
