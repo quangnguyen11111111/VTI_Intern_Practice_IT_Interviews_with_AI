@@ -431,3 +431,17 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 - *"Xoá giữa chừng bị lỗi thì sao?"* → Cả 17 lệnh xoá nằm trong một transaction MongoDB (đó là lý do dự án bắt buộc replica set): lỗi ở đâu thì quay lại toàn bộ, không có trạng thái "xoá một nửa".
 - *"Kẻ lấy được token có xoá được tài khoản người khác không?"* → Chỉ xoá được tài khoản của chính token đó, và vẫn phải nhập đúng mật khẩu (hoặc gõ cụm xác nhận với tài khoản Google). Id người dùng lấy từ token, không nhận từ body.
 - *"Sao job retention chỉ chạy thử?"* → Xoá dữ liệu theo thời hạn là quyết định chính sách (cần người có thẩm quyền duyệt thời hạn). Job hằng ngày cho số liệu thật để duyệt; bật xoá thật cần hai biến môi trường, không thể vô tình bật khi deploy.
+
+### T1. Test flaky 10.7 "Race Refresh vs Logout" ✅ (lỗi ở test, không phải ở code)
+
+**Vấn đề.** `tests/auth/auth.integration.test.ts` 10.7 fail ngẫu nhiên (~4/10 lần, đo 20/11/2026), được ghi là "flaky đã biết".
+
+**Nguyên nhân (đo lại 25/11):** lần fail luôn là `expected [200, 200] to have a length of 1`. Test đòi **đúng một** trong hai request (logout, refresh chạy song song) trả 200. Nhưng [`logoutUser`](../src/services/auth/refresh-logout.ts) cố ý **idempotent**: gặp token đã bị thu hồi thì trả 200 mà không đổi gì. Test 10.7a ngay bên dưới khẳng định đúng hành vi đó ("refresh trước, logout token cũ → 200, token thay thế vẫn dùng được"). Vậy khi refresh xoay vòng xong trước lúc logout đọc token, cả hai cùng 200 là **đúng thiết kế**; test tự mâu thuẫn với 10.7a.
+
+**Cách sửa:** chỉ sửa test, kiểm theo **bất biến** thay vì theo số request trả 200:
+- refresh 401 (logout thắng) → logout phải 200 và không còn refresh token nào sống trong phiên;
+- refresh 200 (refresh thắng) → logout 200 (đến sau) hoặc 401 (thua tranh chấp, mã `AUTH_INVALID_REFRESH_TOKEN`); đúng 1 token sống, chính là token thay thế, và dùng tiếp được.
+
+**Kiểm chứng:** chạy riêng 10 lần liên tiếp: 10/10 pass (trước khi sửa, 6 lần chạy có 3 lần fail).
+
+**Lưu ý cho bảo vệ:** khi refresh thắng, người dùng bấm "Đăng xuất" vẫn còn một token thay thế sống ở phía server. Client đã xoá phiên phía trình duyệt khi đăng xuất, nhưng nếu response refresh về sau thì client có thể lưu lại token đó. Đây là hệ quả của thiết kế "logout chỉ thu hồi đúng token được gửi" (10.7a), không đổi trong đợt này; chuyển refresh token sang cookie HttpOnly (M7) giảm bớt rủi ro phía client.

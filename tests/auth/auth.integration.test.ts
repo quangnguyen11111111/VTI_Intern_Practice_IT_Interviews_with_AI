@@ -1431,7 +1431,7 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
       }
     });
 
-    it("10.7 Race Refresh vs Logout: nếu logout thắng thì không còn replacement token active", async () => {
+    it("10.7 Race Refresh vs Logout: logout thắng thì không còn token active; refresh thắng thì đúng 1 replacement token active", async () => {
       const regRes = await request(app).post("/api/v1/auth/register").send({
         email: "logout-refresh-race@example.com",
         password: "StrongPassword123",
@@ -1448,14 +1448,16 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
 
       expect([200, 401]).toContain(logoutRes.status);
       expect([200, 401]).toContain(refreshRes.status);
+      // Kiem theo BAT BIEN, khong theo "dung mot request tra 200" (25/11/2026): neu refresh xoay vong xong truoc
+      // khi logout doc token, logout gap token da thu hoi va tra 200 idempotent (dung nhu 10.7a), nen ca hai 200
+      // la hop le. Ban cu doi dung mot 200 nen fail ngau nhien ~40% (do 20/11/2026), khong phai loi code.
       expect(
-        [logoutRes.status, refreshRes.status].filter(
-          (status) => status === 200,
-        ),
-      ).toHaveLength(1);
+        [logoutRes.status, refreshRes.status].filter((status) => status === 200).length,
+      ).toBeGreaterThanOrEqual(1);
 
-      if (logoutRes.status === 200) {
-        expect(refreshRes.status).toBe(401);
+      if (refreshRes.status === 401) {
+        // Logout thang: token bi thu hoi truoc, refresh that bai, khong con token song nao trong phien.
+        expect(logoutRes.status).toBe(200);
         const activeTokens = await RefreshToken.find({
           userId,
           sessionId: payload.sessionId,
@@ -1463,9 +1465,10 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
         });
         expect(activeTokens).toHaveLength(0);
       } else {
-        expect(logoutRes.status).toBe(401);
-        expect(logoutRes.body.code).toBe("AUTH_INVALID_REFRESH_TOKEN");
-        expect(refreshRes.status).toBe(200);
+        // Refresh thang: logout den sau (200 idempotent) hoac thua tranh chap (401); dung 1 token thay the con song.
+        if (logoutRes.status === 401) {
+          expect(logoutRes.body.code).toBe("AUTH_INVALID_REFRESH_TOKEN");
+        }
 
         const activeTokens = await RefreshToken.find({
           userId,
