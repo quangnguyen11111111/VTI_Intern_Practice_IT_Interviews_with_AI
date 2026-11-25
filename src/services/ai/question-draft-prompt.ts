@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider } from '../../domain/interview/types';
 import { minimizeText, parseProviderJson, validateUsage, outputError } from './prompt-security';
+import { logRejectedOutput } from './ai-output-log';
 
 export const QUESTION_DRAFT_PROMPT_VERSION = 'QDRAFT-v1';
 
@@ -117,7 +118,7 @@ export type QuestionDraftItem = z.infer<typeof questionDraftItemSchema>;
 export function validateQuestionDraft(value: unknown, count: number, allowedSkillCodes: string[]): QuestionDraftItem[] {
   const result = questionDraftArraySchema(count).safeParse(value);
   if (!result.success) {
-    console.error('Question draft validation failed:', result.error.format());
+    logRejectedOutput('QUESTION_DRAFT_SCHEMA_INVALID', { error: result.error });
     throw outputError();
   }
   const allowed = new Set(allowedSkillCodes.map((c) => c.toUpperCase()));

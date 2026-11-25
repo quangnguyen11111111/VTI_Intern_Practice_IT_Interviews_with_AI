@@ -28,6 +28,7 @@ import { ProviderUsageAttemptModel } from '../../models/provider-usage-attempt.m
 import { UserQuotaLedgerModel } from '../../models/user-quota-ledger.model';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { classifyProviderError } from '../ai/provider-errors';
+import { logger } from '../../infrastructure/logging/logger';
 import { validateEvaluationResult } from '../ai/output-validation';
 import { EvaluationContext, evaluateThroughBoundary } from '../ai/prompt-security';
 import FitAssessment from '../../models/fit-assessment.model';
@@ -207,7 +208,13 @@ export class InterviewOperationProcessor {
         );
       }
     } catch (error) {
-      console.error('OperationProcessor error caught:', error);
+      // Chi ghi ma loi da phan loai, khong in object loi (co the chua output AI / gia tri du lieu).
+      logger.error('job.failed', {
+        resourceType: 'interview',
+        resourceId: operation.targetId.toString(),
+        attempt: operation.attempts,
+        reasonCode: classifyProviderError(error).safeCode,
+      });
       await this.handleProviderFailure(operation, leaseToken, error, usage);
       return;
     }
@@ -221,7 +228,13 @@ export class InterviewOperationProcessor {
     } catch (error) {
       // Commit errors (e.g. schema validation) must settle the operation too; otherwise it stays
       // PROCESSING, the lease expires and the outbox redelivers it forever.
-      console.error('OperationProcessor commit error caught:', error);
+      // Loi Mongoose (vd ValidationError) co the kem gia tri truong trong message -> chi ghi ten loai loi.
+      logger.error('job.failed', {
+        resourceType: 'interview',
+        resourceId: operation.targetId.toString(),
+        attempt: operation.attempts,
+        reasonCode: `COMMIT_${error instanceof Error ? error.name : 'UNKNOWN'}`.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60),
+      });
       await this.handleProviderFailure(operation, leaseToken, error, usage);
       return;
     }

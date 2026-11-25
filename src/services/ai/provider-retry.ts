@@ -1,5 +1,6 @@
 // Tác dụng: Retry gọi provider; không retry 429 do hết hạn mức ngày.
 import { AppError } from '../../utils/AppError';
+import { logger } from '../../infrastructure/logging/logger';
 
 export const RETRY_LIMITS = Object.freeze({ attempts: 3, totalMs: 90000, attemptMs: 30000, baseMs: 250 });
 interface RetryLimits { attempts: number; totalMs: number; attemptMs: number; baseMs: number; }
@@ -35,8 +36,13 @@ export async function providerRetry<T>(
         timer = setTimeout(() => { timedOut = true; controller.abort(); reject(unavailable()); }, Math.min(remaining, limits.attemptMs));
       })]);
     } catch (error) {
-      console.error('Provider error attempt', attempt, error);
       const status = (error as {status?: number})?.status;
+      // Khong in object loi: loi SDK/zod co the kem noi dung request/output. Chi ghi so lan thu + ma HTTP.
+      logger.warn('ai.provider_failed', {
+        attempt: attempt + 1,
+        status: typeof status === 'number' ? status : undefined,
+        reasonCode: timedOut ? 'PROVIDER_TIMEOUT' : typeof status === 'number' ? `PROVIDER_HTTP_${status}` : 'PROVIDER_ERROR',
+      });
       const transient =
         timedOut || (status === 429 && !isDailyQuotaExhausted(error)) || [500, 502, 503, 504].includes(status ?? 0);
       if (!transient || attempt + 1 === limits.attempts) throw unavailable();

@@ -11,6 +11,8 @@ export const events = [
   'database.connected', 'database.connection_failed', 'scheduler.waiting', 'scheduler.started',
   'scheduler.stopped', 'scheduler.recurring_registered', 'job.queued', 'job.started', 'job.completed', 'job.failed', 'job.skipped',
   'ai.generating', 'ai.generated', 'ai.evaluating', 'ai.provider_failed', 'ai.prompt_debug',
+  // Output AI bi tu choi (sai khuon / khong parse duoc): chi ma ly do + duong dan truong, xem services/ai/ai-output-log.ts.
+  'ai.output_rejected',
   'interview.generating', 'interview.submitting', 'interview.saving',
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',

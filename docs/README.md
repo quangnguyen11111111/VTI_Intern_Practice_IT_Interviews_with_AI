@@ -38,6 +38,7 @@
 ### Quy ước làm việc
 | File | Nội dung |
 |---|---|
+| [nhat-ky-cai-tien-sau-danh-gia.md](nhat-ky-cai-tien-sau-danh-gia.md) | Nhật ký từng vấn đề sửa theo báo cáo đánh giá 25/11/2026: đổi gì, ở file/dòng nào, luồng mới, câu hội đồng có thể hỏi. |
 | [huong-dan-doc-code-theo-luong.md](huong-dan-doc-code-theo-luong.md) | Hướng dẫn đọc code theo luồng: thứ tự đọc cho người mới, chuỗi gọi file → hàm của từng chức năng, công thức Fit / độ phủ / đổi độ khó, "muốn sửa X thì vào đâu", nhật ký dọn code 25/11. |
 | [backend-pattern.md](backend-pattern.md) | Quy ước đặt tên & vị trí file (backend, test, frontend), cách viết model và seed. |
 | [git-workflow.md](git-workflow.md) | Đặt tên nhánh, commit message, hook husky. |

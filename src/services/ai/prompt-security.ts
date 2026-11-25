@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { AnswerPayload, IAiProvider, InterviewSetupPayload } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
+import { logRejectedOutput } from './ai-output-log';
 
 export const PROMPT_VERSION = 'SEC03-v3';
 // So cau duoc cham trong mot lan: phien bai thi = QUESTION_COUNT; phien hoi thoai = 1..GRADED_TURNS_MAX
@@ -189,7 +190,9 @@ const evaluationSchema = z.object({
 }).strict();
 export function parseProviderJson(value: string): unknown {
   if (typeof value !== 'string' || value.length > INPUT_LIMITS.output) {
-    console.error('Invalid provider JSON length or type:', typeof value);
+    logRejectedOutput(typeof value !== 'string' ? 'OUTPUT_NOT_TEXT' : 'OUTPUT_TOO_LONG', {
+      length: typeof value === 'string' ? value.length : undefined,
+    });
     throw outputError();
   }
   
@@ -199,15 +202,15 @@ export function parseProviderJson(value: string): unknown {
   }
 
   try { return JSON.parse(cleanedValue); } catch (e) {
-    console.error('Failed to parse provider JSON:', cleanedValue);
+    // Khong in cleanedValue: day la nguyen van output AI (co the chua noi dung CV/cau tra loi).
+    logRejectedOutput('OUTPUT_JSON_PARSE_FAILED', { length: cleanedValue.length });
     throw outputError();
   }
 }
 export function validateGeneration(value: unknown) {
   const result = generationSchema.safeParse(value);
   if (!result.success) {
-    console.error('Generation validation failed:', result.error.format());
-    console.error('Raw AI output:', JSON.stringify(value, null, 2));
+    logRejectedOutput('GENERATION_SCHEMA_INVALID', { error: result.error });
     throw outputError();
   }
   return result.data.sort((a,b) => a.order - b.order);
@@ -216,16 +219,16 @@ export function validateEvaluation(value: unknown, questions: EvaluationQuestion
   const result = evaluationSchema.safeParse(value);
   const expected = new Set(questions.map(q => q.id));
   if (!result.success || expected.size < 1 || expected.size !== questions.length) {
-    if (!result.success) {
-      console.error('Evaluation validation failed:', result.error.format());
-      console.error('Raw AI Output:', JSON.stringify(value, null, 2));
-    }
+    logRejectedOutput(
+      result.success ? 'EVALUATION_QUESTION_SET_INVALID' : 'EVALUATION_SCHEMA_INVALID',
+      result.success ? {} : { error: result.error }
+    );
     throw outputError();
   }
   const data = result.data;
   if (data.evaluations.length !== expected.size || new Set(data.evaluations.map(e => e.questionId)).size !== expected.size ||
       data.evaluations.some(e => !expected.has(e.questionId))) {
-     console.error('Question IDs mismatch in evaluation');
+     logRejectedOutput('EVALUATION_ID_MISMATCH');
      throw outputError();
   }
   for (const evaluation of data.evaluations) {

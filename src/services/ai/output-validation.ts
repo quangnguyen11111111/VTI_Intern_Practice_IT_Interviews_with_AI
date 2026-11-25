@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { EvaluationResult, GeneratedQuestion } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { AiProviderContractError } from './provider-errors';
+import { logRejectedOutput } from './ai-output-log';
 
 const localizedSchema = z.object({
   en: z.string().trim().min(1).max(4000),
@@ -63,8 +64,8 @@ const evaluationResultSchema = z.object({
 const parseOrContractError = <T>(schema: z.ZodType<T>, value: unknown): T => {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
-    console.error('ZOD VALIDATION FAILED:', JSON.stringify(parsed.error.format(), null, 2));
-    console.error('INPUT VALUE:', JSON.stringify(value, null, 2));
+    // Chi log ma ly do + duong dan truong loi, khong in gia tri (output cham diem chua nhan xet ve cau tra loi).
+    logRejectedOutput('OUTPUT_SCHEMA_INVALID', { error: parsed.error });
     throw new AiProviderContractError();
   }
   return parsed.data;
@@ -88,6 +89,7 @@ export const validateEvaluationResult = (
     actual.some((questionId, index) => questionId !== expected[index]) ||
     new Set(dimensionNames).size !== dimensionNames.length
   ) {
+    logRejectedOutput('EVALUATION_ID_MISMATCH');
     throw new AiProviderContractError();
   }
 

@@ -16,6 +16,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`ai-output-log.ts`](ai-output-log.ts) | Ghi log an toàn khi output AI bị từ chối: chỉ mã lý do, đường dẫn trường lỗi, độ dài; không bao giờ in nội dung. |
 | [`AiAvailabilityService.ts`](AiAvailabilityService.ts) | Circuit breaker nhẹ theo operation dựa trên `AiSettings.providerCircuitState`. |
 | [`cv-rewrite-prompt.ts`](cv-rewrite-prompt.ts) | Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder]. |
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
