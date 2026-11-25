@@ -17,6 +17,7 @@ const statusLabels: Record<InterviewHistoryStatus, string> = {
   EVALUATING: 'Đang đánh giá',
   COMPLETED: 'Hoàn thành',
   FAILED: 'Thất bại',
+  ABANDONED: 'Đã bỏ dở',
 };
 
 const statusClasses: Record<InterviewHistoryStatus, string> = {
@@ -26,6 +27,7 @@ const statusClasses: Record<InterviewHistoryStatus, string> = {
   EVALUATING: 'bg-amber-500/15 text-amber-700',
   COMPLETED: 'bg-emerald-500/15 text-emerald-700',
   FAILED: 'bg-red-500/15 text-red-700',
+  ABANDONED: 'bg-surface-3 text-fg-subtle',
 };
 
 const displayName = (id: string | undefined, map: Map<string, string>) => id ? map.get(id) ?? 'Không xác định' : '—';
@@ -50,7 +52,16 @@ export const HistoryTable = ({ items, roleNames, levelNames, technologyNames, on
         {items.map((item) => {
           // C1: phien FAILED do cham diem van mo duoc (xem cau tra loi + cham lai); FAILED do sinh cau hoi thi khong.
           const retryable = isRetryableFailure(item);
-          const actionLabel = item.status === 'COMPLETED' ? 'Xem kết quả' : retryable ? 'Xem & chấm lại' : item.status === 'FAILED' ? 'Không khả dụng' : 'Mở phiên';
+          // M2: phien dang lam -> "Tiep tuc" (cau tra loi da luu tren server); phien bo do -> khong mo lai duoc.
+          const closed = (item.status === 'FAILED' && !retryable) || item.status === 'ABANDONED';
+          const actionLabel = item.status === 'COMPLETED' ? 'Xem kết quả' : retryable ? 'Xem & chấm lại' : closed ? 'Không khả dụng' : item.status === 'IN_PROGRESS' ? 'Tiếp tục' : 'Mở phiên';
+          const statusText = retryable
+            ? 'Chưa chấm được'
+            : item.status === 'ABANDONED' && item.abandonReason === 'INACTIVE'
+              ? 'Tự đóng (quá lâu không hoạt động)'
+              : item.status === 'COMPLETED' && item.endedEarly
+                ? 'Hoàn thành (kết thúc sớm)'
+                : statusLabels[item.status];
           return (
             <tr key={item.sessionId} className="align-top transition hover:bg-surface-2">
               <td className="px-4 py-4 font-semibold text-fg">{displayName(item.role, roleNames)}</td>
@@ -65,12 +76,12 @@ export const HistoryTable = ({ items, roleNames, levelNames, technologyNames, on
               <td className="px-4 py-4 font-bold text-fg">{item.score === null ? '—' : `${item.score.toFixed(1)}/10`}</td>
               <td className="px-4 py-4">
                 <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClasses[item.status]}`}>
-                  {retryable ? 'Chưa chấm được' : statusLabels[item.status]}
+                  {statusText}
                 </span>
               </td>
               <td className="whitespace-nowrap px-4 py-4 text-sm text-fg-muted">{formatDate(item.createdAt)}</td>
               <td className="px-4 py-4 text-right">
-                <button type="button" disabled={item.status === 'FAILED' && !retryable} onClick={() => onOpen(item)} className="rounded-xl border border-primary-400/30 bg-surface px-3 py-2 text-sm font-bold text-primary-700 transition hover:bg-primary-500/15 focus:outline-none focus:ring-4 focus:ring-primary-500/25 disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle">
+                <button type="button" disabled={closed} onClick={() => onOpen(item)} className="rounded-xl border border-primary-400/30 bg-surface px-3 py-2 text-sm font-bold text-primary-700 transition hover:bg-primary-500/15 focus:outline-none focus:ring-4 focus:ring-primary-500/25 disabled:cursor-not-allowed disabled:border-line disabled:text-fg-subtle">
                   {actionLabel}
                 </button>
               </td>

@@ -38,7 +38,9 @@ export type InterviewHistoryStatus =
   | 'IN_PROGRESS'
   | 'EVALUATING'
   | 'COMPLETED'
-  | 'FAILED';
+  | 'FAILED'
+  // M2: phien bo do (nguoi dung bo hoac qua lau khong hoat dong).
+  | 'ABANDONED';
 
 export interface InterviewHistoryQuery {
   page?: number;
@@ -61,8 +63,21 @@ export interface InterviewHistoryItem {
   status: InterviewHistoryStatus;
   // C1: phien FAILED do cham diem (EVALUATION) van mo duoc de xem va cham lai.
   failedStage?: 'GENERATION' | 'EVALUATION' | null;
+  // M2: USER = nguoi dung bo phien, INACTIVE = he thong dong vi qua lau khong hoat dong.
+  abandonReason?: 'USER' | 'INACTIVE' | null;
+  // M2: ket thuc som, chi cham phan da tra loi.
+  endedEarly?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+// M2: ket qua bo phien / ket thuc som.
+export interface AbandonSessionResult {
+  status: 'ABANDONED' | 'EVALUATING';
+  version: number;
+  endedEarly: boolean;
+  operationId?: string;
+  replayed: boolean;
 }
 
 export interface InterviewHistoryResult {
@@ -175,7 +190,7 @@ export interface TranscribeResult {
 
 const operationKey = (
   sessionId: string,
-  action: 'generate' | 'submit' | `turn:${string}` | `retry-evaluation:${number}`
+  action: 'generate' | 'submit' | `turn:${string}` | `retry-evaluation:${number}` | `abandon:${number}:${string}`
 ): string => {
   const storageKey = `interview_${sessionId}_${action}_idempotency_key`;
   const existing = sessionStorage.getItem(storageKey);
@@ -453,6 +468,24 @@ export const interviewApi = {
         'Idempotency-Key': operationKey(sessionId, `retry-evaluation:${expectedVersion}`),
       },
       body: JSON.stringify({ expectedVersion }),
+    });
+  },
+
+  /**
+   * M2: bo phien (ABANDONED) hoac ket thuc som va cham phan da tra loi (evaluateAnswered).
+   * Khoa chong trung gan voi version + lua chon: bam lai khi mat mang khong tao lenh thu hai.
+   */
+  abandonSession: async (
+    sessionId: string,
+    expectedVersion: number,
+    evaluateAnswered: boolean
+  ): Promise<AbandonSessionResult> => {
+    return request<AbandonSessionResult>(`interviews/${sessionId}/abandon`, {
+      method: 'POST',
+      headers: {
+        'Idempotency-Key': operationKey(sessionId, `abandon:${expectedVersion}:${evaluateAnswered ? 'evaluate' : 'drop'}`),
+      },
+      body: JSON.stringify({ expectedVersion, evaluateAnswered }),
     });
   },
 

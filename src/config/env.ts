@@ -347,6 +347,18 @@ const envSchema = z
         }
         return limit;
       }),
+    // M2: phien PENDING / IN_PROGRESS khong hoat dong qua so gio nay -> job tu chuyen ABANDONED.
+    INTERVIEW_INACTIVITY_HOURS: z
+      .string()
+      .optional()
+      .default("24")
+      .transform((val) => {
+        const hours = parseInt(val, 10);
+        if (isNaN(hours) || hours < 1) {
+          throw new Error("INTERVIEW_INACTIVITY_HOURS must be a positive integer");
+        }
+        return hours;
+      }),
     QUOTA_TIMEZONE: z
       .string()
       .trim()
@@ -803,6 +815,7 @@ export interface AppEnv {
 
   // QUO-01: Daily quota
   DAILY_INTERVIEW_QUOTA: number;
+  INTERVIEW_INACTIVITY_HOURS: number;
   QUOTA_TIMEZONE: string;
 
   // P1-26: Separate daily AI quota for document intake

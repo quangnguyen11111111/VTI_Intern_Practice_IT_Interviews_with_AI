@@ -493,7 +493,8 @@ describe('InterviewHistoryPage', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Mở phiên',
+        // M2: phien dang lam -> nut "Tiep tuc".
+        name: 'Tiếp tục',
       }),
     );
 
@@ -567,6 +568,26 @@ describe('InterviewHistoryPage', () => {
       screen.getByTestId('location'),
     ).toHaveTextContent('/history');
   });
+  it('M2: ABANDONED hien "Da bo do" / "Tu dong", khong mo lai duoc; ket thuc som ghi ro', async () => {
+    vi.mocked(interviewApi.fetchInterviewHistory).mockResolvedValue({
+      ...history,
+      items: [
+        { ...history.items[0], sessionId: 'session-abandoned-user', status: 'ABANDONED', abandonReason: 'USER' },
+        { ...history.items[0], sessionId: 'session-abandoned-idle', status: 'ABANDONED', abandonReason: 'INACTIVE' },
+        { ...history.items[0], sessionId: 'session-ended-early', status: 'COMPLETED', endedEarly: true },
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('cell', { name: 'Đã bỏ dở' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Tự đóng (quá lâu không hoạt động)' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Hoàn thành (kết thúc sớm)' })).toBeInTheDocument();
+    const closed = screen.getAllByRole('button', { name: 'Không khả dụng' });
+    expect(closed).toHaveLength(2);
+    closed.forEach((button) => expect(button).toBeDisabled());
+  });
+
   it('C1: FAILED do cham diem mo duoc trang ket qua de xem va cham lai', async () => {
     vi.mocked(interviewApi.fetchInterviewHistory).mockResolvedValue({
       ...history,

@@ -170,6 +170,8 @@ export class MongoInterviewRepository
           overallScore: 1,
           status: 1,
           failedStage: 1,
+          abandonReason: 1,
+          endedEarly: 1,
           createdAt: 1,
           updatedAt: 1
         })
@@ -197,6 +199,8 @@ export class MongoInterviewRepository
         score: session.overallScore ?? null,
         status: session.status as InterviewStatus,
         failedStage: session.failedStage ?? null,
+        abandonReason: session.abandonReason ?? null,
+        endedEarly: session.endedEarly === true,
         createdAt: session.createdAt,
         updatedAt: session.updatedAt
       })),
@@ -219,6 +223,8 @@ export class MongoInterviewRepository
     const match: Record<string, unknown> = {
       userId,
       status: 'COMPLETED',
+      // M2: phien ket thuc som chi cham 2-4 cau, khong so sanh duoc voi phien du 5 cau -> khong tinh vao xu huong.
+      endedEarly: { $ne: true },
       overallScore: {
         $gte: 0,
         $lte: 10
@@ -530,6 +536,9 @@ export class MongoInterviewRepository
         doc.activeOperationId?.toString?.() ?? null,
       safeErrorCode: doc.safeErrorCode ?? null,
       failedStage: doc.failedStage ?? null,
+      abandonedAt: doc.abandonedAt ?? null,
+      abandonReason: doc.abandonReason ?? null,
+      endedEarly: doc.endedEarly === true,
       setupData: doc.setupData,
       conversation: summarizeConversation(doc.conversation),
       overallScore: doc.overallScore,

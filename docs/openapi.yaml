@@ -57,7 +57,7 @@ components:
         status:
           type: string
           enum:
-            [PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED]
+            [PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED, ABANDONED]
         targetLevel:
           type: string
         score:
@@ -517,6 +517,62 @@ paths:
           description: Phiên không lỗi ở bước chấm điểm (`EVALUATION_NOT_RETRYABLE`) hoặc sai version (`STATE_CONFLICT`)
         "429":
           description: Đã chấm lại 3 lần trong 24 giờ (`EVALUATION_RETRY_LIMIT`) hoặc vượt giới hạn tần suất
+
+  /interviews/{id}/abandon:
+    post:
+      summary: Bỏ phiên hoặc kết thúc sớm và chấm phần đã trả lời (M2)
+      description: |
+        Chỉ dùng cho phiên `PENDING` hoặc `IN_PROGRESS` (đang tạo câu hỏi / đang chấm → 409 `INTERVIEW_NOT_ABANDONABLE`).
+        - `evaluateAnswered = false` (mặc định): phiên → `ABANDONED` (`abandonReason = USER`), không điểm, không mở lại được,
+          đặt mốc retention như phiên kết thúc. Trả 200.
+        - `evaluateAnswered = true`: chỉ phiên hội thoại đã trả lời ≥ 2 câu chính (nếu không → 409 `EARLY_EVALUATION_NOT_ALLOWED`).
+          Các câu MAIN + FOLLOW_UP đã trả lời được đưa đi chấm (câu đang hỏi dở bị bỏ), phiên → `EVALUATING`, `endedEarly = true`.
+          Trả 202; kết quả đến qua SSE `/stream`. Phiên `endedEarly` không tính vào `/analytics`.
+        Lượt phỏng vấn ngày đã trừ lúc sinh câu hỏi không được hoàn. Phiên PENDING / IN_PROGRESS không hoạt động quá
+        `INTERVIEW_INACTIVITY_HOURS` (mặc định 24) được job `INTERVIEW_INACTIVITY_SWEEP` tự chuyển `ABANDONED` (`abandonReason = INACTIVE`).
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 0
+                evaluateAnswered:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Đã bỏ phiên (`{status: ABANDONED, version, endedEarly: false, replayed}`; gửi lại cùng khoá → `replayed = true`)
+        "202":
+          description: Đã nhận lệnh chấm phần đã trả lời (`{status: EVALUATING, version, endedEarly: true, operationId, replayed}`)
+        "400":
+          description: Thiếu Idempotency-Key hoặc body sai
+        "403":
+          description: Phiên của người khác (`AUTH_FORBIDDEN`)
+        "409":
+          description: Trạng thái không bỏ được (`INTERVIEW_NOT_ABANDONABLE`), chưa đủ câu để chấm sớm (`EARLY_EVALUATION_NOT_ALLOWED`), sai version (`STATE_CONFLICT`) hoặc khoá đã dùng cho yêu cầu khác (`IDEMPOTENCY_CONFLICT`)
 
   /interviews/{id}/turns:
     post:

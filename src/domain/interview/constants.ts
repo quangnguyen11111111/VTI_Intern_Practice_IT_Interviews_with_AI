@@ -17,3 +17,7 @@ export const GRADED_TURNS_MAX = MAIN_QUESTION_COUNT + MAX_FOLLOW_UPS;
 // C1 (25/11/2026): cham diem loi (phien FAILED, failedStage EVALUATION) duoc cham lai bang chinh ban nop cu.
 // Gioi han so lan bam "Cham lai" trong 24 gio de tranh dot token khi AI dang loi keo dai.
 export const MAX_EVALUATION_RETRIES_PER_DAY = 3;
+
+// M2 (25/11/2026): "Ket thuc som" phien hoi thoai chi duoc cham phan da tra loi khi da tra loi it nhat ngan nay
+// cau CHINH (bo qua khong tinh). It hon thi chi bo phien duoc: 1 cau khong du de nhan xet ca buoi.
+export const MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION = 2;

@@ -104,6 +104,7 @@ import { AuditService } from '../services/audit/AuditService';
 import { EvaluateAnswersJobHandler } from '../domain/jobs/handlers/EvaluateAnswersJobHandler';
 import { TaxonomyProposalJobHandler } from '../domain/jobs/handlers/TaxonomyProposalJobHandler';
 import { RetentionDryRunJobHandler } from '../domain/jobs/handlers/RetentionDryRunJobHandler';
+import { InterviewInactivityJobHandler } from '../domain/jobs/handlers/InterviewInactivityJobHandler';
 import { InterviewOperationProcessor } from '../services/interview/InterviewOperationProcessor';
 import { OutboxDispatcher } from '../infrastructure/jobs/OutboxDispatcher';
 
@@ -238,6 +239,10 @@ container.registerSingleton(
 
 container.registerSingleton(
   RetentionDryRunJobHandler
+);
+
+container.registerSingleton(
+  InterviewInactivityJobHandler
 );
 
 // Event Bus

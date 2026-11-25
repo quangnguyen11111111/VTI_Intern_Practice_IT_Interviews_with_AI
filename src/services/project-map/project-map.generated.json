@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "stats": {
-    "features": 27,
-    "nodes": 596,
-    "files": 352
+    "features": 28,
+    "nodes": 609,
+    "files": 355
   },
   "features": [
     {
@@ -4708,6 +4708,195 @@
       ]
     },
     {
+      "id": "abandon-resume",
+      "title": "Bỏ dở / kết thúc sớm / tiếp tục phiên",
+      "group": "INTERVIEW",
+      "summary": "Trước M2 phiên đang làm dở tồn tại mãi ở IN_PROGRESS: lịch sử đầy phiên dở và không bao giờ tới mốc xoá dữ liệu. Nay người dùng có thể bấm \"Kết thúc buổi\": bỏ phiên (ABANDONED, không điểm) hoặc, nếu là phiên hội thoại đã trả lời ≥ 2 câu chính, chấm phần đã trả lời. Phiên không hoạt động quá 24 giờ được job tự đóng. Phiên còn dở thì ở lịch sử có nút \"Tiếp tục\" (câu trả lời đã lưu trên server).",
+      "nodeCount": 13,
+      "children": [
+        {
+          "id": "abandon-resume.0",
+          "title": "Nút \"Kết thúc buổi\"",
+          "layer": "component",
+          "children": [
+            {
+              "id": "abandon-resume.0.0",
+              "title": "API bỏ phiên",
+              "layer": "api-client",
+              "children": [
+                {
+                  "id": "abandon-resume.0.0.0",
+                  "title": "POST /api/v1/interviews/:id/abandon",
+                  "layer": "route",
+                  "children": [
+                    {
+                      "id": "abandon-resume.0.0.0.0",
+                      "title": "Kiểm tra yêu cầu",
+                      "layer": "validator",
+                      "children": [],
+                      "file": "src/validators/interview.validator.ts",
+                      "symbols": [
+                        "interviewAbandonSchema"
+                      ],
+                      "does": "Bắt buộc `expectedVersion` (số nguyên ≥ 0) và header Idempotency-Key; `evaluateAnswered` mặc định false; trường lạ → 400."
+                    },
+                    {
+                      "id": "abandon-resume.0.0.0.1",
+                      "title": "Bỏ phiên",
+                      "layer": "controller",
+                      "children": [
+                        {
+                          "id": "abandon-resume.0.0.0.1.0",
+                          "title": "Bỏ phiên / kết thúc sớm",
+                          "layer": "service",
+                          "children": [
+                            {
+                              "id": "abandon-resume.0.0.0.1.0.0",
+                              "title": "Ngưỡng chấm sớm",
+                              "layer": "domain",
+                              "children": [],
+                              "file": "src/domain/interview/constants.ts",
+                              "symbols": [
+                                "MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION"
+                              ],
+                              "does": "Số câu chính tối thiểu (2) để được chấm phần đã trả lời: 1 câu không đủ để nhận xét cả buổi."
+                            },
+                            {
+                              "id": "abandon-resume.0.0.0.1.0.1",
+                              "title": "Đưa lệnh chấm vào Outbox",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/interview/InterviewWorkflowService.ts",
+                              "symbols": [
+                                "enqueueEvaluation"
+                              ],
+                              "does": "Dùng chung với nộp bài và lượt cuối hội thoại: OperationRecord + bản nộp + giữ chỗ quota chấm + OutboxEvent trong cùng transaction.",
+                              "how": [
+                                "Worker chấm như phiên thường: processor chỉ chấm các câu có trong bản nộp."
+                              ]
+                            }
+                          ],
+                          "file": "src/services/interview/InterviewAbandonmentService.ts",
+                          "symbols": [
+                            "abandon"
+                          ],
+                          "does": "Trong một transaction: chống gửi lặp, kiểm tra trạng thái được bỏ (PENDING / IN_PROGRESS) và version, rồi bỏ phiên hoặc đưa các câu đã trả lời đi chấm.",
+                          "how": [
+                            "Cùng Idempotency-Key + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 IDEMPOTENCY_CONFLICT.",
+                            "GENERATING / EVALUATING → 409 INTERVIEW_NOT_ABANDONABLE: worker đang chạy, bỏ giữa chừng sẽ để lại lệnh Outbox mồ côi.",
+                            "Bỏ phiên: CAS {status, version} → ABANDONED, ghi `abandonedAt`, `abandonReason: USER`, mốc xoá nội dung 30 ngày / bản ghi 365 ngày; biên nhận ABANDON_SESSION chỉ để chống gửi lặp.",
+                            "Chấm sớm: chỉ phiên hội thoại, ≥ 2 câu chính đã trả lời; lấy các câu MAIN + FOLLOW_UP đã trả lời (bỏ câu đang hỏi dở) → `enqueueEvaluation` → CAS IN_PROGRESS → EVALUATING, `endedEarly: true`."
+                          ],
+                          "note": "Phiên kết thúc sớm vẫn chấm bằng cùng công thức (scoring.ts) nhưng chỉ trên số câu thực tế, nên KHÔNG tính vào analytics xu hướng."
+                        }
+                      ],
+                      "file": "src/controllers/interview.controller.ts",
+                      "symbols": [
+                        "abandonSession"
+                      ],
+                      "does": "Gọi service; trả 200 khi bỏ phiên, 202 khi đã đưa lệnh chấm điểm vào hàng đợi; log `interview.abandoned` (chỉ mã lý do)."
+                    }
+                  ],
+                  "file": "src/routes/interview.route.ts",
+                  "endpoint": {
+                    "method": "POST",
+                    "path": "/:id/abandon",
+                    "fullPath": "/api/v1/interviews/:id/abandon"
+                  },
+                  "does": "Cửa vào bỏ phiên: đăng nhập, đúng chủ phiên, kiểm tra body + header, giới hạn tần suất chung với lưu nháp."
+                }
+              ],
+              "file": "client/src/services/api/interviewApi.ts",
+              "symbols": [
+                "abandonSession"
+              ],
+              "does": "Gọi POST /interviews/:id/abandon với `expectedVersion`, `evaluateAnswered` và Idempotency-Key.",
+              "how": [
+                "Khoá gắn với version + lựa chọn: bấm lại khi mất mạng dùng lại khoá cũ, không tạo lệnh thứ hai."
+              ]
+            }
+          ],
+          "file": "client/src/features/InterviewRoom/components/AbandonSessionControl.tsx",
+          "symbols": [
+            "AbandonSessionControl"
+          ],
+          "does": "Nút trên đầu phòng phỏng vấn mở hộp xác nhận: \"Bỏ phiên, không chấm\", \"Chấm phần đã trả lời\" (chỉ khi đủ 2 câu chính) hoặc \"Tiếp tục phỏng vấn\".",
+          "how": [
+            "Phòng hội thoại đếm số câu CHÍNH đã trả lời có nội dung; phòng bài thi không có lựa chọn chấm (nộp bài với câu trống là đủ).",
+            "Bỏ phiên xong → về /history; chấm sớm xong → màn hình chờ chấm điểm rồi tự sang trang kết quả."
+          ],
+          "note": "Hộp xác nhận nói rõ lượt phỏng vấn trong ngày đã dùng KHÔNG được hoàn (AI đã sinh câu hỏi thật)."
+        },
+        {
+          "id": "abandon-resume.1",
+          "title": "Job đóng phiên không hoạt động",
+          "layer": "job",
+          "children": [
+            {
+              "id": "abandon-resume.1.0",
+              "title": "Quét và đóng phiên",
+              "layer": "service",
+              "children": [],
+              "file": "src/services/interview/InterviewAbandonmentService.ts",
+              "symbols": [
+                "expireInactive"
+              ],
+              "does": "Tìm tối đa 200 phiên có `updatedAt` cũ hơn ngưỡng, rồi CAS từng phiên theo version → ABANDONED (`abandonReason: INACTIVE`).",
+              "how": [
+                "CAS riêng từng phiên: người dùng vừa trả lời đúng lúc job chạy thì version đã đổi, CAS trượt, phiên giữ nguyên.",
+                "Còn nhiều hơn 200 phiên thì lần chạy giờ sau đóng tiếp."
+              ]
+            }
+          ],
+          "file": "src/domain/jobs/handlers/InterviewInactivityJobHandler.ts",
+          "symbols": [
+            "InterviewInactivityJobHandler"
+          ],
+          "does": "Mỗi giờ đóng các phiên PENDING / IN_PROGRESS không hoạt động quá INTERVIEW_INACTIVITY_HOURS (mặc định 24), log số phiên đã đóng.",
+          "how": [
+            "Tên job INTERVIEW_INACTIVITY_SWEEP, đăng ký và lên lịch ở server.ts; lỗi chỉ ghi log, giờ sau chạy lại."
+          ]
+        },
+        {
+          "id": "abandon-resume.2",
+          "title": "Nút \"Tiếp tục\" ở lịch sử",
+          "layer": "component",
+          "children": [
+            {
+              "id": "abandon-resume.2.0",
+              "title": "Mở lại phòng",
+              "layer": "hook",
+              "children": [],
+              "file": "client/src/features/InterviewRoom/hooks/useInterviewSession.ts",
+              "symbols": [
+                "useInterviewSession"
+              ],
+              "does": "Tải lại phiên từ server: câu hỏi, câu trả lời đã lưu, câu đang hỏi. Phiên ABANDONED → báo \"đã bỏ phiên\" thay vì vào phòng."
+            }
+          ],
+          "file": "client/src/features/InterviewHistory/HistoryTable.tsx",
+          "symbols": [
+            "HistoryTable"
+          ],
+          "does": "Phiên IN_PROGRESS hiện nút \"Tiếp tục\" mở lại phòng; phiên ABANDONED hiện \"Đã bỏ dở\" (hoặc \"Tự đóng\") và không mở lại được.",
+          "how": [
+            "Phiên kết thúc sớm ghi \"Hoàn thành (kết thúc sớm)\"."
+          ]
+        },
+        {
+          "id": "abandon-resume.3",
+          "title": "Analytics bỏ phiên kết thúc sớm",
+          "layer": "repository",
+          "children": [],
+          "file": "src/repositories/interview.repository.ts",
+          "symbols": [
+            "getAnalytics"
+          ],
+          "does": "Chỉ tính phiên COMPLETED đủ buổi: thêm điều kiện `endedEarly ≠ true` vì phiên chấm 2–4 câu không so sánh được với phiên đủ 5 chủ đề."
+        }
+      ]
+    },
+    {
       "id": "history-analytics",
       "title": "Lịch sử & thống kê cá nhân",
       "group": "INTERVIEW",
@@ -8187,6 +8376,7 @@
     "client/src/features/InterviewResult/components/JdCoverageSummary.tsx": "Khối \"Theo yêu cầu JD\": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa.",
     "client/src/features/InterviewResult/components/LearningPathView.tsx": "Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.",
     "client/src/features/InterviewResult/components/RadarScoreChart.tsx": "Biểu đồ radar điểm theo từng tiêu chí.",
+    "client/src/features/InterviewRoom/components/AbandonSessionControl.tsx": "Nút \"Kết thúc buổi\" trong phòng phỏng vấn (M2) + hộp xác nhận: bỏ phiên (không chấm) hoặc, với phiên hội thoại đã trả lời ≥ 2 câu chính, kết thúc sớm và chấm phần đã trả lời. Gọi POST /interviews/:id/abandon.",
     "client/src/features/InterviewRoom/components/InterviewLoadingScreen.tsx": "Màn hình chờ trong lúc hệ thống chuẩn bị câu hỏi.",
     "client/src/features/InterviewRoom/components/ProgressBar.tsx": "Thanh tiến độ số câu đã trả lời.",
     "client/src/features/InterviewRoom/components/QuestionCard.tsx": "Thẻ hiển thị một câu hỏi (giai đoạn, ngữ cảnh từ CV/JD).",
@@ -8271,7 +8461,7 @@
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
     "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions.",
     "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).",
-    "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService).",
+    "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService), abandon (InterviewAbandonmentService, M2).",
     "src/controllers/level.controller.ts": "Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).",
     "src/controllers/profile.controller.ts": "Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent), xoá tài khoản (M3).",
     "src/controllers/role.controller.ts": "Nhận request API danh mục vị trí công việc (xem; admin thêm/sửa/xoá).",
@@ -8283,6 +8473,7 @@
     "src/domain/interview/types.ts": "Kiểu domain dùng chung: interface `IAiProvider` (generateQuestions, evaluateAnswers, extractDocument tuỳ chọn), DTO câu hỏi/đánh giá.",
     "src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts": "Job `EVALUATE_ANSWERS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'SUBMIT_ANSWERS') (chấm điểm bằng AI).",
     "src/domain/jobs/handlers/GenerateQuestionJobHandler.ts": "Job `GENERATE_QUESTIONS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'GENERATE_QUESTIONS') (ngân hàng câu hỏi + AI dự phòng).",
+    "src/domain/jobs/handlers/InterviewInactivityJobHandler.ts": "Job mỗi giờ (M2) đóng các phiên phỏng vấn bỏ dở: PENDING / IN_PROGRESS không hoạt động quá INTERVIEW_INACTIVITY_HOURS (mặc định 24) → ABANDONED (abandonReason INACTIVE). Chỉ log số phiên đã đóng.",
     "src/domain/jobs/handlers/RetentionDryRunJobHandler.ts": "Job hằng ngày (M3) chạy DataRetentionService.runRetentionBatch ở chế độ DRY-RUN: chỉ đếm số phiên đã quá hạn xoá nội dung / xoá hẳn, ghi RetentionRun + log số đếm; KHÔNG xoá gì.",
     "src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts": "Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode `PENDING_REVIEW` cho admin duyệt.",
     "src/domain/jobs/IJobHandler.ts": "Interface cho một job chạy nền (tên job + hàm xử lý).",
@@ -8352,7 +8543,7 @@
     "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
     "src/routes/index.ts": "Gom tất cả router con và gắn vào tiền tố /api/v1.",
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
-    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry",
+    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon",
     "src/routes/level.route.ts": "Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · DELETE / (xoá tài khoản, M3) · POST /cv-consent",
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
@@ -8420,6 +8611,7 @@
     "src/services/intake/DocumentKindClassifier.ts": "Chấm điểm 0 token \"văn bản này giống CV hay giống JD\" bằng tiêu đề mục và cụm từ đặc trưng, để ParseQualityGuard từ chối file không phải CV/JD hoặc bị tải nhầm ô (CV ↔ JD) trước khi gọi AI.",
     "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
     "src/services/intake/skill-text-verification.ts": "Hậu kiểm kỹ năng AI trích từ CV (H3, 0 token): kỹ năng mà tên/alias của nó (hoặc của một kỹ năng con) không xuất hiện trong chữ của CV bị đánh dấu `textVerified: false` và giảm bằng chứng trước khi vào Fit.",
+    "src/services/interview/InterviewAbandonmentService.ts": "Bỏ dở / kết thúc sớm phiên phỏng vấn (M2): người dùng bấm \"Bỏ phiên\" → ABANDONED; phiên hội thoại đã trả lời ≥ 2 câu chính có thể \"Kết thúc sớm\" và chấm phần đã trả lời; job quét phiên quá lâu không hoạt động → ABANDONED.",
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
     "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",

@@ -1,6 +1,6 @@
 // Tác dụng: Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get,
 //   SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService,
-//   luồng Outbox), turns (ConversationService).
+//   luồng Outbox), turns (ConversationService), abandon (InterviewAbandonmentService, M2).
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được gọi từ: routes/interview.route.ts.
@@ -9,6 +9,7 @@
  *   generateQuestions / submitAnswers / retryEvaluation → InterviewWorkflowService (Outbox, 202). saveProgress → InterviewWorkflowService (200).
  *   (M1, 25/11/2026: đã gỡ nhánh cũ không Idempotency-Key / không expectedVersion; validator bắt buộc các trường này.)
  *   answerTurn → ConversationService (phỏng vấn hội thoại).  streamStatus → SSE nghe InterviewEventBus.
+ *   abandonSession → InterviewAbandonmentService (bỏ phiên / kết thúc sớm và chấm phần đã trả lời).
  * → Đọc tiếp: services/interview/InterviewWorkflowService.ts, services/conversation/ConversationService.ts.
  */
 import { injectable, inject } from 'tsyringe';
@@ -18,6 +19,8 @@ import { InterviewService } from '../services/interview/InterviewService';
 import { InterviewSetupSuggestionService } from '../services/selection/InterviewSetupSuggestionService';
 import { IEventPublisher } from '../domain/events/IEventPublisher';
 import { ConversationService } from '../services/conversation/ConversationService';
+import { InterviewAbandonmentService } from '../services/interview/InterviewAbandonmentService';
+import { logger } from '../infrastructure/logging/logger';
 import { AppError } from '../utils/AppError';
 import { catchAsync } from '../utils/catch-async';
 
@@ -30,8 +33,30 @@ export class InterviewController {
     @inject(InterviewSetupSuggestionService)
     private readonly setupSuggestionService?: InterviewSetupSuggestionService,
     @inject(ConversationService)
-    private readonly conversationService?: ConversationService
+    private readonly conversationService?: ConversationService,
+    @inject(InterviewAbandonmentService)
+    private readonly abandonmentService?: InterviewAbandonmentService
   ) {}
+
+  /**
+   * POST /api/interviews/:id/abandon (M2)
+   * Bo phien (ABANDONED) hoac ket thuc som va cham phan da tra loi (evaluateAnswered -> EVALUATING, 202).
+   */
+  abandonSession = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    if (!this.abandonmentService) {
+      throw new AppError('Abandon unavailable', 500, 'ABANDON_UNAVAILABLE');
+    }
+    const { expectedVersion, evaluateAnswered } = req.body;
+    const result = await this.abandonmentService.abandon(
+      req.params.id as string,
+      req.user!._id.toString(),
+      req.get('Idempotency-Key') as string,
+      expectedVersion,
+      evaluateAnswered === true
+    );
+    if (!result.replayed) logger.info('interview.abandoned', { reasonCode: result.endedEarly ? 'ENDED_EARLY' : 'USER' });
+    res.status(result.status === 'EVALUATING' ? 202 : 200).json({ success: true, data: result });
+  });
 
   /**
    * POST /api/interviews/:id/turns
@@ -93,7 +118,7 @@ export class InterviewController {
 
     writeStatus(current.status, current.version, current.updatedAt);
 
-    if (current.status === 'COMPLETED' || current.status === 'FAILED') {
+    if (current.status === 'COMPLETED' || current.status === 'FAILED' || current.status === 'ABANDONED') {
       res.end();
       return;
     }

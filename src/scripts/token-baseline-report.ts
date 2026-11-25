@@ -18,7 +18,8 @@ const OUTPUT_PATH = 'docs/metrics/token-baseline.md';
 // nothing left to compare the "after" numbers against.
 async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
   // ANSWER_TURN (luot hoi thoai) khong co ProviderUsageAttempt rieng; token probe nam o session.metadata.
-  const operations = await OperationRecordModel.find({ status: 'SUCCEEDED', action: { $ne: 'ANSWER_TURN' } })
+  // ABANDON_SESSION (M2, bo phien) khong goi AI.
+  const operations = await OperationRecordModel.find({ status: 'SUCCEEDED', action: { $nin: ['ANSWER_TURN', 'ABANDON_SESSION'] } })
     .sort({ updatedAt: -1 })
     .limit(SAMPLE_SIZE)
     .lean();
@@ -29,7 +30,7 @@ async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
       operationId: operation._id,
       status: 'SUCCEEDED',
     }).sort({ attempt: -1 }).lean();
-    if (!attempt?.usage || operation.action === 'ANSWER_TURN') continue;
+    if (!attempt?.usage || operation.action === 'ANSWER_TURN' || operation.action === 'ABANDON_SESSION') continue;
     rows.push({
       sessionId: operation.targetId.toString(),
       flow: 'OUTBOX',

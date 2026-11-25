@@ -83,6 +83,9 @@ export interface InterviewSession {
   // C1: FAILED + 'EVALUATION' = AI cham loi, cau tra loi van con, cham lai duoc; 'GENERATION' = khong phuc hoi.
   failedStage?: 'GENERATION' | 'EVALUATION' | null;
   safeErrorCode?: string | null;
+  // M2: phien bo do / ket thuc som (chi cham phan da tra loi).
+  abandonReason?: 'USER' | 'INACTIVE' | null;
+  endedEarly?: boolean;
   // C1: diem so bo 0 token (do phu y chinh), chi co khi AI cham loi; KHONG phai diem chinh thuc.
   provisionalEvaluation?: ProvisionalEvaluation | null;
   learningPath?: {

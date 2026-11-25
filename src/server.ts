@@ -21,6 +21,7 @@ import { GenerateQuestionJobHandler } from "./domain/jobs/handlers/GenerateQuest
 import { EvaluateAnswersJobHandler } from "./domain/jobs/handlers/EvaluateAnswersJobHandler";
 import { TaxonomyProposalJobHandler } from "./domain/jobs/handlers/TaxonomyProposalJobHandler";
 import { RetentionDryRunJobHandler, RETENTION_DRY_RUN_JOB } from "./domain/jobs/handlers/RetentionDryRunJobHandler";
+import { InterviewInactivityJobHandler, INTERVIEW_INACTIVITY_SWEEP_JOB } from "./domain/jobs/handlers/InterviewInactivityJobHandler";
 import { AgendaJobScheduler } from "./infrastructure/jobs/AgendaJobScheduler";
 import { OutboxDispatcher } from "./infrastructure/jobs/OutboxDispatcher";
 
@@ -39,6 +40,7 @@ const startServer = async () => {
     jobScheduler.registerHandler(container.resolve(EvaluateAnswersJobHandler));
     jobScheduler.registerHandler(container.resolve(TaxonomyProposalJobHandler));
     jobScheduler.registerHandler(container.resolve(RetentionDryRunJobHandler));
+    jobScheduler.registerHandler(container.resolve(InterviewInactivityJobHandler));
     
     // Start Queue
     await jobScheduler.start();
@@ -47,6 +49,8 @@ const startServer = async () => {
     await jobScheduler.scheduleRecurring("24 hours", "TAXONOMY_PROPOSAL_SCAN", {});
     // M3: dem du lieu qua han retention moi ngay (CHI dry-run, khong xoa); bat xoa that can duyet rieng.
     await jobScheduler.scheduleRecurring("24 hours", RETENTION_DRY_RUN_JOB, {});
+    // M2: dong phien bo do (PENDING / IN_PROGRESS qua INTERVIEW_INACTIVITY_HOURS khong hoat dong) moi gio.
+    await jobScheduler.scheduleRecurring("1 hour", INTERVIEW_INACTIVITY_SWEEP_JOB, {});
     const outboxDispatcher = container.resolve(OutboxDispatcher);
     await outboxDispatcher.start();
 

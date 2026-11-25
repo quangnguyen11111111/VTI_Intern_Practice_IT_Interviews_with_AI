@@ -89,6 +89,14 @@ export const useInterviewSession = (sessionId: string) => {
         }
         throw new Error('Lỗi trong quá trình xử lý bằng AI.');
       }
+      if (data.status === 'ABANDONED') {
+        // M2: phien da bo (nguoi dung bo hoac qua lau khong hoat dong) -> khong mo lai duoc.
+        throw new Error(
+          data.abandonReason === 'INACTIVE'
+            ? 'Phiên này đã tự đóng vì quá lâu không hoạt động. Hãy tạo phiên mới.'
+            : 'Bạn đã bỏ phiên này. Hãy tạo phiên mới để luyện tiếp.'
+        );
+      }
 
       setSession(data);
       

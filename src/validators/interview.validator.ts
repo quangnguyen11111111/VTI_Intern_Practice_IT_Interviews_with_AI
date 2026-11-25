@@ -161,6 +161,19 @@ export const interviewRetryEvaluationSchema = z.object({
   headers: idempotencyHeadersSchema,
 });
 
+// M2: bo phien / ket thuc som. evaluateAnswered = true: cham phan da tra loi (phien hoi thoai, >= 2 cau chinh).
+export const interviewAbandonSchema = z.object({
+  body: z
+    .object({
+      expectedVersion: z.number().int().nonnegative(),
+      evaluateAnswered: z.boolean().optional().default(false),
+    })
+    .strict(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+  headers: idempotencyHeadersSchema,
+});
+
 export const interviewTurnSchema = z.object({
   body: turnBodySchema,
   params: idParamsSchema,
@@ -206,7 +219,7 @@ export const interviewHistoryQuerySchema = z
         role: optionalTrimmedString,
         level: optionalTrimmedString,
         technology: optionalTrimmedString,
-        status: z.enum(['PENDING', 'GENERATING', 'IN_PROGRESS', 'EVALUATING', 'COMPLETED', 'FAILED']).optional(),
+        status: z.enum(['PENDING', 'GENERATING', 'IN_PROGRESS', 'EVALUATING', 'COMPLETED', 'FAILED', 'ABANDONED']).optional(),
         from: dateQuery,
         to: dateQuery,
         sort: z.enum(['newest', 'oldest']).default('newest'),

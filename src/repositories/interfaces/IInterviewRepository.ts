@@ -45,6 +45,10 @@ export interface InterviewEntity {
   safeErrorCode?: string | null;
   // C1: FAILED + EVALUATION = cham loi, cham lai duoc; FAILED + GENERATION = khong phuc hoi.
   failedStage?: 'GENERATION' | 'EVALUATION' | null;
+  // M2: phien bo do / ket thuc som (xem InterviewAbandonmentService).
+  abandonedAt?: Date | null;
+  abandonReason?: 'USER' | 'INACTIVE' | null;
+  endedEarly?: boolean;
   setupData: InterviewSetupPayload;
   // Phien hoi thoai theo luot: ban rut gon cho client; null voi phien bai thi cu.
   conversation?: import('../../domain/interview/conversation').ConversationSummary | null;

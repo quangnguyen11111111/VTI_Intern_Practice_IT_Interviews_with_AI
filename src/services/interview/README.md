@@ -8,6 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`InterviewAbandonmentService.ts`](InterviewAbandonmentService.ts) | Bỏ dở / kết thúc sớm phiên phỏng vấn (M2): người dùng bấm "Bỏ phiên" → ABANDONED; phiên hội thoại đã trả lời ≥ 2 câu chính có thể "Kết thúc sớm" và chấm phần đã trả lời; job quét phiên quá lâu không hoạt động → ABANDONED. |
 | [`InterviewOperationProcessor.ts`](InterviewOperationProcessor.ts) | Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`. |
 | [`provisional-evaluation.ts`](provisional-evaluation.ts) | Tính "điểm sơ bộ" 0 token khi AI chấm điểm thất bại hết lượt thử (C1): độ phủ ý chính từng câu (AnswerAssessor) → điểm 0–10 → điểm tổng bằng cùng công thức với điểm chính thức. |
 | [`InterviewService.ts`](InterviewService.ts) | Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê. |

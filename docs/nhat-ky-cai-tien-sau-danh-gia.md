@@ -493,3 +493,73 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 **Kết quả:** nhánh `services/fit/**` **76,11% → 90,94%** (693/762) trên cả suite; `npm run test:coverage` không còn lỗi ngưỡng nào. Backend 853/854.
 
 **Lưu ý:** CI vẫn chưa xanh hoàn toàn vì test có sẵn `google-identity` #3 (email `ME` viết hoa từ commit đổi tên VTI→ME, ghi trong `CLAUDE.md`). Đó là việc riêng, chưa sửa trong đợt này.
+
+## Phase 4 (nhánh `feature/REVIEW-4-trai-nghiem-vong-luyen-tap`)
+
+### M2. Bỏ dở / kết thúc sớm / tiếp tục phiên ✅
+
+**Vấn đề.** Không có cách huỷ hay bỏ dở phiên: không có route nào ngoài nộp bài, model không có hạn phiên. Phiên `IN_PROGRESS` nằm mãi trong lịch sử. Vì chưa bao giờ kết thúc nên phiên đó không có `terminalAt`, cũng không bao giờ tới mốc xoá dữ liệu (retention chỉ quét phiên đã kết thúc).
+
+**Luồng mới:**
+
+```
+Người dùng bấm "Kết thúc buổi" (phòng hội thoại hoặc phòng bài thi)
+  → hộp xác nhận: [Chấm phần đã trả lời] (chỉ phiên hội thoại, ≥ 2 câu chính) | [Bỏ phiên, không chấm] | [Tiếp tục]
+  → POST /interviews/:id/abandon  { expectedVersion, evaluateAnswered }  + Idempotency-Key
+      → InterviewAbandonmentService.abandon (MỘT transaction)
+          cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 IDEMPOTENCY_CONFLICT
+          trạng thái ∉ {PENDING, IN_PROGRESS} → 409 INTERVIEW_NOT_ABANDONABLE; version lệch → 409 STATE_CONFLICT
+          evaluateAnswered:
+            đủ ≥ 2 câu chính → enqueueEvaluation(câu MAIN + FOLLOW_UP đã trả lời, bỏ câu đang hỏi dở)
+                              → CAS IN_PROGRESS → EVALUATING, endedEarly = true            → 202
+            không đủ / phiên bài thi → 409 EARLY_EVALUATION_NOT_ALLOWED (transaction huỷ, không để lại gì)
+          không: CAS {status, version} → ABANDONED (abandonReason USER) + mốc retention 30 / 365 ngày → 200
+Job INTERVIEW_INACTIVITY_SWEEP (mỗi giờ) → expireInactive: PENDING / IN_PROGRESS có updatedAt cũ hơn
+  INTERVIEW_INACTIVITY_HOURS (mặc định 24) → CAS từng phiên → ABANDONED (abandonReason INACTIVE)
+Lịch sử: IN_PROGRESS → nút "Tiếp tục" (mở lại phòng, câu trả lời đã lưu trên server); ABANDONED → "Đã bỏ dở" / "Tự đóng", không mở được
+```
+
+**File thay đổi:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/services/interview/InterviewAbandonmentService.ts`](../src/services/interview/InterviewAbandonmentService.ts) (mới) | `abandon(...)` và `expireInactive(hours)` như luồng trên. Dùng lại `transaction`, `enqueueEvaluation`, `sha256`, `canonicalize` của `InterviewWorkflowService` (không chép lại logic Outbox). |
+| [`src/domain/jobs/handlers/InterviewInactivityJobHandler.ts`](../src/domain/jobs/handlers/InterviewInactivityJobHandler.ts) (mới) + `server.ts`, `config/di.ts` | Job `INTERVIEW_INACTIVITY_SWEEP` lên lịch "1 hour"; log `interview.inactivity_sweep` (số phiên đã đóng), lỗi chỉ log `interview.inactivity_sweep_failed`. |
+| [`domain/interview/types.ts`](../src/domain/interview/types.ts), [`constants.ts`](../src/domain/interview/constants.ts) | `InterviewStatus` thêm `ABANDONED` (bảng "bước chuyển → hàm" thêm 3 dòng); `MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION = 2`. |
+| [`models/interview-session.model.ts`](../src/models/interview-session.model.ts), [`models/operation-record.model.ts`](../src/models/operation-record.model.ts) | Phiên thêm `abandonedAt`, `abandonReason` (`USER` / `INACTIVE`), `endedEarly`; OperationRecord thêm action `ABANDON_SESSION` (biên nhận SUCCEEDED, hết hạn sau 7 ngày, worker không nhận). |
+| [`routes/interview.route.ts`](../src/routes/interview.route.ts), [`validators/interview.validator.ts`](../src/validators/interview.validator.ts), [`controllers/interview.controller.ts`](../src/controllers/interview.controller.ts) | `POST /:id/abandon` (bắt buộc Idempotency-Key + `expectedVersion`; giới hạn tần suất chung với lưu nháp); lịch sử lọc được `status=ABANDONED`; SSE coi ABANDONED là trạng thái cuối. |
+| [`repositories/interview.repository.ts`](../src/repositories/interview.repository.ts) | Trả `abandonReason`, `endedEarly` ở chi tiết phiên và lịch sử; **analytics bỏ phiên `endedEarly`**. |
+| [`services/retention/retention-policy.ts`](../src/services/retention/retention-policy.ts) | `TERMINAL_STATUSES` thêm `ABANDONED`, nên phiên bỏ dở cũng tới mốc xoá dữ liệu. |
+| [`config/env.ts`](../src/config/env.ts), `.env.example` | `INTERVIEW_INACTIVITY_HOURS` (mặc định 24, số nguyên ≥ 1). |
+| [`infrastructure/logging/logger.ts`](../src/infrastructure/logging/logger.ts) | Thêm 3 sự kiện. **Sửa lỗi của chính M3:** logger chỉ in các trường số có trong danh sách cố định, mà `deleted`, `contentEligible`, `recordEligible` chưa có trong danh sách → log `account.deleted` / `retention.dry_run` trước đây **không có số đếm nào**. Đã thêm 3 trường đó và `expired`. |
+| [`scripts/token-baseline-report.ts`](../src/scripts/token-baseline-report.ts) | Bỏ `ABANDON_SESSION` khỏi báo cáo token (không gọi AI). |
+| Client [`features/InterviewRoom/components/AbandonSessionControl.tsx`](../client/src/features/InterviewRoom/components/AbandonSessionControl.tsx) (mới) | Nút "Kết thúc buổi" + hộp xác nhận; nói rõ lượt phỏng vấn ngày **không được hoàn**. Gắn vào `ConversationRoom` (đếm câu chính đã trả lời) và `ExamRoom` trong `InterviewRoom.tsx` (chỉ "Bỏ phiên"). |
+| Client `services/api/interviewApi.ts`, `InterviewRoom/hooks/useInterviewSession.ts`, `InterviewHistory/HistoryTable.tsx`, `HistoryFilters.tsx`, `pages/InterviewResultPage.tsx` | API `abandonSession` (khoá chống trùng gắn version + lựa chọn); mở phiên ABANDONED → báo "đã bỏ phiên / tự đóng"; lịch sử: "Tiếp tục", "Đã bỏ dở", "Tự đóng (quá lâu không hoạt động)", "Hoàn thành (kết thúc sớm)"; trang kết quả phiên kết thúc sớm có ghi chú và chỉ liệt kê câu đã trả lời. |
+| Tài liệu | `openapi.yaml` (endpoint mới + enum), `data_model.md`, sơ đồ trạng thái `architecture.md`, sơ đồ luồng mới **"Bỏ dở / kết thúc sớm / tiếp tục phiên"** (`flows/interview/abandon-resume.ts`, 28 chức năng), README 5 thư mục. |
+
+**Quyết định thiết kế (để trả lời hội đồng):**
+- **Không cho bỏ khi GENERATING / EVALUATING:** lúc đó worker đang giữ lệnh trong Outbox. Bỏ giữa chừng thì worker xong việc vẫn CAS vào một phiên đã ABANDONED (CAS sẽ trượt, nhưng lệnh và quota giữ chỗ bị treo). Đợi vài giây cho xong rồi bỏ thì đơn giản và an toàn hơn.
+- **Không hoàn lượt phỏng vấn ngày:** lượt bị trừ lúc sinh câu hỏi, và AI đã chạy thật. Nếu hoàn thì người dùng có thể tạo rồi bỏ liên tục để lấy câu hỏi mà không bị giới hạn. Phiên PENDING chưa sinh câu hỏi nên chưa bị trừ gì.
+- **Ngưỡng 2 câu chính khi chấm sớm:** 1 câu không đủ để nhận xét cả buổi (4 chiều kỹ năng, lộ trình học). Phiên bài thi không cần "chấm sớm" vì nộp bài với câu bỏ trống đã có sẵn.
+- **Phiên kết thúc sớm không vào analytics:** điểm tính bằng cùng công thức (`scoring.ts`) nhưng trên 2–4 câu nên không so sánh được với buổi đủ 5 chủ đề. Nếu tính vào thì người dùng có thể dừng sau 2 câu tốt để kéo điểm trung bình lên.
+- **Job dùng CAS từng phiên theo version:** job đọc danh sách xong mà người dùng trả lời đúng lúc đó thì version đổi, CAS trượt, phiên giữ nguyên. Test giả lập đúng tình huống này.
+
+**Test:**
+- Mới [`tests/interview/session-abandon.integration.test.ts`](../tests/interview/session-abandon.integration.test.ts) (7 test, replica set thật):
+  - Bỏ phiên → ABANDONED + mốc retention đúng 30 ngày; không tạo Outbox / quota.
+  - Gửi lặp cùng khoá → `replayed`; cùng khoá khác nội dung → 409; bỏ lần hai → 409; lịch sử lọc được ABANDONED.
+  - Sai version → 409; đang EVALUATING → 409; thiếu Idempotency-Key → 400; người khác → 403.
+  - Kết thúc sớm 2 câu chính → bản nộp đúng 3 câu (2 chính + 1 nối tiếp, **không có câu đang hỏi**) → worker chấm → COMPLETED 6/10, `endedEarly`, **analytics = 0 phiên**.
+  - 1 câu chính hoặc phiên bài thi → 409, transaction huỷ sạch (không OperationRecord / bản nộp).
+  - Job chỉ đóng PENDING / IN_PROGRESS quá hạn, không đụng phiên mới hoặc đã COMPLETED.
+  - CAS: phiên đổi version trong lúc quét thì không bị đóng.
+  - Logger giữ các trường số đếm.
+- Client mới [`AbandonSessionControl.test.tsx`](../client/src/features/InterviewRoom/components/AbandonSessionControl.test.tsx) (4 test): phiên bài thi chỉ có bỏ phiên; < 2 câu chính không có nút chấm; ≥ 2 câu gọi API với `evaluateAnswered = true`; API lỗi giữ hộp thoại và hiện lỗi.
+- Client `InterviewHistoryPage.test.tsx`: IN_PROGRESS hiện nút "Tiếp tục"; thêm test ABANDONED ("Đã bỏ dở" / "Tự đóng", nút bị khoá) và "Hoàn thành (kết thúc sớm)".
+
+**Kiểm chứng:** backend 860/861 (chỉ `google-identity` #3 có sẵn), client 177/177, `tsc` + `eslint` sạch.
+
+**Hội đồng có thể hỏi:**
+- *"Người dùng đóng tab giữa chừng thì sao?"* → Phiên vẫn IN_PROGRESS, câu trả lời từng lượt đã lưu trên server, lịch sử có nút "Tiếp tục". Không quay lại trong 24 giờ thì job đóng phiên (ABANDONED, INACTIVE) và phiên đi vào vòng đời retention như mọi phiên kết thúc.
+- *"Bấm 'Bỏ phiên' hai lần (mạng chập chờn) có sao không?"* → Khoá chống trùng gắn với version + lựa chọn, nên lần bấm thứ hai dùng lại khoá cũ và nhận lại đúng kết quả cũ (`replayed: true`), không tạo lệnh thứ hai.
+- *"Vì sao có hai đường vào ABANDONED mà không sợ tranh chấp?"* → Cả hai đều là CAS theo `{status, version}`. Lệnh nào tới trước thì thắng, lệnh sau trượt (người dùng nhận 409, job bỏ qua phiên đó).

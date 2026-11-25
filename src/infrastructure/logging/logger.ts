@@ -19,6 +19,8 @@ export const events = [
   'intake.extraction_fallback',
   // M3: xoa tai khoan / job retention — chi so dem, actorIdHash.
   'account.deleted', 'retention.dry_run', 'retention.failed',
+  // M2: bo phien / job dong phien khong hoat dong — chi so dem.
+  'interview.abandoned', 'interview.inactivity_sweep', 'interview.inactivity_sweep_failed',
   // P4-21: chuyen giong noi thanh chu — chi so do, khong bao gio co noi dung loi noi.
   'stt.transcribed', 'stt.suspect_output', 'stt.failed',
 ] as const;
@@ -43,6 +45,7 @@ export interface LogFields {
   updated?: number;
   skippedKnown?: number;
   deleted?: number;
+  expired?: number;
   contentEligible?: number;
   recordEligible?: number;
   reasonCode?: string;
@@ -69,7 +72,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens', 'deleted', 'contentEligible', 'recordEligible', 'expired']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }

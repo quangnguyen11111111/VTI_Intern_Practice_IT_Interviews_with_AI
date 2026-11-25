@@ -140,6 +140,11 @@ export const InterviewResultPage: React.FC = () => {
     );
   }
 
+  // M2: phien ket thuc som -> chi hien cac cau da tra loi (cau dang hoi do khong duoc cham).
+  const resultQuestions = session.endedEarly
+    ? (session.questions || []).filter((q) => !!q.answeredAt)
+    : session.questions || [];
+
   return (
     <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-8">
@@ -184,6 +189,13 @@ export const InterviewResultPage: React.FC = () => {
           </div>
         </header>
 
+        {session.endedEarly && (
+          <div data-testid="ended-early-note" className="bg-amber-500/15 border border-amber-400/40 rounded-2xl px-5 py-3 text-sm text-amber-800">
+            Bạn đã kết thúc buổi sớm: điểm chỉ tính trên {resultQuestions.filter((q) => q.kind !== 'CLOSING').length} câu đã trả lời
+            và không đưa vào thống kê xu hướng (không so sánh được với buổi đủ 5 chủ đề).
+          </div>
+        )}
+
         {/* Radar Chart & Learning Path Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="bg-surface rounded-3xl p-6 shadow-sm border border-line flex flex-col">
@@ -199,7 +211,7 @@ export const InterviewResultPage: React.FC = () => {
 
         {session.setupData.fitAssessmentId && (
           <JdCoverageSummary
-            questions={session.questions || []}
+            questions={resultQuestions}
             language={language}
             jobTitle={session.setupData.targetJobTitle}
           />
@@ -208,7 +220,7 @@ export const InterviewResultPage: React.FC = () => {
         {/* Detailed Feedback Section */}
         <div>
           <h3 className="text-2xl font-bold text-fg mb-6">Chi tiết nhận xét (Feedback)</h3>
-          <FeedbackList questions={session.questions || []} language={language} />
+          <FeedbackList questions={resultQuestions} language={language} />
         </div>
 
       </div>

@@ -1,7 +1,8 @@
 // Tác dụng: Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê
 //   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
 //   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
-//   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry
+//   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry ·
+//   POST /:id/abandon
 import { Router } from 'express';
 import {
   authenticate,
@@ -13,6 +14,7 @@ import { container } from '../config/di';
 import { uploadMiddleware, verifyDocumentSignature } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import {
+  interviewAbandonSchema,
   interviewActionSchema,
   interviewAnalyticsQuerySchema,
   interviewCreateSchema,
@@ -265,6 +267,18 @@ router.post(
   validate(interviewRetryEvaluationSchema),
   aiRateLimit,
   interviewController.retryEvaluation
+);
+
+// M2: bo phien (ABANDONED) hoac ket thuc som va cham phan da tra loi (evaluateAnswered). Bat buoc Idempotency-Key +
+// expectedVersion. Han muc dung chung progressRateLimit; cham som KHONG tru them quota phong van ngay (da tru luc sinh cau).
+router.post(
+  '/:id/abandon',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  validate(interviewAbandonSchema),
+  progressRateLimit,
+  interviewController.abandonSession
 );
 
 export default router;

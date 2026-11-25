@@ -31,6 +31,11 @@ export interface IInterviewSessionDocument
   activeOperationId?: mongoose.Types.ObjectId | null;
   failedStage?: 'GENERATION' | 'EVALUATION' | null;
   safeErrorCode?: string | null;
+  // M2: phien bo do. USER = nguoi dung bam "Bo phien"; INACTIVE = job tu dong dong vi qua lau khong hoat dong.
+  abandonedAt?: Date | null;
+  abandonReason?: 'USER' | 'INACTIVE' | null;
+  // M2: nguoi dung "Ket thuc som" va chon cham phan da tra loi -> diem chi tren so cau thuc te, khong vao analytics.
+  endedEarly?: boolean;
   setupData: InterviewSetupPayload;
   // Phien hoi thoai theo luot; null voi phien bai thi 5 cau cu.
   conversation?: ConversationState | null;
@@ -76,7 +81,7 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'GENERATING', 'IN_PROGRESS', 'EVALUATING', 'COMPLETED', 'FAILED'],
+      enum: ['PENDING', 'GENERATING', 'IN_PROGRESS', 'EVALUATING', 'COMPLETED', 'FAILED', 'ABANDONED'],
       default: 'PENDING',
       required: true
     },
@@ -90,6 +95,9 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
     },
     failedStage: { type: String, enum: ['GENERATION', 'EVALUATION', null], default: null },
     safeErrorCode: { type: String, default: null },
+    abandonedAt: { type: Date, default: null },
+    abandonReason: { type: String, enum: ['USER', 'INACTIVE', null], default: null },
+    endedEarly: { type: Boolean, default: false },
       terminalAt: { type: Date, default: null },
       contentPurgeAt: { type: Date, default: null },
       recordPurgeAt: { type: Date, default: null },

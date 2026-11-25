@@ -85,8 +85,12 @@ stateDiagram-v2
     EVALUATING --> COMPLETED : AI Evaluated
     EVALUATING --> FAILED : Evaluation Error
     FAILED --> EVALUATING : Chấm lại (chỉ khi failedStage = EVALUATION)
+    PENDING --> ABANDONED : Bỏ phiên / quá hạn không hoạt động (M2)
+    IN_PROGRESS --> ABANDONED : Bỏ phiên / quá hạn không hoạt động (M2)
+    IN_PROGRESS --> EVALUATING : Kết thúc sớm, chấm phần đã trả lời (M2)
     COMPLETED --> [*]
     FAILED --> [*]
+    ABANDONED --> [*]
 ```
 
 Mỗi bước chuyển là một câu `updateOne({ _id, status: cũ, version }, …)`; lệnh gọi không hợp lệ trong trạng thái hiện tại (vd gọi `/generate` khi đang ở `IN_PROGRESS`) hoặc hai request ghi đồng thời đều nhận 409 `STATE_CONFLICT`. Bảng "bước chuyển → hàm thực hiện" ở chú thích kiểu `InterviewStatus` (`src/domain/interview/types.ts`) và ADR 002 mục 4.

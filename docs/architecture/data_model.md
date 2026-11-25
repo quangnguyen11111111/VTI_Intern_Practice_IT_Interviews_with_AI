@@ -43,7 +43,7 @@ erDiagram
         String description "Optional"
         ObjectId candidateId FK "Ref: Users"
         ObjectId promptId FK "Ref: SystemPrompts"
-        String status "Enum: PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED"
+        String status "Enum: PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED, ABANDONED (M2)"
         Array requiredSkills "List of skills (String)"
         String targetLevel "Enum: FRESHER, JUNIOR, MIDDLE, SENIOR"
         Date startedAt "Optional"
@@ -52,6 +52,9 @@ erDiagram
         String failureReason "Optional"
         String failedStage "Optional: GENERATION, EVALUATION (C1: EVALUATION = cham lai duoc)"
         Object provisionalEvaluation "Optional (C1): diem so bo 0 token {overallScore, items[], computedAt}"
+        Date abandonedAt "Optional (M2): luc phien bi bo"
+        String abandonReason "Optional (M2): USER (nguoi dung bo) | INACTIVE (job dong sau INTERVIEW_INACTIVITY_HOURS)"
+        Boolean endedEarly "M2: ket thuc som, chi cham phan da tra loi; khong vao analytics"
         Object aiPromptVersions "M1: phien ban prompt that trong code {generation, evaluation}"
         Date createdAt
         Date updatedAt

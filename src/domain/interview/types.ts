@@ -62,13 +62,19 @@ export interface LearningPathItem {
 //   EVALUATING  -> COMPLETED    InterviewOperationProcessor.commitEvaluation
 //   GENERATING / EVALUATING -> FAILED   InterviewOperationProcessor.handleProviderFailure (het luot thu)
 //   FAILED (failedStage EVALUATION) -> EVALUATING   InterviewWorkflowService.retryEvaluation (C1)
+//   PENDING / IN_PROGRESS -> ABANDONED   InterviewAbandonmentService.abandon (nguoi dung bo phien) /
+//                                        expireInactive (job INTERVIEW_INACTIVITY_SWEEP, qua lau khong hoat dong) (M2)
+//   IN_PROGRESS -> EVALUATING   InterviewAbandonmentService.abandon voi evaluateAnswered (ket thuc som, cham phan da tra loi)
 export type InterviewStatus =
   | 'PENDING'
   | 'GENERATING'
   | 'IN_PROGRESS'
   | 'EVALUATING'
   | 'COMPLETED'
-  | 'FAILED';
+  | 'FAILED'
+  // M2: phien bo do (nguoi dung bam "Bo phien" hoac qua INTERVIEW_INACTIVITY_HOURS khong hoat dong). Trang thai cuoi,
+  // khong co diem, khong vao analytics, khong mo lai duoc.
+  | 'ABANDONED';
 
 // C1: diem so bo khi AI khong cham duoc (0 token, tinh tu do phu y chinh). KHONG phai diem chinh thuc:
 // khong vao analytics, khong co nhan xet; cham lai bang AI thanh cong thi bi xoa.

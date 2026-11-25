@@ -17,6 +17,7 @@ const statuses: Array<{ value: InterviewHistoryStatus; label: string }> = [
   { value: 'EVALUATING', label: 'Đang đánh giá' },
   { value: 'COMPLETED', label: 'Hoàn thành' },
   { value: 'FAILED', label: 'Thất bại' },
+  { value: 'ABANDONED', label: 'Đã bỏ dở' },
 ];
 
 const selectClass = 'w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg-soft outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-500/25';

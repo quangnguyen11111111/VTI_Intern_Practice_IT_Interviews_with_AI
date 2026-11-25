@@ -19,6 +19,7 @@ import { QuestionNavigator } from './components/QuestionNavigator';
 import { QuestionCard } from './components/QuestionCard';
 import { computeSessionTimerSeconds } from './constants';
 import { ConversationRoom } from './ConversationRoom';
+import { AbandonSessionControl } from './components/AbandonSessionControl';
 
 type SessionState = ReturnType<typeof useInterviewSession>;
 
@@ -65,15 +66,16 @@ export const InterviewRoom: React.FC = () => {
         session={session}
         onSessionChange={replaceSession}
         onReload={refetch}
+        onAbandoned={() => navigate('/history')}
       />
     );
   }
 
-  return <ExamRoom sessionId={sessionId || ''} state={state} />;
+  return <ExamRoom sessionId={sessionId || ''} state={state} onAbandoned={() => navigate('/history')} />;
 };
 
 // Phien bai thi cu: 5 cau hien cung luc, tu luu nhap, nop mot lan.
-const ExamRoom: React.FC<{ sessionId: string; state: SessionState }> = ({ sessionId, state }) => {
+const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: () => void }> = ({ sessionId, state, onAbandoned }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const {
     session,
@@ -214,6 +216,19 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState }> = ({ sessio
                 Đã lưu
               </span>
             )}
+            {/* M2: bo phien bai thi (khong cham). Phien bai thi khong co "cham phan da tra loi": nop bai voi cau trong la du. */}
+            <AbandonSessionControl
+              sessionId={sessionId}
+              version={session.version}
+              lang="vi"
+              mainAnswered={null}
+              disabled={isSubmitting}
+              onDone={() => {
+                setIsSubmitting(true);
+                stopTimer();
+                onAbandoned();
+              }}
+            />
             <button
               onClick={() => handleSubmit(false)}
               className="px-6 py-2.5 border border-accent-300/70 text-accent-700 hover:bg-accent-300/10 font-bold rounded-xl transition-all shadow-lg shadow-forest-900/10 hover:-translate-y-0.5"

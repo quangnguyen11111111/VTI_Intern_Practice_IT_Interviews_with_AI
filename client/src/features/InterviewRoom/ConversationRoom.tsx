@@ -18,6 +18,7 @@ import { useVoiceAnswer } from './voice/useVoiceAnswer';
 import { MicButton, SpeakerToggle, VoiceConsentDialog, VoiceSettings } from './voice/VoiceControls';
 import { DEFAULT_SECONDS_PER_QUESTION, PHASE_LABEL, TURN_WARNING_SECONDS } from './constants';
 import { useBeforeUnload } from './hooks/useBeforeUnload';
+import { AbandonSessionControl } from './components/AbandonSessionControl';
 
 interface ConversationRoomProps {
   sessionId: string;
@@ -26,6 +27,8 @@ interface ConversationRoomProps {
   onSessionChange: (next: InterviewSession) => void;
   // Tai lai session tu server (khi xung dot phien ban / gui lap).
   onReload: () => Promise<void> | void;
+  // M2: goi sau khi nguoi dung bo phien (khong cham) -> roi phong.
+  onAbandoned?: () => void;
 }
 
 type Lang = 'vi' | 'en';
@@ -311,7 +314,7 @@ const AnswerComposer: React.FC<ComposerProps> = ({ sessionId, questionId, isClos
 };
 
 // Phong phong van hoi thoai: nguoi phong van hoi tung cau, cau tiep theo do cau tra loi truoc quyet dinh.
-export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, session, onSessionChange, onReload }) => {
+export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, session, onSessionChange, onReload, onAbandoned }) => {
   const [lang, setLang] = useState<Lang>(session.setupData?.language === 'EN' ? 'en' : 'vi');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -334,6 +337,12 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
     }
     return map;
   }, [questions]);
+
+  // M2: so cau CHINH da tra loi (co noi dung) -> du nguong thi duoc "cham phan da tra loi" khi ket thuc som.
+  const mainAnswered = useMemo(
+    () => questions.filter((q) => q.kind === 'MAIN' && !!q.answeredAt && !!q.candidateAnswer?.trim()).length,
+    [questions]
+  );
 
   const conversation = session.conversation;
   const currentId = conversation?.currentQuestionId ?? null;
@@ -492,6 +501,22 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({ sessionId, s
               onVoiceChange={(voiceURI) => updatePrefs({ voiceURI: { ...prefs.voiceURI, [lang]: voiceURI } })}
             />
           )}
+          <AbandonSessionControl
+            sessionId={sessionId}
+            version={session.version}
+            lang={lang}
+            mainAnswered={mainAnswered}
+            disabled={pending}
+            onDone={(result) => {
+              tts.stop();
+              if (result.status === 'EVALUATING') {
+                // Ket thuc som + cham: man hinh cho cham diem, xong tu chuyen sang trang ket qua.
+                onSessionChange({ ...session, status: 'EVALUATING', version: result.version, endedEarly: true });
+              } else {
+                onAbandoned?.();
+              }
+            }}
+          />
           <div className="bg-surface-3 p-1 rounded-lg inline-flex">
             {(['vi', 'en'] as const).map((value) => (
               <button
