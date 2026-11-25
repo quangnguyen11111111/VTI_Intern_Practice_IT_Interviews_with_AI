@@ -476,3 +476,20 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 **Hội đồng có thể hỏi:**
 - *"Sao không bỏ hẳn refresh token trong body?"* → Giữ cho client không phải trình duyệt (test tự động, script) và để chuyển đổi không phá 69 test hiện có. Trình duyệt luôn dùng chế độ cookie nên body của trình duyệt không bao giờ chứa token.
 - *"Cookie có làm lộ token khi gọi API khác không?"* → Không: `Path=/api/v1/auth` nên cookie chỉ đi kèm request xác thực.
+
+### T2. Coverage `services/fit/**` đạt ngưỡng 90% ✅
+
+**Vấn đề.** `npm run test:coverage` (bước CI) fail sẵn từ trước: nhánh `services/fit/**` 76,11% < ngưỡng 90% (đo 20/11 và đo lại 25/11, cùng số). Nghĩa là pipeline CI không thể xanh.
+
+**Cách làm:** chỉ thêm test, không đổi code. Đo từng file để chọn chỗ thiếu nhiều nhất (`TailoredCvService` thiếu 86 nhánh, `FitAssessmentService` 29, `CvTailoringService` 26):
+
+| Test mới | Phủ gì |
+|---|---|
+| [`tests/fit/tailored-cv-branches.unit.test.ts`](../tests/fit/tailored-cv-branches.unit.test.ts) (13) | Dựng bản nháp CV theo JD khi có / không có insights, đổi tên kỹ năng theo JD (RENAME), định dạng mốc năm, chọn vị trí chèn bullet (dự án / kinh nghiệm / không có), ưu tiên gợi ý AI đã lưu, làm sạch bản nháp (cắt độ dài, che email/SĐT), điểm ước tính bỏ qua bullet còn `[chỗ trống]`, `get / save / list` qua repository giả (người khác → 404). |
+| [`tests/fit/cv-tailoring-service.unit.test.ts`](../tests/fit/cv-tailoring-service.unit.test.ts) (10) | Gợi ý viết lại: 409 khi cần xác nhận trước, 404 khi không áp dụng; giữ gợi ý AI hợp lệ, loại câu bịa số liệu / bịa kỹ năng / không đổi gì; AI lỗi → câu mẫu; chọn đoạn CV gốc theo vị trí gap; xác nhận CONFIRM thay câu trả lời cũ; so sánh trước / sau. |
+| [`tests/fit/fit-comparison.unit.test.ts`](../tests/fit/fit-comparison.unit.test.ts) (1) | Cải thiện / giảm theo độ khớp hoặc theo bậc trạng thái, yêu cầu chỉ có ở một phía, thứ tự và số đếm. |
+| Thêm 3 test vào [`fit-assessment-service.unit.test.ts`](../tests/fit/fit-assessment-service.unit.test.ts) | Lộ trình học (mỗi kỹ năng một mục, ưu tiên MUST/NICE/PLUS, "A hoặc B"), `buildContext` với hồ sơ thiếu trường, `buildSkillPresence` / `confirmationMap`. |
+
+**Kết quả:** nhánh `services/fit/**` **76,11% → 90,94%** (693/762) trên cả suite; `npm run test:coverage` không còn lỗi ngưỡng nào. Backend 853/854.
+
+**Lưu ý:** CI vẫn chưa xanh hoàn toàn vì test có sẵn `google-identity` #3 (email `ME` viết hoa từ commit đổi tên VTI→ME, ghi trong `CLAUDE.md`). Đó là việc riêng, chưa sửa trong đợt này.

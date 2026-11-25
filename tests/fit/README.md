@@ -9,9 +9,11 @@
 | File | Tác dụng |
 |---|---|
 | [`cv-quality-linter.unit.test.ts`](cv-quality-linter.unit.test.ts) | Kiểm thử 11 luật kiểm tra chất lượng CV. |
+| [`cv-tailoring-service.unit.test.ts`](cv-tailoring-service.unit.test.ts) | Kiểm thử CvTailoringService (Phase 3, nâng coverage services/fit/**): xác nhận CONFIRM, gợi ý viết lại bằng AI (lọc câu bịa số / bịa kỹ năng, rơi về câu mẫu), chọn đoạn CV gốc theo vị trí gap, so sánh trước / sau. |
 | [`cv-tailoring-e2e.integration.test.ts`](cv-tailoring-e2e.integration.test.ts) | Kiểm thử trọn luồng CV theo JD. |
 | [`fit-assessment-degraded-banner.unit.test.ts`](fit-assessment-degraded-banner.unit.test.ts) | Kiểm thử thông báo khi báo cáo Fit chạy ở chế độ giảm cấp (AI lỗi). |
 | [`fit-assessment-service.unit.test.ts`](fit-assessment-service.unit.test.ts) | Kiểm thử service tạo / lấy đánh giá độ phù hợp. |
+| [`fit-comparison.unit.test.ts`](fit-comparison.unit.test.ts) | Kiểm thử FitComparison (so sánh 2 lần đánh giá trước / sau): cải thiện, giảm, không đổi theo độ khớp hoặc theo bậc trạng thái, yêu cầu chỉ có ở một phía, sắp xếp và đếm. |
 | [`fit-degraded.unit.test.ts`](fit-degraded.unit.test.ts) | Kiểm thử đánh giá độ phù hợp khi AI lỗi hoặc trả dữ liệu xấu. |
 | [`fit-engine.unit.test.ts`](fit-engine.unit.test.ts) | Kiểm thử công thức chấm điểm độ phù hợp CV ↔ JD. |
 | [`fit-gate.unit.test.ts`](fit-gate.unit.test.ts) | Kiểm thử cổng chặn: phải có đánh giá Fit trước khi phỏng vấn theo JD/CV. |
@@ -19,4 +21,5 @@
 | [`jd-cv-fit-report-e2e.integration.test.ts`](jd-cv-fit-report-e2e.integration.test.ts) | Kiểm thử trọn luồng tải JD + CV → báo cáo độ phù hợp. |
 | [`requirement-evidence-matcher.unit.test.ts`](requirement-evidence-matcher.unit.test.ts) | Kiểm thử ghép yêu cầu JD với bằng chứng trong CV. |
 | [`rewrite-guard.unit.test.ts`](rewrite-guard.unit.test.ts) | Kiểm thử chống bịa đặt khi AI viết lại CV. |
+| [`tailored-cv-branches.unit.test.ts`](tailored-cv-branches.unit.test.ts) | Kiểm thử các nhánh còn thiếu của TailoredCvService (Phase 3, nâng coverage services/fit/**): dựng bản nháp khi thiếu / có insights, đổi tên kỹ năng theo JD, chọn vị trí chèn bullet, gợi ý AI, làm sạch bản nháp, và get / save / list qua repository giả. |
 | [`tailored-cv-service.unit.test.ts`](tailored-cv-service.unit.test.ts) | Kiểm thử bản nháp CV theo JD và điểm ước tính. |

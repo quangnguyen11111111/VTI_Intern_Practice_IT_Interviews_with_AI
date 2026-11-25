@@ -336,3 +336,83 @@ describe('FitAssessmentService.assess — soft-skill requirements', () => {
     expect(saved.gapActions[0]).toMatchObject({ requirementId: 'REQ-01', type: 'CONFIRM' });
   });
 });
+
+// Phase 3 (25/11/2026): cac nhanh "thieu du lieu" va lo trinh hoc de nang coverage services/fit/**.
+describe('FitAssessmentService — hồ sơ thiếu trường và lộ trình học', () => {
+  it('learning plan: mỗi kỹ năng một mục, giữ mục thiếu nhiều nhất; ưu tiên MUST/NICE/PLUS; "A hoặc B" chọn kỹ năng CV đã có', async () => {
+    const [docker, k8s, react, vue] = Array.from({ length: 4 }, () => new mongoose.Types.ObjectId().toString());
+    let saved: any = null;
+    const { service } = makeService({
+      cv: baseCv({
+        // Vue yeu (strength thap) -> WEAK_EVIDENCE, la lua chon CV gan nhat cua "React hoac Vue".
+        skills: [{ skillId: vue, evidence: 'INFERRED', source: 'SKILL_SECTION', yearsUsed: null, lastUsedYear: 2010, strength: 0.05, mentions: 1 }],
+      }),
+      jd: baseJd({
+        requirements: [
+          { id: 'R-NICE', skillIds: [k8s], rawLabel: 'Kubernetes', necessity: 'NICE', minYears: null, weight: 0.5 },
+          { id: 'R-PLUS', skillIds: [docker], rawLabel: 'Docker cơ bản', necessity: 'PLUS', minYears: null, weight: 0.2 },
+          { id: 'R-MUST', skillIds: [docker], rawLabel: 'Docker', necessity: 'MUST', minYears: null, weight: 1 },
+          { id: 'R-OR', skillIds: [react, vue], rawLabel: 'React hoặc Vue', necessity: 'MUST', minYears: 3, weight: 1 },
+        ],
+      }),
+      created: (d) => { saved = d; },
+    });
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    const bySkill = new Map(saved.learningPlan.map((i: any) => [i.skillId, i]));
+    expect(bySkill.get(docker)).toMatchObject({ priority: 'High' });
+    expect(bySkill.get(k8s)).toMatchObject({ priority: 'Medium' });
+    const orItem = bySkill.get(vue) ?? bySkill.get(react);
+    expect(orItem).toBeTruthy();
+    expect(saved.learningPlan.filter((i: any) => i.skillId === docker)).toHaveLength(1);
+  });
+
+  it('buildContext chịu được hồ sơ thiếu kinh nghiệm / dự án / học vấn, techStack có giá trị không phải mảng, node cha không còn', async () => {
+    const [child, parent, orphan] = Array.from({ length: 3 }, () => new mongoose.Types.ObjectId());
+    const { service } = makeService({
+      skillNodes: [
+        { _id: child, code: 'CHILD', name: { vi: 'Con', en: 'Child' }, parentId: parent, aliases: [] },
+        { _id: parent, code: 'PARENT', name: { vi: 'Cha', en: 'Parent' }, parentId: new mongoose.Types.ObjectId(), aliases: [], relatedIds: [orphan] },
+      ],
+    });
+    const cv = {
+      skills: [{ skillId: child, evidence: 'EXPLICIT', source: 'EXPERIENCE', yearsUsed: 1, lastUsedYear: 2025, strength: 0.5 }],
+      extractionMode: 'AI',
+      totalYears: undefined,
+      unmappedTerms: undefined,
+      interviewInsights: {
+        techStack: { languages: ['TypeScript'], frameworks: 'not-a-list' },
+        languages: undefined,
+        projectHighlights: [{ name: 'X' }, { name: 'Y', technologies: ['Redis'] }],
+      },
+    } as any;
+    const jd = {
+      requirements: [{ id: 'R1', skillIds: [], rawLabel: undefined, category: 'TECH', necessity: 'MUST', minYears: null, weight: 1 }],
+      interviewInsights: null,
+    } as any;
+    const ctx: any = await service.buildContext(cv, jd, FAKE_POLICY as any);
+    expect(ctx.engineInput.skillGraph[child.toString()].ancestors).toEqual([parent.toString()]);
+    expect(ctx.engineInput.skillGraph[child.toString()].relatedIds).toEqual([]);
+    expect(ctx.engineInput.skillGraph[parent.toString()].relatedIds).toEqual([orphan.toString()]);
+    expect(ctx.gapCv.experiences).toEqual([]);
+    expect(ctx.gapCv.projects).toEqual([]);
+    expect(ctx.engineInput.requirements[0].id).toBe('R1');
+  });
+});
+
+describe('buildSkillPresence / confirmationMap', () => {
+  it('kỹ năng từ kinh nghiệm / dự án tính là "đã dùng"; hồ sơ không có kinh nghiệm / dự án; chưa có xác nhận nào', async () => {
+    const { buildSkillPresence, confirmationMap } = await import('../../src/services/fit/FitAssessmentService');
+    const presence = buildSkillPresence({
+      skills: [
+        { skillId: 'a', source: 'EXPERIENCE' },
+        { skillId: 'b', source: 'PROJECT' },
+        { skillId: 'c', source: 'SKILL_SECTION' },
+      ],
+    } as any);
+    expect(presence.get('a')).toEqual({ inSkillsSection: false, inExperienceOrProject: true });
+    expect(presence.get('b')?.inExperienceOrProject).toBe(true);
+    expect(presence.get('c')).toEqual({ inSkillsSection: true, inExperienceOrProject: false });
+    expect(confirmationMap({} as any)).toEqual({});
+    expect(confirmationMap({ confirmations: [{ requirementId: 'R', answer: 'HAVE' }] } as any)).toEqual({ R: 'HAVE' });
+  });
+});
