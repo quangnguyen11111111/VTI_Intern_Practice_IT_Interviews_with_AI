@@ -200,7 +200,9 @@ Chuỗi gọi (chạy nền, sau `enqueueEvaluation` ở lượt cuối hoặc n
 1. `OutboxDispatcher` → job `EVALUATE_ANSWERS` → [EvaluateAnswersJobHandler.ts](../src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts) → `InterviewOperationProcessor.process(id, 'SUBMIT_ANSWERS')`.
 2. Lấy bản nộp + câu hỏi (phiên hội thoại: câu MAIN + FOLLOW_UP có trong bản nộp, bỏ CLOSING) → `loadEvaluationContext` (JD/Fit để chấm theo yêu cầu JD).
 3. [prompt-security.ts](../src/services/ai/prompt-security.ts) `evaluateThroughBoundary`: câu trả lời được chuẩn hoá NFKC, che PII, bọc trong vùng `UNTRUSTED_USER_CONTENT` → AI chấm **tất cả câu trong một lần gọi**.
-4. [output-validation.ts](../src/services/ai/output-validation.ts) `validateEvaluationResult`: đúng khuôn, chấm đủ và đúng id câu đã gửi; điểm tổng do code tự tính theo `RUBRIC_WEIGHTS`, không tin số AI đưa.
+4. [output-validation.ts](../src/services/ai/output-validation.ts) `validateEvaluationResult`: đúng khuôn, chấm đủ và đúng id câu đã gửi, câu bỏ trống bị ép 0. **Điểm tổng do code tự tính** bằng [domain/interview/scoring.ts](../src/domain/interview/scoring.ts) `computeOverallScore`, không lấy số AI đưa:
+   `điểmTổng = Σ(điểmCâu × trọngSố) / Σ(trọngSố)`, trọng số OPENING 0,5 · CV_DEEP_DIVE 1 · JD_TECHNICAL 1,5 · SCENARIO 1,5 · câu nối tiếp 0,5 · không có giai đoạn 1.
+   4 chiều kỹ năng (radar) chỉ để hiển thị; điểm gộp 4 chiều theo `RUBRIC_WEIGHTS` lệch điểm tổng quá 1,5 → `AiInconsistentOutputError` (được thử lại như lỗi tạm thời).
 5. `commitEvaluation` (transaction): lưu `InterviewEvaluationResult`, ghi điểm/nhận xét vào từng câu, phiên → COMPLETED, chốt quota → phát `STATE_CHANGED`.
 6. Client: [pages/InterviewResultPage.tsx](../client/src/pages/InterviewResultPage.tsx) → `GET /interviews/:id` → `InterviewService.getInterviewSession` (repository `forOwner` tự thêm điều kiện chủ sở hữu) → radar, nhận xét, lộ trình học, mục "Theo yêu cầu JD".
 

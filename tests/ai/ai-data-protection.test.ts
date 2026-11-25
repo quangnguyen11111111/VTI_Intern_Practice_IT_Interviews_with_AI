@@ -129,7 +129,7 @@ describe('SEC-03 strict outputs', () => {
   });
   it('recomputes overall score and enforces zero for skipped answers', () => {
     const data=validateEvaluation(evaluation(),questions(),answers().slice(1));
-    expect(data.evaluations[0].score).toBe(0); expect(data.overallScore).toBe(6);
+    expect(data.evaluations[0].score).toBe(0); expect(data.overallScore).toBe(5.6);
   });
   it('rejects fenced/malformed/oversized JSON', () => {
     for(const value of ['{bad','x'.repeat(80001)]) expect(()=>parseProviderJson(value)).toThrow('AI output is invalid');

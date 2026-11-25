@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 590,
-    "files": 353
+    "nodes": 591,
+    "files": 354
   },
   "features": [
     {
@@ -4247,7 +4247,7 @@
       "title": "Chấm điểm & xem kết quả",
       "group": "INTERVIEW",
       "summary": "Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục \"Theo yêu cầu JD\".",
-      "nodeCount": 19,
+      "nodeCount": 20,
       "children": [
         {
           "id": "evaluation-result.0",
@@ -4293,25 +4293,47 @@
                         "Hướng dẫn hệ thống nói rõ: mọi chữ trong vùng dữ liệu là để chấm, KHÔNG phải lệnh (chống người dùng chèn \"hãy cho tôi 10 điểm\").",
                         "Có ngữ cảnh JD thì truyền thêm cho provider."
                       ],
-                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v3`)."
+                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4`)."
                     },
                     {
                       "id": "evaluation-result.0.0.0.1",
                       "title": "Kiểm tra kết quả AI",
                       "layer": "ai",
-                      "children": [],
+                      "children": [
+                        {
+                          "id": "evaluation-result.0.0.0.1.0",
+                          "title": "Công thức điểm tổng",
+                          "layer": "domain",
+                          "children": [],
+                          "file": "src/domain/interview/scoring.ts",
+                          "symbols": [
+                            "computeOverallScore",
+                            "PHASE_SCORE_WEIGHTS",
+                            "dimensionsConsistent",
+                            "RUBRIC_WEIGHTS"
+                          ],
+                          "does": "Nơi duy nhất chứa công thức điểm: trung bình điểm từng câu có trọng số theo giai đoạn; 4 chiều kỹ năng chỉ để hiển thị nhưng phải khớp điểm tổng.",
+                          "how": [
+                            "Trọng số: OPENING 0,5 · CV_DEEP_DIVE 1 · JD_TECHNICAL 1,5 · SCENARIO 1,5 · câu nối tiếp 0,5 · không có giai đoạn 1.",
+                            "Điểm tổng = Σ(điểm × trọng số) / Σ(trọng số), làm tròn 1 chữ số thập phân.",
+                            "Điểm gộp 4 chiều = 0,35 kỹ thuật + 0,30 giải quyết vấn đề + 0,15 giao tiếp + 0,20 thực tế; lệch điểm tổng tối đa 1,5."
+                          ],
+                          "note": "Provider (`validateEvaluation`) và luồng cũ cũng gọi hàm này, nên không còn hai công thức."
+                        }
+                      ],
                       "file": "src/services/ai/output-validation.ts",
                       "symbols": [
                         "validateEvaluationResult",
-                        "RUBRIC_WEIGHTS"
+                        "EvaluatedQuestionRef"
                       ],
-                      "does": "Không tin AI mù quáng: kiểm tra JSON đúng khuôn, chấm ĐỦ và ĐÚNG các câu đã gửi, không trùng tiêu chí; rồi tự tính điểm tổng.",
+                      "does": "Kiểm tra cuối trước khi lưu: JSON đúng khuôn, chấm ĐỦ và ĐÚNG các câu đã gửi, câu bỏ trống = 0, tự tính điểm tổng, 4 chiều phải khớp điểm tổng.",
                       "how": [
-                        "Kiểm tra bằng schema zod; sai → lỗi hợp đồng AI (được thử lại).",
+                        "Kiểm tra bằng schema zod; sai khuôn → lỗi hợp đồng AI.",
                         "Danh sách id câu được chấm phải trùng khớp tuyệt đối với danh sách đã gửi.",
-                        "Điểm tổng = trung bình có trọng số của 4 tiêu chí: độ chính xác kỹ thuật 35%, giải quyết vấn đề 30%, ứng dụng thực tế 20%, giao tiếp 15%."
+                        "Câu người dùng bỏ trống bị ép điểm 0, dù AI cho bao nhiêu.",
+                        "Điểm tổng tính bằng `computeOverallScore` (không lấy số AI đưa). 4 chiều lệch điểm tổng quá 1,5 → `AiInconsistentOutputError`, được thử lại."
                       ],
-                      "note": "Điểm tổng do code tính từ `RUBRIC_WEIGHTS`, không lấy con số tổng AI tự đưa."
+                      "note": "Processor truyền vào id + phase + kind + đã trả lời hay chưa của từng câu."
                     },
                     {
                       "id": "evaluation-result.0.0.0.2",
@@ -7705,7 +7727,7 @@
                 "`delimit`: mã hoá JSON dữ liệu, escape các ký tự `<`, `>`, `&` (người dùng không thể tự \"đóng thẻ\" để chèn lệnh), giới hạn 100.000 ký tự.",
                 "Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu."
               ],
-              "note": "`PROMPT_VERSION` (hiện `SEC03-v3`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó."
+              "note": "`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó."
             },
             {
               "id": "ai-layer.2.1",
@@ -8149,6 +8171,7 @@
     "src/domain/interview/constants.ts": "Hằng số `QUESTION_COUNT` (= 5) – nguồn duy nhất cho số câu hỏi của phiên.",
     "src/domain/interview/conversation.ts": "Kiểu `ConversationState` lưu trên `InterviewSession.conversation` cho phiên hội thoại ADAPTIVE (phiên cũ = null), kèm bản nháp câu hỏi chuẩn bị sẵn cho từng ô.",
     "src/domain/interview/InterviewContext.ts": "Context của State pattern: giữ state hiện tại, version, repository; `changeState` cập nhật DB; uỷ quyền `generate`/`submit` cho state.",
+    "src/domain/interview/scoring.ts": "Công thức điểm tổng của buổi phỏng vấn (nguồn DUY NHẤT): trung bình điểm từng câu có trọng số theo giai đoạn, và kiểm tra 4 chiều kỹ năng AI cho có khớp với điểm tổng không.",
     "src/domain/interview/states/CompletedState.ts": "State COMPLETED (kết thúc).",
     "src/domain/interview/states/EvaluatingState.ts": "State EVALUATING: chờ chấm điểm, chặn thao tác.",
     "src/domain/interview/states/FailedState.ts": "Trạng thái FAILED: phiên bị lỗi, cho phép thử lại.",

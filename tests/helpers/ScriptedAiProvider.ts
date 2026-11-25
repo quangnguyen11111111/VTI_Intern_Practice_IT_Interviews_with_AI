@@ -66,7 +66,9 @@ export const validEvaluation = (questions: any[]): EvaluationResult => ({
   evaluations: questions.map((question, index) => ({
     questionId: question._id?.toString() || question.id,
     feedback: { en: `Feedback ${index + 1}`, vi: `Nhận xét ${index + 1}` },
-    score: 8 - index
+    // 8,7,6,8,7,6... (trung binh ~7) de khop voi 4 chieu ben duoi (~7,45): tu H2, 4 chieu lech diem tong
+    // qua 1,5 thi output bi coi la mau thuan (domain/interview/scoring.ts).
+    score: 8 - (index % 3)
   })),
   overallScore: 0,
   dimensions: [

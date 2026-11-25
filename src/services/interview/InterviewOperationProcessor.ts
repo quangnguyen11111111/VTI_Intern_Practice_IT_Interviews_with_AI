@@ -202,9 +202,16 @@ export class InterviewOperationProcessor {
         );
         usage = providerResult.audit;
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
+        // Diem tong tinh lai o day theo trong so giai doan (domain/interview/scoring.ts); cau bo trong = 0.
+        const answeredIds = new Set(answers.filter((a) => a.candidateAnswer.trim()).map((a) => a.questionId));
         evaluated = validateEvaluationResult(
           providerResult.data,
-          questions.map((question) => question._id.toString())
+          questions.map((question) => ({
+            id: question._id.toString(),
+            phase: question.phase ?? null,
+            kind: question.kind ?? null,
+            answered: answeredIds.has(question._id.toString()),
+          }))
         );
       }
     } catch (error) {

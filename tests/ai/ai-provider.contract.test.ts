@@ -36,13 +36,14 @@ describe('AIP-56 AI provider output contract', () => {
     }
   });
 
-  it('validates the four-axis rubric and computes the weighted overall score server-side', () => {
+  it('validates the four-axis rubric and recomputes the overall score from per-question scores (H2)', () => {
     const ids = Array.from({ length: 5 }, () => new mongoose.Types.ObjectId().toString());
     const questions = ids.map((_id) => ({ _id }));
     const providerResult = validEvaluation(questions);
     providerResult.overallScore = 1;
-    const validated = validateEvaluationResult(providerResult, ids);
-    expect(validated.overallScore).toBe(7.5);
+    const validated = validateEvaluationResult(providerResult, ids.map((id) => ({ id })));
+    // Diem cau 8,7,6,8,7, khong co phase -> trong so 1 -> trung binh 7,2; bo qua so 1 AI dua.
+    expect(validated.overallScore).toBe(7.2);
     expect(validated.dimensions.map((dimension) => dimension.name)).toEqual([
       'TECHNICAL_ACCURACY',
       'PROBLEM_SOLVING',
@@ -56,7 +57,7 @@ describe('AIP-56 AI provider output contract', () => {
     const result = validEvaluation(ids.map((_id) => ({ _id })));
     result.evaluations[0].questionId = new mongoose.Types.ObjectId().toString();
     expect(
-      () => validateEvaluationResult(result, ids),
+      () => validateEvaluationResult(result, ids.map((id) => ({ id }))),
       'Contract violation: cross-session question reference must not be persisted'
     ).toThrowError('AI provider output did not satisfy the contract');
   });

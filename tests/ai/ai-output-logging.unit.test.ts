@@ -42,7 +42,7 @@ function expectRejectedLog(reasonCode: string) {
 describe('H4: output AI bị từ chối không lọt nội dung vào log', () => {
   it('validateEvaluationResult (luồng Outbox) sai khuôn: chỉ log mã lý do + đường dẫn trường', () => {
     const bad = { evaluations: [{ questionId: QID, feedback: { en: CANARY, vi: CANARY }, score: 99 }] };
-    expect(() => validateEvaluationResult(bad, [QID])).toThrow();
+    expect(() => validateEvaluationResult(bad, [{ id: QID }])).toThrow();
     expect(allLogs()).not.toContain(CANARY);
     const entry = expectRejectedLog('OUTPUT_SCHEMA_INVALID');
     expect(entry.schemaPath).toMatch(/^[a-zA-Z0-9_.]+$/);

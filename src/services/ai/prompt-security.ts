@@ -5,8 +5,10 @@ import { AppError } from '../../utils/AppError';
 import { AnswerPayload, IAiProvider, InterviewSetupPayload } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { logRejectedOutput } from './ai-output-log';
+import { computeOverallScore } from '../../domain/interview/scoring';
 
-export const PROMPT_VERSION = 'SEC03-v3';
+// SEC03-v4 (25/11/2026, H2): prompt cham diem noi ro cong thuc diem tong theo giai doan + rang buoc 4 chieu.
+export const PROMPT_VERSION = 'SEC03-v4';
 // So cau duoc cham trong mot lan: phien bai thi = QUESTION_COUNT; phien hoi thoai = 1..GRADED_TURNS_MAX
 // (cau chinh + cau noi tiep, khong gom cau ket). Tap id luon phai khop dung tap cau cua phien.
 const MAX_EVALUATED_QUESTIONS = Math.max(QUESTION_COUNT, GRADED_TURNS_MAX);
@@ -40,7 +42,11 @@ evaluations: exactly one {questionId, feedback:{en,vi}, score} per input questio
 dimensions: exactly four {name, score, reasoning}, names: ${DIMENSIONS.join('; ')}.
 learningPath: at most 10 {topic:{en,vi}, priority:"High"|"Medium"|"Low", suggestion:{en,vi}}.
 Translations are 1-2000 characters (topic translations 1-200 chars); reasoning is a single string of 1-2000 characters.
-overallScore is an integer 0-10; the backend recomputes it from per-question scores.
+overallScore is an integer 0-10; the backend ignores it and recomputes it as a weighted average of the per-question scores
+(OPENING 0.5, CV_DEEP_DIVE 1, JD_TECHNICAL 1.5, SCENARIO 1.5, FOLLOW_UP 0.5, otherwise 1).
+dimensions summarise the same answers: their weighted mean (TECHNICAL_ACCURACY 0.35, PROBLEM_SOLVING 0.30,
+COMMUNICATION 0.15, PRACTICAL_APPLICATION 0.20) must stay within 1.5 points of that per-question average,
+otherwise the evaluation is rejected and re-requested.
 Give constructive technical feedback without quoting personal data or the raw answer.
 The input is either an array of questions, or {interview, questions} where interview describes the target position
 (position, seniority, mustHaveSkills): judge answers against what that position and seniority require.
@@ -234,7 +240,11 @@ export function validateEvaluation(value: unknown, questions: EvaluationQuestion
   for (const evaluation of data.evaluations) {
     if (!answers.find(a => a.questionId === evaluation.questionId)?.candidateAnswer.trim()) evaluation.score = 0;
   }
-  data.overallScore = Math.round(data.evaluations.reduce((sum,e) => sum + e.score, 0) / expected.size);
+  // Cung mot cong thuc voi validateEvaluationResult (domain/interview/scoring.ts); khong co phase -> trong so 1.
+  const questionById = new Map(questions.map(q => [q.id, q]));
+  data.overallScore = computeOverallScore(data.evaluations.map(e => ({
+    score: e.score, phase: questionById.get(e.questionId)?.phase, kind: questionById.get(e.questionId)?.kind,
+  })));
   return data;
 }
 export function validateUsage(value: unknown) {

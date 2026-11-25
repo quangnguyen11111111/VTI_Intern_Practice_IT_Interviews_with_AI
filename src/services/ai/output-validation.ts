@@ -3,7 +3,8 @@
 import { z } from 'zod';
 import { EvaluationResult, GeneratedQuestion } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
-import { AiProviderContractError } from './provider-errors';
+import { computeOverallScore, dimensionsConsistent } from '../../domain/interview/scoring';
+import { AiInconsistentOutputError, AiProviderContractError } from './provider-errors';
 import { logRejectedOutput } from './ai-output-log';
 
 const localizedSchema = z.object({
@@ -27,13 +28,6 @@ const generatedQuestionsSchema = z.array(generatedQuestionSchema).length(QUESTIO
     });
   }
 });
-
-export const RUBRIC_WEIGHTS = {
-  TECHNICAL_ACCURACY: 0.35,
-  PROBLEM_SOLVING: 0.30,
-  COMMUNICATION: 0.15,
-  PRACTICAL_APPLICATION: 0.20
-} as const;
 
 const dimensionNameSchema = z.enum([
   'TECHNICAL_ACCURACY',
@@ -74,12 +68,25 @@ const parseOrContractError = <T>(schema: z.ZodType<T>, value: unknown): T => {
 export const validateGeneratedQuestions = (value: unknown): GeneratedQuestion[] =>
   parseOrContractError(generatedQuestionsSchema, value);
 
+// Cau hoi da gui di cham: id + giai doan/loai (de tinh trong so) + co tra loi hay khong.
+export interface EvaluatedQuestionRef {
+  id: string;
+  phase?: string | null;
+  kind?: string | null;
+  // false = bo trong / bo qua -> diem cau ep ve 0 du AI cho bao nhieu.
+  answered?: boolean;
+}
+
+// Kiem tra CUOI CUNG truoc khi luu diem (luong Outbox). Day la noi duy nhat quyet dinh diem luu DB:
+// 1) dung khuon zod; 2) cham du va dung tap cau da gui; 3) cau bo trong = 0;
+// 4) diem tong = computeOverallScore (domain/interview/scoring.ts), KHONG lay so AI dua;
+// 5) 4 chieu phai khop diem tong, lech qua DIMENSION_TOLERANCE -> AiInconsistentOutputError (duoc thu lai).
 export const validateEvaluationResult = (
   value: unknown,
-  expectedQuestionIds: string[]
+  questions: EvaluatedQuestionRef[]
 ): EvaluationResult => {
   const result = parseOrContractError(evaluationResultSchema, value);
-  const expected = [...expectedQuestionIds].sort();
+  const expected = questions.map((question) => question.id).sort();
   const actual = result.evaluations.map((evaluation) => evaluation.questionId).sort();
   const dimensionNames = result.dimensions.map((dimension) => dimension.name);
 
@@ -93,12 +100,22 @@ export const validateEvaluationResult = (
     throw new AiProviderContractError();
   }
 
-  const overallScore = Math.round(
-    result.dimensions.reduce(
-      (sum, dimension) => sum + dimension.score * RUBRIC_WEIGHTS[dimension.name],
-      0
-    ) * 10
-  ) / 10;
+  const refById = new Map(questions.map((question) => [question.id, question]));
+  const evaluations = result.evaluations.map((evaluation) =>
+    refById.get(evaluation.questionId)?.answered === false ? { ...evaluation, score: 0 } : evaluation
+  );
+  const overallScore = computeOverallScore(
+    evaluations.map((evaluation) => ({
+      score: evaluation.score,
+      phase: refById.get(evaluation.questionId)?.phase,
+      kind: refById.get(evaluation.questionId)?.kind,
+    }))
+  );
 
-  return { ...result, overallScore };
+  if (!dimensionsConsistent(result.dimensions, overallScore)) {
+    logRejectedOutput('EVALUATION_DIMENSIONS_INCONSISTENT');
+    throw new AiInconsistentOutputError();
+  }
+
+  return { ...result, evaluations, overallScore };
 };

@@ -8,12 +8,27 @@ export class AiProviderContractError extends Error {
   }
 }
 
+// Output AI dung khuon nhung tu mau thuan (vd diem 4 chieu lech xa diem tong tinh tu diem tung cau).
+// Khac AiProviderContractError: day la loi "ngau nhien" cua model, goi lai thuong ra ket qua nhat quan,
+// nen duoc THU LAI (van bao ma an toan AI_OUTPUT_INVALID).
+export class AiInconsistentOutputError extends Error {
+  readonly safeCode = 'AI_OUTPUT_INVALID';
+
+  constructor(message = 'AI provider output is internally inconsistent') {
+    super(message);
+    this.name = 'AiInconsistentOutputError';
+  }
+}
+
 export interface ClassifiedProviderError {
   retryable: boolean;
   safeCode: 'AI_RATE_LIMITED' | 'AI_TIMEOUT' | 'AI_DEPENDENCY_UNAVAILABLE' | 'AI_OUTPUT_INVALID';
 }
 
 export const classifyProviderError = (error: unknown): ClassifiedProviderError => {
+  if (error instanceof AiInconsistentOutputError) {
+    return { retryable: true, safeCode: 'AI_OUTPUT_INVALID' };
+  }
   if (error instanceof AiProviderContractError || error instanceof SyntaxError) {
     return { retryable: false, safeCode: 'AI_OUTPUT_INVALID' };
   }

@@ -14,5 +14,6 @@
 | [`interview-analytics.integration.test.ts`](interview-analytics.integration.test.ts) | Kiểm thử API thống kê phỏng vấn. |
 | [`interview-concurrency.integration.test.ts`](interview-concurrency.integration.test.ts) | Kiểm thử chống ghi đè khi nhiều request đồng thời (optimistic locking, idempotency). |
 | [`interview-generation-blockers.unit.test.ts`](interview-generation-blockers.unit.test.ts) | Kiểm thử các trường hợp chặn sinh câu hỏi. |
+| [`interview-scoring.unit.test.ts`](interview-scoring.unit.test.ts) | Kiểm thử công thức điểm tổng theo giai đoạn, câu bỏ trống = 0, 4 chiều mâu thuẫn bị từ chối và được thử lại. |
 | [`interview-history.integration.test.ts`](interview-history.integration.test.ts) | Kiểm thử API lịch sử phỏng vấn. |
 | [`interview-state-machine.integration.test.ts`](interview-state-machine.integration.test.ts) | Kiểm thử chuyển trạng thái phiên phỏng vấn (State pattern). |

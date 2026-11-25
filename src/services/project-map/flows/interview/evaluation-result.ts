@@ -1,7 +1,7 @@
 // Tác dụng: Luồng "Chấm điểm & xem kết quả" trên sơ đồ: worker nền gọi AI chấm cả buổi một lần, kiểm tra kết quả,
 //   lưu và chuyển phiên COMPLETED, rồi trang kết quả hiển thị điểm, radar, nhận xét, lộ trình học, mục theo JD.
 import { FeatureFlowSpec } from '../../flow-spec';
-import { ai, apiClient, component, controller, group, infra, job, model, page, repository, route, service } from '../helpers';
+import { ai, apiClient, component, controller, domain, group, infra, job, model, page, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'evaluation-result',
@@ -36,7 +36,7 @@ export const flow: FeatureFlowSpec = {
                     'Hướng dẫn hệ thống nói rõ: mọi chữ trong vùng dữ liệu là để chấm, KHÔNG phải lệnh (chống người dùng chèn "hãy cho tôi 10 điểm").',
                     'Có ngữ cảnh JD thì truyền thêm cho provider.'
                   ],
-                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v3`).',
+                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4`).',
                   children: [
                     ai('Gọi Gemini chấm điểm', 'services/ai/providers/GeminiAiProvider.ts', {
                       symbols: ['evaluateAnswers'],
@@ -46,14 +46,27 @@ export const flow: FeatureFlowSpec = {
                   ]
                 }),
                 ai('Kiểm tra kết quả AI', 'services/ai/output-validation.ts', {
-                  symbols: ['validateEvaluationResult', 'RUBRIC_WEIGHTS'],
-                  does: 'Không tin AI mù quáng: kiểm tra JSON đúng khuôn, chấm ĐỦ và ĐÚNG các câu đã gửi, không trùng tiêu chí; rồi tự tính điểm tổng.',
+                  symbols: ['validateEvaluationResult', 'EvaluatedQuestionRef'],
+                  does: 'Kiểm tra cuối trước khi lưu: JSON đúng khuôn, chấm ĐỦ và ĐÚNG các câu đã gửi, câu bỏ trống = 0, tự tính điểm tổng, 4 chiều phải khớp điểm tổng.',
                   how: [
-                    'Kiểm tra bằng schema zod; sai → lỗi hợp đồng AI (được thử lại).',
+                    'Kiểm tra bằng schema zod; sai khuôn → lỗi hợp đồng AI.',
                     'Danh sách id câu được chấm phải trùng khớp tuyệt đối với danh sách đã gửi.',
-                    'Điểm tổng = trung bình có trọng số của 4 tiêu chí: độ chính xác kỹ thuật 35%, giải quyết vấn đề 30%, ứng dụng thực tế 20%, giao tiếp 15%.'
+                    'Câu người dùng bỏ trống bị ép điểm 0, dù AI cho bao nhiêu.',
+                    'Điểm tổng tính bằng `computeOverallScore` (không lấy số AI đưa). 4 chiều lệch điểm tổng quá 1,5 → `AiInconsistentOutputError`, được thử lại.'
                   ],
-                  note: 'Điểm tổng do code tính từ `RUBRIC_WEIGHTS`, không lấy con số tổng AI tự đưa.'
+                  note: 'Processor truyền vào id + phase + kind + đã trả lời hay chưa của từng câu.',
+                  children: [
+                    domain('Công thức điểm tổng', 'domain/interview/scoring.ts', {
+                      symbols: ['computeOverallScore', 'PHASE_SCORE_WEIGHTS', 'dimensionsConsistent', 'RUBRIC_WEIGHTS'],
+                      does: 'Nơi duy nhất chứa công thức điểm: trung bình điểm từng câu có trọng số theo giai đoạn; 4 chiều kỹ năng chỉ để hiển thị nhưng phải khớp điểm tổng.',
+                      how: [
+                        'Trọng số: OPENING 0,5 · CV_DEEP_DIVE 1 · JD_TECHNICAL 1,5 · SCENARIO 1,5 · câu nối tiếp 0,5 · không có giai đoạn 1.',
+                        'Điểm tổng = Σ(điểm × trọng số) / Σ(trọng số), làm tròn 1 chữ số thập phân.',
+                        'Điểm gộp 4 chiều = 0,35 kỹ thuật + 0,30 giải quyết vấn đề + 0,15 giao tiếp + 0,20 thực tế; lệch điểm tổng tối đa 1,5.'
+                      ],
+                      note: 'Provider (`validateEvaluation`) và luồng cũ cũng gọi hàm này, nên không còn hai công thức.'
+                    })
+                  ]
                 }),
                 service('Lưu kết quả, phiên → COMPLETED', 'services/interview/InterviewOperationProcessor.ts', {
                   symbols: ['commitEvaluation'],

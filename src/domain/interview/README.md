@@ -19,4 +19,5 @@
 | [`conversation.ts`](conversation.ts) | Kiểu `ConversationState` lưu trên `InterviewSession.conversation` cho phiên hội thoại ADAPTIVE (phiên cũ = null), kèm bản nháp câu hỏi chuẩn bị sẵn cho từng ô. |
 | [`IInterviewState.ts`](IInterviewState.ts) | Interface chung cho mọi trạng thái phiên phỏng vấn (State pattern): getName, generate, submit, saveProgress. |
 | [`InterviewContext.ts`](InterviewContext.ts) | Context của State pattern: giữ state hiện tại, version, repository; `changeState` cập nhật DB; uỷ quyền `generate`/`submit` cho state. |
+| [`scoring.ts`](scoring.ts) | Công thức điểm tổng (nguồn duy nhất): trung bình điểm từng câu có trọng số theo giai đoạn; kiểm tra 4 chiều kỹ năng khớp điểm tổng. |
 | [`types.ts`](types.ts) | Kiểu domain dùng chung: interface `IAiProvider` (generateQuestions, evaluateAnswers, extractDocument tuỳ chọn), DTO câu hỏi/đánh giá. |

@@ -48,7 +48,7 @@ export const flow: FeatureFlowSpec = {
             '`delimit`: mã hoá JSON dữ liệu, escape các ký tự `<`, `>`, `&` (người dùng không thể tự "đóng thẻ" để chèn lệnh), giới hạn 100.000 ký tự.',
             'Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.'
           ],
-          note: '`PROMPT_VERSION` (hiện `SEC03-v3`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó.'
+          note: '`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó.'
         }),
         ai('Kiểm tra output', 'services/ai/output-validation.ts', {
           symbols: ['validateGeneratedQuestions', 'validateEvaluationResult'],
