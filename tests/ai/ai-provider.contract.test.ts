@@ -5,6 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classifyProviderError } from '../../src/services/ai/provider-errors';
+import { AppError } from '../../src/utils/AppError';
 import {
   validateEvaluationResult,
   validateGeneratedQuestions
@@ -68,6 +69,13 @@ describe('AIP-56 AI provider output contract', () => {
     [{ response: { status: 503 } }, 'AI_DEPENDENCY_UNAVAILABLE']
   ])('classifies transient provider failures for bounded durable retry', (error, safeCode) => {
     expect(classifyProviderError(error)).toEqual({ retryable: true, safeCode });
+  });
+
+  it('C3: classifies wrapped AppError by code (AppError.status is a string, not the HTTP status)', () => {
+    expect(classifyProviderError(new AppError('x', 503, 'AI_PROVIDER_UNAVAILABLE'))).toEqual({ retryable: true, safeCode: 'AI_DEPENDENCY_UNAVAILABLE' });
+    expect(classifyProviderError(new AppError('x', 429, 'AI_QUOTA_EXHAUSTED'))).toEqual({ retryable: false, safeCode: 'AI_RATE_LIMITED' });
+    expect(classifyProviderError(new AppError('x', 502, 'AI_PROVIDER_REJECTED'))).toEqual({ retryable: false, safeCode: 'AI_DEPENDENCY_UNAVAILABLE' });
+    expect(classifyProviderError(new AppError('x', 502, 'AI_OUTPUT_INVALID'))).toEqual({ retryable: false, safeCode: 'AI_OUTPUT_INVALID' });
   });
 });
 

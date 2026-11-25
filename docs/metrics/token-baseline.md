@@ -13,6 +13,13 @@
 
 _(trống)_
 
+### Số đo thật đầu tiên: chấm điểm (bộ đánh giá C3, 25/11/2026)
+Chưa phải baseline 10 phiên ở trên (cần chạy app thật), nhưng là số token **thật** của Gemini cho loại request đắt nhất. Nguồn: `npm run metrics:scoring-eval`, chi tiết ở [scoring-eval.md](scoring-eval.md).
+
+| Loại request | Model | Số mẫu | Token / lần (TB) | Nhỏ nhất | Lớn nhất | Ghi chú |
+|---|---|--:|--:|--:|--:|---|
+| EVALUATION (chấm 1 buổi 5 câu, prompt `SEC03-v4`) | gemini-3.6-flash, nhiệt độ 0,5 | 13 | 3.342 | 3.075 | 3.710 | TB 1.744 token vào, 1.598 ra; `GEMINI_THINKING_BUDGET=1024` |
+
 ## Sau khi sửa (điền sau khi P0-1/P0-2/P0-6 merge)
 _(trống)_
 

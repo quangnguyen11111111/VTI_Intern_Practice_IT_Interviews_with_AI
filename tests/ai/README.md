@@ -13,5 +13,6 @@
 | [`ai-output-logging.unit.test.ts`](ai-output-logging.unit.test.ts) | Kiểm thử nhánh output AI bị từ chối / gọi AI lỗi không in nội dung ra log (cài chuỗi canary, bắt mọi dòng log). |
 | [`ai-ownership-retention.integration.test.ts`](ai-ownership-retention.integration.test.ts) | Kiểm thử quyền sở hữu dữ liệu AI và việc dọn dữ liệu cũ. |
 | [`ai-provider.contract.test.ts`](ai-provider.contract.test.ts) | Kiểm thử hợp đồng của AI provider (đầu vào/đầu ra đúng định dạng). |
+| [`scoring-eval.unit.test.ts`](scoring-eval.unit.test.ts) | Kiểm thử bộ đánh giá chấm điểm C3 (không gọi AI): dữ liệu hợp lệ (câu có thật trong ngân hàng, mỗi buổi đủ 5 loại câu trả lời) và báo cáo tính đúng độ lệch chuẩn, tỉ lệ đúng khoảng, vi phạm thứ hạng. |
 | [`system-prompt.integration.test.ts`](system-prompt.integration.test.ts) | Kiểm thử API quản lý system prompt. |
 | [`token-baseline-format.unit.test.ts`](token-baseline-format.unit.test.ts) | Kiểm thử định dạng báo cáo token. |

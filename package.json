@@ -12,6 +12,7 @@
     "prepare": "husky",
     "db:seed": "tsx src/seeds/index.ts",
     "metrics:token-baseline": "tsx src/scripts/token-baseline-report.ts",
+    "metrics:scoring-eval": "tsx src/scripts/scoring-eval.ts",
     "metrics:fit-calibration": "tsx src/scripts/fit-calibration.ts",
     "db:fix-question-wording": "tsx src/scripts/fix-question-bank-wording.ts",
     "db:apply-curated-bank": "tsx src/scripts/apply-curated-question-bank.ts",

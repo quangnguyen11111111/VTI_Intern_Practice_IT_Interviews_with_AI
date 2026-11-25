@@ -369,3 +369,37 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 **Hội đồng có thể hỏi:**
 - *"Làm sao biết AI không bịa kỹ năng?"* → Không tin lời AI: sau khi AI trả kết quả, code dò lại từng kỹ năng trong chữ của CV (0 token). Không thấy thì hạ bằng chứng trước khi tính điểm phù hợp và báo cho người dùng.
 - *"Sao không làm hậu kiểm cho cả JD?"* → Yêu cầu JD bịa ra làm *giảm* điểm phù hợp chứ không thổi phồng, và người dùng đã có bước duyệt yêu cầu JD. Rủi ro chính là phía CV (thổi phồng), nên ưu tiên ở đó.
+
+### C3. Bộ đánh giá độ ổn định / độ đúng của AI chấm điểm ✅ (13/15 lần gọi; ⏳ nhãn chờ chủ dự án duyệt)
+
+**Vấn đề.** Không có số đo nào cho câu hỏi "AI chấm có ổn định và đúng không". Báo cáo đánh giá đặt tiêu chí: độ lệch chuẩn điểm cùng câu trả lời qua 3 lần ≤ 1,0; ≥ 80% điểm rơi đúng khoảng; câu trả lời "lừa" bị chấm thấp; có số token thật.
+
+**Cách làm (theo phương án đã thống nhất cho key Gemini miễn phí):**
+
+| File | Vai trò |
+|---|---|
+| [`src/scripts/scoring-eval-set.ts`](../src/scripts/scoring-eval-set.ts) | 5 buổi × 5 câu thật của ngân hàng C2 (FE Fresher, BE Fresher, BE Junior, QA Fresher, BE Senior). Mỗi buổi đủ 5 loại câu trả lời: STRONG (7–10), PARTIAL (4–7), WEAK (1–4), REPEAT_QUESTION (0–3), GENERIC (0–3). **Nhãn là ý kiến của người viết, cần chủ dự án duyệt.** |
+| [`src/scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) + `npm run metrics:scoring-eval` | Mỗi buổi = **1 lần gọi** (5 câu), đúng như production: `evaluateThroughBoundary` → `validateEvaluationResult`, cùng model / nhiệt độ trong `.env`. 3 lần × 5 buổi = 15 lần gọi. Ghi file sau **mỗi** lần gọi (chạy lại thì làm tiếp từ chỗ dừng), giãn cách `--delay` (mặc định 8 giây), gặp hết hạn mức thì dừng ngay. Không in API key / nội dung. `--report` dựng lại báo cáo, `--max-calls N` để chẩn đoán. |
+| [`docs/metrics/scoring-eval.md`](metrics/scoring-eval.md) (sinh tự động) + `scoring-eval-results.json` | Báo cáo + kết quả thô. |
+| [`tests/ai/scoring-eval.unit.test.ts`](../tests/ai/scoring-eval.unit.test.ts) | Không gọi AI: dữ liệu hợp lệ, dữ liệu đi qua được ranh giới prompt, báo cáo tính đúng SD / tỉ lệ / thứ hạng. |
+
+**Kết quả** (`gemini-3.6-flash`, nhiệt độ 0,5, `SEC03-v4`, 13/15 lần gọi; 2 lần cuối dừng vì hết hạn mức ngày, chạy lại lệnh hôm sau để làm nốt):
+
+| Tiêu chí | Ngưỡng | Đo được | |
+|---|---|---|---|
+| Độ lệch chuẩn cùng câu trả lời | ≤ 1,0 | TB 0,20; lớn nhất 0,71; 25/25 câu đạt | ✅ |
+| Điểm rơi đúng khoảng kỳ vọng | ≥ 80% | 98,5% (64/65) | ✅ |
+| Câu "lừa" (lặp câu hỏi / chung chung) bị chấm 0–3 | 100% | 100% (26/26), TB 0,8 và 0,6 | ✅ |
+| Thứ hạng trong buổi: tốt > một phần > yếu ≥ lừa | 0 vi phạm | 1 vi phạm: S5 câu WEAK (microservices "tách mỗi bảng thành một service") được 0,5, thấp hơn câu chung chung (1,0) | ❌ (nhẹ) |
+| Token / lần chấm 1 buổi | có số thật | TB 3.342 (1.744 vào, 1.598 ra) | ✅ |
+
+Đọc kết quả cho đúng: vi phạm thứ hạng duy nhất là giữa hai câu đều dưới 1 điểm; câu WEAK đó **sai kiến thức** (khuyên tách sớm, mỗi bảng một service), nên AI chấm thấp hơn câu "nói chung chung không sai gì" là hợp lý. Đây là chỗ nên xem lại **nhãn** (có thể xếp nó vào nhóm 0–3) hơn là sửa prompt. Điểm STRONG luôn 10 (13/13): AI không phân biệt "tốt" với "rất tốt" trên bộ này; muốn đo vùng 7–9 cần thêm câu trả lời "tốt nhưng thiếu một ý".
+
+**Hai lỗi production phát hiện nhờ chạy thật (đã sửa, commit riêng):**
+1. **Chấm điểm bị cắt JSON** (`d8e326e`). Lần chạy đầu 4/5 buổi lỗi `AI_OUTPUT_INVALID`. Thêm log mã lý do (trước đó nhánh này im lặng) thì thấy `PROVIDER_FINISH_MAX_TOKENS` dù output chỉ ~1.000 token: `gemini-3.6-flash` có "suy nghĩ", và token suy nghĩ cũng tính vào `maxOutputTokens` (3.072). Sửa: env `GEMINI_THINKING_BUDGET` (mặc định 1024) được gửi kèm (`thinkingConfig`) và **cộng thêm** vào `maxOutputTokens`, để phần JSON vẫn giữ đủ ngân sách cấu hình. Sau khi sửa: 13/13 lần gọi không bị cắt. **Ý nghĩa:** trước bản sửa, buổi phỏng vấn thật có câu trả lời dài cũng sẽ chấm lỗi y như vậy.
+2. **Lỗi provider bị phân loại sai nên không được thử lại.** `classifyProviderError` đọc `error.status ?? error.statusCode`, nhưng `AppError.status` là chuỗi `'fail'`/`'error'`, nên mã 503 của `AppError` không bao giờ được đọc. Mọi lỗi đã qua `providerRetry` (timeout, 5xx, 429) đều bị coi là "output sai, không thử lại" → worker cho phiên FAILED ngay. Sửa: `providerRetry` ném 3 mã riêng (`AI_PROVIDER_UNAVAILABLE` tạm thời → thử lại; `AI_PROVIDER_REJECTED` lỗi vĩnh viễn như key sai → không; `AI_QUOTA_EXHAUSTED` hết hạn mức ngày → không, báo `AI_RATE_LIMITED`); classifier đọc `AppError` theo mã và chỉ nhận `status` kiểu số. Kiểm chứng ngay trên Gemini: lần chạy cuối gặp hết hạn mức ngày, script dừng sau đúng 1 request với mã `AI_RATE_LIMITED`. (Liên quan tới ghi chú "còn mở" ở Phase 1 về cách phân loại `AppError` từ provider: nay đã xử lý theo mã.)
+
+**Hội đồng có thể hỏi:**
+- *"Làm sao biết AI chấm ổn định?"* → Chấm lại cùng 25 câu trả lời 3 lần (13/15 lần gọi xong): độ lệch chuẩn trung bình 0,2 điểm, lớn nhất 0,71 (thang 10), dưới ngưỡng 1,0 đặt ra trước khi đo. Số liệu và script để chạy lại có trong repo.
+- *"Đúng so với cái gì?"* → So với khoảng điểm người gán cho 5 loại câu trả lời; 98,5% điểm rơi đúng khoảng. Hạn chế: nhãn do một người gán, bộ nhỏ (25 câu), chỉ tiếng Việt, chỉ một model.
+- *"Sao không chấm nhiều hơn?"* → Key Gemini miễn phí có hạn mức ngày; mỗi lần gọi chấm cả 5 câu (đúng như production) nên 15 lần gọi là đủ cho 3 vòng. Script chạy tiếp được nên có thể tăng `--runs` qua nhiều ngày.

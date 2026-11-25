@@ -68,6 +68,7 @@
 | File | Nội dung |
 |---|---|
 | [metrics/token-baseline.md](metrics/token-baseline.md) | Báo cáo token AI (`npm run metrics:token-baseline`). |
+| [metrics/scoring-eval.md](metrics/scoring-eval.md) | Đánh giá độ ổn định và độ đúng của AI chấm điểm trên 25 câu trả lời có nhãn (`npm run metrics:scoring-eval`, C3); kết quả thô ở `scoring-eval-results.json`. |
 | [metrics/fit-calibration-pairs.example.json](metrics/fit-calibration-pairs.example.json) | Mẫu cặp CV-JD đã gán nhãn để hiệu chỉnh điểm Fit. |
 
 ### Lưu trữ (`archive/`)

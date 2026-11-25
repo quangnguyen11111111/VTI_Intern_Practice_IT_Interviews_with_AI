@@ -1,4 +1,5 @@
 // Tác dụng: Phân loại lỗi provider.
+import { AppError } from '../../utils/AppError';
 export class AiProviderContractError extends Error {
   readonly safeCode = 'AI_OUTPUT_INVALID';
 
@@ -32,6 +33,21 @@ export const classifyProviderError = (error: unknown): ClassifiedProviderError =
   if (error instanceof AiProviderContractError || error instanceof SyntaxError) {
     return { retryable: false, safeCode: 'AI_OUTPUT_INVALID' };
   }
+  // Loi da boc thanh AppError (provider-retry, provider): doc theo MA. AppError.status la chuoi 'fail'/'error'
+  // nen truoc day nhanh "status" ben duoi khong bao gio doc duoc 503 -> moi loi provider bi coi la output sai,
+  // khong thu lai (phat hien khi chay bo danh gia C3).
+  if (error instanceof AppError) {
+    switch (error.code) {
+      case 'AI_PROVIDER_UNAVAILABLE':
+        return { retryable: true, safeCode: 'AI_DEPENDENCY_UNAVAILABLE' };
+      case 'AI_QUOTA_EXHAUSTED':
+        return { retryable: false, safeCode: 'AI_RATE_LIMITED' };
+      case 'AI_PROVIDER_REJECTED':
+        return { retryable: false, safeCode: 'AI_DEPENDENCY_UNAVAILABLE' };
+      default:
+        return { retryable: false, safeCode: 'AI_OUTPUT_INVALID' };
+    }
+  }
 
   const candidate = error as {
     status?: number;
@@ -40,7 +56,8 @@ export const classifyProviderError = (error: unknown): ClassifiedProviderError =
     message?: string;
     response?: { status?: number };
   };
-  const status = candidate?.status ?? candidate?.statusCode ?? candidate?.response?.status;
+  const numeric = (value: unknown) => (typeof value === 'number' ? value : undefined);
+  const status = numeric(candidate?.status) ?? numeric(candidate?.statusCode) ?? numeric(candidate?.response?.status);
   const code = String(candidate?.code ?? '').toUpperCase();
   const message = String(candidate?.message ?? '').toLowerCase();
 

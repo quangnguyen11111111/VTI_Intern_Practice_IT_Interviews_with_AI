@@ -4,7 +4,13 @@ import { logger } from '../../infrastructure/logging/logger';
 
 export const RETRY_LIMITS = Object.freeze({ attempts: 3, totalMs: 90000, attemptMs: 30000, baseMs: 250 });
 interface RetryLimits { attempts: number; totalMs: number; attemptMs: number; baseMs: number; }
+// Ba ma loi, cung mot message chung (khong lo chi tiet). classifyProviderError dua vao MA de quyet dinh thu lai:
+//   AI_PROVIDER_UNAVAILABLE: tam thoi (timeout, 429 theo phut, 5xx) da het luot thu o day -> worker thu lai sau.
+//   AI_PROVIDER_REJECTED:    loi vinh vien (400/401/403/404/422...) -> khong thu lai.
+//   AI_QUOTA_EXHAUSTED:      het han muc NGAY -> khong thu lai (C3, 25/11/2026: truoc day ca 3 deu la UNAVAILABLE).
 const unavailable = () => new AppError('AI provider unavailable', 503, 'AI_PROVIDER_UNAVAILABLE');
+const rejected = () => new AppError('AI provider unavailable', 502, 'AI_PROVIDER_REJECTED');
+const quotaExhausted = () => new AppError('AI provider unavailable', 429, 'AI_QUOTA_EXHAUSTED');
 
 // 429 do het han muc NGAY (vd. Gemini free tier "requests per day") se khong phuc hoi trong vai giay,
 // thu lai chi ton them request vo ich. 429 theo phut (RPM/TPM) van thu lai binh thuong.
@@ -45,7 +51,9 @@ export async function providerRetry<T>(
       });
       const transient =
         timedOut || (status === 429 && !isDailyQuotaExhausted(error)) || [500, 502, 503, 504].includes(status ?? 0);
-      if (!transient || attempt + 1 === limits.attempts) throw unavailable();
+      if (!timedOut && status === 429 && isDailyQuotaExhausted(error)) throw quotaExhausted();
+      if (!transient) throw rejected();
+      if (attempt + 1 === limits.attempts) throw unavailable();
     } finally { if (timer) clearTimeout(timer); }
     const delay = limits.baseMs * 2 ** attempt * (0.5 + Math.random());
     if (Date.now() + delay >= deadline) throw unavailable();
