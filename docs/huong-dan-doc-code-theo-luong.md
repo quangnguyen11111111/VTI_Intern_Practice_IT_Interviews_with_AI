@@ -85,7 +85,7 @@ Chuỗi gọi (đăng nhập email):
 1. Client: [pages/LoginPage.tsx](../client/src/pages/LoginPage.tsx) → [auth/apiClient.ts](../client/src/auth/apiClient.ts) `login`.
 2. `POST /api/v1/auth/login` → [routes/auth.route.ts](../src/routes/auth.route.ts) → [controllers/auth.controller.ts](../src/controllers/auth.controller.ts).
 3. [services/auth/register-login.ts](../src/services/auth/register-login.ts) `loginUser`: so mật khẩu bằng bcrypt. Email không tồn tại vẫn so với `DUMMY_HASH` để thời gian trả lời như nhau (chống dò email).
-4. Cấp cặp token: access ngắn hạn + refresh dài hạn. Refresh token lưu dạng băm trong `RefreshToken`.
+4. Cấp cặp token: access ngắn hạn + refresh dài hạn. Refresh token lưu dạng băm trong `RefreshToken`. Trình duyệt nhận refresh token qua **cookie HttpOnly** (M7, [utils/refresh-cookie.ts](../src/utils/refresh-cookie.ts)): client gửi header `X-Refresh-Transport: cookie` thì server đặt cookie `SameSite=Strict; Path=/api/v1/auth` và bỏ token khỏi body; không có header (test, script) thì token vẫn đi trong body.
 
 Giữ phiên: mọi lời gọi API đi qua `authenticatedFetch` trong `apiClient.ts`; gặp 401 thì gọi `refreshSession` → `POST /auth/refresh` → [refresh-logout.ts](../src/services/auth/refresh-logout.ts) `refreshAuthTokens` **xoay vòng** token (token cũ bị thu hồi; dùng lại token cũ bị coi là đánh cắp). Đăng nhập Google: [google-login.ts](../src/services/auth/google-login.ts) + [GoogleIdentityService.ts](../src/services/auth/GoogleIdentityService.ts) xác minh ID token.
 

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { forgotPassword, resetPassword, changePassword, getProfile } from '../auth/apiClient';
 import { useAuthStore } from '../auth/authStore';
-import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from '../auth/session';
+import { getAccessToken, hasSessionHint, setAccessToken, setSessionHint } from '../auth/session';
 import type { User } from '../auth/types';
 import { ForgotPasswordPage } from './ForgotPasswordPage';
 import { ResetPasswordPage } from './ResetPasswordPage';
@@ -42,7 +42,7 @@ describe('Password Recovery & Management UI Tests', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     setAccessToken(null);
-    setRefreshToken(null);
+    setSessionHint(false);
     useAuthStore.setState({ user: null, bootstrapStatus: 'ready' });
   });
 
@@ -229,7 +229,7 @@ describe('Password Recovery & Management UI Tests', () => {
     beforeEach(() => {
       useAuthStore.setState({ user: mockUser, bootstrapStatus: 'ready' });
       setAccessToken('mock_access_token');
-      setRefreshToken('mock_refresh_token');
+      setSessionHint(true);
     });
 
     it('hiển thị đầy đủ label, autocomplete và validation mật khẩu mới trùng mật khẩu cũ / mismatch', async () => {
@@ -286,7 +286,7 @@ describe('Password Recovery & Management UI Tests', () => {
       renderChangePassword();
 
       expect(getAccessToken()).toBe('mock_access_token');
-      expect(getRefreshToken()).toBe('mock_refresh_token');
+      expect(hasSessionHint()).toBe(true);
       expect(useAuthStore.getState().user).not.toBeNull();
 
       await user.type(screen.getByLabelText('Mật khẩu hiện tại'), 'OldPassword123');
@@ -303,7 +303,7 @@ describe('Password Recovery & Management UI Tests', () => {
 
       // Local session should be completely cleared
       expect(getAccessToken()).toBeNull();
-      expect(getRefreshToken()).toBeNull();
+      expect(hasSessionHint()).toBe(false);
       expect(useAuthStore.getState().user).toBeNull();
 
       expect(await screen.findByText('LOGIN_PAGE_REDIRECTED')).toBeInTheDocument();

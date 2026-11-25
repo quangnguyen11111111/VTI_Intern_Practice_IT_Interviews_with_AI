@@ -445,3 +445,34 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 **Kiểm chứng:** chạy riêng 10 lần liên tiếp: 10/10 pass (trước khi sửa, 6 lần chạy có 3 lần fail).
 
 **Lưu ý cho bảo vệ:** khi refresh thắng, người dùng bấm "Đăng xuất" vẫn còn một token thay thế sống ở phía server. Client đã xoá phiên phía trình duyệt khi đăng xuất, nhưng nếu response refresh về sau thì client có thể lưu lại token đó. Đây là hệ quả của thiết kế "logout chỉ thu hồi đúng token được gửi" (10.7a), không đổi trong đợt này; chuyển refresh token sang cookie HttpOnly (M7) giảm bớt rủi ro phía client.
+
+### M7. Refresh token qua cookie HttpOnly ✅
+
+**Vấn đề.** Refresh token (sống 7 ngày) nằm trong `sessionStorage` của trình duyệt: mã JavaScript nào chạy được trên trang (XSS, thư viện bị chèn mã) cũng đọc được và mang đi dùng ở máy khác.
+
+**Cách làm (giữ tương thích ngược):**
+
+| File | Thay đổi |
+|---|---|
+| [`src/utils/refresh-cookie.ts`](../src/utils/refresh-cookie.ts) (mới) | Client gửi header **`X-Refresh-Transport: cookie`** thì: `deliverAuthResult` đặt cookie `me_refresh_token` (`HttpOnly; SameSite=Strict; Path=/api/v1/auth`, `Secure` ở production, hết hạn theo `exp` của token) và **bỏ `refreshToken` khỏi body**; `useRefreshCookie` (trước validate ở `/refresh`, `/logout`) lấy token từ cookie khi body không có. Không có header → cookie bị bỏ qua, luồng body cũ giữ nguyên (test, script). Đọc cookie bằng tay, không thêm thư viện. |
+| [`controllers/auth.controller.ts`](../src/controllers/auth.controller.ts), [`routes/auth.route.ts`](../src/routes/auth.route.ts) | Đăng ký / đăng nhập / Google / refresh trả kết quả qua `deliverAuthResult`; logout ở chế độ cookie **luôn xoá cookie** (kể cả token sai). |
+| [`src/app.ts`](../src/app.ts) | CORS `credentials: true` (vẫn chỉ cho origin trong `CORS_ALLOWED_ORIGINS`). |
+| Client [`auth/session.ts`](../client/src/auth/session.ts) | Không còn lưu refresh token. `sessionStorage` chỉ giữ cờ `ME_ai_session = "1"` (`setSessionHint` / `hasSessionHint`) để biết khi tải lại trang có nên gọi refresh; xoá khoá token kiểu cũ nếu còn sót. |
+| Client [`auth/apiClient.ts`](../client/src/auth/apiClient.ts), `AuthBootstrap.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `types.ts` | Mọi request `auth/*` gửi header trên + `credentials: "include"`; refresh / logout gửi body rỗng. |
+
+**Vì sao an toàn trước CSRF?** (1) `SameSite=Strict`: trình duyệt không gửi cookie trong request khởi phát từ site khác. (2) Server chỉ đọc cookie khi request **có header tuỳ chỉnh**; header tuỳ chỉnh bắt trình duyệt gửi preflight CORS, và origin lạ bị CORS chặn, nên form hay script ở site khác không tạo được request hợp lệ. (3) `Path=/api/v1/auth`: cookie không đi kèm các API khác.
+
+**Dev và production:** dev chạy client `localhost:5173` gọi `localhost:3000`, khác cổng nhưng **cùng site** (`localhost`), nên cookie `SameSite=Strict` vẫn được gửi khi có `credentials: "include"`. Production dùng HTTPS nên có `Secure`.
+
+**Test:**
+- Mới [`tests/auth/refresh-cookie.integration.test.ts`](../tests/auth/refresh-cookie.integration.test.ts) (7 test): Set-Cookie đủ thuộc tính và body không chứa token; refresh bằng cookie xoay vòng token, cookie cũ dùng lại → 401; **cookie không kèm header → 400, không dùng cookie**; logout thu hồi token và xoá cookie (Expires 1970); logout token sai vẫn xoá cookie; không có header thì luồng body cũ giữ nguyên; preflight CORS trả `Access-Control-Allow-Credentials: true`.
+- Client: `apiClient.test.ts` thêm 3 test (refresh gửi header + `credentials` + body rỗng, sessionStorage chỉ còn cờ; không có cờ thì không gọi refresh; xoá token kiểu cũ); sửa `ProtectedRoute.test`, `PasswordRecoveryPage.test` theo API mới.
+- 69 test auth cũ (luồng body) pass nguyên trạng.
+
+**Kiểm chứng:** backend 826/827 (chỉ `google-identity` #3 có sẵn), client 172/172, `tsc`, `eslint` sạch.
+
+**Giới hạn:** access token vẫn nằm trong bộ nhớ JS (15 phút), XSS vẫn dùng được trong lúc trang mở, nhưng không mang refresh token đi được nữa. Chưa thử trên trình duyệt thật (chỉ test tự động); nên đăng nhập thử một lần sau khi pull (DevTools → Application → Cookies phải thấy `me_refresh_token` có dấu HttpOnly).
+
+**Hội đồng có thể hỏi:**
+- *"Sao không bỏ hẳn refresh token trong body?"* → Giữ cho client không phải trình duyệt (test tự động, script) và để chuyển đổi không phá 69 test hiện có. Trình duyệt luôn dùng chế độ cookie nên body của trình duyệt không bao giờ chứa token.
+- *"Cookie có làm lộ token khi gọi API khác không?"* → Không: `Path=/api/v1/auth` nên cookie chỉ đi kèm request xác thực.

@@ -16,4 +16,5 @@
 | [`google-identity.unit.test.ts`](google-identity.unit.test.ts) | Kiểm thử xác minh token Google. |
 | [`openapi-auth-profile.contract.test.ts`](openapi-auth-profile.contract.test.ts) | Kiểm thử tài liệu OpenAPI của auth/profile khớp với code. |
 | [`password-recovery.integration.test.ts`](password-recovery.integration.test.ts) | Kiểm thử quên mật khẩu bằng OTP email. |
+| [`refresh-cookie.integration.test.ts`](refresh-cookie.integration.test.ts) | Kiểm thử M7 refresh token qua cookie HttpOnly: có header `X-Refresh-Transport: cookie` thì token nằm trong cookie (không có trong body), refresh / logout đọc cookie; không có header thì cookie bị bỏ qua (chống CSRF) và luồng body cũ giữ nguyên. |
 | [`profile.integration.test.ts`](profile.integration.test.ts) | Kiểm thử API hồ sơ cá nhân. |

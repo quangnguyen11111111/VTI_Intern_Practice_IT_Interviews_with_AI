@@ -116,11 +116,11 @@ export const flow: FeatureFlowSpec = {
               ]
             }),
             component('Lưu phiên ở client', 'auth/session.ts', {
-              symbols: ['setAccessToken', 'setRefreshToken'],
-              does: 'Giữ token ở trình duyệt: access token chỉ nằm trong bộ nhớ, refresh token lưu ở `sessionStorage` để tải lại trang vẫn còn.',
+              symbols: ['setAccessToken', 'setSessionHint', 'hasSessionHint'],
+              does: 'Giữ phiên ở trình duyệt: access token chỉ nằm trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript không đọc được.',
               how: [
                 '`setAccessToken` gán vào một biến trong module; tắt / tải lại trang là mất, giảm rủi ro bị đánh cắp qua script.',
-                '`setRefreshToken` ghi / xoá khoá `ME_ai_refresh_token` trong `sessionStorage` (đóng tab là hết).',
+                '`setSessionHint` chỉ ghi CỜ `ME_ai_session = "1"` vào `sessionStorage` (không phải bí mật) để khi tải lại trang biết có nên gọi refresh; đồng thời xoá khoá refresh token kiểu cũ nếu còn sót.',
                 'Nếu trình duyệt chặn `sessionStorage` thì bỏ qua lỗi, phiên chỉ sống trong bộ nhớ.'
               ]
             }),
@@ -257,7 +257,7 @@ export const flow: FeatureFlowSpec = {
           does: 'Khi mở / tải lại trang: nếu còn refresh token thì xin cặp token mới để người dùng không phải đăng nhập lại.',
           how: [
             'Bọc toàn bộ ứng dụng; chạy đúng một lần khi khởi động.',
-            'Đặt trạng thái `loading` → có refresh token thì gọi `refreshSession()`; lỗi thì coi như chưa đăng nhập.',
+            'Đặt trạng thái `loading` → tab có cờ phiên (`hasSessionHint`) thì gọi `refreshSession()` (cookie tự gửi kèm); lỗi thì coi như chưa đăng nhập.',
             'Xong thì đặt `ready`; các route guard chờ trạng thái này rồi mới quyết định cho vào hay chuyển về /login.'
           ]
         }),
@@ -265,15 +265,25 @@ export const flow: FeatureFlowSpec = {
           symbols: ['authenticatedFetch', 'refreshSession'],
           does: 'Khi access token hết hạn (API trả 401), tự xin token mới bằng refresh token rồi gửi lại request, người dùng không thấy gì.',
           how: [
-            '`refreshSession` gọi POST /auth/refresh; nếu nhiều request cùng hết hạn một lúc thì dùng chung một lần refresh (biến `refreshPromise`).',
+            '`refreshSession` gọi POST /auth/refresh với header `X-Refresh-Transport: cookie` và `credentials: "include"` (body rỗng, token đi bằng cookie); nếu nhiều request cùng hết hạn một lúc thì dùng chung một lần refresh (biến `refreshPromise`).',
             'Có token mới thì lưu lại và gửi lại request ban đầu đúng một lần.',
             'Refresh thất bại: xoá token, xoá user khỏi store → người dùng bị đưa về trang đăng nhập.'
           ],
           note: 'Gộp các request refresh đồng thời là bắt buộc: refresh token chỉ dùng được một lần, gửi hai lần sẽ bị coi là token bị đánh cắp.',
           children: [
             route('auth.route.ts', '/auth', 'POST', '/refresh', {
-              does: 'Cửa vào làm mới token: nhận refresh token cũ, trả cặp token mới.',
+              does: 'Cửa vào làm mới token: nhận refresh token cũ (body, hoặc cookie HttpOnly khi có header `X-Refresh-Transport: cookie`), trả cặp token mới.',
               children: [
+                service('Refresh token qua cookie HttpOnly (M7)', 'utils/refresh-cookie.ts', {
+                  symbols: ['useRefreshCookie', 'deliverAuthResult', 'setRefreshCookie', 'clearRefreshCookie'],
+                  does: 'Trình duyệt gửi header `X-Refresh-Transport: cookie` thì token nằm trong cookie HttpOnly (không có trong body); không có header thì dùng body như cũ.',
+                  how: [
+                    '`useRefreshCookie` (trước validate ở /refresh, /logout): có header và body thiếu token → lấy token từ cookie. Không có header thì cookie bị bỏ qua (chống CSRF: header tuỳ chỉnh bắt buộc preflight CORS).',
+                    '`deliverAuthResult` (sau đăng ký / đăng nhập / Google / refresh): đặt cookie `HttpOnly; SameSite=Strict; Path=/api/v1/auth` (+ `Secure` ở production), hết hạn theo `exp` của token, và bỏ `refreshToken` khỏi body.',
+                    'Đăng xuất ở chế độ cookie luôn xoá cookie, kể cả khi token không hợp lệ.'
+                  ],
+                  note: 'CORS bật `credentials: true` cho các origin trong `CORS_ALLOWED_ORIGINS`.'
+                }),
                 controller('Handler refresh', 'controllers/auth.controller.ts', {
                   symbols: ['refreshTokenHandler'],
                   does: 'Gọi `refreshAuthTokens(refreshToken)` và trả cặp token mới.',
@@ -437,10 +447,10 @@ export const flow: FeatureFlowSpec = {
           children: [
             apiClient('Gọi API đăng xuất', 'auth/apiClient.ts', {
               symbols: ['logout'],
-              does: 'Gửi refresh token hiện tại lên POST /auth/logout, rồi xoá token và user ở trình duyệt dù server trả lỗi.',
+              does: 'Gọi POST /auth/logout (refresh token đi bằng cookie HttpOnly), rồi xoá phiên và user ở trình duyệt dù server trả lỗi.',
               children: [
                 route('auth.route.ts', '/auth', 'POST', '/logout', {
-                  does: 'Cửa vào đăng xuất: nhận refresh token cần thu hồi.',
+                  does: 'Cửa vào đăng xuất: nhận refresh token cần thu hồi (body hoặc cookie); chế độ cookie thì xoá cookie.',
                   children: [
                     controller('Handler đăng xuất', 'controllers/auth.controller.ts', {
                       symbols: ['logoutHandler'],

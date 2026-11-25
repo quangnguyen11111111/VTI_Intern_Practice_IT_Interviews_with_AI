@@ -5,7 +5,7 @@ import { AuthForm } from '../features/AuthForms/AuthForm';
 import { GoogleSignInButton } from '../features/AuthForms/GoogleSignInButton';
 import { registerSchema, type RegisterInput } from '../auth/schemas';
 import { register } from '../auth/apiClient';
-import { setAccessToken, setRefreshToken } from '../auth/session';
+import { setAccessToken, setSessionHint } from '../auth/session';
 import { useAuthStore } from '../auth/authStore';
 import { roleLanding } from '../auth/routePolicy';
 import { toApiError, type ApiError, type AuthResponse } from '../auth/types';
@@ -16,7 +16,7 @@ export function RegisterPage() {
 
   const handleAuthSuccess = (result: AuthResponse) => {
     setAccessToken(result.tokens.accessToken);
-    setRefreshToken(result.tokens.refreshToken);
+    setSessionHint(true); // M7: refresh token da nam trong cookie HttpOnly
     useAuthStore.getState().setUser(result.user);
     navigate(roleLanding(result.user.role), { replace: true });
   };

@@ -63,7 +63,9 @@ export const createApp = (env: AppEnv = getEnv(), output: Logger = logger) => {
         }
 
         callback(new AppError("Origin không được phép truy cập", 403, "CORS_ORIGIN_DENIED"));
-      }
+      },
+      // M7: cho trinh duyet gui / nhan cookie refresh token HttpOnly (chi voi origin trong danh sach o tren).
+      credentials: true
     })
   );
 

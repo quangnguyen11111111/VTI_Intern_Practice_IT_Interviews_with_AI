@@ -1,6 +1,9 @@
-// Tác dụng: Access token chỉ giữ trong bộ nhớ; refresh token trong `sessionStorage` (key
-//   `ME_ai_refresh_token`).
-const REFRESH_TOKEN_KEY = "ME_ai_refresh_token";
+// Tác dụng: Access token chỉ giữ trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript
+//   không đọc được. `sessionStorage` chỉ giữ CỜ "tab này đang đăng nhập" (key `ME_ai_session`) để biết khi tải lại
+//   trang có nên gọi /auth/refresh không; cờ không phải bí mật.
+const SESSION_HINT_KEY = "ME_ai_session";
+// Truoc M7 refresh token luu nguyen van o day; xoa di neu con sot tu phien ban cu.
+const LEGACY_REFRESH_TOKEN_KEY = "ME_ai_refresh_token";
 let accessToken: string | null = null;
 
 export const getAccessToken = () => accessToken;
@@ -9,27 +12,26 @@ export const setAccessToken = (token: string | null) => {
   accessToken = token;
 };
 
-export const getRefreshToken = () => {
+export const hasSessionHint = () => {
   try {
-    return typeof window === "undefined"
-      ? null
-      : window.sessionStorage.getItem(REFRESH_TOKEN_KEY);
+    return typeof window !== "undefined" && window.sessionStorage.getItem(SESSION_HINT_KEY) === "1";
   } catch {
-    return null;
+    return false;
   }
 };
 
-export const setRefreshToken = (token: string | null) => {
+export const setSessionHint = (active: boolean) => {
   try {
     if (typeof window === "undefined") return;
-    if (token) window.sessionStorage.setItem(REFRESH_TOKEN_KEY, token);
-    else window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    window.sessionStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
+    if (active) window.sessionStorage.setItem(SESSION_HINT_KEY, "1");
+    else window.sessionStorage.removeItem(SESSION_HINT_KEY);
   } catch {
-    // A blocked sessionStorage must degrade to a memory-only, non-persistent session.
+    // sessionStorage bi chan: phien chi song trong bo nho, tai lai trang thi phai dang nhap lai.
   }
 };
 
 export const clearSession = () => {
   setAccessToken(null);
-  setRefreshToken(null);
+  setSessionHint(false);
 };

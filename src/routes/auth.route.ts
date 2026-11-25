@@ -27,6 +27,7 @@ import {
 } from '../validators/auth.validator';
 import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import { catchAsync } from '../utils/catch-async';
+import { useRefreshCookie } from '../utils/refresh-cookie';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { container } from '../config/di';
 import { getEnv } from '../config/env';
@@ -52,8 +53,9 @@ router.post('/register', registerRateLimit, validate(registerSchema), catchAsync
 router.post('/login', loginRateLimit, validate(loginSchema), catchAsync(loginHandler));
 router.post('/google', loginRateLimit, validate(googleAuthSchema), catchAsync(googleAuthHandler));
 
-router.post('/refresh', validate(refreshTokenSchema), catchAsync(refreshTokenHandler));
-router.post('/logout', validate(logoutSchema), catchAsync(logoutHandler));
+// M7: che do cookie (header X-Refresh-Transport: cookie) -> lay refresh token tu cookie HttpOnly truoc khi validate.
+router.post('/refresh', useRefreshCookie, validate(refreshTokenSchema), catchAsync(refreshTokenHandler));
+router.post('/logout', useRefreshCookie, validate(logoutSchema), catchAsync(logoutHandler));
 
 router.patch('/users/:id/lock', authenticate, requireAdmin, validate(lockUserSchema), catchAsync(lockUserHandler));
 router.patch('/lock/:id', authenticate, requireAdmin, validate(lockUserSchema), catchAsync(lockUserHandler));

@@ -1,7 +1,7 @@
-// Tác dụng: Khôi phục phiên khi tải trang (gọi refresh nếu có refresh token).
+// Tác dụng: Khôi phục phiên khi tải trang (gọi refresh nếu tab đang có phiên; refresh token ở cookie HttpOnly).
 import { useEffect, useRef, type ReactNode } from 'react';
 import { refreshSession } from './apiClient';
-import { getRefreshToken } from './session';
+import { hasSessionHint } from './session';
 import { useAuthStore } from './authStore';
 
 export function AuthBootstrap({ children }: { children: ReactNode }) {
@@ -14,7 +14,7 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
 
     const run = async () => {
       useAuthStore.getState().setBootstrapStatus('loading');
-      if (getRefreshToken()) {
+      if (hasSessionHint()) {
         try {
           await refreshSession();
         } catch {

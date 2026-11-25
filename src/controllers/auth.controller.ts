@@ -15,6 +15,7 @@ import { ApiResponse } from '../types/response.type';
 import { AuthResponseData, SafeUser } from '../types/auth.type';
 import { container } from 'tsyringe';
 import { IAuditService } from '../services/interfaces/IAuditService';
+import { clearRefreshCookie, deliverAuthResult, wantsCookieTransport } from '../utils/refresh-cookie';
 
 export const registerHandler = async (req: Request, res: Response): Promise<void> => {
   const result = await registerUser(req.body);
@@ -22,7 +23,7 @@ export const registerHandler = async (req: Request, res: Response): Promise<void
   const response: ApiResponse<AuthResponseData> = {
     success: true,
     message: 'Đăng ký thành công',
-    data: result,
+    data: deliverAuthResult(req, res, result),
   };
 
   res.status(201).json(response);
@@ -34,7 +35,7 @@ export const loginHandler = async (req: Request, res: Response): Promise<void> =
   const response: ApiResponse<AuthResponseData> = {
     success: true,
     message: 'Đăng nhập thành công',
-    data: result,
+    data: deliverAuthResult(req, res, result),
   };
 
   res.status(200).json(response);
@@ -46,7 +47,7 @@ export const googleAuthHandler = async (req: Request, res: Response): Promise<vo
   const response: ApiResponse<AuthResponseData> = {
     success: true,
     message: 'Đăng nhập Google thành công',
-    data: result,
+    data: deliverAuthResult(req, res, result),
   };
 
   res.status(200).json(response);
@@ -99,14 +100,19 @@ export const refreshTokenHandler = async (req: Request, res: Response): Promise<
   const response: ApiResponse<AuthResponseData> = {
     success: true,
     message: 'Làm mới token thành công',
-    data: result,
+    data: deliverAuthResult(req, res, result),
   };
 
   res.status(200).json(response);
 };
 
 export const logoutHandler = async (req: Request, res: Response): Promise<void> => {
-  await logoutUser(req.body.refreshToken);
+  try {
+    await logoutUser(req.body.refreshToken);
+  } finally {
+    // M7: che do cookie -> luon xoa cookie, ke ca khi token da het han / khong hop le.
+    if (wantsCookieTransport(req)) clearRefreshCookie(res);
+  }
 
   const response: ApiResponse<null> = {
     success: true,

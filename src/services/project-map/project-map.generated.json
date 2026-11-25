@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 595,
-    "files": 351
+    "nodes": 596,
+    "files": 352
   },
   "features": [
     {
@@ -11,7 +11,7 @@
       "title": "Tài khoản & đăng nhập",
       "group": "USER",
       "summary": "Cách người dùng vào hệ thống: đăng ký / đăng nhập bằng email hoặc Google, nhận cặp token (access ngắn hạn + refresh dài hạn), giữ phiên khi tải lại trang, quên / đổi mật khẩu và đăng xuất. Mọi API cần đăng nhập đều đi qua middleware `authenticate` ở cuối luồng này.",
-      "nodeCount": 60,
+      "nodeCount": 61,
       "children": [
         {
           "id": "auth.0",
@@ -196,12 +196,13 @@
                   "file": "client/src/auth/session.ts",
                   "symbols": [
                     "setAccessToken",
-                    "setRefreshToken"
+                    "setSessionHint",
+                    "hasSessionHint"
                   ],
-                  "does": "Giữ token ở trình duyệt: access token chỉ nằm trong bộ nhớ, refresh token lưu ở `sessionStorage` để tải lại trang vẫn còn.",
+                  "does": "Giữ phiên ở trình duyệt: access token chỉ nằm trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript không đọc được.",
                   "how": [
                     "`setAccessToken` gán vào một biến trong module; tắt / tải lại trang là mất, giảm rủi ro bị đánh cắp qua script.",
-                    "`setRefreshToken` ghi / xoá khoá `ME_ai_refresh_token` trong `sessionStorage` (đóng tab là hết).",
+                    "`setSessionHint` chỉ ghi CỜ `ME_ai_session = \"1\"` vào `sessionStorage` (không phải bí mật) để khi tải lại trang biết có nên gọi refresh; đồng thời xoá khoá refresh token kiểu cũ nếu còn sót.",
                     "Nếu trình duyệt chặn `sessionStorage` thì bỏ qua lỗi, phiên chỉ sống trong bộ nhớ."
                   ]
                 },
@@ -458,7 +459,7 @@
               "does": "Khi mở / tải lại trang: nếu còn refresh token thì xin cặp token mới để người dùng không phải đăng nhập lại.",
               "how": [
                 "Bọc toàn bộ ứng dụng; chạy đúng một lần khi khởi động.",
-                "Đặt trạng thái `loading` → có refresh token thì gọi `refreshSession()`; lỗi thì coi như chưa đăng nhập.",
+                "Đặt trạng thái `loading` → tab có cờ phiên (`hasSessionHint`) thì gọi `refreshSession()` (cookie tự gửi kèm); lỗi thì coi như chưa đăng nhập.",
                 "Xong thì đặt `ready`; các route guard chờ trạng thái này rồi mới quyết định cho vào hay chuyển về /login."
               ]
             },
@@ -474,11 +475,31 @@
                   "children": [
                     {
                       "id": "auth.3.1.0.0",
+                      "title": "Refresh token qua cookie HttpOnly (M7)",
+                      "layer": "service",
+                      "children": [],
+                      "file": "src/utils/refresh-cookie.ts",
+                      "symbols": [
+                        "useRefreshCookie",
+                        "deliverAuthResult",
+                        "setRefreshCookie",
+                        "clearRefreshCookie"
+                      ],
+                      "does": "Trình duyệt gửi header `X-Refresh-Transport: cookie` thì token nằm trong cookie HttpOnly (không có trong body); không có header thì dùng body như cũ.",
+                      "how": [
+                        "`useRefreshCookie` (trước validate ở /refresh, /logout): có header và body thiếu token → lấy token từ cookie. Không có header thì cookie bị bỏ qua (chống CSRF: header tuỳ chỉnh bắt buộc preflight CORS).",
+                        "`deliverAuthResult` (sau đăng ký / đăng nhập / Google / refresh): đặt cookie `HttpOnly; SameSite=Strict; Path=/api/v1/auth` (+ `Secure` ở production), hết hạn theo `exp` của token, và bỏ `refreshToken` khỏi body.",
+                        "Đăng xuất ở chế độ cookie luôn xoá cookie, kể cả khi token không hợp lệ."
+                      ],
+                      "note": "CORS bật `credentials: true` cho các origin trong `CORS_ALLOWED_ORIGINS`."
+                    },
+                    {
+                      "id": "auth.3.1.0.1",
                       "title": "Handler refresh",
                       "layer": "controller",
                       "children": [
                         {
-                          "id": "auth.3.1.0.0.0",
+                          "id": "auth.3.1.0.1.0",
                           "title": "Xoay vòng refresh token",
                           "layer": "service",
                           "children": [],
@@ -509,7 +530,7 @@
                     "path": "/refresh",
                     "fullPath": "/api/v1/auth/refresh"
                   },
-                  "does": "Cửa vào làm mới token: nhận refresh token cũ, trả cặp token mới."
+                  "does": "Cửa vào làm mới token: nhận refresh token cũ (body, hoặc cookie HttpOnly khi có header `X-Refresh-Transport: cookie`), trả cặp token mới."
                 }
               ],
               "file": "client/src/auth/apiClient.ts",
@@ -519,7 +540,7 @@
               ],
               "does": "Khi access token hết hạn (API trả 401), tự xin token mới bằng refresh token rồi gửi lại request, người dùng không thấy gì.",
               "how": [
-                "`refreshSession` gọi POST /auth/refresh; nếu nhiều request cùng hết hạn một lúc thì dùng chung một lần refresh (biến `refreshPromise`).",
+                "`refreshSession` gọi POST /auth/refresh với header `X-Refresh-Transport: cookie` và `credentials: \"include\"` (body rỗng, token đi bằng cookie); nếu nhiều request cùng hết hạn một lúc thì dùng chung một lần refresh (biến `refreshPromise`).",
                 "Có token mới thì lưu lại và gửi lại request ban đầu đúng một lần.",
                 "Refresh thất bại: xoá token, xoá user khỏi store → người dùng bị đưa về trang đăng nhập."
               ],
@@ -834,14 +855,14 @@
                         "path": "/logout",
                         "fullPath": "/api/v1/auth/logout"
                       },
-                      "does": "Cửa vào đăng xuất: nhận refresh token cần thu hồi."
+                      "does": "Cửa vào đăng xuất: nhận refresh token cần thu hồi (body hoặc cookie); chế độ cookie thì xoá cookie."
                     }
                   ],
                   "file": "client/src/auth/apiClient.ts",
                   "symbols": [
                     "logout"
                   ],
-                  "does": "Gửi refresh token hiện tại lên POST /auth/logout, rồi xoá token và user ở trình duyệt dù server trả lỗi."
+                  "does": "Gọi POST /auth/logout (refresh token đi bằng cookie HttpOnly), rồi xoá phiên và user ở trình duyệt dù server trả lỗi."
                 }
               ],
               "file": "client/src/components/layout/Header.tsx",
@@ -8096,12 +8117,12 @@
   ],
   "fileDescriptions": {
     "client/src/auth/apiClient.ts": "HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}`; hàm login/register/google/logout/password/profile.",
-    "client/src/auth/AuthBootstrap.tsx": "Khôi phục phiên khi tải trang (gọi refresh nếu có refresh token).",
+    "client/src/auth/AuthBootstrap.tsx": "Khôi phục phiên khi tải trang (gọi refresh nếu tab đang có phiên; refresh token ở cookie HttpOnly).",
     "client/src/auth/authStore.ts": "Zustand store `useAuthStore` (user, bootstrapStatus) + `authBridge` cho code ngoài React.",
     "client/src/auth/googleIdentity.ts": "Tải script Google Identity Services và khởi tạo.",
     "client/src/auth/ProtectedRoute.tsx": "`ProtectedRoute` (kiểm tra đăng nhập + `allowedRoles`) và `GuestRoute`.",
     "client/src/auth/schemas.ts": "Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu).",
-    "client/src/auth/session.ts": "Access token chỉ giữ trong bộ nhớ; refresh token trong `sessionStorage` (key `ME_ai_refresh_token`).",
+    "client/src/auth/session.ts": "Access token chỉ giữ trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript không đọc được. `sessionStorage` chỉ giữ CỜ \"tab này đang đăng nhập\" (key `ME_ai_session`) để biết khi tải lại trang có nên gọi /auth/refresh không; cờ không phải bí mật.",
     "client/src/components/layout/Header.tsx": "Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất.",
     "client/src/features/AdminFitPolicy/FitPolicyEditor.tsx": "Màn hình sửa bộ trọng số chấm độ phù hợp (Fit policy).",
     "client/src/features/AdminFitPolicy/useAdminFitPolicy.ts": "Hook tải và lưu bộ trọng số Fit policy cho trang admin.",
@@ -8435,6 +8456,7 @@
     "src/utils/catch-async.ts": "Bọc handler async, chuyển lỗi sang `next`.",
     "src/utils/parsers/FileParserFactory.ts": "Chọn parser theo mimetype.",
     "src/utils/parsers/isolated-parser.ts": "Chạy pdf-parse/mammoth (và yauzl cho DOCX) trong worker cô lập (env rỗng, timeout), giữ cấu trúc dòng PDF.",
+    "src/utils/refresh-cookie.ts": "Chuyển refresh token qua cookie HttpOnly (M7): trình duyệt gửi header `X-Refresh-Transport: cookie` thì server đặt token vào cookie (JS không đọc được) và bỏ token khỏi body; refresh/logout đọc lại từ cookie.",
     "src/utils/token.ts": "JWT HS256: `generateAuthTokens` (access + refresh có jti/sessionId/credentialVersion), verify access/refresh, `hashToken` (sha256).",
     "src/validators/admin.validator.ts": "Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho các API quản trị (/admin/users, ...). Sai thì trả lỗi 400.",
     "src/validators/auth.validator.ts": "Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho đăng ký, đăng nhập, đổi/quên mật khẩu, refresh token. Sai thì trả lỗi 400.",

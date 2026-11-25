@@ -9,13 +9,16 @@
  * → Server tương ứng: backend/src/services/auth/refresh-logout.ts (xoay vòng refresh token). Mục 3.3 trong tài liệu.
  */
 import type { ApiError, AuthResponse, User } from './types';
-import { clearSession, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from './session';
+import { clearSession, getAccessToken, hasSessionHint, setAccessToken, setSessionHint } from './session';
 import { authBridge } from './authStore';
 
 const configuredBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 const apiRoot = configuredBase.endsWith('/api/v1') ? configuredBase : `${configuredBase}/api/v1`;
 const normalizePath = (path: string) => path.replace(/^\/+/, '');
 const endpoint = (path: string) => `${apiRoot}/${normalizePath(path)}`;
+// M7: refresh token di bang cookie HttpOnly. Header nay bao server dat / doc cookie thay vi body (va chong CSRF:
+// header tuy chinh bat buoc preflight CORS). credentials 'include' de trinh duyet gui / nhan cookie khac cong (dev).
+const COOKIE_TRANSPORT_HEADERS = { 'X-Refresh-Transport': 'cookie' } as const;
 const AUTH_ENDPOINTS = new Set([
   'auth/register',
   'auth/login',
@@ -53,19 +56,19 @@ const parseError = async (response: Response): Promise<ApiError> => {
 
 const refresh = async (): Promise<AuthResponse> => {
   try {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) throw { message: 'Phiên đăng nhập đã hết hạn', status: 401 } satisfies ApiError;
+    if (!hasSessionHint()) throw { message: 'Phiên đăng nhập đã hết hạn', status: 401 } satisfies ApiError;
 
     const response = await fetch(endpoint('auth/refresh'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      headers: { 'Content-Type': 'application/json', ...COOKIE_TRANSPORT_HEADERS },
+      credentials: 'include',
+      body: JSON.stringify({}),
     });
     if (!response.ok) throw await parseError(response);
 
     const result = (await response.json()) as { data: AuthResponse };
     setAccessToken(result.data.tokens.accessToken);
-    setRefreshToken(result.data.tokens.refreshToken);
+    setSessionHint(true);
     authBridge.setUser(result.data.user);
     return result.data;
   } catch (error) {
@@ -109,8 +112,14 @@ export const request = async <T>(path: string, init: RequestInit = {}, canRetry 
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const accessToken = getAccessToken();
   if (accessToken && !noRefresh) headers.set('Authorization', `Bearer ${accessToken}`);
+  const isAuthEndpoint = normalizedPath.toLowerCase().startsWith('auth/');
+  if (isAuthEndpoint) for (const [name, value] of Object.entries(COOKIE_TRANSPORT_HEADERS)) headers.set(name, value);
 
-  const response = await fetch(endpoint(normalizedPath), { ...init, headers });
+  const response = await fetch(endpoint(normalizedPath), {
+    ...init,
+    headers,
+    ...(isAuthEndpoint ? { credentials: 'include' as const } : {}),
+  });
   if (response.ok) {
     if (response.status === 204) return undefined as T;
     const body = (await response.json()) as { data?: T };
@@ -136,13 +145,10 @@ export const register = (body: unknown) =>
   request<AuthResponse>('auth/register', { method: 'POST', body: JSON.stringify(body) });
 
 export const logout = async () => {
-  const refreshToken = getRefreshToken();
   try {
-    if (refreshToken) {
-      await request<null>('auth/logout', {
-        method: 'POST',
-        body: JSON.stringify({ refreshToken }),
-      });
+    if (hasSessionHint()) {
+      // Server doc refresh token tu cookie HttpOnly va xoa cookie.
+      await request<null>('auth/logout', { method: 'POST', body: JSON.stringify({}) });
     }
   } finally {
     invalidateSession();

@@ -6,7 +6,7 @@ import { GuestRoute, ProtectedRoute } from './ProtectedRoute';
 import { AuthBootstrap } from './AuthBootstrap';
 import { roleLanding } from './routePolicy';
 import { useAuthStore } from './authStore';
-import { setRefreshToken } from './session';
+import { setSessionHint } from './session';
 
 const candidate = {
   id: '1', email: 'candidate@example.com', fullName: 'Candidate', role: 'CANDIDATE' as const,
@@ -30,7 +30,7 @@ describe('route policy', () => {
   beforeEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    setRefreshToken(null);
+    setSessionHint(false);
     useAuthStore.setState({ user: null, bootstrapStatus: 'ready' });
   });
 
@@ -78,7 +78,7 @@ describe('route policy', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>((done) => {
       resolve = done;
     }));
-    setRefreshToken('refresh');
+    setSessionHint(true);
     useAuthStore.setState({ user: null, bootstrapStatus: 'idle' });
 
     render(

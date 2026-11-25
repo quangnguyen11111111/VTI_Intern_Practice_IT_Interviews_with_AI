@@ -95,7 +95,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Login with email and password",
-        "description": "Authenticates user credentials using constant-time dummy hashing comparison when email is not found to prevent timing-based user enumeration. Generates a new session and token pair.",
+        "description": "Authenticates user credentials using constant-time dummy hashing comparison when email is not found to prevent timing-based user enumeration. Generates a new session and token pair. Browser clients (M7) send header X-Refresh-Transport: cookie: the refresh token then travels only in the HttpOnly cookie me_refresh_token (SameSite=Strict, Path=/api/v1/auth, Secure in production) and is omitted from the JSON body; without the header the token is read from / returned in the body as before, and the cookie is ignored (CSRF guard).",
         "operationId": "loginUser",
         "security": [],
         "requestBody": {
@@ -257,7 +257,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Refresh access and refresh token pair",
-        "description": "Rotates refresh token for the active session. If an already revoked token is presented, replay detection revokes all tokens for that session family.",
+        "description": "Rotates refresh token for the active session. If an already revoked token is presented, replay detection revokes all tokens for that session family. Browser clients (M7) send header X-Refresh-Transport: cookie: the refresh token then travels only in the HttpOnly cookie me_refresh_token (SameSite=Strict, Path=/api/v1/auth, Secure in production) and is omitted from the JSON body; without the header the token is read from / returned in the body as before, and the cookie is ignored (CSRF guard).",
         "operationId": "refreshToken",
         "security": [],
         "requestBody": {
@@ -328,7 +328,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Logout session",
-        "description": "Revokes the active refresh token session specified in the request body.",
+        "description": "Revokes the active refresh token session specified in the request body (or in the HttpOnly cookie when X-Refresh-Transport: cookie is sent; the cookie is then always cleared).",
         "operationId": "logoutUser",
         "security": [],
         "requestBody": {

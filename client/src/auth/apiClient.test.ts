@@ -1,7 +1,7 @@
 // Tác dụng: Kiểm thử apiClient: gắn token, tự refresh khi 401, xử lý lỗi.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authenticatedFetch, googleLogin, login, logout, request } from './apiClient';
-import { setAccessToken, setRefreshToken, getAccessToken, getRefreshToken } from './session';
+import { setAccessToken, setSessionHint, getAccessToken, hasSessionHint } from './session';
 import { useAuthStore } from './authStore';
 
 const user = { id: '1', email: 'a@example.com', fullName: 'A', role: 'CANDIDATE' as const, status: 'ACTIVE' as const, createdAt: '' };
@@ -13,7 +13,7 @@ describe('api client auth boundaries', () => {
     vi.restoreAllMocks();
     window.sessionStorage.clear();
     setAccessToken('old');
-    setRefreshToken('refresh');
+    setSessionHint(true);
     useAuthStore.setState({ user, bootstrapStatus: 'ready' });
   });
 
@@ -43,7 +43,7 @@ describe('api client auth boundaries', () => {
 
     await expect(request('questions')).rejects.toBeTruthy();
     expect(getAccessToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(hasSessionHint()).toBe(false);
     expect(useAuthStore.getState().user).toBeNull();
   });
 
@@ -89,8 +89,45 @@ describe('api client auth boundaries', () => {
 
     await expect(logout()).rejects.toBeTruthy();
     expect(getAccessToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(hasSessionHint()).toBe(false);
     expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it('M7: refresh gửi qua cookie (header X-Refresh-Transport, credentials include, body không có token)', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(async () => unauthorized())
+      .mockImplementationOnce(async () => ok({ user, tokens: { accessToken: 'new' } }))
+      .mockImplementationOnce(async () => ok({ answer: 1 }));
+
+    await request('questions');
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(String(url)).toContain('/auth/refresh');
+    expect(init?.credentials).toBe('include');
+    expect((init?.headers as Record<string, string>)['X-Refresh-Transport']).toBe('cookie');
+    expect(JSON.parse(String(init?.body))).toEqual({});
+    expect(getAccessToken()).toBe('new');
+    expect(hasSessionHint()).toBe(true);
+    // Khong con refresh token nao trong sessionStorage.
+    expect(Object.keys(window.sessionStorage)).toEqual(['ME_ai_session']);
+  });
+
+  it('M7: không có cờ phiên thì không gọi refresh; request auth/* luôn kèm cookie', async () => {
+    setSessionHint(false);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => unauthorized());
+    await expect(request('questions')).rejects.toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockImplementationOnce(async () => ok({ user, tokens: { accessToken: 'a' } }));
+    await login({ email: 'a@example.com', password: 'x' });
+    const [, init] = fetchMock.mock.calls[1];
+    expect(init?.credentials).toBe('include');
+    expect((init?.headers as Headers).get('X-Refresh-Transport')).toBe('cookie');
+  });
+
+  it('M7: xoá refresh token kiểu cũ còn sót trong sessionStorage', () => {
+    window.sessionStorage.setItem('ME_ai_refresh_token', 'legacy-token');
+    setSessionHint(true);
+    expect(window.sessionStorage.getItem('ME_ai_refresh_token')).toBeNull();
   });
 
   it('maps canonical server field errors without exposing the submitted value', async () => {

@@ -21,7 +21,8 @@ export interface User {
 
 export interface AuthTokens {
   accessToken: string;
-  refreshToken: string;
+  // M7: tu server dat cookie HttpOnly nen trinh duyet khong nhan duoc truong nay (chi client khong phai trinh duyet).
+  refreshToken?: string;
 }
 
 export interface AuthResponse {
