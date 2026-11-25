@@ -17,6 +17,9 @@ export interface ProvisionalQuestionInput {
   id: string;
   phase?: string | null;
   kind?: string | null;
+  // H1: noi dung + loai cau hoi de AnswerAssessor loai tu cua cau hoi va chi thuong chi tiet ca nhan o cau ve ban than.
+  content?: { en?: string | null; vi?: string | null } | null;
+  type?: string | null;
   expectedKeyPoints?: { label: { en: string; vi: string }; weight: number; aliases?: string[] }[];
 }
 
@@ -45,6 +48,9 @@ export function buildProvisionalEvaluation(
         weight: kp.weight,
         aliases: kp.aliases ?? [],
       })),
+      questionText: [question.content?.en, question.content?.vi],
+      phase: question.phase ?? null,
+      questionType: question.type ?? null,
     });
     return {
       questionId: question.id,

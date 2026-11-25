@@ -313,3 +313,31 @@ Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:
 - *"Câu hỏi lấy từ đâu, ai đảm bảo chất lượng?"* → Biên soạn tay theo vị trí và cấp độ, có rubric (ý chính + trọng số) cho từng câu; test dữ liệu tự động chặn các lỗi cơ học (alias lặp câu hỏi, alias không khớp được, đáp án mẫu không trúng rubric của chính nó); chủ dự án duyệt nội dung chuyên môn.
 - *"Sao không để AI sinh hết?"* → Tốn token mỗi buổi, kết quả không ổn định, khó chấm 0 token. Ngân hàng cố định cho phép `AnswerAssessor` quyết định hỏi nối tiếp/đổi độ khó mà không gọi AI; AI chỉ dùng để cá nhân hoá theo CV/JD.
 - *"Sửa câu hỏi có làm hỏng phiên cũ không?"* → Không. Mỗi phiên lưu bản sao câu đã hỏi (`InterviewQuestion`); câu trong ngân hàng tăng `version` khi đổi nội dung.
+
+### H1. Bộ đánh giá độ phủ (`AnswerAssessor`) không còn bị "lừa" bằng cách nhắc lại câu hỏi ✅
+
+**Vấn đề.** `AnswerAssessor` (0 token) quyết định hỏi nối tiếp / sang câu / đổi độ khó và cho điểm sơ bộ (C1). Trước đây: (1) alias hoặc từ khoá nhãn **có sẵn trong câu hỏi** vẫn được tính, nên nhắc lại câu hỏi là "trúng" ý chính; (2) mọi câu đều được cộng điểm khi có chữ số hoặc "tôi/mình/I/we", kể cả câu lý thuyết; (3) độ dài đếm cả từ lặp, nên nói một câu 10 lần được tính là "dài"; (4) câu kỹ thuật không trúng ý nào vẫn có thể ra OK (0,4 × độ cụ thể ≈ 0,3).
+
+**Cách sửa** ([`src/services/conversation/AnswerAssessor.ts`](../src/services/conversation/AnswerAssessor.ts)):
+
+| Thay đổi | Chi tiết |
+|---|---|
+| Loại chữ của câu hỏi | Đầu vào mới `questionText` (en, vi). Alias nằm trong câu hỏi bị bỏ; từ khoá nhãn có trong câu hỏi bị bỏ khỏi **cả tử lẫn mẫu** của phép "≥ 50% từ khoá". Câu nối tiếp loại cả chữ của câu chính (`parentTextOf` trong `ConversationService`). |
+| Thưởng chi tiết cá nhân có điều kiện | Đầu vào mới `phase`, `questionType`. Số liệu + ngôi thứ nhất (+0,15 mỗi loại) chỉ cộng khi phase là OPENING / CV_DEEP_DIVE, loại DISCOVERY, hoặc câu không có ý chính (câu cá nhân hoá). |
+| Độ dài theo số từ khác nhau | `specificityOf` nhận số từ **khác nhau** thay vì tổng số từ. |
+| Trần cho câu không trúng ý nào | Câu kỹ thuật có ý chính mà trúng 0 ý → `coverage ≤ NO_KEY_POINT_CAP = 0,15` → WEAK. Câu về bản thân không bị trần này. |
+| Lỗi có sẵn phát hiện khi viết test | `normalize()` giữ dấu "." (để giữ "node.js"), nên alias ngắn đứng cuối câu ("…kiểu btree.") không bao giờ khớp nguyên từ. Thêm `normalizeText` bỏ dấu chấm cuối từ trước khi so. |
+
+Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/services/conversation/ConversationService.ts) (nội dung câu hiện tại + câu chính nếu là câu nối tiếp, `phase`, `type`), [`provisional-evaluation.ts`](../src/services/interview/provisional-evaluation.ts) + [`InterviewOperationProcessor.computeProvisionalEvaluation`](../src/services/interview/InterviewOperationProcessor.ts) (`content`, `type`).
+
+**Dữ liệu sửa kèm:** ý chính câu mở đầu (`DISCOVERY_KEY_POINTS`) chuyển từ seed sang `question-bank-curated.data.ts` để test được; alias `nam 20` (bị `normalize` cắt thành "nam", khớp mọi chữ "năm") thay bằng `nam ngoai`, `last year`, `san pham`. Câu `QC-QA-FRESHER-04` trước đây "trúng" nhờ chữ "smoke"/"regression" vốn có trong câu hỏi; thêm alias thật (`fresh build`, `essential flow`, `automated`, `existing functionality`). Fixture `conversation-turns.integration` dùng alias `vai tro`/`role` trùng câu hỏi: đổi thành `vai tro cua toi`, `my role`, `phu trach`.
+
+**Test:**
+- Mới [`tests/interview/answer-assessor-trick.unit.test.ts`](../tests/interview/answer-assessor-trick.unit.test.ts) (8 test, dùng câu thật của C2): lặp lại câu hỏi (vi, en, lặp 2 lần) → WEAK, trúng 0 ý; nói chung chung dài có "tôi" + số liệu → WEAK, ≤ 0,15; ví dụ trong báo cáo đánh giá ("props và state là quan trọng, ví dụ trong dự án 2023 tôi đã dùng") → WEAK; nói lặp 12 lần = nói 1 lần; alias trùng câu hỏi không tính nhưng alias khác vẫn tính; câu đúng ngắn không "tôi"/số liệu vẫn ≥ OK; thưởng cá nhân chỉ ở CV_DEEP_DIVE / DISCOVERY; câu OPENING không trúng ý nào không bị trần.
+- `question-bank-curated`: thêm test "mỗi ý chính câu mở đầu còn ≥ 3 alias dùng được với từng câu"; test "đáp án mẫu trúng ≥ 2/3 ý chính" chạy có `questionText` như lúc phỏng vấn thật.
+
+**Giới hạn còn lại (nói thật khi bảo vệ):** đây vẫn là so khớp từ, nên người **liệt kê đúng thuật ngữ mà không hiểu** vẫn có thể được OK/STRONG; ngược lại câu đúng nhưng dùng từ khác hẳn alias sẽ bị thiếu ý (giảm bằng cách thêm alias). Hệ quả chỉ ở mức điều phối buổi phỏng vấn (hỏi nối tiếp hay không, đổi độ khó) và điểm sơ bộ; **điểm chính thức do AI chấm theo rubric cuối buổi**. Câu nối tiếp do AI hoặc ngân hàng viết ra có thể chứa đúng thuật ngữ còn thiếu; khi đó thuật ngữ đó bị loại khỏi so khớp ở lượt nối tiếp (người hỏi đã nói ra thì người trả lời nhắc lại không được tính).
+
+**Hội đồng có thể hỏi:**
+- *"Làm sao biết người trả lời hiểu, chứ không chỉ nhắc lại?"* → Ở tầng 0 token: chỉ tính thuật ngữ người trả lời **tự thêm vào** (không có trong câu hỏi), có test cho đúng các kiểu lừa. Ở tầng AI: chấm theo rubric cuối buổi. Hai tầng có vai trò khác nhau: tầng 0 token để điều phối nhanh và miễn phí, tầng AI để chấm.
+- *"Sao câu mở đầu lại được cộng điểm khi có số liệu?"* → Câu hỏi về bản thân ("kể về dự án") thì số liệu và "tôi đã…" là dấu hiệu câu trả lời cụ thể. Câu lý thuyết ("props khác state thế nào") thì không, nên đã bỏ thưởng ở đó.

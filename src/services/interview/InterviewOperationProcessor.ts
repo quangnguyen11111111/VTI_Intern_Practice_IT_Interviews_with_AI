@@ -535,6 +535,8 @@ export class InterviewOperationProcessor {
           id: question._id.toString(),
           phase: question.phase ?? null,
           kind: question.kind ?? null,
+          content: question.content ?? null,
+          type: question.type ?? null,
           expectedKeyPoints: question.expectedKeyPoints ?? [],
         })),
         submission.answers.map((answer) => ({

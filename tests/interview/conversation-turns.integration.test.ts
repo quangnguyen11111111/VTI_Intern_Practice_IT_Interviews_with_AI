@@ -119,7 +119,9 @@ async function seedBank(options: { withFollowUps: boolean }) {
     difficulty: 1,
     type: 'DISCOVERY',
     expectedKeyPoints: [
-      { id: 'd-1', label: { en: 'Describes own role', vi: 'Mô tả vai trò bản thân' }, weight: 1, required: true, aliases: ['vai tro', 'role'] },
+      { id: 'd-1', label: { en: 'Describes own role', vi: 'Mô tả vai trò bản thân' }, weight: 1, required: true,
+        // H1: alias la cum nguoi tra loi tu noi; 'vai tro' / 'role' co san trong cau hoi nen khong duoc tinh.
+        aliases: ['vai tro cua toi', 'my role', 'phu trach', 'i was responsible'] },
     ],
     followUps: options.withFollowUps ? FOLLOW_UPS : [],
   });

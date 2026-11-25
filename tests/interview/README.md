@@ -8,6 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`answer-assessor-trick.unit.test.ts`](answer-assessor-trick.unit.test.ts) | Kiểm thử H1: câu trả lời "lừa" (lặp câu hỏi, nói chung chung, nói lặp cho dài) phải ra WEAK; câu đúng ngắn gọn không bị phạt. Dùng câu thật của ngân hàng C2. |
 | [`conversation-turn-logic.unit.test.ts`](conversation-turn-logic.unit.test.ts) | Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo. |
 | [`conversation-turns.integration.test.ts`](conversation-turns.integration.test.ts) | Kiểm thử API phỏng vấn hội thoại theo lượt. |
 | [`demonstrated-skill-detector.unit.test.ts`](demonstrated-skill-detector.unit.test.ts) | Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời. |

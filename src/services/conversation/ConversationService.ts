@@ -76,6 +76,12 @@ export interface TurnResponse {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const clampDifficulty = (value: number) => clamp(Math.round(value), 1, 5);
 
+// H1: noi dung cau chinh cua mot cau noi tiep (en, vi), de AnswerAssessor khong tinh tu ma nguoi hoi da noi ra.
+function parentTextOf(questions: any[], followUp: any): Array<string | undefined> {
+  const parent = questions.find((q) => String(q._id) === String(followUp.parentQuestionId));
+  return parent ? [parent.content?.en, parent.content?.vi] : [];
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('AI_PROBE_TIMEOUT')), ms);
@@ -391,6 +397,10 @@ export class ConversationService {
               aliases: kp.aliases ?? [],
             })),
             techMentions,
+            // H1: cau noi tiep dung chung y chinh voi cau chinh -> loai ca tu cua cau chinh lan cau noi tiep.
+            questionText: [current.content?.en, current.content?.vi, ...(kind === 'FOLLOW_UP' ? parentTextOf(questions, current) : [])],
+            phase: current.phase ?? null,
+            questionType: current.type ?? null,
           });
     const answeredCoverage = kind === 'CLOSING' ? null : assessment.coverage;
     if (kind !== 'CLOSING' && (assessment.quality === 'WEAK' || assessment.quality === 'SKIPPED')) {

@@ -4,7 +4,7 @@ import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CURATED_QUESTIONS } from '../../src/seeds/question-bank-curated.data';
+import { CURATED_QUESTIONS, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from '../../src/seeds/question-bank-curated.data';
 import { normalize } from '../../src/services/taxonomy/SkillNormalizer';
 import { assessAnswer } from '../../src/services/conversation/AnswerAssessor';
 
@@ -63,6 +63,16 @@ describe('Ngân hàng câu hỏi biên soạn (C2)', () => {
     expect(violations).toEqual([]);
   });
 
+  it('câu mở đầu: mỗi ý chính còn ≥ 3 alias dùng được sau khi bỏ alias trùng chữ trong câu hỏi (H1)', () => {
+    expect(DISCOVERY_QUESTIONS.length).toBeGreaterThanOrEqual(5);
+    for (const q of DISCOVERY_QUESTIONS) {
+      for (const kp of DISCOVERY_KEY_POINTS) {
+        const usable = kp.aliases.filter((a) => normalize(a).length >= 3 && !containsPhrase(q.en, a) && !containsPhrase(q.vi, a));
+        expect(usable.length, `${q.en} / ${kp.en}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it('đáp án mẫu (vi và en) trúng ít nhất 2/3 ý chính của chính câu đó', () => {
     const weak: string[] = [];
     for (const q of CURATED_QUESTIONS) {
@@ -70,6 +80,8 @@ describe('Ngân hàng câu hỏi biên soạn (C2)', () => {
         const result = assessAnswer({
           answer: q.answer[lang],
           expectedKeyPoints: q.keyPoints.map((kp) => ({ label: { en: kp.en, vi: kp.vi }, weight: kp.weight, aliases: kp.aliases })),
+          questionText: [q.en, q.vi], // nhu luc phong van that: tu co trong cau hoi khong duoc tinh (H1)
+          questionType: q.type,
         });
         const hit = q.keyPoints.length - result.missingKeyPoints.length;
         if (hit < Math.ceil((q.keyPoints.length * 2) / 3)) weak.push(`${q.code} [${lang}] trúng ${hit}/${q.keyPoints.length}: thiếu ${result.missingKeyPoints.join(' | ')}`);

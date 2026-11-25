@@ -790,11 +790,11 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
     vi: 'Giải thích smoke testing, retesting và regression testing.',
     keyPoints: [
       kp('Smoke testing: a quick check that the critical paths of a new build work before deeper testing', 'Smoke testing: kiểm tra nhanh các luồng quan trọng của build mới trước khi test sâu', 0.35,
-        ['build moi', 'new build', 'luong quan trong', 'critical', 'kiem tra nhanh', 'sanity']),
+        ['build moi', 'new build', 'luong quan trong', 'critical', 'kiem tra nhanh', 'sanity', 'fresh build', 'essential flow']),
       kp('Retesting: re-running the failed case to confirm the fix', 'Retesting: chạy lại đúng case đã lỗi để xác nhận đã sửa', 0.3,
         ['da sua', 'fixed', 'xac nhan', 'confirm', 'case loi', 'chay lai']),
       kp('Regression testing: checking that unchanged features still work after a change; a good candidate for automation', 'Regression testing: kiểm tra các chức năng không đổi vẫn chạy đúng sau thay đổi; rất nên tự động hoá', 0.35,
-        ['khong bi anh huong', 'side effect', 'tu dong hoa', 'automation', 'chuc nang cu', 'hoi quy']),
+        ['khong bi anh huong', 'side effect', 'tu dong hoa', 'automation', 'chuc nang cu', 'hoi quy', 'automated', 'existing functionality']),
     ],
     followUps: [
       fu('If time is short, how do you choose what to include in a regression run?', 'Nếu thiếu thời gian, bạn chọn những gì để đưa vào đợt regression?'),
@@ -1054,6 +1054,17 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
 ];
 
 // Cau mo dau (giai doan OPENING / DISCOVERY): dung cho moi vi tri va cap do.
+// Y chinh chung cho cau mo dau (DISCOVERY). Alias trung chu trong cau hoi bi AnswerAssessor bo qua (H1),
+// nen moi y co nhieu alias de cau nao cung con alias dung duoc (test question-bank-curated kiem).
+export const DISCOVERY_KEY_POINTS: CuratedKeyPoint[] = [
+  { en: 'Answers with a specific, concrete situation (not a generic statement)', vi: 'Trả lời bằng tình huống cụ thể, rõ ràng (không nói chung chung)', weight: 0.4,
+    aliases: ['du an', 'project', 'cong ty', 'khach hang', 'nam ngoai', 'last year', 'san pham', 'cu the'] },
+  { en: 'States their own role and decisions separately from the team\'s', vi: 'Nói rõ vai trò và quyết định của bản thân, tách khỏi phần của cả team', weight: 0.3,
+    aliases: ['toi da', 'toi chiu trach nhiem', 'phan cua toi', 'i was responsible', 'my role', 'i decided'] },
+  { en: 'Reflects on the outcome or lesson learned', vi: 'Có nhìn lại kết quả hoặc bài học rút ra', weight: 0.3,
+    aliases: ['bai hoc', 'lesson', 'ket qua', 'outcome', 'neu lam lai', 'rut kinh nghiem'] },
+];
+
 export const DISCOVERY_QUESTIONS: Array<{ en: string; vi: string }> = [
   { en: "Tell me about a recent project you're proud of and your specific role in it.", vi: 'Hãy kể về một dự án gần đây bạn tự hào và vai trò cụ thể của bạn trong đó.' },
   { en: 'Walk me through your resume — which experience is most relevant to this role?', vi: 'Hãy trình bày qua CV của bạn — kinh nghiệm nào liên quan nhất tới vị trí này?' },

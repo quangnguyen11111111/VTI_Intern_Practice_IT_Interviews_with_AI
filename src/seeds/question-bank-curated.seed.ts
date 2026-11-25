@@ -12,16 +12,8 @@ import Level from '../models/level.model';
 import Technology from '../models/technology.model';
 import SkillNode from '../models/skill-node.model';
 import QuestionBankItem from '../models/question-bank-item.model';
-import { CURATED_QUESTIONS, CuratedQuestion, DISCOVERY_QUESTIONS } from './question-bank-curated.data';
+import { CURATED_QUESTIONS, CuratedQuestion, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from './question-bank-curated.data';
 
-const DISCOVERY_KEY_POINTS = [
-  { en: 'Answers with a specific, concrete situation (not a generic statement)', vi: 'Trả lời bằng tình huống cụ thể, rõ ràng (không nói chung chung)', weight: 0.4,
-    aliases: ['du an', 'project', 'cong ty', 'khach hang', 'nam 20', 'cu the'] },
-  { en: 'States their own role and decisions separately from the team\'s', vi: 'Nói rõ vai trò và quyết định của bản thân, tách khỏi phần của cả team', weight: 0.3,
-    aliases: ['toi da', 'toi chiu trach nhiem', 'phan cua toi', 'i was responsible', 'my role', 'i decided'] },
-  { en: 'Reflects on the outcome or lesson learned', vi: 'Có nhìn lại kết quả hoặc bài học rút ra', weight: 0.3,
-    aliases: ['bai hoc', 'lesson', 'ket qua', 'outcome', 'neu lam lai', 'rut kinh nghiem'] },
-];
 
 export const curatedEstimatedSeconds = (difficulty: number) => 90 + difficulty * 45;
 

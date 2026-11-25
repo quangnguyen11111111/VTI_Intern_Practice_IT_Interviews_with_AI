@@ -3709,8 +3709,10 @@
                           "how": [
                             "Trả lời rỗng / bấm bỏ qua → `SKIPPED`, độ phủ 0.",
                             "Câu ngắn (< 25 từ) chứa cụm kiểu \"không biết\", \"chưa làm\" → đánh dấu `dontKnow`.",
-                            "So từ khoá của từng ý chính với câu trả lời, cộng theo trọng số → `coverage` 0–1, kèm danh sách ý còn thiếu."
-                          ]
+                            "So từ khoá của từng ý chính với câu trả lời, cộng theo trọng số → `coverage` 0–1, kèm danh sách ý còn thiếu.",
+                            "Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không \"trúng\" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài."
+                          ],
+                          "note": "Số liệu và \"tôi/mình/I/we\" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY)."
                         },
                         {
                           "id": "conversation.1.0.1.0.1",
