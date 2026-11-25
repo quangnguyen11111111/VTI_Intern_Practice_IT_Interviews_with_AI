@@ -201,6 +201,19 @@ const envSchema = z
         }
         return tokens;
       }),
+    // C3 (25/11/2026): model co "suy nghi" tinh token suy nghi vao maxOutputTokens -> JSON bi cat (MAX_TOKENS).
+    // Ngan sach suy nghi duoc gui kem va CONG THEM vao maxOutputTokens de phan JSON giu du ngan sach o tren. 0 = tat.
+    GEMINI_THINKING_BUDGET: z
+      .string()
+      .optional()
+      .default("1024")
+      .transform((val) => {
+        const tokens = parseInt(val, 10);
+        if (isNaN(tokens) || tokens < 0) {
+          throw new Error("GEMINI_THINKING_BUDGET must be a non-negative integer");
+        }
+        return tokens;
+      }),
     AI_PROVIDER: z.enum(["gemini", "ollama"]).default("gemini"),
     OLLAMA_BASE_URL: z.string().trim().min(1).default("http://127.0.0.1:11434"),
     OLLAMA_MODEL: z.string().trim().min(1).default("qwen2.5:3b-instruct"),
@@ -765,6 +778,7 @@ export interface AppEnv {
   GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;
+  GEMINI_THINKING_BUDGET: number;
   AI_PROVIDER: "gemini" | "ollama";
   OLLAMA_BASE_URL: string;
   OLLAMA_MODEL: string;

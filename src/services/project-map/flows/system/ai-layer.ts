@@ -23,7 +23,8 @@ export const flow: FeatureFlowSpec = {
           how: [
             'Dựng model với hướng dẫn hệ thống + yêu cầu trả JSON.',
             'Gọi qua `providerRetry` (giới hạn thời gian, thử lại), đọc JSON, kèm thông tin token đã dùng (`audit`).',
-            '`maxOutputTokensFor(loại)`: chọn trần token trả về theo loại request.'
+            '`maxOutputTokensFor(loại)`: chọn trần token trả về theo loại request, cộng thêm `GEMINI_THINKING_BUDGET` (token "suy nghĩ" của model cũng bị tính vào trần; thiếu thì JSON bị cắt, C3).',
+            'Kết quả bị chặn hoặc dừng không phải `STOP` (vd `MAX_TOKENS`) → log mã lý do `PROVIDER_FINISH_*` (không ghi nội dung) rồi báo output không hợp lệ.'
           ]
         }),
         ai('Ollama (local, thử nghiệm)', 'services/ai/providers/OllamaAiProvider.ts', {

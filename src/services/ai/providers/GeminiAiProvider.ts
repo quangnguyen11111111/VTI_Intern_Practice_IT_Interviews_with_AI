@@ -18,6 +18,7 @@ import {
   outputError,
 } from '../prompt-security';
 import { providerRetry } from '../provider-retry';
+import { logRejectedOutput } from '../ai-output-log';
 
 type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE';
 
@@ -54,25 +55,38 @@ export class GeminiAiProvider implements IAiProvider {
         promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
       });
     }
+    const thinkingBudget = this.env.GEMINI_THINKING_BUDGET ?? 0;
     const model = this.genAI.getGenerativeModel({
       model: this.env.GEMINI_MODEL,
       systemInstruction,
+      // thinkingConfig chua co trong kieu cua SDK 0.24 nhung duoc gui nguyen len REST API. maxOutputTokens tinh
+      // ca token suy nghi, nen cong them ngan sach suy nghi de phan JSON giu du ngan sach cau hinh (C3).
       generationConfig: {
         temperature: this.env.GEMINI_TEMPERATURE,
         responseMimeType: 'application/json',
-        maxOutputTokens: this.maxOutputTokensFor(kind),
-      },
+        maxOutputTokens: this.maxOutputTokensFor(kind) + thinkingBudget,
+        ...(thinkingBudget > 0
+          ? { thinkingConfig: { thinkingBudget } }
+          : {}),
+      } as Record<string, unknown>,
     });
     const result = await providerRetry(
       (signal) => model.generateContent({
         contents: [{ role: 'user', parts: [{ text: userContent }] }],
       }, { signal }),
     );
-    if (
-      result.response.promptFeedback?.blockReason ||
-      result.response.candidates?.length !== 1 ||
-      result.response.candidates[0].finishReason !== 'STOP'
-    ) {
+    // Ghi MA ly do (vd PROVIDER_FINISH_MAX_TOKENS) de biet vi sao output bi tu choi; khong ghi noi dung.
+    const blockReason = result.response.promptFeedback?.blockReason;
+    const finishReason = result.response.candidates?.[0]?.finishReason;
+    if (blockReason || result.response.candidates?.length !== 1 || finishReason !== 'STOP') {
+      const code = blockReason
+        ? `PROVIDER_BLOCKED_${blockReason}`
+        : result.response.candidates?.length !== 1
+          ? 'PROVIDER_CANDIDATE_COUNT'
+          : `PROVIDER_FINISH_${finishReason ?? 'NONE'}`;
+      logRejectedOutput(String(code).toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60), {
+        length: result.response.usageMetadata?.candidatesTokenCount,
+      });
       throw outputError();
     }
     let value: unknown;

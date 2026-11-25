@@ -139,6 +139,24 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
     await provider({ GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION:1024 }).extractDocument('CV','system','user');
     expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(1024);
   });
+  it('C3: thinking budget is sent and added on top of the visible-output budget; MAX_TOKENS is logged as a reason code only',async()=>{
+    sdk.generate.mockResolvedValue(response(evaluation()));
+    await provider({ GEMINI_THINKING_BUDGET:1024 } as never).evaluateAnswers(questions(),answers());
+    const config=sdk.model.mock.calls[0][0].generationConfig;
+    expect(config.maxOutputTokens).toBe(3072+1024);
+    expect(config.thinkingConfig).toEqual({ thinkingBudget:1024 });
+    vi.clearAllMocks();
+    sdk.generate.mockResolvedValue(response(evaluation()));
+    await provider({ GEMINI_THINKING_BUDGET:0 } as never).evaluateAnswers(questions(),answers());
+    expect(sdk.model.mock.calls[0][0].generationConfig.thinkingConfig).toBeUndefined();
+    vi.clearAllMocks();
+    const errorLog=vi.mocked(loggerMock.error);
+    sdk.generate.mockResolvedValue({response:{candidates:[{finishReason:'MAX_TOKENS'}],text:()=>'{"cut',usageMetadata:{promptTokenCount:1,candidatesTokenCount:900,totalTokenCount:901}}});
+    await expect(provider().evaluateAnswers(questions(),answers())).rejects.toMatchObject({ code:'AI_OUTPUT_INVALID' });
+    const log=JSON.stringify(errorLog.mock.calls);
+    expect(log).toContain('PROVIDER_FINISH_MAX_TOKENS');
+    expect(log).not.toContain('{"cut');
+  });
   it('logs only prompt length and a sha256 hash through logger.debug, never raw prompt content (P0-1)',async()=>{
     sdk.generate.mockResolvedValue(response(generated()));
     await provider({ NODE_ENV: 'development' }).generateQuestions({jdText:'SENTINEL_RAW_PROMPT_TEXT'});
