@@ -14,6 +14,7 @@
     "metrics:token-baseline": "tsx src/scripts/token-baseline-report.ts",
     "metrics:fit-calibration": "tsx src/scripts/fit-calibration.ts",
     "db:fix-question-wording": "tsx src/scripts/fix-question-bank-wording.ts",
+    "db:apply-curated-bank": "tsx src/scripts/apply-curated-question-bank.ts",
     "project-map:generate": "tsx src/scripts/generate-project-map.ts",
     "project-map:check": "tsx src/scripts/generate-project-map.ts --check"
   },

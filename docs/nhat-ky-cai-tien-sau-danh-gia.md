@@ -267,3 +267,49 @@ Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:
 **Kiểm chứng:** `tsc` sạch; full suite 787/788 (chỉ `google-identity` #3 có sẵn); sơ đồ cập nhật mô tả bước lỗi của luồng sinh câu hỏi.
 
 **Hội đồng có thể hỏi:** *"Hai hệ thống quota (`InterviewQuota` và `UserQuotaLedger`) khác nhau thế nào?"* → `InterviewQuota` giới hạn **số buổi/ngày** cho người dùng (middleware, theo ngày và múi giờ). `UserQuotaLedger` là **sổ kế toán theo từng thao tác AI** (RESERVED → SETTLED/RELEASED, kèm token) để thống kê chi phí. Lỗi phía hệ thống phải trả lại cả hai.
+
+## Phase 2 (nhánh `feature/REVIEW-2-chat-luong-ai`)
+
+### C2. Ngân hàng câu hỏi biên soạn thay câu sinh bằng template ✅ (⏳ chờ chủ dự án duyệt nội dung)
+
+**Vấn đề.** 150 câu cũ ở `question-bank.seed.ts` sinh bằng ghép chuỗi (3 role × 3 level × 5 stack × vài khuôn câu): câu na ná nhau, chỉ đổi tên công nghệ; ý chính là nhãn chung chung ("Explains the core concept"…) nên `AnswerAssessor` và prompt chấm điểm không có rubric chuyên môn thật. Seed còn gắn `status: PUBLISHED` + `reviewedAt: new Date()` dù chưa ai duyệt.
+
+**Cách sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/seeds/question-bank-curated.data.ts`](../src/seeds/question-bank-curated.data.ts) (mới) | **45 câu** (mã `QC-{FE\|BE\|QA}-{FRESHER\|JUNIOR\|SENIOR}-0N`, 5 câu mỗi nhóm) + 7 câu mở đầu. Mỗi câu: 3 ý chính có trọng số (tổng = 1), mỗi ý ≥ 3 alias là **thuật ngữ người trả lời phải tự nói ra**; 2 câu nối tiếp; đáp án mẫu en/vi; mã công nghệ + kỹ năng có trong taxonomy. |
+| [`src/seeds/question-bank-curated.seed.ts`](../src/seeds/question-bank-curated.seed.ts) (mới) | Ghi vào `QuestionBankItem` với `PUBLISHED`, `source: CURATED`, `reviewedAt: null` (chưa duyệt thật). Upsert theo `code`: chạy lại không trùng; sửa nội dung thì `version + 1` (phiên cũ giữ bản sao câu đã hỏi nên không bị ảnh hưởng). Câu mở đầu đổi mã thành `QC-DISCOVERY-NN`, ý chính cụ thể (tình huống cụ thể / vai trò bản thân / bài học). |
+| [`src/seeds/question-bank.seed.ts`](../src/seeds/question-bank.seed.ts) | 150 câu template chuyển **DRAFT**, `reviewedAt: null` (selection chỉ lấy PUBLISHED nên không còn được hỏi; giữ để admin tham khảo). Bỏ câu mở đầu (đã chuyển sang file mới). |
+| [`src/seeds/index.ts`](../src/seeds/index.ts) | Gọi `seedCuratedQuestionBank()` sau `seedQuestionBank()`. |
+| [`src/scripts/apply-curated-question-bank.ts`](../src/scripts/apply-curated-question-bank.ts) (mới) + `npm run db:apply-curated-bank` | Áp vào **DB đang có mà không xoá dữ liệu**: mặc định chỉ in số câu sẽ đổi; `npm run db:apply-curated-bank -- --apply` mới ghi (template `Q-...` PUBLISHED → DRAFT, upsert câu `QC-...`). |
+| [`tests/question-bank/question-bank-curated.unit.test.ts`](../tests/question-bank/question-bank-curated.unit.test.ts) (mới) | 5 test kiểm **chất lượng dữ liệu** (xem dưới). |
+
+**Test kiểm chất lượng dữ liệu (chạy 0 token, mỗi lần sửa câu đều phải pass):**
+1. Đúng 45 câu, mã không trùng, 9 nhóm × 5 câu.
+2. Mã công nghệ / kỹ năng có thật trong `technology.seed.ts`, `skill-node.seed.ts`.
+3. ≥ 3 ý chính, tổng trọng số = 1, mỗi ý ≥ 3 alias; alias sau `normalize()` còn ≥ 3 ký tự (`normalize` xoá số đứng riêng như "409", "5 whys" → "whys", và `AnswerAssessor` bỏ alias < 3 ký tự, nên alias kiểu đó không bao giờ khớp: đã thay các alias như vậy, vd "409" → "409 conflict", "5 whys" → "five whys"); 2 câu nối tiếp; đáp án mẫu > 150 ký tự.
+4. **Alias không trùng cụm từ có trong câu hỏi**: nếu không, ứng viên chỉ cần nhắc lại câu hỏi là "trúng" ý chính (đúng lỗi H1 của bộ cũ).
+5. **Đáp án mẫu (cả vi và en) trúng ≥ 2/3 ý chính của chính nó** qua `AnswerAssessor` thật: kiểm alias đủ rộng để câu trả lời đúng được nhận ra.
+
+**⏳ Việc chủ dự án cần làm:** đọc 45 câu trong `question-bank-curated.data.ts` (mỗi câu ~20 dòng), sửa câu / ý chính / alias nếu thấy chưa đúng trình độ; chạy lại `npx vitest run tests/question-bank` sau khi sửa. Duyệt xong có thể đặt `reviewedAt` (hiện để `null` cho trung thực). Áp vào DB dev: `npm run db:apply-curated-bank` (xem trước) rồi `-- --apply`.
+
+**Danh sách câu (để duyệt nhanh):**
+- FE Fresher: props vs state; useEffect + dependency array; key khi render list; controlled/uncontrolled input; let/const/var.
+- FE Junior: re-render quá nhiều; lift state / Context / Redux-Zustand; gọi API + loading/lỗi/response lệch thứ tự; event loop (setTimeout vs Promise); responsive + accessibility.
+- FE Senior: cấu trúc frontend nhiều team; LCP 5s trên mobile; CSR/SSR/SSG; XSS + nơi lưu token; nâng major version thư viện lõi.
+- BE Fresher: HTTP method; status code; Node event loop; khoá chính/ngoại/index; SQL injection.
+- BE Junior: lost update (optimistic/pessimistic lock); ACID; truy vấn chậm; JWT; xử lý lỗi + log trong Express.
+- BE Senior: gửi đúng một email sau thanh toán (outbox/idempotency); cache endpoint đọc nhiều; timeout giờ cao điểm; tách microservice; đổi kiểu cột bảng 50 triệu dòng không downtime.
+- QA Fresher: severity vs priority; test mật khẩu 8–20 ký tự; bug report tốt; smoke/retest/regression; black-box vs white-box.
+- QA Junior: Selenium flaky; test REST API (Postman); Page Object Model; Cypress + backend chậm; chọn test để tự động hoá trước.
+- QA Senior: chiến lược test thanh toán; E2E 90 phút chặn release; performance test 1.000 rps; bug nghiêm trọng lọt production; đo chất lượng ngoài đếm bug.
+
+**Đánh đổi cần biết:** kho thật chỉ còn **5 câu mỗi vị trí × cấp độ** (trước là ~17 câu template). Người luyện nhiều buổi liên tiếp sẽ hết câu mới nhanh hơn: selection có loại câu hỏi gần đây, rồi lấy cấp độ lân cận, cuối cùng mới để AI sinh/cá nhân hoá (tốn token hơn). Chất lượng được ưu tiên hơn số lượng; mở rộng kho bằng trang admin (AI draft → review → PUBLISHED).
+
+**Kiểm chứng:** `npx vitest run tests/question-bank` 17/17; xem mục kiểm chứng chung dưới đây.
+
+**Hội đồng có thể hỏi:**
+- *"Câu hỏi lấy từ đâu, ai đảm bảo chất lượng?"* → Biên soạn tay theo vị trí và cấp độ, có rubric (ý chính + trọng số) cho từng câu; test dữ liệu tự động chặn các lỗi cơ học (alias lặp câu hỏi, alias không khớp được, đáp án mẫu không trúng rubric của chính nó); chủ dự án duyệt nội dung chuyên môn.
+- *"Sao không để AI sinh hết?"* → Tốn token mỗi buổi, kết quả không ổn định, khó chấm 0 token. Ngân hàng cố định cho phép `AnswerAssessor` quyết định hỏi nối tiếp/đổi độ khó mà không gọi AI; AI chỉ dùng để cá nhân hoá theo CV/JD.
+- *"Sửa câu hỏi có làm hỏng phiên cũ không?"* → Không. Mỗi phiên lưu bản sao câu đã hỏi (`InterviewQuestion`); câu trong ngân hàng tăng `version` khi đổi nội dung.

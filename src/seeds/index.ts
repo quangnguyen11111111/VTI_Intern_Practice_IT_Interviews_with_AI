@@ -11,6 +11,7 @@ import { seedSystemPrompts } from './system-prompt.seed';
 import { seedSkillNodes } from './skill-node.seed';
 import { seedFitPolicy } from './fit-policy.seed';
 import { seedQuestionBank } from './question-bank.seed';
+import { seedCuratedQuestionBank } from './question-bank-curated.seed';
 import { seedInterviewBlueprints } from './interview-blueprint.seed';
 
 dotenv.config();
@@ -32,7 +33,10 @@ const runSeeder = async () => {
     await seedSystemPrompts();
     await seedSkillNodes();
     await seedFitPolicy();
-    await seedQuestionBank();
+    await seedQuestionBank(); // cau template -> DRAFT
+    const curated = await seedCuratedQuestionBank(); // C2: 45 cau bien soan + cau mo dau, PUBLISHED
+    console.log(`✅ Ngân hàng câu hỏi biên soạn: thêm ${curated.inserted}, cập nhật ${curated.updated}, giữ nguyên ${curated.unchanged}`);
+    if (curated.skipped.length) console.warn('⚠️  Bỏ qua:', curated.skipped.join('; '));
     await seedInterviewBlueprints();
     console.log('====================================');
 

@@ -8,6 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`apply-curated-question-bank.ts`](apply-curated-question-bank.ts) | `npm run db:apply-curated-bank`: áp ngân hàng câu hỏi biên soạn (C2) vào DB đang có, không xoá dữ liệu: câu template `Q-...` PUBLISHED → DRAFT, upsert câu `QC-...`. Mặc định chỉ xem trước, thêm `-- --apply` để ghi. |
 | [`check-failed-ai-attempts.ts`](check-failed-ai-attempts.ts) | Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất. |
 | [`fit-calibration.ts`](fit-calibration.ts) | `npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. |
 | [`fix-question-bank-wording.ts`](fix-question-bank-wording.ts) | `npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu). |

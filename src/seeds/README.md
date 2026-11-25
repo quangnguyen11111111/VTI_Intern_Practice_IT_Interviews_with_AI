@@ -14,7 +14,9 @@
 | [`index.ts`](index.ts) | `npm run db:seed`: xoá sạch và seed lại các collection. |
 | [`interview-blueprint.seed.ts`](interview-blueprint.seed.ts) | Blueprint mặc định cho mỗi cặp role/level, có slot DISCOVERY. |
 | [`level.seed.ts`](level.seed.ts) | Seed dữ liệu level. |
-| [`question-bank.seed.ts`](question-bank.seed.ts) | Sinh ≥ 150 câu hỏi PUBLISHED theo template: 3 role × 3 level × 5 stack. |
+| [`question-bank-curated.data.ts`](question-bank-curated.data.ts) | Dữ liệu 45 câu hỏi biên soạn (3 role × 3 cấp × 5 câu, mã `QC-...`) + 7 câu mở đầu: ý chính có trọng số và alias, 2 câu nối tiếp, đáp án mẫu song ngữ. **Chờ chủ dự án duyệt nội dung.** |
+| [`question-bank-curated.seed.ts`](question-bank-curated.seed.ts) | Ghi câu biên soạn vào QuestionBankItem (PUBLISHED), upsert theo `code`, đổi nội dung thì tăng `version`. |
+| [`question-bank.seed.ts`](question-bank.seed.ts) | Sinh 150 câu theo template (3 role × 3 level × 5 stack) ở trạng thái DRAFT, không dùng khi phỏng vấn (C2). |
 | [`role.seed.ts`](role.seed.ts) | Seed dữ liệu role. |
 | [`skill-node.seed.ts`](skill-node.seed.ts) | Taxonomy ≥ 200 SkillNode, mỗi node ≥ 3 alias (kể cả tiếng Việt không dấu). |
 | [`system-prompt.seed.ts`](system-prompt.seed.ts) | Seed dữ liệu system-prompt. |

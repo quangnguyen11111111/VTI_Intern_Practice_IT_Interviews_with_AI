@@ -1,4 +1,6 @@
-// Tác dụng: Sinh ≥ 150 câu hỏi PUBLISHED theo template: 3 role × 3 level × 5 stack.
+// Tác dụng: Sinh 150 câu hỏi theo template (3 role × 3 level × 5 stack) ở trạng thái DRAFT. C2 (25/11/2026):
+//   câu template không dùng khi phỏng vấn nữa (selection chỉ lấy PUBLISHED); ngân hàng thật nằm ở
+//   question-bank-curated.data.ts. Giữ lại để admin tham khảo / chỉnh thành câu thật.
 import Role from '../models/role.model';
 import Level from '../models/level.model';
 import Technology from '../models/technology.model';
@@ -300,48 +302,6 @@ function capitalize(value: string): string {
   return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
 }
 
-const DISCOVERY_QUESTIONS: Array<{ en: string; vi: string }> = [
-  {
-    en: "Tell me about a recent project you're proud of and your specific role in it.",
-    vi: 'Hãy kể về một dự án gần đây bạn tự hào và vai trò cụ thể của bạn trong đó.',
-  },
-  {
-    en: 'Walk me through your resume — which experience is most relevant to this role?',
-    vi: 'Hãy trình bày qua CV của bạn — kinh nghiệm nào liên quan nhất tới vị trí này?',
-  },
-  {
-    en: "What's a technical decision you made recently that you'd make differently today?",
-    vi: 'Một quyết định kỹ thuật gần đây mà hôm nay bạn sẽ làm khác đi là gì?',
-  },
-  {
-    en: 'Describe a time you had to learn a new technology quickly for a project.',
-    vi: 'Hãy kể về lần bạn phải học một công nghệ mới thật nhanh để phục vụ dự án.',
-  },
-  {
-    en: "What part of this job description excites you the most, and why?",
-    vi: 'Phần nào trong bản mô tả công việc này khiến bạn hứng thú nhất, và vì sao?',
-  },
-  {
-    en: 'Tell me about a disagreement with a teammate and how you resolved it.',
-    vi: 'Hãy kể về một lần bất đồng với đồng nghiệp và cách bạn giải quyết.',
-  },
-  {
-    en: "What's the most challenging bug you've debugged recently?",
-    vi: 'Lỗi (bug) khó nhất bạn từng debug gần đây là gì?',
-  },
-  {
-    en: "How do you usually approach estimating a task you've never done before?",
-    vi: 'Bạn thường ước lượng thời gian cho một việc chưa từng làm trước đó như thế nào?',
-  },
-  {
-    en: "What do you do when you're blocked waiting on another team?",
-    vi: 'Bạn làm gì khi bị chặn tiến độ do phải chờ một team khác?',
-  },
-  {
-    en: 'Where do you want your technical skills to be in two years?',
-    vi: 'Bạn muốn kỹ năng kỹ thuật của mình đạt đến đâu trong hai năm tới?',
-  },
-];
 
 // Dung trong test va script sua noi dung cau da seed.
 export const QUESTION_BANK_TECHS = TECHS;
@@ -349,9 +309,10 @@ export const QUESTION_BANK_TECHS = TECHS;
 export const seedQuestionBank = async () => {
   console.log('🔄 Đang seed dữ liệu QuestionBankItem...');
 
-  const existing = await QuestionBankItem.countDocuments({ source: 'CURATED' });
+  // Chi kiem cau template (ma Q-<TECH>-...); cau bien soan (QC-...) do question-bank-curated.seed.ts quan ly.
+  const existing = await QuestionBankItem.countDocuments({ code: { $regex: '^Q-(?!DISCOVERY)' } });
   if (existing > 0) {
-    console.log('ℹ️  QuestionBankItem CURATED đã tồn tại, bỏ qua seed.');
+    console.log('ℹ️  Câu template đã tồn tại, bỏ qua seed template.');
     return;
   }
 
@@ -408,67 +369,15 @@ export const seedQuestionBank = async () => {
           mcqOptions: [],
           modelAnswer: variant.modelAnswer,
           source: 'CURATED',
-          status: 'PUBLISHED',
-          reviewedAt: new Date(),
+          // C2: template khong qua bien soan/duyet that -> DRAFT (truoc day gan PUBLISHED + reviewedAt luc seed).
+          status: 'DRAFT',
+          reviewedAt: null,
           version: 1,
         });
       });
     });
   }
 
-  DISCOVERY_QUESTIONS.forEach((question, index) => {
-    docs.push({
-      code: `Q-DISCOVERY-${String(index + 1).padStart(2, '0')}`,
-      content: { en: question.en, vi: question.vi },
-      roleIds: allRoleIds,
-      levelIds: allLevelIds,
-      technologyIds: [],
-      skillIds: [],
-      difficulty: 1,
-      type: 'DISCOVERY',
-      estimatedSeconds: 90,
-      expectedKeyPoints: [
-        {
-          id: 'KP-1',
-          label: { en: 'Answers with a specific, concrete situation (not a generic statement)', vi: 'Trả lời bằng tình huống cụ thể, rõ ràng (không nói chung chung)' },
-          weight: 0.6,
-          required: true,
-          aliases: ['specific', 'concrete', 'cu the'],
-          skillId: null,
-        },
-        {
-          id: 'KP-2',
-          label: { en: 'Reflects on the outcome or lesson learned', vi: 'Có nhìn lại kết quả hoặc bài học rút ra' },
-          weight: 0.4,
-          required: false,
-          aliases: ['lesson', 'outcome', 'bai hoc'],
-          skillId: null,
-        },
-      ],
-      followUps: [
-        {
-          whenCoverageBelow: 0.5,
-          questionRef: null,
-          text: { en: 'Can you be more specific about your own contribution versus the team\'s?', vi: 'Bạn có thể nói rõ hơn về phần đóng góp riêng của bạn so với cả team không?' },
-        },
-        {
-          whenCoverageBelow: 0.3,
-          questionRef: null,
-          text: { en: 'What would you do differently if you faced that situation again?', vi: 'Nếu gặp lại tình huống đó, bạn sẽ làm khác đi điều gì?' },
-        },
-      ],
-      mcqOptions: [],
-      modelAnswer: {
-        en: 'There is no single correct answer here — a strong response is specific (names a real project/situation), is honest about the candidate\'s own role versus the team\'s, and shows reflection on what was learned or would be done differently.',
-        vi: 'Không có một đáp án đúng duy nhất — câu trả lời tốt cần cụ thể (nêu được dự án/tình huống thật), trung thực về vai trò của bản thân so với cả team, và thể hiện sự nhìn lại/rút kinh nghiệm.',
-      },
-      source: 'CURATED',
-      status: 'PUBLISHED',
-      reviewedAt: new Date(),
-      version: 1,
-    });
-  });
-
   await QuestionBankItem.insertMany(docs, { ordered: false });
-  console.log(`✅ Đã seed ${docs.length} QuestionBankItem (PUBLISHED, CURATED)`);
+  console.log(`✅ Đã seed ${docs.length} câu template (DRAFT, không dùng khi phỏng vấn)`);
 };
