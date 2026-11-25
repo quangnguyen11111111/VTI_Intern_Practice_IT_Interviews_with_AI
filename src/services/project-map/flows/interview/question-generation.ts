@@ -36,7 +36,7 @@ export const flow: FeatureFlowSpec = {
                     'Nhận khoá `OperationRecord` (PENDING, hoặc PROCESSING đã hết hạn khoá 60 giây), đặt PROCESSING, tăng `attempts`.',
                     'Gọi `selectForSession`; với phiên ADAPTIVE yêu cầu có kế hoạch (`slots`) và lấy sẵn câu hỏi nối tiếp của câu 1 nếu câu đó từ ngân hàng.',
                     'Ghi lượng token AI đã dùng vào `ProviderUsageAttempt`, rồi `commitGeneratedQuestions`.',
-                    'Lỗi có thể thử lại và chưa quá 3 lần → hẹn lại sau (lũy thừa 2 + ngẫu nhiên). Hết lượt / lỗi vĩnh viễn → thao tác và phiên thành FAILED, trả lại suất quota, phát `STATE_CHANGED`.'
+                    'Lỗi có thể thử lại và chưa quá 3 lần → hẹn lại sau (lũy thừa 2 + ngẫu nhiên). Hết lượt / lỗi vĩnh viễn → thao tác và phiên thành FAILED, trả lại suất quota (sổ `UserQuotaLedger` và **hoàn lượt quota phỏng vấn ngày**: lượt → `REFUNDED`, `used − 1`, cùng transaction), phát `STATE_CHANGED`.'
                   ],
                   children: [
                     service('Điểm vào chọn câu hỏi', 'services/selection/QuestionSelectionService.ts', {

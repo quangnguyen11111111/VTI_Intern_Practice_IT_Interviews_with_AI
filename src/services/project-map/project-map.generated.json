@@ -3495,7 +3495,7 @@
                         "Nhận khoá `OperationRecord` (PENDING, hoặc PROCESSING đã hết hạn khoá 60 giây), đặt PROCESSING, tăng `attempts`.",
                         "Gọi `selectForSession`; với phiên ADAPTIVE yêu cầu có kế hoạch (`slots`) và lấy sẵn câu hỏi nối tiếp của câu 1 nếu câu đó từ ngân hàng.",
                         "Ghi lượng token AI đã dùng vào `ProviderUsageAttempt`, rồi `commitGeneratedQuestions`.",
-                        "Lỗi có thể thử lại và chưa quá 3 lần → hẹn lại sau (lũy thừa 2 + ngẫu nhiên). Hết lượt / lỗi vĩnh viễn → thao tác và phiên thành FAILED, trả lại suất quota, phát `STATE_CHANGED`."
+                        "Lỗi có thể thử lại và chưa quá 3 lần → hẹn lại sau (lũy thừa 2 + ngẫu nhiên). Hết lượt / lỗi vĩnh viễn → thao tác và phiên thành FAILED, trả lại suất quota (sổ `UserQuotaLedger` và **hoàn lượt quota phỏng vấn ngày**: lượt → `REFUNDED`, `used − 1`, cùng transaction), phát `STATE_CHANGED`."
                       ]
                     }
                   ],
@@ -8317,7 +8317,7 @@
     "src/services/question/QuestionAuthoringService.ts": "`draftWithAI`: AI soạn nháp câu hỏi + followUps.",
     "src/services/question/QuestionBankAdminService.ts": "CRUD/publish/retire câu hỏi ngân hàng; câu PUBLISHED phải có ≥ 2 followUps.",
     "src/services/question/QuestionReviewService.ts": "Kiểm duyệt nháp theo 5 tiêu chí (SCOPE, SKILL_ALIGNMENT, CLARITY, KEY_POINTS_WEIGHT, DUPLICATE).",
-    "src/services/quota/InterviewQuotaService.ts": "Service quota phỏng vấn.",
+    "src/services/quota/InterviewQuotaService.ts": "Service quota phỏng vấn (reserve / commit / release) và `interviewGenerateQuotaKey` (khoá một lượt quota của một phiên, dùng chung cho middleware và worker hoàn lượt).",
     "src/services/quota/SttQuotaService.ts": "Hạn mức STT theo ngày (reserve +1 có điều kiện / release −1).",
     "src/services/retention/DataRetentionService.ts": "Dọn dữ liệu theo chính sách retention. Không file nào trong `src/` import; chỉ test `ai-ownership-retention` dùng (mặc định `RETENTION_MUTATION_ENABLED=false`).",
     "src/services/retention/retention-policy.ts": "Hằng số chính sách retention.",

@@ -164,7 +164,7 @@ Logic chính:
 9. `commitGeneratedQuestions` (transaction): lưu câu hỏi, dựng `conversation` ban đầu ([conversation-builder.ts](../src/services/conversation/conversation-builder.ts)), phiên `GENERATING → IN_PROGRESS`, thao tác COMPLETED, chốt quota.
 10. Phát `STATE_CHANGED` qua [InterviewEventBus.ts](../src/infrastructure/events/InterviewEventBus.ts) → `GET /interviews/:id/stream` (SSE, controller `streamStatus`) → client [useInterviewSSE.ts](../client/src/features/InterviewRoom/hooks/useInterviewSSE.ts) tải lại phiên.
 
-Lỗi trong `process`: [provider-errors.ts](../src/services/ai/provider-errors.ts) phân loại lỗi tạm thời/vĩnh viễn → tạm thời thì đặt lại PENDING với `nextAttemptAt` lùi dần; hết số lần thử thì phiên → FAILED, trả lại quota. Vì sao làm vòng vèo như vậy: xem [ADR 003](architecture/adrs/) (không mất lệnh khi server sập, không xử lý trùng, request không treo chờ AI).
+Lỗi trong `process`: [provider-errors.ts](../src/services/ai/provider-errors.ts) phân loại lỗi tạm thời/vĩnh viễn → tạm thời thì đặt lại PENDING với `nextAttemptAt` lùi dần; hết số lần thử thì phiên → FAILED, trả lại quota: sổ `UserQuotaLedger`, và với sinh câu hỏi còn **hoàn lượt quota phỏng vấn ngày** (`InterviewQuota`, lượt → `REFUNDED`) vì middleware đã chốt lượt lúc trả 202. Vì sao làm vòng vèo như vậy: xem [ADR 003](architecture/adrs/) (không mất lệnh khi server sập, không xử lý trùng, request không treo chờ AI).
 
 ### 3.8. Phỏng vấn hội thoại theo lượt
 

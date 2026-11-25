@@ -1,4 +1,5 @@
-// Tác dụng: Service quota phỏng vấn.
+// Tác dụng: Service quota phỏng vấn (reserve / commit / release) và `interviewGenerateQuotaKey` (khoá một
+//   lượt quota của một phiên, dùng chung cho middleware và worker hoàn lượt).
 import {
   injectable,
   inject,
@@ -14,6 +15,12 @@ import {
 } from '../interfaces/IInterviewQuotaService';
 
 import { getEnv } from '../../config/env';
+
+// Khoa duy nhat cua mot luot quota ngay: moi phien chi ton dung mot luot cho hanh dong generate.
+// Middleware giu/chot luot bang khoa nay; InterviewOperationProcessor hoan luot bang dung khoa nay khi
+// worker sinh cau hoi that bai han. Doi cong thuc o day thi ca hai ben doi theo.
+export const interviewGenerateQuotaKey = (interviewId: string): string =>
+  `interview:${interviewId}:generate`;
 
 @injectable()
 export class InterviewQuotaService

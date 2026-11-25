@@ -22,6 +22,7 @@ import {
 import {
   AppError,
 } from '../utils/AppError';
+import { interviewGenerateQuotaKey } from '../services/quota/InterviewQuotaService';
 
 @injectable()
 export class InterviewQuotaMiddleware {
@@ -102,7 +103,7 @@ export class InterviewQuotaMiddleware {
          * idempotency key.
          */
         const idempotencyKey =
-          `interview:${interviewId}:generate`;
+          interviewGenerateQuotaKey(String(interviewId));
 
         const quota =
           await this.quotaService.reserve(

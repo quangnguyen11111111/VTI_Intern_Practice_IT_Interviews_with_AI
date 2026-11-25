@@ -1,9 +1,12 @@
 // Tác dụng: Bảng hạn mức số phiên phỏng vấn mỗi ngày của từng người dùng.
 import mongoose, { Document, Schema } from 'mongoose';
 
+// REFUNDED (25/11/2026): luot da chot nhung duoc hoan vi worker sinh cau hoi that bai han
+// (InterviewOperationProcessor.handleProviderFailure). Giu dong ghi de co dau vet va chong hoan hai lan.
 export type InterviewQuotaReservationStatus =
   | 'RESERVED'
-  | 'COMMITTED';
+  | 'COMMITTED'
+  | 'REFUNDED';
 
 export interface IInterviewQuotaReservation {
   key: string;
@@ -30,7 +33,7 @@ const interviewQuotaReservationSchema =
       },
       status: {
         type: String,
-        enum: ['RESERVED', 'COMMITTED'],
+        enum: ['RESERVED', 'COMMITTED', 'REFUNDED'],
         required: true,
       },
       createdAt: {

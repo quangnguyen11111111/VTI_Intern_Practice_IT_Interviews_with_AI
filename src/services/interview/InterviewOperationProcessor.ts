@@ -28,6 +28,8 @@ import { OperationAction, OperationRecordModel } from '../../models/operation-re
 import { OutboxEventModel } from '../../models/outbox-event.model';
 import { ProviderUsageAttemptModel } from '../../models/provider-usage-attempt.model';
 import { UserQuotaLedgerModel } from '../../models/user-quota-ledger.model';
+import { InterviewQuotaModel } from '../../models/interview-quota.model';
+import { interviewGenerateQuotaKey } from '../quota/InterviewQuotaService';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { classifyProviderError } from '../ai/provider-errors';
 import { logger } from '../../infrastructure/logging/logger';
@@ -619,6 +621,35 @@ export class InterviewOperationProcessor {
         { $set: { status: 'RELEASED' } },
         { session }
       );
+      if (operation.action === 'GENERATE_QUESTIONS') {
+        // Hoan luot quota phong van NGAY: middleware da chot luot khi tra 202 (truoc khi goi AI), nen worker
+        // sinh cau that bai han thi phai tra lai, nguoi dung khong mat mot buoi vi loi phia he thong.
+        // Nhan ca RESERVED (worker loi truoc khi response kip chot). Chi khop dung 1 luot dang giu/da chot
+        // va used > 0 -> chay lai (redelivery) khong hoan hai lan. Cham diem loi KHONG hoan (da co cham lai, C1).
+        await InterviewQuotaModel.updateOne(
+          {
+            userId: operation.actorId.toString(),
+            used: { $gt: 0 },
+            reservations: {
+              $elemMatch: {
+                key: interviewGenerateQuotaKey(operation.targetId.toString()),
+                status: { $in: ['RESERVED', 'COMMITTED'] }
+              }
+            }
+          },
+          {
+            $inc: { used: -1 },
+            $set: { 'reservations.$[reservation].status': 'REFUNDED' }
+          },
+          {
+            arrayFilters: [{
+              'reservation.key': interviewGenerateQuotaKey(operation.targetId.toString()),
+              'reservation.status': { $in: ['RESERVED', 'COMMITTED'] }
+            }],
+            session
+          }
+        );
+      }
       await OperationRecordModel.updateOne(
         { _id: operation._id, status: 'PROCESSING', leaseToken },
         {

@@ -51,6 +51,9 @@ import {
   InterviewSessionModel,
 } from '../../src/models/interview-session.model';
 
+import { InterviewOperationProcessor } from '../../src/services/interview/InterviewOperationProcessor';
+import { AiProviderContractError } from '../../src/services/ai/provider-errors';
+
 import {
   SystemPromptModel,
 } from '../../src/models/system-prompt.model';
@@ -1531,11 +1534,83 @@ describe(
           }
         );
 
-        // M1 (25/11/2026): test cu "releases quota when generation fails" chi dung voi luong cu (sinh cau hoi
-        // NGAY trong request). Luong Outbox tra 202 truoc khi goi AI nen middleware da chot quota ngay;
-        // worker loi chi tra UserQuotaLedger, KHONG tra InterviewQuota. Day la loi that cua luong chinh,
-        // ghi o docs/nhat-ky-cai-tien-sau-danh-gia.md (M1). Khi sua xong thi viet lai test nay.
-        it.todo('releases the daily interview quota when the worker fails to generate questions');
+        // Sua 25/11/2026 (phat hien khi lam M1): luong Outbox tra 202 truoc khi goi AI nen middleware da chot
+        // luot quota ngay; worker sinh cau that bai han phai HOAN luot (InterviewOperationProcessor.handleProviderFailure).
+        const acceptGeneration = async (email: string) => {
+          const user = await createCandidate(email);
+          const interview = await createPendingInterview(user._id.toString());
+          const token = generateAuthTokens(user._id.toString(), user.role).accessToken;
+          const accepted = await request(app)
+            .post(`/api/v1/interviews/${interview._id}/generate`)
+            .set('Idempotency-Key', `quota-generate-${crypto.randomUUID()}`)
+            .set('Authorization', `Bearer ${token}`);
+          expect(accepted.status).toBe(202);
+          return { user, interview, token, operationId: accepted.body.data.operationId as string };
+        };
+        const quotaOf = (userId: string) => InterviewQuotaModel.findOne({ userId });
+        const waitCommitted = async (userId: string) => {
+          let quota = await quotaOf(userId);
+          for (let attempt = 0; attempt < 40 && quota?.reservations[0]?.status !== 'COMMITTED'; attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            quota = await quotaOf(userId);
+          }
+          return quota;
+        };
+        // Worker that bai han ngay lan dau: AiProviderContractError khong duoc thu lai.
+        const failingProcessor = () =>
+          new InterviewOperationProcessor(
+            {} as never,
+            { publish() {}, subscribe() {}, unsubscribe() {} } as never,
+            { selectForSession: async () => { throw new AiProviderContractError(); } } as never,
+            {}
+          );
+
+        it(
+          'refunds the daily interview quota when the worker fails to generate questions',
+          async () => {
+            const { user, interview, token, operationId } = await acceptGeneration('generation-fail@example.com');
+            const committed = await waitCommitted(user._id.toString());
+            expect(committed?.used).toBe(1);
+            expect(committed?.reservations[0].status).toBe('COMMITTED');
+
+            await failingProcessor().process(operationId, 'GENERATE_QUESTIONS');
+
+            const session = await InterviewSessionModel.findById(interview._id).lean();
+            expect(session).toMatchObject({ status: 'FAILED', failedStage: 'GENERATION' });
+            const refunded = await quotaOf(user._id.toString());
+            expect(refunded?.used).toBe(0);
+            expect(refunded?.reservations[0].status).toBe('REFUNDED');
+
+            // Chay lai lenh (redelivery) khong hoan lan hai.
+            await failingProcessor().process(operationId, 'GENERATE_QUESTIONS');
+            expect((await quotaOf(user._id.toString()))?.used).toBe(0);
+
+            // Goi lai /generate cho phien da FAILED: khoa da ton tai -> khong tru them, phien tra 409.
+            const again = await request(app)
+              .post(`/api/v1/interviews/${interview._id}/generate`)
+              .set('Idempotency-Key', `quota-generate-${crypto.randomUUID()}`)
+              .set('Authorization', `Bearer ${token}`);
+            expect(again.status).toBe(409);
+            expect((await quotaOf(user._id.toString()))?.used).toBe(0);
+          }
+        );
+
+        it(
+          'refunds a still-RESERVED quota slot when the worker fails before the response commit',
+          async () => {
+            const { user, operationId } = await acceptGeneration('generation-fail-early@example.com');
+            await waitCommitted(user._id.toString());
+            // Gia lap worker chay truoc khi middleware kip chot (luot con RESERVED).
+            await InterviewQuotaModel.updateOne(
+              { userId: user._id.toString() },
+              { $set: { 'reservations.0.status': 'RESERVED' } }
+            );
+            await failingProcessor().process(operationId, 'GENERATE_QUESTIONS');
+            const refunded = await quotaOf(user._id.toString());
+            expect(refunded?.used).toBe(0);
+            expect(refunded?.reservations[0].status).toBe('REFUNDED');
+          }
+        );
 
       }
     );

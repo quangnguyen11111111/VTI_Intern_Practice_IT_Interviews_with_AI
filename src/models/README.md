@@ -20,7 +20,7 @@
 | [`interview-blueprint.model.ts`](interview-blueprint.model.ts) | Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ. |
 | [`interview-evaluation-result.model.ts`](interview-evaluation-result.model.ts) | Bảng kết quả chấm điểm cuối buổi phỏng vấn do AI trả về. |
 | [`interview-question.model.ts`](interview-question.model.ts) | Bảng câu hỏi của một phiên phỏng vấn (nội dung, giai đoạn, nguồn gốc: ngân hàng / CV / AI). |
-| [`interview-quota.model.ts`](interview-quota.model.ts) | Bảng hạn mức số phiên phỏng vấn mỗi ngày của từng người dùng. |
+| [`interview-quota.model.ts`](interview-quota.model.ts) | Bảng hạn mức số phiên phỏng vấn mỗi ngày của từng người dùng; mỗi lượt RESERVED → COMMITTED, hoặc REFUNDED khi worker sinh câu hỏi thất bại hẳn. |
 | [`interview-session.model.ts`](interview-session.model.ts) | Bảng phiên phỏng vấn: trạng thái, phiên bản, cấu hình, trạng thái hội thoại theo lượt, kết quả. |
 | [`interview-submission.model.ts`](interview-submission.model.ts) | Bảng bài nộp (các câu trả lời) của một phiên phỏng vấn. |
 | [`job-requirement-profile.model.ts`](job-requirement-profile.model.ts) | Bảng hồ sơ yêu cầu công việc bóc tách từ JD (kỹ năng bắt buộc/ưu tiên, số năm, ...), cache theo sourceHash. |

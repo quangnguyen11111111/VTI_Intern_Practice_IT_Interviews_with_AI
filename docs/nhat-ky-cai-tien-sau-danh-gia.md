@@ -246,3 +246,24 @@ Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:
 - *"Đồ án ghi dùng State pattern, sao giờ không còn?"* → State pattern ban đầu giải quyết "trạng thái nào được làm gì", nhưng nó chạy trong bộ nhớ nên không chống được hai request đồng thời. Khi chuyển sang Outbox (ADR 003), mỗi bước chuyển là một câu cập nhật có điều kiện `{ status, version }` trong transaction: vừa kiểm "được phép không", vừa chống ghi đè đồng thời. Giữ cả hai là trùng lặp và gây nhầm, nên đã gỡ, có ADR ghi lại. Bảng bước chuyển nằm ở `InterviewStatus` (`types.ts`).
 - *"Xoá code thế này làm sao chắc không hỏng gì?"* → (1) Thí nghiệm tắt luồng cũ rồi chạy toàn bộ test để biết chính xác test nào phụ thuộc; (2) mỗi tính chất bảo mật mà test cũ kiểm đều được kiểm lại trên luồng Outbox; (3) `tsc` + full suite + contract test sơ đồ đều pass.
 - *"`aiPromptVersions` để làm gì?"* → Truy vết: mỗi điểm số biết được chấm bằng phiên bản prompt nào (`SEC03-v4`). Khi đổi prompt và tăng phiên bản, có thể so điểm trước/sau theo phiên bản.
+
+### Q1. Hoàn lượt quota phỏng vấn ngày khi worker sinh câu hỏi thất bại ✅
+
+**Vấn đề (phát hiện khi làm M1).** `InterviewQuotaMiddleware` giữ một lượt (RESERVED) trước khi vào controller và **chốt** lượt (COMMITTED) khi response 2xx. Luồng Outbox trả **202 trước khi gọi AI**, nên lượt đã chốt rồi worker mới chạy. Worker sinh câu thất bại hẳn thì chỉ trả lại sổ `UserQuotaLedger`, còn `InterviewQuota` (giới hạn số buổi/ngày, mặc định 5) **vẫn bị trừ**: người dùng mất một buổi vì lỗi của hệ thống. Test cũ không bắt được vì chạy qua luồng đồng bộ đã gỡ.
+
+**Cách sửa:**
+- Thêm trạng thái lượt **`REFUNDED`** ([`src/models/interview-quota.model.ts`](../src/models/interview-quota.model.ts)). Giữ dòng ghi thay vì xoá, để có dấu vết và để `reserve` vẫn thấy khoá đã tồn tại (không trừ thêm nếu ai đó gọi lại `/generate`).
+- Khoá lượt đưa về **một hàm dùng chung** `interviewGenerateQuotaKey(id)` ([`src/services/quota/InterviewQuotaService.ts`](../src/services/quota/InterviewQuotaService.ts)); middleware và processor cùng gọi, nên không thể lệch nhau.
+- [`InterviewOperationProcessor.handleProviderFailure`](../src/services/interview/InterviewOperationProcessor.ts): với `GENERATE_QUESTIONS`, **trong cùng transaction** chuyển FAILED, chạy một câu cập nhật có điều kiện:
+  ```
+  updateOne({ userId, used > 0, reservations có key đó ở trạng thái RESERVED|COMMITTED },
+            { used − 1, lượt → REFUNDED })
+  ```
+  Nhận cả RESERVED (worker lỗi trước khi response kịp chốt). Chạy lại lệnh (redelivery) thì không còn lượt nào khớp nên không hoàn hai lần. Lưu ý `actorId` của OperationRecord là ObjectId, còn `userId` của quota là chuỗi, nên phải `.toString()`, nếu không điều kiện sẽ không bao giờ khớp.
+- Chấm điểm lỗi **không** hoàn lượt: đã có chấm lại miễn phí (C1), buổi phỏng vấn vẫn được dùng.
+
+**Test** (`tests/security/quota-rate-limit.integration.test.ts`, thay `it.todo`): (1) `/generate` → 202, lượt COMMITTED → worker lỗi → phiên FAILED/GENERATION, `used = 0`, lượt REFUNDED; chạy lại lệnh không hoàn lần hai; gọi lại `/generate` trả 409 và không trừ thêm. (2) Lượt còn RESERVED lúc worker lỗi vẫn được hoàn.
+
+**Kiểm chứng:** `tsc` sạch; full suite 787/788 (chỉ `google-identity` #3 có sẵn); sơ đồ cập nhật mô tả bước lỗi của luồng sinh câu hỏi.
+
+**Hội đồng có thể hỏi:** *"Hai hệ thống quota (`InterviewQuota` và `UserQuotaLedger`) khác nhau thế nào?"* → `InterviewQuota` giới hạn **số buổi/ngày** cho người dùng (middleware, theo ngày và múi giờ). `UserQuotaLedger` là **sổ kế toán theo từng thao tác AI** (RESERVED → SETTLED/RELEASED, kèm token) để thống kê chi phí. Lỗi phía hệ thống phải trả lại cả hai.
