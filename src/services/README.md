@@ -22,6 +22,7 @@
 | [`intake/`](intake/README.md) | Tiếp nhận JD/CV: kiểm tra file có đọc được không, làm sạch thông tin cá nhân, bóc tách thành dữ liệu có cấu trúc (cache theo hash). |
 | [`interfaces/`](interfaces/README.md) | Khai báo interface cho các service (dùng làm token khi inject qua DI). |
 | [`interview/`](interview/README.md) | Vòng đời PHIÊN PHỎNG VẤN: luồng Outbox mới (InterviewWorkflowService + InterviewOperationProcessor) và luồng cũ InterviewService (@deprecated, chưa gỡ). |
+| [`project-map/`](project-map/README.md) | SƠ ĐỒ LUỒNG CHỨC NĂNG cho trang admin: khai báo luồng từng chức năng, dựng cây có mô tả file tự động, kiểm tra còn khớp code. |
 | [`question/`](question/README.md) | Quản trị ngân hàng câu hỏi (thêm/sửa/duyệt, AI soạn nháp, AI rà soát) và blueprint phỏng vấn. |
 | [`quota/`](quota/README.md) | Hạn mức sử dụng mỗi ngày: số phiên phỏng vấn, số lần tải JD/CV, số lần chuyển giọng nói thành chữ (giữ chỗ → xác nhận → hoàn lại). |
 | [`retention/`](retention/README.md) | Dọn dữ liệu cũ theo chính sách lưu trữ (mặc định tắt, bật bằng RETENTION_MUTATION_ENABLED). |

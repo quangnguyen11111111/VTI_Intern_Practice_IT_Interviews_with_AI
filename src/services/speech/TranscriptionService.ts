@@ -1,5 +1,12 @@
 // Tác dụng: Giọng nói → chữ cho câu hiện tại: kiểm magic bytes, kiểm câu hiện tại, circuit
 //   `transcribe`, hạn mức SttQuotaService; không lưu/log audio hay bản chữ.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: controllers/speech.controller.ts (POST /interviews/:id/transcribe, multipart `audio`).
+ * transcribe: acceptAudio (magic bytes) → câu hỏi phải là câu đang hỏi → cầu dao `transcribe` → SttQuotaService.reserve
+ * → provider STT (STT_PROVIDER) → postProcessTranscript. Lỗi thì release quota. Chữ trả về để người dùng sửa rồi mới gửi lượt.
+ * → Đọc tiếp: speech/providers/GeminiSpeechToTextProvider.ts, speech/transcript.ts. Mục 3.9 trong tài liệu.
+ */
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';

@@ -1,5 +1,14 @@
 // Tác dụng: Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter,
 //   cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: controllers/fit.controller.ts (POST /fit-assessments, acknowledge).
+ * assess(): loadInputs (CV, JD, FitPolicy PUBLISHED) → buildContext (cây kỹ năng, chênh cấp bậc, khớp lĩnh vực)
+ * → inputsHash (có ENGINE_VERSION) tra cache → FitEngine.compute (chấm điểm thuần) → GapClassifier (lỗ hổng → hành động)
+ * → CvQualityLinter (11 luật) → lưu FitAssessment.
+ * QUY TẮC: đổi logic chấm ở đây hoặc FitEngine/GapClassifier thì PHẢI tăng ENGINE_VERSION (nếu không, cache trả kết quả cũ).
+ * → Đọc tiếp: FitEngine.ts (công thức), GapClassifier.ts. Mục 3.5 trong tài liệu.
+ */
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';

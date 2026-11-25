@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import {
-  interviewAnswersSchema,
   interviewCreateSchema,
   interviewHistoryQuerySchema,
   interviewJdCreateSchema,
+  interviewProgressSchema,
 } from '../../src/validators/interview.validator';
 import {
   technologyCreateSchema,
@@ -43,7 +43,8 @@ describe('AIP-55 validation branch contracts', () => {
       [{ questionId, candidateAnswer: 'x'.repeat(5001) }],
       [{ questionId, candidateAnswer: 'answer', ownerId: id() }],
     ]) {
-      expect(interviewAnswersSchema.safeParse({
+      // Route /:id/progress nhan body dang { answers } (answersBodySchema) nen kiem tra qua schema that.
+      expect(interviewProgressSchema.safeParse({
         body: { answers },
         params: { id: id() },
         query: {},

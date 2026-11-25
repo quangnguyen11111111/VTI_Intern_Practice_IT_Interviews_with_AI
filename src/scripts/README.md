@@ -11,6 +11,7 @@
 | [`check-failed-ai-attempts.ts`](check-failed-ai-attempts.ts) | Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất. |
 | [`fit-calibration.ts`](fit-calibration.ts) | `npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. |
 | [`fix-question-bank-wording.ts`](fix-question-bank-wording.ts) | `npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu). |
+| [`generate-project-map.ts`](generate-project-map.ts) | `npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng "Tác dụng" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi). |
 | [`ollama-benchmark-fixtures.ts`](ollama-benchmark-fixtures.ts) | Script phụ trợ (chạy tay). |
 | [`ollama-benchmark.ts`](ollama-benchmark.ts) | Benchmark Ollama cho 4 luồng AI. |
 | [`ollama-raw-benchmark.ts`](ollama-raw-benchmark.ts) | Đo thời gian thô của Ollama theo prompt. |

@@ -1,0 +1,268 @@
+# Hướng dẫn đọc code theo luồng
+
+> Dành cho người mới vào dự án: đọc file này để biết **bắt đầu đọc từ đâu**, **một request đi qua những file nào**, và **mỗi bước xử lý logic gì**.
+> Cập nhật: 25/11/2026. Đường dẫn trong tài liệu tính từ thư mục `backend/`.
+
+## 0. Ba công cụ đọc code có sẵn
+
+| Công cụ | Dùng khi | Ghi chú |
+|---|---|---|
+| **Tài liệu này** | Muốn hiểu logic từng luồng và biết đọc file nào tiếp theo | Viết tay, giải thích "tại sao" và công thức |
+| **Sơ đồ `/admin/project-map`** (đăng nhập admin) | Muốn bấm từng ô để xem bước nào gọi bước nào | Khai báo ở [src/services/project-map/flows/](../src/services/project-map/flows/), có test kiểm tra file/hàm còn tồn tại nên luôn khớp code |
+| **`PROJECT_MAP.md`** (thư mục gốc workspace) | Muốn tra một file cụ thể: nó import gì, ai import nó | Đồ thị import đầy đủ, phụ lục bảng đổi tên |
+
+Ngoài ra, ở đầu các file lõi có khối chú thích **`ĐỌC THEO LUỒNG`** ghi rõ: file được gọi từ đâu (`←`), gọi tiếp đi đâu (`→`), và các bước xử lý chính. Tìm nhanh bằng cách search chuỗi `ĐỌC THEO LUỒNG`.
+
+## 1. Bức tranh tổng thể
+
+```
+Trình duyệt (client/src)                                    Server (src)
+──────────────────────────                                  ─────────────────────────────────────────────
+pages/XxxPage.tsx                                           routes/x.route.ts          ← khai báo URL + chuỗi middleware
+  └ features/Xxx/useXxx.ts  (hook: state + gọi API)           └ middlewares/*           ← auth, quota, upload, validate, rate-limit
+      └ services/api/xxxApi.ts ── HTTP /api/v1/... ──────►        └ controllers/x.controller.ts   ← đọc req, gọi service, trả JSON
+          └ auth/apiClient.ts  (gắn token, tự refresh 401)            └ services/<module>/*       ← nghiệp vụ (phần cần đọc kỹ nhất)
+                                                                          ├ repositories/*        ← truy vấn MongoDB
+                                                                          ├ models/*              ← schema Mongoose
+                                                                          └ services/ai/*         ← gọi AI qua IAiProvider
+Việc tốn thời gian (sinh câu hỏi, chấm điểm) KHÔNG làm trong request:
+  service ghi OutboxEvent ─► infrastructure/jobs/OutboxDispatcher ─► Agenda job ─► InterviewOperationProcessor ─► SSE báo client
+```
+
+**Quy tắc vàng khi lần một tính năng:** bắt đầu từ URL → mở `routes/index.ts` tìm tiền tố → mở file route để thấy middleware và tên hàm controller → controller gọi service nào thì đọc service đó. Ngược lại, từ giao diện: `client/src/App.tsx` → trang → hook `useXxx` → `services/api/xxxApi.ts` → URL.
+
+## 2. Lộ trình đọc cho người mới (khoảng 1 ngày)
+
+1. [src/server.ts](../src/server.ts) và [src/app.ts](../src/app.ts): server khởi động thế nào, request đi qua middleware chung nào (mục 3.1, 3.2).
+2. [src/config/di.ts](../src/config/di.ts): danh sách mọi service/repository; tên token `'IXxx'` dùng ở `@inject(...)`.
+3. [src/routes/index.ts](../src/routes/index.ts): mọi nhóm API.
+4. Luồng chính của sản phẩm, theo đúng thứ tự người dùng đi: **Tải JD/CV (3.4) → Fit (3.5) → Tạo phiên + sinh câu hỏi (3.7) → Hội thoại (3.8) → Chấm điểm (3.10)**.
+5. Lớp AI (3.12), vì gần như luồng nào cũng gọi tới.
+6. Các luồng còn lại (CV theo JD, giọng nói, admin) đọc khi cần sửa.
+
+---
+
+## 3. Từng luồng
+
+Mỗi luồng gồm: **chuỗi gọi** (đọc theo thứ tự số), **logic chính**, và **đọc tiếp**.
+
+### 3.1. Khởi động server
+
+Chuỗi gọi:
+1. [src/server.ts](../src/server.ts) `startServer`: `getEnv()` → `connectDatabase()` → resolve `AgendaJobScheduler` từ container DI.
+2. Đăng ký 3 job handler: `GenerateQuestionJobHandler`, `EvaluateAnswersJobHandler`, `TaxonomyProposalJobHandler` ([src/domain/jobs/handlers/](../src/domain/jobs/handlers/)).
+3. `jobScheduler.start()`, lên lịch `TAXONOMY_PROPOSAL_SCAN` mỗi 24h.
+4. `OutboxDispatcher.start()`: vòng lặp 1 giây đẩy việc từ bảng Outbox sang Agenda (mục 3.7).
+5. `app.listen(PORT)`; nhận SIGTERM/SIGINT thì ngừng nhận request mới, dừng dispatcher và Agenda rồi thoát.
+
+Logic chính:
+- [src/config/env.ts](../src/config/env.ts) đọc **toàn bộ** biến môi trường một lần và kiểm tra bằng zod; thiếu/sai thì không cho chạy. Muốn thêm biến env: thêm vào schema ở đây và vào `.env.example`.
+- MongoDB **bắt buộc Replica Set** vì nhiều chỗ dùng transaction (Outbox, hội thoại, quota, audit).
+- `import "./config/di"` phải chạy trước mọi `container.resolve(...)`. Các class `@injectable()` không cần đăng ký tay; chỉ interface (token chuỗi `'IXxx'`) mới phải `container.register` trong `di.ts`.
+
+Đọc tiếp: [src/app.ts](../src/app.ts) (mục 3.2).
+
+### 3.2. Một request đi qua hệ thống
+
+Middleware chung trong [src/app.ts](../src/app.ts) `createApp`, theo đúng thứ tự:
+`requestContext` (gán `requestId`) → `httpLogger` (log không kèm query, id thay bằng `:parameter`) → `helmet` (CSP cho Google Sign-In) → `cors` (danh sách origin) → `enforceContentType` (chỉ JSON/form/multipart) → body parser có giới hạn → `/health` → `/api/v1` ([routes/index.ts](../src/routes/index.ts)) → 404 cho `/api/*` → phục vụ `client/dist` → `globalErrorHandler`.
+
+Trong từng route, các "trạm gác" thường xếp theo thứ tự:
+1. `authenticate` ([middlewares/auth.middleware.ts](../src/middlewares/auth.middleware.ts)): đọc access token, gắn `req.user`.
+2. `authorize('CANDIDATE', ...)` / `requireAdmin`: kiểm tra vai trò.
+3. `requireOwnership` ([middlewares/ownership.middleware.ts](../src/middlewares/ownership.middleware.ts)): tài nguyên phải của người gọi, không phải thì **404** (không tiết lộ tài nguyên có tồn tại).
+4. `validate(schema)` ([middlewares/validate.middleware.ts](../src/middlewares/validate.middleware.ts)): kiểm tra `body/query/params/headers` bằng zod trong `validators/`.
+5. Giới hạn: `RateLimitMiddleware` (số lần / khung thời gian), `InterviewQuotaMiddleware`, `IntakeQuotaMiddleware` (số lượt / ngày).
+6. Controller, bọc bởi `catchAsync`.
+
+Xử lý lỗi: code nghiệp vụ `throw new AppError(message, status, code)` ([utils/AppError.ts](../src/utils/AppError.ts)) → `catchAsync` chuyển cho `next(err)` → [middlewares/error.middleware.ts](../src/middlewares/error.middleware.ts) trả `{ success: false, message, code }`. Client hiển thị `message`, xử lý theo `code`.
+
+**Mẫu "saga" hạn mức** (dùng chung cho quota phỏng vấn, tải JD/CV, STT): `reserve` giữ một lượt trước khi làm → response 2xx thì `commit` (trừ hẳn) → lỗi hoặc client ngắt kết nối thì `release` (trả lại lượt). Xem [middlewares/intake-quota.middleware.ts](../src/middlewares/intake-quota.middleware.ts) để thấy đủ 3 bước trong một file.
+
+### 3.3. Đăng nhập và giữ phiên
+
+Chuỗi gọi (đăng nhập email):
+1. Client: [pages/LoginPage.tsx](../client/src/pages/LoginPage.tsx) → [auth/apiClient.ts](../client/src/auth/apiClient.ts) `login`.
+2. `POST /api/v1/auth/login` → [routes/auth.route.ts](../src/routes/auth.route.ts) → [controllers/auth.controller.ts](../src/controllers/auth.controller.ts).
+3. [services/auth/register-login.ts](../src/services/auth/register-login.ts) `loginUser`: so mật khẩu bằng bcrypt. Email không tồn tại vẫn so với `DUMMY_HASH` để thời gian trả lời như nhau (chống dò email).
+4. Cấp cặp token: access ngắn hạn + refresh dài hạn. Refresh token lưu dạng băm trong `RefreshToken`.
+
+Giữ phiên: mọi lời gọi API đi qua `authenticatedFetch` trong `apiClient.ts`; gặp 401 thì gọi `refreshSession` → `POST /auth/refresh` → [refresh-logout.ts](../src/services/auth/refresh-logout.ts) `refreshAuthTokens` **xoay vòng** token (token cũ bị thu hồi; dùng lại token cũ bị coi là đánh cắp). Đăng nhập Google: [google-login.ts](../src/services/auth/google-login.ts) + [GoogleIdentityService.ts](../src/services/auth/GoogleIdentityService.ts) xác minh ID token.
+
+Lưu ý: [services/auth/AuthService.ts](../src/services/auth/AuthService.ts) chỉ là barrel re-export, logic nằm ở 5 file bên cạnh.
+
+### 3.4. Tải và bóc tách JD/CV
+
+Chuỗi gọi (CV; JD tương tự, thay `Cv` bằng `Jd`):
+1. Client: [features/InterviewSetup/useFitFlow.ts](../client/src/features/InterviewSetup/useFitFlow.ts) `submitCvFile` → [services/api/intakeApi.ts](../client/src/services/api/intakeApi.ts) `createCandidateProfile`.
+2. `POST /api/v1/intake/cv` → [routes/intake.route.ts](../src/routes/intake.route.ts): `authenticate` → `authorize` → **`intakeQuota`** → `uploadMiddleware` (multer, RAM, ≤ 5MB) → `verifyDocumentSignature` (magic bytes) → `validate(intakeCvSchema)`.
+3. [controllers/intake.controller.ts](../src/controllers/intake.controller.ts) `createCandidateProfile`: kiểm tra đã đồng ý xử lý CV, đọc chữ bằng [utils/parsers/FileParserFactory.ts](../src/utils/parsers/FileParserFactory.ts) (chạy trong worker cô lập `isolated-parser.ts`), xoá trắng buffer file sau khi đọc.
+4. [services/intake/DocumentExtractionService.ts](../src/services/intake/DocumentExtractionService.ts) `extractCandidateProfile`.
+
+Logic của `extractCandidateProfile` (đọc kèm code):
+1. **Chặn sớm, 0 token**: [ParseQualityGuard.ts](../src/services/intake/ParseQualityGuard.ts) `evaluate(text, 'CV')` từ chối ảnh scan, chữ rác, bố cục phức tạp, không phải CV, hoặc thực ra là JD. "Giống CV / giống JD" do [DocumentKindClassifier.ts](../src/services/intake/DocumentKindClassifier.ts) đếm nhóm dấu hiệu.
+2. **Làm sạch + che PII**: [CvSanitizer.ts](../src/services/intake/CvSanitizer.ts) thay email/SĐT bằng `[REDACTED]` trước khi gửi AI.
+3. **Cache theo `sourceHash`** (sha256 của chữ đã làm sạch): cùng người, cùng nội dung → trả bản cũ, không gọi AI.
+4. **Gọi AI** `extractCvSafely` ([services/ai/extraction-prompt.ts](../src/services/ai/extraction-prompt.ts)) với danh sách mã kỹ năng được phép. AI lỗi → **dự phòng lexical** `lexicalExtractCv` (dò tên kỹ năng bằng `SkillNormalizer`).
+5. **Kiểm tra sau trích xuất**: AI khai sai `documentType` → 422; không ra nội dung → `CV_NO_CONTENT`.
+6. Đổi mã kỹ năng → `skillId`, tính `strength` 0–1 ([SkillNormalizer.ts](../src/services/taxonomy/SkillNormalizer.ts) `computeStrength`), mã không khớp gom vào `unmappedTerms` (job 24h đề xuất thành kỹ năng mới).
+7. Lưu `CandidateProfile`.
+
+Đọc tiếp: người dùng sửa kết quả (`PATCH /intake/candidate-profiles/:id`, đổi `sourceHash` để Fit không dùng cache cũ) rồi sang mục 3.5.
+
+### 3.5. Báo cáo độ phù hợp (Fit)
+
+Chuỗi gọi:
+1. Client: bước 3 của `/setup` ([steps/Step3FitReport.tsx](../client/src/features/InterviewSetup/steps/Step3FitReport.tsx)) → [services/api/fitApi.ts](../client/src/services/api/fitApi.ts) `create`.
+2. `POST /api/v1/fit-assessments` → [routes/fit.route.ts](../src/routes/fit.route.ts) → [controllers/fit.controller.ts](../src/controllers/fit.controller.ts) `create`.
+3. [services/fit/FitAssessmentService.ts](../src/services/fit/FitAssessmentService.ts) `assess`: tải CV, JD, `FitPolicy` đang công bố → tính `inputsHash` (gồm `ENGINE_VERSION`) → có cache thì trả luôn.
+4. [services/fit/FitEngine.ts](../src/services/fit/FitEngine.ts) `compute` (hàm thuần, 0 token).
+5. [GapClassifier.ts](../src/services/fit/GapClassifier.ts) `classifyGaps`: mỗi yêu cầu chưa đạt → hành động sửa CV (SURFACE / RENAME / CONFIRM / LEARN…).
+6. [CvQualityLinter.ts](../src/services/fit/CvQualityLinter.ts) chạy 11 luật trong [rules/](../src/services/fit/rules/).
+7. Lưu `FitAssessment`.
+
+Công thức trong `FitEngine.compute` (trọng số lấy từ `FitPolicy`, admin sửa được):
+- Với mỗi yêu cầu có kỹ năng, lấy kỹ năng CV khớp tốt nhất:
+  `m = độKhớp(EXACT/HIERARCHY/RELATED) × hệSốBằngChứng(EXPLICIT/INFERRED) × hệSốGầnĐây(năm dùng cuối) × đủNăm(yearsUsed/minYears) × (0,5 + 0,5 × strength)`.
+- Yêu cầu không phải kỹ năng (số năm, ngoại ngữ, bằng cấp) dùng `presetMatch` từ [RequirementEvidenceMatcher.ts](../src/services/fit/RequirementEvidenceMatcher.ts); không kiểm chứng được → `UNVERIFIABLE` (không tính vào điểm, báo cáo hỏi người dùng xác nhận).
+- Trạng thái: `m ≥ 0,8` MET, `≥ 0,5` PARTIAL, `> 0` WEAK_EVIDENCE, `0` MISSING.
+- Độ phủ từng nhóm = trung bình có trọng số của `m` trong nhóm MUST / NICE / PLUS.
+- `điểm = min(100, round(100 × (wMust×phủMust + wNice×phủNice + wDomain×khớpLĩnhVực) × hệSốCấpBậc + thưởngPLUS))`. Thiếu PLUS không bao giờ làm giảm điểm.
+- Band theo ngưỡng (STRONG / MODERATE / STRETCH / MISMATCH). Có **blocker** (MUST trọng số cao bị MISSING hoàn toàn) thì hạ một bậc.
+- Chế độ gợi ý: MISMATCH → `CALIBRATED`; STRETCH hoặc dưới 50% MUST đạt MET → `GAP_FOCUSED`; còn lại `TARGET`.
+
+**Đổi bất kỳ logic nào ở đây phải tăng `ENGINE_VERSION`** (trong `FitAssessmentService.ts`), vì kết quả được cache theo `inputsHash`.
+
+Đọc tiếp: `POST /:id/acknowledge` (bắt buộc trước khi tạo phiên từ báo cáo), `/:id/confirmations` ([CvTailoringService.ts](../src/services/fit/CvTailoringService.ts) `confirm`), mục 3.6 hoặc 3.7.
+
+### 3.6. CV theo JD
+
+Chuỗi gọi: [pages/TailoredCvPage.tsx](../client/src/pages/TailoredCvPage.tsx) → [features/TailoredCv/useTailoredCv.ts](../client/src/features/TailoredCv/useTailoredCv.ts) (tự lưu sau 1,5 giây) → `GET/PUT /fit-assessments/:id/tailored-cv` → [TailoredCvService.ts](../src/services/fit/TailoredCvService.ts).
+
+Logic chính:
+- `get`: chưa có bản nháp thì `buildInitialDraft` từ `CandidateProfile` + `buildInserts` (các câu có thể chèn để lấp lỗ hổng).
+- `save`: `sanitizeDraft` (cắt độ dài, che email/SĐT) → lưu vào `FitAssessment.tailoredCv` → `projectTailoredScore` ước tính điểm mới bằng cách chạy lại `FitEngine` trên bản nháp (0 token).
+- Viết lại bằng AI: `POST /:id/rewrite-suggestions` → [CvTailoringService.ts](../src/services/fit/CvTailoringService.ts) `suggestRewrite` → [cv-rewrite-prompt.ts](../src/services/ai/cv-rewrite-prompt.ts) → [RewriteGuard.ts](../src/services/fit/RewriteGuard.ts) loại câu bịa số liệu / công nghệ; không còn câu nào thì dùng `templateRewrite` (câu mẫu có `[chỗ trống]`).
+- Thông tin liên hệ của CV theo JD chỉ lưu ở localStorage phía client, không gửi server.
+
+### 3.7. Tạo phiên và sinh câu hỏi (mẫu Outbox)
+
+**Phần đồng bộ (trong request):**
+1. Client bước 4 ([steps/Step4ModeAndStart.tsx](../client/src/features/InterviewSetup/steps/Step4ModeAndStart.tsx)) → `interviewApi.setupInterview` (tự thêm `strategy: 'ADAPTIVE'`).
+2. `POST /api/v1/interviews` → [controllers/interview.controller.ts](../src/controllers/interview.controller.ts) `createSession` → [InterviewService.ts](../src/services/interview/InterviewService.ts) `createInterviewSession`: kiểm tra báo cáo Fit đã acknowledge, vị trí/cấp độ/công nghệ hợp lệ → tạo `InterviewSession` trạng thái **PENDING**.
+3. Vào phòng: [hooks/useInterviewSession.ts](../client/src/features/InterviewRoom/hooks/useInterviewSession.ts) thấy PENDING → `POST /interviews/:id/generate` kèm header `Idempotency-Key` (giữ trong sessionStorage nên bấm lại không sinh trùng).
+4. Route: `requireOwnership` → rate limit → `InterviewQuotaMiddleware` → controller `generateQuestions` → [InterviewWorkflowService.ts](../src/services/interview/InterviewWorkflowService.ts) `generateQuestions`.
+5. Trong **một transaction**: tạo `OperationRecord` (PENDING, khoá chống trùng đã băm) → CAS phiên `PENDING → GENERATING` theo `version` → giữ chỗ `UserQuotaLedger` → ghi `OutboxEvent`. Trả **202** kèm biên nhận.
+
+**Phần chạy nền:**
+6. [infrastructure/jobs/OutboxDispatcher.ts](../src/infrastructure/jobs/OutboxDispatcher.ts) `dispatchOnce` (mỗi giây): "nhận khoá" (lease 30 giây) từng sự kiện PENDING bằng `findOneAndUpdate` nguyên tử → `scheduler.enqueue('GENERATE_QUESTIONS', { operationId })` → đánh dấu PUBLISHED. Đẩy lỗi thì lùi thời gian thử lại tăng dần (tối đa 10 lần). Thao tác bị treo quá lâu thì phát lại sự kiện.
+7. Agenda gọi [GenerateQuestionJobHandler.ts](../src/domain/jobs/handlers/GenerateQuestionJobHandler.ts) `handle` → [InterviewOperationProcessor.ts](../src/services/interview/InterviewOperationProcessor.ts) `process(id, 'GENERATE_QUESTIONS')`.
+8. `process` nhận khoá thao tác (PENDING, hoặc PROCESSING đã hết hạn khoá) → [QuestionSelectionService.ts](../src/services/selection/QuestionSelectionService.ts) `selectForSession`:
+   - Phiên có `fitAssessmentId` → [JdCvSessionSelector.ts](../src/services/selection/JdCvSessionSelector.ts): [InterviewPlanBuilder.ts](../src/services/selection/InterviewPlanBuilder.ts) dựng 5 ô **OPENING (dễ hơn 1 bậc) → CV_DEEP_DIVE → JD_TECHNICAL × 2 → SCENARIO (khó hơn 1 bậc)**; ô kỹ thuật lấy từ ngân hàng câu hỏi theo kỹ năng JD; các ô cá nhân hoá do AI viết trong **một** lần gọi ([interview-personalize-prompt.ts](../src/services/ai/interview-personalize-prompt.ts)); AI lỗi thì [CvGroundedQuestionBuilder.ts](../src/services/selection/CvGroundedQuestionBuilder.ts) ghép câu mẫu từ CV (0 token).
+   - Phiên thủ công → blueprint theo vị trí + cấp độ → [SelectionEngine.ts](../src/services/selection/SelectionEngine.ts) chấm và lấp từng ô; thiếu câu thì AI sinh dự phòng.
+   - Phiên ADAPTIVE chỉ cần **kế hoạch + câu đầu tiên**; các câu sau chọn trễ ở từng lượt (mục 3.8).
+9. `commitGeneratedQuestions` (transaction): lưu câu hỏi, dựng `conversation` ban đầu ([conversation-builder.ts](../src/services/conversation/conversation-builder.ts)), phiên `GENERATING → IN_PROGRESS`, thao tác COMPLETED, chốt quota.
+10. Phát `STATE_CHANGED` qua [InterviewEventBus.ts](../src/infrastructure/events/InterviewEventBus.ts) → `GET /interviews/:id/stream` (SSE, controller `streamStatus`) → client [useInterviewSSE.ts](../client/src/features/InterviewRoom/hooks/useInterviewSSE.ts) tải lại phiên.
+
+Lỗi trong `process`: [provider-errors.ts](../src/services/ai/provider-errors.ts) phân loại lỗi tạm thời/vĩnh viễn → tạm thời thì đặt lại PENDING với `nextAttemptAt` lùi dần; hết số lần thử thì phiên → FAILED, trả lại quota. Vì sao làm vòng vèo như vậy: xem [ADR 003](architecture/adrs/) (không mất lệnh khi server sập, không xử lý trùng, request không treo chờ AI).
+
+### 3.8. Phỏng vấn hội thoại theo lượt
+
+Chuỗi gọi:
+1. Client: [features/InterviewRoom/ConversationRoom.tsx](../client/src/features/InterviewRoom/ConversationRoom.tsx) → `interviewApi.answerTurn` → `POST /interviews/:id/turns` (bắt buộc `Idempotency-Key` + `expectedVersion`).
+2. Controller `answerTurn` → [services/conversation/ConversationService.ts](../src/services/conversation/ConversationService.ts) `answerTurn`.
+
+Logic của `answerTurn`:
+1. Tính dấu vân tay request; trùng `Idempotency-Key` và trùng nội dung → trả lại kết quả cũ (`findReplay`).
+2. Kiểm tra phiên: đúng chủ, `IN_PROGRESS`, `version` khớp, đang hỏi đúng câu này; sai → 409 `STATE_CONFLICT`.
+3. `planNext` (ngoài transaction, vì có thể gọi AI):
+   - [DemonstratedSkillDetector.ts](../src/services/discovery/DemonstratedSkillDetector.ts): kỹ năng nào thể hiện thật (CONFIRMED), khai mà không thấy (INFLATED), lộ ra ngoài CV (HIDDEN).
+   - [AnswerAssessor.ts](../src/services/conversation/AnswerAssessor.ts) `assessAnswer` (0 token): `độPhủ = 0,6 × phủÝChính + 0,4 × độCụThể`. Ý chính "trúng" khi khớp alias hoặc ≥ 50% từ khoá của nhãn; độ cụ thể cộng điểm theo độ dài, có số liệu, có ngôi thứ nhất, nhắc công nghệ. Câu kiểu "không biết" bị chặn ở 0,1. Phân loại: `< 0,2` WEAK, `≥ 0,65` STRONG, còn lại OK.
+   - [TurnDecider.ts](../src/services/conversation/TurnDecider.ts) `decideTurn`: câu kết → FINISH. Câu chính rơi vào **vùng xám** (0,2 ≤ độ phủ < 0,6), chưa được hỏi nối tiếp, còn lượt nối tiếp (tối đa 3/phiên) → FOLLOW_UP với nguồn ưu tiên **ngân hàng → AI (≤ 2 lần/phiên, nếu cầu dao mở) → câu mẫu**. Không thì NEXT nếu còn ô chính, hết ô thì CLOSING.
+   - NEXT: `replan` dùng [AdaptivePlanner.ts](../src/services/selection/AdaptivePlanner.ts): điểm tạm = trung bình độ phủ 2 chủ đề gần nhất × 10; `≥ 8` tăng độ khó các ô chưa hỏi 1 bậc, `≤ 4` giảm 1 bậc (tối đa 2 lần/phiên, lệch tối đa ±2). Sau đó `resolveNextMain` chọn câu thật cho ô kế tiếp: ô BANK gọi `QuestionSelectionService.pickAdaptiveBankQuestion` → [AdaptiveQuestionPicker.ts](../src/services/selection/AdaptiveQuestionPicker.ts); ô cá nhân hoá dùng bản nháp AI đã viết sẵn; hết câu thì câu dự phòng theo giai đoạn. Kho cạn hẳn → chuyển sang câu kết.
+   - Lời dẫn của người phỏng vấn: [interviewer-lines.ts](../src/services/conversation/interviewer-lines.ts).
+4. **Một transaction**: ghi `OperationRecord` lượt → lưu câu trả lời → chèn câu hỏi kế tiếp → (lượt cuối) `enqueueEvaluation` tạo lệnh chấm qua Outbox, phiên → EVALUATING → cập nhật `conversation` và `version + 1` bằng CAS.
+5. Trả `{ action, nextQuestion, conversation: summarizeConversation(...) }`; tóm tắt **không** chứa ý chính mong đợi (tránh lộ đáp án).
+
+Giới hạn ở [domain/interview/constants.ts](../src/domain/interview/constants.ts): 5 câu chính, tối đa 3 câu nối tiếp, tối đa 2 lần AI probe, câu kết không chấm điểm.
+
+Đọc tiếp: mục 3.10 (chấm điểm sau lượt cuối).
+
+### 3.9. Trả lời bằng giọng nói
+
+Chuỗi gọi: [voice/useVoiceAnswer.ts](../client/src/features/InterviewRoom/voice/useVoiceAnswer.ts) (ghi âm bằng `MediaRecorder`, tối đa 180 giây) → `POST /interviews/:id/transcribe` (multipart) → `audioUploadSingle` → [controllers/speech.controller.ts](../src/controllers/speech.controller.ts) → [services/speech/TranscriptionService.ts](../src/services/speech/TranscriptionService.ts) `transcribe`.
+
+Logic: kiểm magic bytes ([audio-validation.ts](../src/services/speech/audio-validation.ts)) → chỉ cho câu hỏi đang hỏi → cầu dao `transcribe` → giữ lượt [SttQuotaService.ts](../src/services/quota/SttQuotaService.ts) → provider (`STT_PROVIDER`: Gemini/Mock/Disabled) → hậu xử lý [transcript.ts](../src/services/speech/transcript.ts). Chữ trả về đổ vào ô nhập để người dùng sửa rồi mới gửi như một lượt bình thường. Audio không lưu, bản chữ không ghi log. Đọc câu hỏi dùng `speechSynthesis` của trình duyệt, không qua server.
+
+### 3.10. Chấm điểm và trang kết quả
+
+Chuỗi gọi (chạy nền, sau `enqueueEvaluation` ở lượt cuối hoặc nộp bài kiểu cũ):
+1. `OutboxDispatcher` → job `EVALUATE_ANSWERS` → [EvaluateAnswersJobHandler.ts](../src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts) → `InterviewOperationProcessor.process(id, 'SUBMIT_ANSWERS')`.
+2. Lấy bản nộp + câu hỏi (phiên hội thoại: câu MAIN + FOLLOW_UP có trong bản nộp, bỏ CLOSING) → `loadEvaluationContext` (JD/Fit để chấm theo yêu cầu JD).
+3. [prompt-security.ts](../src/services/ai/prompt-security.ts) `evaluateThroughBoundary`: câu trả lời được chuẩn hoá NFKC, che PII, bọc trong vùng `UNTRUSTED_USER_CONTENT` → AI chấm **tất cả câu trong một lần gọi**.
+4. [output-validation.ts](../src/services/ai/output-validation.ts) `validateEvaluationResult`: đúng khuôn, chấm đủ và đúng id câu đã gửi; điểm tổng do code tự tính theo `RUBRIC_WEIGHTS`, không tin số AI đưa.
+5. `commitEvaluation` (transaction): lưu `InterviewEvaluationResult`, ghi điểm/nhận xét vào từng câu, phiên → COMPLETED, chốt quota → phát `STATE_CHANGED`.
+6. Client: [pages/InterviewResultPage.tsx](../client/src/pages/InterviewResultPage.tsx) → `GET /interviews/:id` → `InterviewService.getInterviewSession` (repository `forOwner` tự thêm điều kiện chủ sở hữu) → radar, nhận xét, lộ trình học, mục "Theo yêu cầu JD".
+
+### 3.11. Lịch sử và thống kê
+
+`/history` và `/analytics` (bộ lọc nằm trên URL) → `GET /interviews/history`, `/interviews/analytics` → `InterviewService` chỉ chuyển tiếp → [repositories/interview.repository.ts](../src/repositories/interview.repository.ts) `findHistory` / `getAnalytics` (aggregation trên các phiên COMPLETED).
+
+### 3.12. Lớp AI
+
+- Hợp đồng `IAiProvider` ở [domain/interview/types.ts](../src/domain/interview/types.ts); 3 cài đặt ở [services/ai/providers/](../src/services/ai/providers/), chọn bằng `AI_PROVIDER` trong [config/di.ts](../src/config/di.ts). Test (`NODE_ENV=test`) luôn dùng `MockAiProvider`.
+- Mỗi prompt một file `*-prompt.ts` với hằng số phiên bản riêng; **sửa prompt thì tăng hằng số đó**.
+- Mẫu chung của một lời gọi AI: dựng prompt (bọc dữ liệu người dùng bằng `delimit`) → `providerRetry` (3 lần, có thời hạn) → kiểm tra JSON bằng zod → lỗi thì `AiAvailabilityService.recordFailure` (3 lỗi liên tiếp ngắt 2 phút) và **luôn có phương án không cần AI** (lexical, câu mẫu, ngân hàng câu hỏi).
+- Token mỗi lần gọi ghi vào `ProviderUsageAttempt` (`npm run metrics:token-baseline` đọc bảng này).
+
+### 3.13. Admin
+
+Mọi trang admin cùng một khuôn: `pages/AdminXxxPage.tsx` → `features/AdminXxx/hooks/*` → `services/api/adminXxxApi.ts` → `routes/admin-xxx.route.ts` (`requireAdmin`) → `controllers/admin-xxx.controller.ts` → service. Thao tác ghi quan trọng đi qua [services/audit/audited-mutation.ts](../src/services/audit/audited-mutation.ts) `runAuditedMutation` (dữ liệu và dòng audit trong cùng transaction).
+
+| Trang | Service chính |
+|---|---|
+| `/admin/users` | [admin/AdminUserService.ts](../src/services/admin/AdminUserService.ts) |
+| `/admin/metrics` | [admin/AdminMetricsService.ts](../src/services/admin/AdminMetricsService.ts) |
+| `/admin/system-prompts` | [ai/SystemPromptService.ts](../src/services/ai/SystemPromptService.ts) (chỉ ghi nhận phiên bản; prompt dùng thật nằm trong code) |
+| `/admin/skill-taxonomy` | [taxonomy/SkillNodeService.ts](../src/services/taxonomy/SkillNodeService.ts) (sửa xong gọi `SkillNormalizer.invalidateCache`) |
+| `/admin/taxonomy` | [catalog/](../src/services/catalog/) Role / Level / Technology |
+| `/admin/fit-policy` | trọng số cho `FitEngine` (mục 3.5) |
+| `/admin/question-bank` | [question/QuestionBankAdminService.ts](../src/services/question/QuestionBankAdminService.ts), AI soạn nháp `QuestionAuthoringService`, AI rà soát `QuestionReviewService` |
+| `/admin/blueprints` | [question/InterviewBlueprintService.ts](../src/services/question/InterviewBlueprintService.ts) |
+| `/admin/project-map` | [project-map/](../src/services/project-map/) (đọc JSON đã sinh sẵn) |
+
+### 3.14. Luồng cũ: phỏng vấn kiểu bài thi
+
+Phiên không phải ADAPTIVE hiện đủ 5 câu cùng lúc ([InterviewRoom.tsx](../client/src/features/InterviewRoom/InterviewRoom.tsx)), tự lưu nháp (`/progress`), nộp một lần (`/submit`). Controller rẽ nhánh theo header: **có `Idempotency-Key`** → `InterviewWorkflowService` (Outbox, như mục 3.7/3.10); **không có** → `InterviewService` cũ (`@deprecated`, ADR 003) chạy qua State pattern ở [domain/interview/states/](../src/domain/interview/states/). Client hiện tại gửi `Idempotency-Key` cho `/generate`, `/submit` và `/turns`, nhưng **tự lưu nháp `/progress` ([useAutosave.ts](../client/src/features/InterviewRoom/hooks/useAutosave.ts) → `saveInterviewProgress`) không gửi khoá**, nên vẫn đi nhánh cũ `InterviewService.saveProgress`. Chỉ cần đọc phần này khi sửa phiên cũ.
+
+---
+
+## 4. Muốn sửa X thì vào đâu
+
+| Muốn | Sửa ở | Nhớ làm thêm |
+|---|---|---|
+| Thêm endpoint | `routes/` → `validators/` → `controllers/` → `services/` | Cập nhật `docs/openapi.yaml`, khai báo trên sơ đồ `project-map/flows/` rồi `npm run project-map:generate` |
+| Đổi cách chấm Fit | `services/fit/FitEngine.ts`, `GapClassifier.ts` | Tăng `ENGINE_VERSION` |
+| Đổi nội dung một prompt | `services/ai/*-prompt.ts` | Tăng hằng số phiên bản của prompt đó |
+| Đổi luật hỏi nối tiếp / đổi độ khó | `conversation/TurnDecider.ts`, `AnswerAssessor.ts`, `selection/AdaptivePlanner.ts` | Hằng số giới hạn ở `domain/interview/constants.ts` |
+| Đổi số câu hỏi | `domain/interview/constants.ts` `QUESTION_COUNT` | Không hardcode số câu ở chỗ khác |
+| Đổi hạn mức / rate limit | Biến env trong `config/env.ts` + `.env.example` | |
+| Thêm biến môi trường | `config/env.ts` (schema zod + kiểu `AppEnv`) | `.env.example` |
+| Thêm job nền | class theo `domain/jobs/IJobHandler.ts`, đăng ký trong `server.ts` | |
+| Thêm file mới | Đúng thư mục theo `docs/backend-pattern.md` mục 0 | Dòng `// Tác dụng:` ở đầu file, cập nhật `README.md` của thư mục |
+
+## 5. Code có chủ đích nhưng chưa bật
+
+- **Dọn dữ liệu theo retention** ([services/retention/DataRetentionService.ts](../src/services/retention/DataRetentionService.ts) `runRetentionBatch`): đã viết và có test, nhưng **chưa có job hay script nào gọi**. Mặc định chỉ chạy thử (dry run) vì `RETENTION_MUTATION_ENABLED=false`. Muốn bật: viết script hoặc job gọi hàm này, đặt `RETENTION_MUTATION_ENABLED=true` và `RETENTION_APPROVAL_ID`. Chính sách: [data-retention.md](data-retention.md).
+- **Ollama** (`AI_PROVIDER=ollama`) và các script `src/scripts/ollama-*.ts`: thử nghiệm chạy AI trên máy, không dùng ở production.
+- **Nhánh không có `Idempotency-Key`** của `/generate`, `/progress`, `/submit` (mục 3.14): đã `@deprecated`. `/generate` và `/submit` từ client hiện tại không còn đi nhánh này; `/progress` thì **vẫn đi** vì client chưa gửi khoá. Muốn gỡ luồng cũ: cho `saveInterviewProgress` gửi `Idempotency-Key` trước, rồi mới xoá `InterviewService.generateQuestions/submitAnswers/saveProgress`, nhánh cũ của hai job handler và State pattern (kèm sửa test).
+
+## 6. Nhật ký dọn dẹp 25/11/2026
+
+Phân tích bằng TypeScript compiler API (đồ thị import từ `server.ts`, `seeds/index.ts`, `scripts/*` và mọi test; tìm tham chiếu của từng export) cho kết quả: không có file nào mồ côi; các mục dưới đây đã xử lý.
+
+- **Gắn hạn mức tải JD/CV** (`IntakeQuotaMiddleware`): đã viết từ P1-26 nhưng chưa route nào dùng, nên `DAILY_INTAKE_QUOTA` không có hiệu lực. Nay gắn vào `POST /intake/jd` và `POST /intake/cv`, có test qua route thật.
+- Xoá import thừa: `InterviewService` trong `config/di.ts`, `IJobScheduler` trong `server.ts`, `bcrypt` trong `auth/auth-shared.ts`.
+- Xoá hàm/kiểu không ai dùng: `safeShortText` (extraction-prompt), `InterviewQuestionPayload` (domain types), `PersonalizedQuestionType`, `ACCEPTED_AUDIO_MIME_TYPES`, `interviewAnswersSchema` (chỉ test dùng; test chuyển sang schema thật `interviewProgressSchema`), tham số thừa `slot` của `toSelectedQuestion`.
+- Client: xoá `AnalyticsCatalogs`, `HistoryCatalogs`, `HistoryDisplayMaps`, `historyDefaults`, `historySortOptions` (không ai import).
+- Giữ lại có chủ đích: `DataRetentionService` (mục 5), các export chỉ dùng trong test để kiểm thử (`_clearGoogleJwksCache`, `_resetGoogleIdentityLoader`, `testFakes.ts`).

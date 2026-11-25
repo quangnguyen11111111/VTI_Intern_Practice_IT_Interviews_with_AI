@@ -1,4 +1,11 @@
 // Tác dụng: Quyết định FOLLOW_UP \| NEXT \| CLOSING \| FINISH; chọn follow-up theo ngưỡng coverage.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: ConversationService.planNext.
+ * Luật quyết định (decideTurn): câu kết → FINISH. Câu chính, độ phủ trong VÙNG XÁM [0,2; 0,6), chưa hỏi nối tiếp câu này,
+ * còn lượt nối tiếp (MAX_FOLLOW_UPS) → FOLLOW_UP; nguồn ưu tiên BANK → AI (aiAvailable, ≤ MAX_AI_PROBES) → TEMPLATE.
+ * Còn ô chính chưa hỏi → NEXT, hết ô → CLOSING. Trả lời rất tốt hoặc rất kém đều sang câu tiếp, không hỏi thêm.
+ */
 import { MAX_AI_PROBES, MAX_FOLLOW_UPS } from '../../domain/interview/constants';
 import { AnswerAssessment, GREY_ZONE_HIGH, GREY_ZONE_LOW } from './AnswerAssessor';
 

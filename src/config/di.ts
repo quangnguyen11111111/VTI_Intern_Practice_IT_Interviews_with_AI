@@ -56,8 +56,6 @@ import { LevelService } from '../services/catalog/LevelService';
 
 import { TechnologyService } from '../services/catalog/TechnologyService';
 
-import { InterviewService } from '../services/interview/InterviewService';
-
 import { SystemPromptService } from '../services/ai/SystemPromptService';
 
 import { AdminMetricsService } from '../services/admin/AdminMetricsService';

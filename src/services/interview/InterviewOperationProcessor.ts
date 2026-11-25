@@ -1,6 +1,18 @@
 // Tác dụng: Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu
 //   hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng
 //   AI; lease/retry/backoff; publish `STATE_CHANGED`.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: GenerateQuestionJobHandler / EvaluateAnswersJobHandler (job Agenda do OutboxDispatcher đẩy).
+ * process(operationId, action):
+ *   1. Nhận khoá thao tác (PENDING, hoặc PROCESSING đã hết hạn khoá) → tăng attempts.
+ *   2. GENERATE_QUESTIONS → QuestionSelectionService.selectForSession (ADAPTIVE: chỉ kế hoạch + câu đầu).
+ *      SUBMIT_ANSWERS → lấy bản nộp → evaluateThroughBoundary (AI chấm cả buổi 1 lần) → validateEvaluationResult.
+ *   3. commitGeneratedQuestions / commitEvaluation trong transaction: lưu kết quả, đổi trạng thái phiên, chốt quota.
+ *   4. Phát STATE_CHANGED (InterviewEventBus) → SSE báo trình duyệt.
+ *   Lỗi → handleProviderFailure: lỗi tạm thời và còn lượt → PENDING + chờ lùi dần; không thì FAILED + trả lại quota.
+ * → Đọc tiếp: services/selection/QuestionSelectionService.ts, services/ai/prompt-security.ts. Mục 3.7 và 3.10.
+ */
 import { randomUUID } from 'node:crypto';
 import mongoose, { ClientSession } from 'mongoose';
 import { inject, singleton } from 'tsyringe';

@@ -76,9 +76,19 @@ Học vấn
 Đại học Bách Khoa, Kỹ thuật phần mềm, tốt nghiệp 2021.
 `.trim();
 
+// MockAiProvider trả `{}` cho CV (không kỹ năng/kinh nghiệm/học vấn) nên giờ bị chặn CV_NO_CONTENT;
+// giả lập một bản trích xuất AI tối thiểu nhưng hợp lệ.
+const MOCK_CV_EXTRACTION = {
+  data: {
+    documentType: 'CV',
+    educations: [{ degree: 'Kỹ sư', field: 'Kỹ thuật phần mềm', graduationYear: 2021 }],
+  },
+  audit: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+};
+
 describe('P1-8 candidate profile cache keyed by sourceHash (real HTTP API)', () => {
   it('re-uploading the exact same CV text does not create a second CandidateProfile nor call the AI provider again', async () => {
-    const extractSpy = vi.spyOn(MockAiProvider.prototype, 'extractDocument');
+    const extractSpy = vi.spyOn(MockAiProvider.prototype, 'extractDocument').mockResolvedValue(MOCK_CV_EXTRACTION);
     const { authorization } = await createCandidate();
 
     const first = await request(app)
@@ -105,6 +115,7 @@ describe('P1-8 candidate profile cache keyed by sourceHash (real HTTP API)', () 
   });
 
   it('uploading CV text that differs even slightly produces a distinct profile (cache is content-addressed, not label-addressed)', async () => {
+    vi.spyOn(MockAiProvider.prototype, 'extractDocument').mockResolvedValue(MOCK_CV_EXTRACTION);
     const { authorization } = await createCandidate();
 
     const first = await request(app)
@@ -127,7 +138,7 @@ describe('P1-8 candidate profile cache keyed by sourceHash (real HTTP API)', () 
 describe('P1 CV scan ảnh (no text layer) is rejected before any AI call', () => {
   it('rejects a scanned/no-text-layer PDF with CV_NO_TEXT_LAYER guidance and never calls the AI provider', async () => {
     const parser = vi.spyOn(PdfParser.prototype, 'parse').mockResolvedValueOnce('   \n\n   ');
-    const extractSpy = vi.spyOn(MockAiProvider.prototype, 'extractDocument');
+    const extractSpy = vi.spyOn(MockAiProvider.prototype, 'extractDocument').mockResolvedValue(MOCK_CV_EXTRACTION);
     const { authorization } = await createCandidate();
 
     const response = await request(app)

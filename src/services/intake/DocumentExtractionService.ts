@@ -1,13 +1,26 @@
 // Tác dụng: Bóc tách CandidateProfile/JobRequirementProfile: parse file (worker cô lập) →
-//   ParseQualityGuard → CvSanitizer → AI extraction (hoặc LEXICAL fallback) → SkillNormalizer; cache
-//   theo `sourceHash`.
+//   ParseQualityGuard (CV và JD) → CvSanitizer → AI extraction (hoặc LEXICAL fallback) → kiểm loại tài
+//   liệu AI khai + nội dung tối thiểu → SkillNormalizer; cache theo `sourceHash`.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: controllers/intake.controller.ts (tải JD/CV).
+ * extractCandidateProfile (extractJobRequirementProfile làm tương tự cho JD):
+ *   1. ParseQualityGuard.evaluate: chặn file xấu / sai loại TRƯỚC khi gọi AI (0 token) → 422 kèm mã lý do.
+ *   2. CvSanitizer: che email/SĐT, làm sạch chữ. sourceHash = sha256(chữ đã làm sạch).
+ *   3. Cache: cùng user + cùng sourceHash, bản cũ do AI bóc tách với đúng EXTRACTOR_VERSION → trả bản cũ, không gọi AI.
+ *      (Bản cũ do LEXICAL tạo thì thử AI lại; AI vẫn lỗi thì giữ bản cũ đó vì có thể người dùng đã sửa tay.)
+ *   4. extractCvSafely (AI). AI lỗi → lexicalExtractCv (dò tên kỹ năng bằng SkillNormalizer, 0 token).
+ *   5. Kiểm tra sau trích xuất: AI khai sai documentType → 422; không có nội dung → CV_NO_CONTENT.
+ *   6. Đổi mã kỹ năng → skillId, tính strength; mã lạ gom vào unmappedTerms (job 24h đề xuất kỹ năng mới).
+ * → Đọc tiếp: services/ai/extraction-prompt.ts (prompt + schema zod), services/fit/FitAssessmentService.ts (bước sau).
+ */
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';
 import { IAiProvider } from '../../domain/interview/types';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
-import { ParseQualityGuard, REJECT_REASON_MESSAGES } from './ParseQualityGuard';
+import { ParseQualityGuard, rejectionError } from './ParseQualityGuard';
 import { CvSanitizer } from './CvSanitizer';
 import { SkillNormalizer } from '../taxonomy/SkillNormalizer';
 import { extractCvSafely, extractJdSafely, EXTRACTION_PROMPT_VERSION } from '../ai/extraction-prompt';
@@ -57,6 +70,31 @@ function logFallback(kind: 'CV' | 'JD', error: unknown): void {
   logger.warn('intake.extraction_fallback', { reasonCode: `${kind}_${code}`.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60) });
 }
 
+// AI tự khai loại tài liệu (EXTRACT-v4). Không có trường này (LEXICAL / bản trả lời cũ) thì bỏ qua.
+function assertExpectedDocumentType(expected: 'CV' | 'JD', extraction: { documentType?: 'CV' | 'JD' | 'OTHER' }): void {
+  const detected = extraction.documentType;
+  if (!detected || detected === expected) return;
+  if (expected === 'CV') throw rejectionError(detected === 'JD' ? 'CV_LOOKS_LIKE_JD' : 'CV_NOT_A_CV');
+  throw rejectionError(detected === 'CV' ? 'JD_LOOKS_LIKE_CV' : 'JD_NOT_A_JD');
+}
+
+function hasCvContent(extraction: {
+  skills: unknown[];
+  experiences: unknown[];
+  projects: unknown[];
+  educations: unknown[];
+  certifications: unknown[];
+}): boolean {
+  return (
+    extraction.skills.length +
+      extraction.experiences.length +
+      extraction.projects.length +
+      extraction.educations.length +
+      extraction.certifications.length >
+    0
+  );
+}
+
 function stripDiacriticsLower(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
@@ -84,10 +122,8 @@ export class DocumentExtractionService {
   ) {}
 
   async extractCandidateProfile(params: ExtractCandidateProfileParams): Promise<ICandidateProfile> {
-    const guard = this.parseQualityGuard.evaluate(params.rawText);
-    if (!guard.accepted) {
-      throw new AppError(REJECT_REASON_MESSAGES[guard.rejectReason!], 422, guard.rejectReason!);
-    }
+    const guard = this.parseQualityGuard.evaluate(params.rawText, 'CV');
+    if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
     const { text } = this.cvSanitizer.sanitize(guard.text);
     const sourceHash = sha256(text);
@@ -114,6 +150,9 @@ export class DocumentExtractionService {
       extraction = await this.lexicalExtractCv(text, idToCode);
       extractionMode = 'LEXICAL';
     }
+    // Kiểm tra nằm NGOÀI try/catch ở trên: lỗi "sai loại tài liệu" không được rơi xuống LEXICAL fallback.
+    assertExpectedDocumentType('CV', extraction);
+    if (!hasCvContent(extraction)) throw rejectionError('CV_NO_CONTENT');
 
     const unmappedTerms = new Set(extraction.unmappedTerms);
     const skills = extraction.skills
@@ -197,6 +236,9 @@ export class DocumentExtractionService {
   }
 
   async extractJobRequirementProfile(params: ExtractJobRequirementProfileParams): Promise<IJobRequirementProfile> {
+    const guard = this.parseQualityGuard.evaluate(params.rawText, 'JD');
+    if (!guard.accepted) throw rejectionError(guard.rejectReason!);
+
     const text = minimizeText(params.rawText).substring(0, INPUT_LIMITS.document);
     const sourceHash = sha256(text);
 
@@ -220,6 +262,8 @@ export class DocumentExtractionService {
       extraction = await this.lexicalExtractJd(text, idToCode);
       extractionMode = 'LEXICAL';
     }
+    assertExpectedDocumentType('JD', extraction);
+    if (extraction.requirements.length === 0) throw rejectionError('JD_NO_REQUIREMENTS');
 
     const unmappedTerms = new Set(extraction.unmappedTerms);
     const requirements = extraction.requirements.map((r, index) => {
@@ -243,7 +287,7 @@ export class DocumentExtractionService {
       };
     });
 
-    const quality = this.parseQualityGuard.evaluate(params.rawText).quality;
+    const quality = guard.quality;
 
     const profileData = {
       userId: params.userId as any,

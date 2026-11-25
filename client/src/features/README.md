@@ -13,6 +13,7 @@
 | [`AdminFitPolicy/`](AdminFitPolicy/README.md) | Màn hình admin sửa bộ trọng số chấm độ phù hợp. |
 | [`AdminInterviewBlueprint/`](AdminInterviewBlueprint/README.md) | Màn hình admin quản lý blueprint phỏng vấn. |
 | [`AdminMetrics/`](AdminMetrics/README.md) | Màn hình admin xem số liệu thống kê. |
+| [`AdminProjectMap/`](AdminProjectMap/README.md) | Màn hình admin "Sơ đồ luồng chức năng": luồng từng chức năng dạng mind-map, bấm ô để mở rộng và mở popup chi tiết kéo thả được (file / hàm / tác dụng). |
 | [`AdminQuestionBank/`](AdminQuestionBank/README.md) | Màn hình admin quản lý ngân hàng câu hỏi (kể cả AI soạn nháp, AI rà soát). |
 | [`AdminRoleLevelTech/`](AdminRoleLevelTech/README.md) | Màn hình admin quản lý danh mục vị trí / cấp độ / công nghệ. |
 | [`AdminSkillTaxonomy/`](AdminSkillTaxonomy/README.md) | Màn hình admin quản lý cây kỹ năng. |

@@ -18,7 +18,7 @@
 |---|---|
 | [`constants.ts`](constants.ts) | Hằng số mặc định của phòng phỏng vấn (số câu, thời gian mỗi câu), bản sao giá trị mặc định ở backend để đồng hồ có giá trị dự phòng. |
 | [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21). |
-| [`InterviewRoom.tsx`](InterviewRoom.tsx) | Phòng phỏng vấn kiểu bài thi 5 câu (phiên cũ). |
+| [`InterviewRoom.tsx`](InterviewRoom.tsx) | Bộ chọn phòng phỏng vấn: màn hình chờ khi đang sinh câu / chấm điểm, phiên hội thoại → ConversationRoom, phiên bài thi 5 câu (kiểu cũ) → ExamRoom. |
 | [`types.ts`](types.ts) | Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ). |
 | [`constants.test.ts`](constants.test.ts) | Kiểm thử các hằng số / nhãn của phòng phỏng vấn. |
 | [`ConversationRoom.test.tsx`](ConversationRoom.test.tsx) | Kiểm thử phòng phỏng vấn dạng hội thoại. |

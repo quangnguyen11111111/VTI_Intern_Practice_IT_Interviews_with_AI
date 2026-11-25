@@ -1,6 +1,17 @@
 // Tác dụng: Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get,
 //   SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress (có `Idempotency-Key` →
 //   InterviewWorkflowService, không có → InterviewService cũ), turns (ConversationService).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: routes/interview.route.ts.
+ * Bảng rẽ nhánh chính:
+ *   createSession / createSessionFromJD → InterviewService (tạo phiên PENDING).
+ *   generateQuestions / submitAnswers / saveProgress → có header Idempotency-Key ? InterviewWorkflowService (Outbox, 202)
+ *                                                     : InterviewService cũ (@deprecated, 200).
+ *   answerTurn → ConversationService (phỏng vấn hội thoại).  streamStatus → SSE nghe InterviewEventBus.
+ * Lưu ý: client hiện tại KHÔNG gửi Idempotency-Key cho /progress (tự lưu nháp phiên bài thi) nên nhánh cũ vẫn được dùng.
+ * → Đọc tiếp: services/interview/InterviewWorkflowService.ts, services/conversation/ConversationService.ts.
+ */
 import { injectable, inject } from 'tsyringe';
 import { Request, Response } from 'express';
 import { InterviewWorkflowService } from '../services/interview/InterviewWorkflowService';

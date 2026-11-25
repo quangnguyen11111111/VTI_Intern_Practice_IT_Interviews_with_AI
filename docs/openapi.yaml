@@ -722,6 +722,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          description: >
+            Không phải PDF/DOCX (UNSUPPORTED_FILE_TYPE), hoặc nội dung file không khớp đuôi — file bị đổi đuôi
+            (FILE_SIGNATURE_MISMATCH, kiểm magic bytes).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: >
+            JD không dùng được: JD_NO_TEXT_LAYER (quá ngắn / ảnh scan), JD_UNREADABLE, JD_NOT_A_JD (không phải JD),
+            JD_LOOKS_LIKE_CV (tải CV vào ô JD) — chặn trước khi gọi AI; JD_NO_REQUIREMENTS (không trích được yêu cầu
+            nào) hoặc AI khai documentType khác "JD" — chặn sau khi trích xuất, không lưu gì.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: INTAKE_QUOTA_EXCEEDED — hết hạn mức tải JD/CV trong ngày (DAILY_INTAKE_QUOTA, dùng chung cho JD và CV). Lượt bị lỗi không bị trừ. Header X-Intake-Quota-Limit / -Used / -Remaining.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Chưa xác thực (Unauthorized)
 
@@ -780,10 +803,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          description: Không phải PDF/DOCX (UNSUPPORTED_FILE_TYPE) hoặc file bị đổi đuôi (FILE_SIGNATURE_MISMATCH).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: >
-            CV không đọc được: CV_NO_TEXT_LAYER (ảnh scan), CV_UNREADABLE, CV_LAYOUT_COMPLEX,
-            hoặc CV_NOT_A_CV — không có lệnh gọi AI provider nào xảy ra trong các trường hợp này.
+            CV không dùng được: CV_NO_TEXT_LAYER (ảnh scan), CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV
+            (không phải CV), CV_LOOKS_LIKE_JD (tải JD vào ô CV) — không có lệnh gọi AI provider nào xảy ra trong
+            các trường hợp này. CV_NO_CONTENT (không trích được kỹ năng/kinh nghiệm/dự án/học vấn nào) hoặc AI
+            khai documentType khác "CV" — chặn sau khi trích xuất, không lưu gì.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: INTAKE_QUOTA_EXCEEDED — hết hạn mức tải JD/CV trong ngày (DAILY_INTAKE_QUOTA, dùng chung cho JD và CV). Lượt bị lỗi không bị trừ. Header X-Intake-Quota-Limit / -Used / -Remaining.
           content:
             application/json:
               schema:

@@ -24,12 +24,6 @@ export interface LocalizedContent {
   vi: string;
 }
 
-export interface InterviewQuestionPayload {
-  order: number;
-  difficulty: string;
-  content: LocalizedContent;
-}
-
 export interface AnswerPayload {
   questionId: string;
   candidateAnswer: string;

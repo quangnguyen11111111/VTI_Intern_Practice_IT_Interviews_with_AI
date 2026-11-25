@@ -91,7 +91,14 @@ describe('DocumentExtractionService — AI unavailable falls back to LEXICAL (P1
     const candidateProfileRepo = {} as ICandidateProfileRepository;
 
     const service = makeService(candidateProfileRepo, jobRequirementProfileRepo as IJobRequirementProfileRepository);
-    const jdText = 'Required: Node.js, MongoDB. Nice to have: Docker.';
+    const jdText = [
+      'Mô tả công việc',
+      'Phát triển dịch vụ backend cho hệ thống thanh toán.',
+      'Yêu cầu',
+      'Required: Node.js, MongoDB. Nice to have: Docker.',
+      'Quyền lợi',
+      'Lương tháng 13, bảo hiểm sức khoẻ.',
+    ].join('\n');
     const profile = await service.extractJobRequirementProfile({
       userId: 'u1',
       label: 'JD',
@@ -268,7 +275,7 @@ describe('DocumentExtractionService — AI extraction succeeds (coverage for the
     const profile = await service.extractJobRequirementProfile({
       userId: 'u1',
       label: 'JD',
-      rawText: 'We need a backend engineer. Node.js required, 3+ years.',
+      rawText: 'Mô tả công việc\nWe need a backend engineer.\nYêu cầu\nNode.js required, at least 3 years.\nQuyền lợi: lương tháng 13.',
       sourceFormat: 'PASTED',
     });
 

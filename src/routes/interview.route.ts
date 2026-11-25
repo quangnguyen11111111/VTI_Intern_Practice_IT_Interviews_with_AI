@@ -10,7 +10,7 @@ import {
 } from '../middlewares/auth.middleware';
 import { InterviewController } from '../controllers/interview.controller';
 import { container } from '../config/di';
-import { uploadMiddleware } from '../middlewares/upload.middleware';
+import { uploadMiddleware, verifyDocumentSignature } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import {
   interviewActionSchema,
@@ -147,6 +147,7 @@ router.post(
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
   uploadMiddleware.single('jdFile'),
+  verifyDocumentSignature,
   validate(interviewJdCreateSchema),
   createInterviewRateLimit,
   interviewController.createSessionFromJD

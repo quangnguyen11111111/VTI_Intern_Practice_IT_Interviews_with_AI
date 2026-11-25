@@ -1,5 +1,12 @@
 // Tác dụng: Poll collection `OutboxEvent` (lease 30s, batch 20, poll 1s, tối đa 10 lần), lease nguyên
 //   tử bằng `findOneAndUpdate`, đẩy job sang Agenda, khôi phục event bị treo.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: server.ts (start(), chạy mỗi pollMs = 1 giây).
+ * dispatchOnce(): lấy tối đa batchSize sự kiện; mỗi sự kiện được "nhận khoá" (lease) bằng một findOneAndUpdate nguyên tử
+ * nên nhiều server chạy song song cũng không đẩy trùng → enqueue job Agenda → PUBLISHED. Lỗi → lùi thời gian thử lại.
+ * → Đọc tiếp: domain/jobs/handlers/GenerateQuestionJobHandler.ts, EvaluateAnswersJobHandler.ts → InterviewOperationProcessor.process.
+ */
 import { randomUUID } from 'node:crypto';
 import { inject, singleton } from 'tsyringe';
 import { IJobScheduler } from '../../domain/jobs/IJobScheduler';
@@ -42,11 +49,14 @@ export class OutboxDispatcher {
   }
 
   async dispatchOnce(): Promise<number> {
+    // Bước 1: thao tác đã PUBLISHED quá redeliveryMs mà worker vẫn chưa làm xong (VD job Agenda bị mất) → đưa sự kiện
+    // về PENDING để đẩy lại. Worker có khoá + idempotency nên đẩy lại không gây xử lý trùng.
     await this.recoverStalledPublications();
     let published = 0;
     for (let index = 0; index < this.batchSize; index += 1) {
       const now = this.now();
       const leaseToken = randomUUID();
+      // Bước 2: nhận khoá MỘT sự kiện đến hạn (PENDING, hoặc LEASED đã hết hạn khoá) bằng lệnh nguyên tử.
       const event = await OutboxEventModel.findOneAndUpdate(
         {
           nextAttemptAt: { $lte: now },
@@ -67,6 +77,8 @@ export class OutboxDispatcher {
       );
       if (!event) break;
 
+      // Bước 3: đẩy job Agenda; thành công → PUBLISHED, lỗi → PENDING với thời gian chờ lùi dần (500ms × 2^n, ≤ 30s,
+      // cộng ngẫu nhiên ≤ 500ms), quá maxAttempts → FAILED. Chỉ cập nhật nếu leaseToken vẫn là của mình.
       try {
         const jobName = event.eventType === 'INTERVIEW_GENERATION_REQUESTED'
           ? 'GENERATE_QUESTIONS'

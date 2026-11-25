@@ -1,5 +1,13 @@
 // Tác dụng: Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp
 //   sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được dùng bởi: InterviewRoom khi phiên có `conversation` (strategy ADAPTIVE).
+ * Mỗi lượt: người dùng gõ (hoặc nói, qua voice/useVoiceAnswer) → interviewApi.answerTurn (POST /interviews/:id/turns,
+ * Idempotency-Key theo questionId) → server trả câu hỏi kế tiếp ngay trong response → thêm vào khung chat.
+ * action FINISH → phiên sang EVALUATING, màn hình chờ chấm điểm rồi tự sang trang kết quả.
+ * → Server tương ứng: backend/src/services/conversation/ConversationService.ts answerTurn (mục 3.8).
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { interviewApi, type AnswerInputMode } from '../../services/api/interviewApi';
 import type { InterviewSession, Question } from './types';

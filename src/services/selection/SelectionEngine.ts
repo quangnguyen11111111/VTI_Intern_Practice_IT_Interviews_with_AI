@@ -183,7 +183,7 @@ export function redundancyOf(skillIds: string[], selectedSkillCounts: Map<string
   return clamp01(total / (skillIds.length * 2));
 }
 
-function toSelectedQuestion(scored: ScoredCandidate, slot: SlotSpec, order: number): SelectedQuestion {
+function toSelectedQuestion(scored: ScoredCandidate, order: number): SelectedQuestion {
   return {
     bankItemId: scored.item.bankItemId,
     order,
@@ -258,7 +258,7 @@ export function attemptFillSlots(
     for (const skillId of chosen.item.skillIds) {
       selectedSkillCounts.set(skillId, (selectedSkillCounts.get(skillId) ?? 0) + 1);
     }
-    picks.push(toSelectedQuestion(chosen, slot, slot.index + 1));
+    picks.push(toSelectedQuestion(chosen, slot.index + 1));
   }
 
   return { picks, unfilled };

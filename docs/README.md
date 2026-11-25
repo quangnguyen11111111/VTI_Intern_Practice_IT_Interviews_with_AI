@@ -11,6 +11,7 @@
 | Quy ước đặt tên file, viết model, seed | [backend-pattern.md](backend-pattern.md) |
 | Quy trình nhánh / commit | [git-workflow.md](git-workflow.md) |
 | Thế nào là "xong" một task | [dinh-nghia-hoan-thanh-dod.md](dinh-nghia-hoan-thanh-dod.md) |
+| **Đọc code theo luồng (người mới bắt đầu ở đây)** | [huong-dan-doc-code-theo-luong.md](huong-dan-doc-code-theo-luong.md) |
 | Kiến trúc hiện tại + sơ đồ luồng | [architecture/architecture.md](architecture/architecture.md) |
 | Cấu trúc các bảng MongoDB | [architecture/data_model.md](architecture/data_model.md) |
 | Danh sách API | [openapi.yaml](openapi.yaml) |
@@ -37,6 +38,7 @@
 ### Quy ước làm việc
 | File | Nội dung |
 |---|---|
+| [huong-dan-doc-code-theo-luong.md](huong-dan-doc-code-theo-luong.md) | Hướng dẫn đọc code theo luồng: thứ tự đọc cho người mới, chuỗi gọi file → hàm của từng chức năng, công thức Fit / độ phủ / đổi độ khó, "muốn sửa X thì vào đâu", nhật ký dọn code 25/11. |
 | [backend-pattern.md](backend-pattern.md) | Quy ước đặt tên & vị trí file (backend, test, frontend), cách viết model và seed. |
 | [git-workflow.md](git-workflow.md) | Đặt tên nhánh, commit message, hook husky. |
 

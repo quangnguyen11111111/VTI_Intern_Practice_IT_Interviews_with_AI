@@ -1,4 +1,11 @@
-// Tác dụng: Phòng phỏng vấn kiểu bài thi 5 câu (phiên cũ).
+// Tác dụng: Bộ chọn phòng phỏng vấn: màn hình chờ khi đang sinh câu / chấm điểm, phiên hội thoại → ConversationRoom,
+//   phiên bài thi 5 câu (kiểu cũ) → ExamRoom.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được dùng bởi: pages/InterviewRoomPage.tsx.
+ * useInterviewSession tải phiên → đang chờ thì InterviewLoadingScreen → có `conversation` thì ConversationRoom (luồng chính)
+ * → không có thì ExamRoom (phiên bài thi 5 câu, tự lưu nháp qua useAutosave → POST /progress, nộp qua /submit).
+ */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../services/api/interviewApi';
 import { useParams, useNavigate } from 'react-router-dom';

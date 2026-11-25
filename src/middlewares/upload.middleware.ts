@@ -1,5 +1,5 @@
-// Tác dụng: Multer memory storage cho `jdFile`/`cvFile` (PDF/DOCX) và `audioUploadSingle` cho ghi âm
-//   (P4-21, lọc mimetype; magic bytes kiểm ở TranscriptionService).
+// Tác dụng: Multer memory storage cho `jdFile`/`cvFile` (PDF/DOCX, `verifyDocumentSignature` kiểm magic
+//   bytes) và `audioUploadSingle` cho ghi âm (P4-21, lọc mimetype; magic bytes kiểm ở TranscriptionService).
 import multer from 'multer';
 import type { RequestHandler } from 'express';
 import { AppError } from '../utils/AppError';
@@ -55,3 +55,32 @@ export const uploadMiddleware = multer({
     }
   },
 });
+
+// Đuôi + mimetype do client tự khai nên làm giả được (đổi "anh.jpg" thành "anh.pdf"). Sau khi multer nhận
+// xong file, đối chiếu chữ ký đầu file: PDF có "%PDF-" trong 1024 byte đầu (đặc tả cho phép rác phía trước),
+// DOCX là gói zip bắt đầu bằng "PK\x03\x04". Sai thì trả 415 ngay, không mở worker parse.
+const PDF_MAGIC = Buffer.from('%PDF-');
+const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+
+export function hasDocumentSignature(buffer: Buffer, mimetype: string): boolean {
+  if (mimetype === 'application/pdf') return buffer.subarray(0, 1024).includes(PDF_MAGIC);
+  if (mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    return buffer.subarray(0, 4).equals(ZIP_MAGIC);
+  }
+  return false;
+}
+
+export const verifyDocumentSignature: RequestHandler = (req, _res, next) => {
+  const file = req.file;
+  if (!file) return next();
+  if (hasDocumentSignature(file.buffer, file.mimetype)) return next();
+  file.buffer.fill(0);
+  req.file = undefined;
+  next(
+    new AppError(
+      'Nội dung file không phải PDF/DOCX thật (có thể file đã bị đổi đuôi). Hãy tải lại file gốc.',
+      415,
+      'FILE_SIGNATURE_MISMATCH'
+    )
+  );
+};

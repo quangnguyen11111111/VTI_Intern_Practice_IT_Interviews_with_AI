@@ -1,6 +1,13 @@
 // Tác dụng: Điểm vào runtime: kết nối MongoDB, resolve AgendaJobScheduler, đăng ký 3 job handler
 //   (GENERATE_QUESTIONS, EVALUATE_ANSWERS, TAXONOMY_PROPOSAL_SCAN), lên lịch quét taxonomy 24h, khởi
 //   động OutboxDispatcher, listen PORT, graceful shutdown (SIGTERM/SIGINT).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * Đây là file chạy ĐẦU TIÊN (npm run dev / npm start). Mục 3.1 trong tài liệu.
+ * Thứ tự: getEnv() kiểm tra env → connectDatabase() (Replica Set) → resolve AgendaJobScheduler
+ * → registerHandler cho 3 job → start Agenda + job lặp 24h → OutboxDispatcher.start() → app.listen.
+ * → Đọc tiếp: app.ts (chuỗi middleware chung), config/di.ts (đăng ký service), infrastructure/jobs/OutboxDispatcher.ts.
+ */
 import { logger } from './infrastructure/logging/logger';
 import "reflect-metadata";
 import "./config/di";
@@ -10,7 +17,6 @@ import { connectDatabase } from "./config/database";
 import { getEnv } from "./config/env";
 
 import { container } from "./config/di";
-import { IJobScheduler } from "./domain/jobs/IJobScheduler";
 import { GenerateQuestionJobHandler } from "./domain/jobs/handlers/GenerateQuestionJobHandler";
 import { EvaluateAnswersJobHandler } from "./domain/jobs/handlers/EvaluateAnswersJobHandler";
 import { TaxonomyProposalJobHandler } from "./domain/jobs/handlers/TaxonomyProposalJobHandler";

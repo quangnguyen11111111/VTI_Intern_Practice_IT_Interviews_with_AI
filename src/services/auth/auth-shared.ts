@@ -1,7 +1,6 @@
 // Tác dụng: Hằng số và hàm dùng chung cho các file auth: hash giả để so sánh thời gian cố định, kiểm
 //   tra định danh refresh token, chuyển user sang dạng an toàn để trả về client.
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 import { IUser } from '../../models/user.model';
 import { SafeUser, JwtTokenPayload } from '../../types/auth.type';
 

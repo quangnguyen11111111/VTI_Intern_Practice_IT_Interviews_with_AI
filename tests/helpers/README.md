@@ -10,4 +10,5 @@
 |---|---|
 | [`ai-fixtures.ts`](ai-fixtures.ts) | Dữ liệu mẫu dùng chung cho test: câu hỏi, câu trả lời, kết quả chấm, file PDF/DOCX/ZIP giả. |
 | [`factories.ts`](factories.ts) | Hàm tạo nhanh dữ liệu test (người dùng, danh mục, phiên phỏng vấn) trong DB test. |
+| [`intake-documents.ts`](intake-documents.ts) | Văn bản mẫu (CV, JD tiếng Việt/Anh và tài liệu không liên quan) để kiểm thử bộ chặn tải nhầm / tải bừa file ở bước JD và CV. Dữ liệu bịa, không chứa thông tin cá nhân thật. |
 | [`ScriptedAiProvider.ts`](ScriptedAiProvider.ts) | AI giả trả lời theo kịch bản định sẵn, dùng thay Gemini trong test. |

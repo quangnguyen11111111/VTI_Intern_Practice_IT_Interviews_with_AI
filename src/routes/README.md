@@ -13,6 +13,7 @@
 | [`admin-fit-policy.route.ts`](admin-fit-policy.route.ts) | Khai báo API admin bộ trọng số Fit (/api/v1/admin/fit-policy). Các endpoint: GET / · GET /:id · POST / · PATCH /:id · POST /:id/publish |
 | [`admin-interview-blueprint.route.ts`](admin-interview-blueprint.route.ts) | Khai báo API admin blueprint phỏng vấn (/api/v1/admin/blueprints). Các endpoint: GET / · GET /:id · POST / · PUT /:id · POST /:id/publish · POST /:id/archive |
 | [`admin-metrics.route.ts`](admin-metrics.route.ts) | Khai báo API admin số liệu thống kê (/api/v1/admin). Các endpoint: GET /metrics |
+| [`admin-project-map.route.ts`](admin-project-map.route.ts) | Khai báo API admin sơ đồ luồng chức năng (/api/v1/admin/project-map). Các endpoint: GET / |
 | [`admin-question-bank.route.ts`](admin-question-bank.route.ts) | Khai báo API admin ngân hàng câu hỏi (/api/v1/admin/question-bank). Các endpoint: GET / · GET /:id · POST / · POST /ai-draft · PUT /:id · POST /:id/review · POST /:id/publish · POST /:id/retire |
 | [`admin-skill-node.route.ts`](admin-skill-node.route.ts) | Khai báo API admin cây kỹ năng (/api/v1/admin/skill-nodes). Các endpoint: GET / · GET /:id · PUT /:id · POST /:id/approve |
 | [`admin-system-prompt.route.ts`](admin-system-prompt.route.ts) | Khai báo API admin system prompt (/api/v1/admin/prompts). Các endpoint: POST / · GET / · GET /:id · POST /:id/publish · POST /:id/rollback |

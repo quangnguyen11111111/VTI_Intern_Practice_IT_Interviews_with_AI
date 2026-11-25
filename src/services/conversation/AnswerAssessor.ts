@@ -1,4 +1,12 @@
 // Tác dụng: Đánh giá cục bộ độ phủ ý chính của câu trả lời (0 token, không phải điểm chính thức).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: ConversationService.planNext (mỗi lượt trả lời).
+ * coverage = 0,6 × (tổng trọng số ý chính trúng / tổng trọng số) + 0,4 × độ cụ thể. Không có ý chính → chỉ dùng độ cụ thể.
+ * Ý chính "trúng" khi câu trả lời chứa một alias, hoặc chứa ≥ 50% từ khoá của nhãn (en hoặc vi).
+ * Độ cụ thể: độ dài + có số liệu + có ngôi thứ nhất (vai trò bản thân) + số lần nhắc công nghệ.
+ * Câu kiểu "không biết" (< 25 từ) bị chặn coverage ≤ 0,1. Kết quả chỉ để điều phối, KHÔNG phải điểm chính thức.
+ */
 import { normalize } from '../taxonomy/SkillNormalizer';
 import { AnswerQuality } from './interviewer-lines';
 

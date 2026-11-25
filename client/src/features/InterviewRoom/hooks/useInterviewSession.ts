@@ -1,4 +1,12 @@
 // Tác dụng: Tải phiên, kết hợp SSE + polling để không kẹt ở màn hình loading.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được dùng bởi: InterviewRoom (bộ chọn phòng).
+ * fetchSession: phiên PENDING → gửi interviewApi.generateQuestions (kèm Idempotency-Key) để server bắt đầu sinh câu hỏi;
+ * PENDING / GENERATING / EVALUATING → hiện màn hình chờ; COMPLETED → chuyển sang trang kết quả; FAILED → báo lỗi.
+ * Trong lúc chờ: useInterviewSSE nhận STATE_CHANGED (đường nhanh) + polling định kỳ (dự phòng khi SSE rớt).
+ * → Server tương ứng: POST /interviews/:id/generate, GET /interviews/:id/stream (mục 3.7 trong tài liệu).
+ */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';

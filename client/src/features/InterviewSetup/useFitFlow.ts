@@ -1,5 +1,13 @@
 // Tác dụng: State machine của stepper JD → CV → Fit → mode; công tắc tắt báo cáo Fit (vẫn tính Fit
 //   ngầm).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được dùng bởi: InterviewSetupForm (trang /setup) và các component steps/Step1..Step4.
+ * Bước 1 JD: submitJdFile/submitJdText → intakeApi.createJobProfile (POST /intake/jd). Bước 2 CV: tương tự với /intake/cv.
+ * confirm* → intakeApi.update* lưu chỉnh sửa. Bước 3: fitApi.create (POST /fit-assessments) rồi acknowledge.
+ * Bước 4 (Step4ModeAndStart): chọn chế độ → interviewApi.setupInterview → chuyển sang /interview/:sessionId.
+ * → Server tương ứng: mục 3.4, 3.5, 3.7 trong backend/docs/huong-dan-doc-code-theo-luong.md.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';

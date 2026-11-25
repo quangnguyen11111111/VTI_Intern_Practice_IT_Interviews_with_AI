@@ -13,6 +13,7 @@
 | [`adminFitPolicyApi.ts`](adminFitPolicyApi.ts) | Các hàm gọi API backend cho bộ trọng số Fit (admin). |
 | [`adminInterviewBlueprintApi.ts`](adminInterviewBlueprintApi.ts) | Các hàm gọi API backend cho blueprint phỏng vấn (admin). |
 | [`adminMetricsApi.ts`](adminMetricsApi.ts) | Các hàm gọi API backend cho số liệu thống kê (admin). |
+| [`adminProjectMapApi.ts`](adminProjectMapApi.ts) | Các hàm gọi API backend cho sơ đồ luồng chức năng (admin). |
 | [`adminQuestionBankApi.ts`](adminQuestionBankApi.ts) | Các hàm gọi API backend cho ngân hàng câu hỏi (admin). |
 | [`adminRoleLevelTechApi.ts`](adminRoleLevelTechApi.ts) | Các hàm gọi API backend cho danh mục vị trí / cấp độ / công nghệ. |
 | [`adminSkillNodeApi.ts`](adminSkillNodeApi.ts) | Các hàm gọi API backend cho cây kỹ năng (admin). |

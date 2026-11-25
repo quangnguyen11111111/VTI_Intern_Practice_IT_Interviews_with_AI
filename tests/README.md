@@ -18,6 +18,7 @@
 | [`helpers/`](helpers/README.md) | Code hỗ trợ viết test: dữ liệu mẫu, hàm tạo dữ liệu nhanh, AI giả. |
 | [`intake/`](intake/README.md) | Test tiếp nhận và bóc tách JD/CV. |
 | [`interview/`](interview/README.md) | Test vòng đời phiên phỏng vấn và hội thoại theo lượt. |
+| [`project-map/`](project-map/README.md) | Test sơ đồ luồng chức năng: hàm dựng sơ đồ và việc sơ đồ còn khớp mã nguồn. |
 | [`question-bank/`](question-bank/README.md) | Test ngân hàng câu hỏi. |
 | [`security/`](security/README.md) | Test bảo mật: header, rate limit, hạn mức, log, biến môi trường, CI. |
 | [`selection/`](selection/README.md) | Test chọn câu hỏi và lập kế hoạch phỏng vấn. |

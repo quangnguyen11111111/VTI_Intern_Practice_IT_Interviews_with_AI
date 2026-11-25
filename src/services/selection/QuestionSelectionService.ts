@@ -2,6 +2,14 @@
 //   theo role/level/tech + blueprint với các tầng dự phòng (nới độ khó → câu từ CV → level lân cận → AI
 //   draft → cảnh báo); phiên có JD+CV giao cho JdCvSessionSelector. Phiên hội thoại chọn câu từng lượt qua
 //   pickAdaptiveBankQuestion (AdaptiveQuestionPicker). Đọc dữ liệu qua SelectionDataLoader.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: InterviewOperationProcessor (selectForSession, loadBankFollowUps) và ConversationService (pickAdaptiveBankQuestion).
+ * selectForSession: phiên có fitAssessmentId → JdCvSessionSelector.select (kế hoạch 5 giai đoạn, InterviewPlanBuilder);
+ *   phiên thủ công → blueprint + SelectionEngine, thiếu câu thì đi qua các tầng dự phòng (xem dòng Tác dụng).
+ * pickAdaptiveBankQuestion: phiên hội thoại chọn TRỄ một câu ngân hàng cho lượt kế tiếp → AdaptiveQuestionPicker.
+ * → Đọc tiếp: JdCvSessionSelector.ts, InterviewPlanBuilder.ts, SelectionEngine.ts, AdaptiveQuestionPicker.ts.
+ */
 import { inject, injectable } from 'tsyringe';
 import { IQuestionBankItemRepository } from '../../repositories/interfaces/IQuestionBankItemRepository';
 import { IInterviewBlueprintRepository } from '../../repositories/interfaces/IInterviewBlueprintRepository';

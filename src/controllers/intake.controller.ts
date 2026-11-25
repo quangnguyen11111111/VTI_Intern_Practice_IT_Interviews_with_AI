@@ -1,5 +1,14 @@
 // Tác dụng: Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo
 //   `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: routes/intake.route.ts (sau authenticate → authorize → intakeQuota → upload → verifyDocumentSignature → validate).
+ * createCandidateProfile / createJobRequirementProfile:
+ *   1. (CV) bắt buộc user đã đồng ý xử lý CV (cvConsentAt), không thì 403.
+ *   2. Có file → FileParserFactory đọc chữ trong worker cô lập, xong thì xoá trắng buffer; không có file → dùng body.text.
+ *   3. Giao cho DocumentExtractionService.extract*() rồi trả 201.
+ * → Đọc tiếp: services/intake/DocumentExtractionService.ts. Mục 3.4 trong tài liệu.
+ */
 import { Request, Response } from 'express';
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';

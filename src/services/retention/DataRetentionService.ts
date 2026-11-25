@@ -1,5 +1,14 @@
 // Tác dụng: Dọn dữ liệu theo chính sách retention. Không file nào trong `src/` import; chỉ test
 //   `ai-ownership-retention` dùng (mặc định `RETENTION_MUTATION_ENABLED=false`).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * CHƯA BẬT: chưa có job hay script nào gọi runRetentionBatch (chỉ test gọi). Giữ lại có chủ đích theo docs/data-retention.md.
+ * runRetentionBatch: tìm phiên ở trạng thái cuối đã quá contentPurgeAt / recordPurgeAt (chỉ đọc vài trường, không đọc nội dung)
+ * → dryRun (mặc định) chỉ đếm và ghi RetentionRun; chạy thật cần RETENTION_MUTATION_ENABLED=true + RETENTION_APPROVAL_ID,
+ * khi đó trong transaction: quá recordPurgeAt → xoá hẳn phiên + câu hỏi; quá contentPurgeAt → xoá jdText, cvText, payload AI.
+ * Mọi thay đổi của một lô và dòng RetentionRun nằm cùng transaction: ghi audit lỗi thì cả lô huỷ.
+ * Muốn bật: viết script/job gọi hàm này (VD đăng ký job lặp trong server.ts).
+ */
 import mongoose from 'mongoose';
 import { getEnv } from '../../config/env';
 import { InterviewSessionModel } from '../../models/interview-session.model';

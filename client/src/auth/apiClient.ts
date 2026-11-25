@@ -1,6 +1,13 @@
 // Tác dụng: HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự
 //   refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}`; hàm
 //   login/register/google/logout/password/profile.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được dùng bởi: mọi file services/api/*Api.ts (hàm `request`) và các trang đăng nhập / hồ sơ.
+ * Mỗi lời gọi: gắn access token → gặp 401 thì refreshSession (gộp nhiều request đang chờ vào MỘT lần refresh)
+ * → thử lại request một lần → vẫn lỗi thì đăng xuất. Lỗi server được đổi thành ApiError { message, code, fieldErrors }.
+ * → Server tương ứng: backend/src/services/auth/refresh-logout.ts (xoay vòng refresh token). Mục 3.3 trong tài liệu.
+ */
 import type { ApiError, AuthResponse, User } from './types';
 import { clearSession, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from './session';
 import { authBridge } from './authStore';

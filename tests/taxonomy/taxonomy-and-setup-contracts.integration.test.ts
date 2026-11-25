@@ -261,8 +261,11 @@ describe('AIP-55 interview setup and ownership contracts', () => {
     expect(stored?.version).toBe(0);
   });
 
+  const LOCAL_JD_TEXT =
+    'Yêu cầu: Node.js, ít nhất 2 năm kinh nghiệm. Quyền lợi: lương tháng 13, ưu tiên ứng viên biết Docker.';
+
   it('accepts a valid JD setup without invoking an external service', async () => {
-    const parser = vi.spyOn(PdfParser.prototype, 'parse').mockResolvedValueOnce('Bounded local JD text');
+    const parser = vi.spyOn(PdfParser.prototype, 'parse').mockResolvedValueOnce(LOCAL_JD_TEXT);
     const response = await request(app)
       .post('/api/v1/interviews/generate-from-jd')
       .set(bearer(candidate))
@@ -276,7 +279,7 @@ describe('AIP-55 interview setup and ownership contracts', () => {
       .expect(201);
 
     expect(parser).toHaveBeenCalledOnce();
-    expect(response.body.data.setupData.jdText).toBe('Bounded local JD text');
+    expect(response.body.data.setupData.jdText).toBe(LOCAL_JD_TEXT);
     expect(response.body.data.userId).toBe(candidate.user._id.toString());
   });
 

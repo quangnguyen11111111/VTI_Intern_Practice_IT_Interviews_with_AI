@@ -1,4 +1,5 @@
-// Tác dụng: Khung trang chung: Header + nội dung trang + Footer.
+// Tác dụng: Khung trang chung: Header + nội dung trang + Footer. Phòng phỏng vấn và trang sơ đồ luồng
+//   chức năng (/admin/project-map) hiển thị toàn màn hình, không có Header/Footer.
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
@@ -9,9 +10,11 @@ export const MainLayout: React.FC = () => {
   
   // Kiểm tra xem có đang ở trong phòng phỏng vấn không
   // Nếu ở trong phòng phỏng vấn, không hiển thị Header và Footer để tối đa không gian
-  const isInterviewRoom = location.pathname.match(/^\/interview\/[a-f0-9]{24}$/i);
+  const isInterviewRoom = /^\/interview\/[a-f0-9]{24}$/i.test(location.pathname);
+  // Sơ đồ luồng chức năng cần cả màn hình để vẽ mind-map.
+  const isProjectMap = location.pathname.startsWith('/admin/project-map');
 
-  if (isInterviewRoom) {
+  if (isInterviewRoom || isProjectMap) {
     return (
       <div className="min-h-screen bg-canvas flex flex-col font-sans text-fg">
         <main className="flex-grow flex flex-col">

@@ -1,5 +1,13 @@
 // Tác dụng: @deprecated – luồng cũ Agenda/State dùng khi client không gửi `Idempotency-Key`. Vẫn cung
 //   cấp createSession, history, analytics, getSession (được InterviewController gọi).
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: interview.controller.ts.
+ * CÒN DÙNG THẬT: createInterviewSession, createInterviewSessionFromJD, getInterviewSession, getInterviewHistory,
+ *   getInterviewAnalytics; và saveProgress (client tự lưu nháp /progress không gửi Idempotency-Key).
+ * CHỈ CÒN CHO CLIENT CŨ: generateQuestions, submitAnswers (client hiện tại luôn gửi Idempotency-Key → InterviewWorkflowService).
+ * Muốn gỡ luồng cũ: xem mục 5 trong docs/huong-dan-doc-code-theo-luong.md.
+ */
 import { injectable, inject } from 'tsyringe';
 import mongoose from 'mongoose';
 
@@ -47,6 +55,7 @@ import { IEventPublisher } from '../../domain/events/IEventPublisher';
 import { AppEnv } from '../../config/env';
 import { ISystemPromptService } from '../interfaces/ISystemPromptService';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
+import { ParseQualityGuard, rejectionError } from '../intake/ParseQualityGuard';
 
 @injectable()
 export class InterviewService {
@@ -284,6 +293,10 @@ export class InterviewService {
     } finally {
       fileBuffer.fill(0);
     }
+
+    // Cùng bộ chặn với /intake/jd: file không phải JD (hoặc là CV) bị từ chối trước khi tạo phiên.
+    const guard = new ParseQualityGuard().evaluate(jdText, 'JD');
+    if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
     return this.createInterviewSession(
       {

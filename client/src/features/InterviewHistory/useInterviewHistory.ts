@@ -6,7 +6,7 @@ import {
   type InterviewHistoryResult,
   type InterviewHistoryStatus,
 } from '../../services/api/interviewApi';
-import type { HistoryFilters, HistorySort } from './types';
+import type { HistoryFilters } from './types';
 
 const DEFAULT_FILTERS: HistoryFilters = {
   page: 1,
@@ -195,13 +195,3 @@ export const useInterviewHistory = () => {
     retry,
   };
 };
-
-export const historyDefaults = DEFAULT_FILTERS;
-
-export const historySortOptions: Array<{
-  value: HistorySort;
-  label: string;
-}> = [
-  { value: 'newest', label: 'Mới nhất trước' },
-  { value: 'oldest', label: 'Cũ nhất trước' },
-];

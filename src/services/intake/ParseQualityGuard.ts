@@ -1,6 +1,22 @@
-// Tác dụng: Từ chối file xấu trước khi gọi AI (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX,
-//   CV_NOT_A_CV).
-export type RejectReason = 'CV_NO_TEXT_LAYER' | 'CV_UNREADABLE' | 'CV_LAYOUT_COMPLEX' | 'CV_NOT_A_CV';
+// Tác dụng: Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE,
+//   CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD,
+//   JD_LOOKS_LIKE_CV); loại tài liệu chấm bằng DocumentKindClassifier (0 token).
+import { DocumentKind, DocumentKindScores, judgeDocumentKind, scoreDocumentKind } from './DocumentKindClassifier';
+import { AppError } from '../../utils/AppError';
+
+export type RejectReason =
+  | 'CV_NO_TEXT_LAYER'
+  | 'CV_UNREADABLE'
+  | 'CV_LAYOUT_COMPLEX'
+  | 'CV_NOT_A_CV'
+  | 'CV_LOOKS_LIKE_JD'
+  | 'JD_NO_TEXT_LAYER'
+  | 'JD_UNREADABLE'
+  | 'JD_NOT_A_JD'
+  | 'JD_LOOKS_LIKE_CV';
+
+/** Lỗi phát hiện sau bước trích xuất (AI/LEXICAL), không phải từ ParseQualityGuard. */
+export type PostExtractionRejectReason = 'CV_NO_CONTENT' | 'JD_NO_REQUIREMENTS';
 
 export interface ParseQuality {
   charCount: number;
@@ -19,7 +35,11 @@ export interface GuardResult {
   text: string;
   quality: ParseQuality;
   rejectReason?: RejectReason;
+  kindScores: DocumentKindScores;
 }
+
+// JD thường ngắn hơn CV (một tin tuyển dụng vài dòng vẫn hợp lệ), nên ngưỡng "có chữ" thấp hơn.
+const MIN_TEXT_CHARS: Record<DocumentKind, number> = { CV: 200, JD: 80 };
 
 const SECTION_HEADINGS = [
   'kinh nghiem', 'experience', 'work experience',
@@ -64,7 +84,7 @@ function computeInterleavingScore(lines: string[]): number {
 }
 
 export class ParseQualityGuard {
-  evaluate(rawText: string): GuardResult {
+  evaluate(rawText: string, expected: DocumentKind = 'CV'): GuardResult {
     const text = rawText.replace(/\r\n/g, '\n');
     const compact = text.replace(/[ \t]+/g, ' ').trim();
     const charCount = compact.replace(/\s/g, '').length;
@@ -75,7 +95,7 @@ export class ParseQualityGuard {
     const interleavingScore = computeInterleavingScore(lines);
     const normalized = stripDiacriticsLower(compact);
     const sectionHits = countSectionHits(normalized);
-    const hasTextLayer = charCount >= 200;
+    const hasTextLayer = charCount >= MIN_TEXT_CHARS[expected];
     const languageDetected = detectLanguage(text);
 
     const warnings: string[] = [];
@@ -102,34 +122,41 @@ export class ParseQualityGuard {
       warnings,
     };
 
-    if (!hasTextLayer) {
-      return {
-        accepted: false,
-        text,
-        quality,
-        rejectReason: 'CV_NO_TEXT_LAYER',
-      };
-    }
+    const kindScores = scoreDocumentKind(text);
+    const reject = (rejectReason: RejectReason): GuardResult => ({ accepted: false, text, quality, rejectReason, kindScores });
 
-    if (alphaRatio < 0.45) {
-      return { accepted: false, text, quality, rejectReason: 'CV_UNREADABLE' };
-    }
+    if (!hasTextLayer) return reject(expected === 'CV' ? 'CV_NO_TEXT_LAYER' : 'JD_NO_TEXT_LAYER');
+    if (alphaRatio < 0.45) return reject(expected === 'CV' ? 'CV_UNREADABLE' : 'JD_UNREADABLE');
+    // JD bố cục nhiều cột chỉ cảnh báo: nội dung vẫn dùng được để lấy yêu cầu.
+    if (expected === 'CV' && interleavingScore > 0.4) return reject('CV_LAYOUT_COMPLEX');
 
-    if (interleavingScore > 0.4) {
-      return { accepted: false, text, quality, rejectReason: 'CV_LAYOUT_COMPLEX' };
-    }
+    const verdict = judgeDocumentKind(kindScores, expected);
+    if (verdict === 'LOOKS_LIKE_OTHER_KIND') return reject(expected === 'CV' ? 'CV_LOOKS_LIKE_JD' : 'JD_LOOKS_LIKE_CV');
+    if (verdict === 'NOT_EXPECTED_KIND') return reject(expected === 'CV' ? 'CV_NOT_A_CV' : 'JD_NOT_A_JD');
 
-    if (sectionHits === 0 && charCount < 800) {
-      return { accepted: false, text, quality, rejectReason: 'CV_NOT_A_CV' };
-    }
-
-    return { accepted: true, text, quality };
+    return { accepted: true, text, quality, kindScores };
   }
 }
 
-export const REJECT_REASON_MESSAGES: Record<RejectReason, string> = {
+export const REJECT_REASON_MESSAGES: Record<RejectReason | PostExtractionRejectReason, string> = {
   CV_NO_TEXT_LAYER: 'File là ảnh scan. Hãy xuất PDF có text hoặc dán nội dung.',
   CV_UNREADABLE: 'Không đọc được nội dung.',
   CV_LAYOUT_COMPLEX: 'CV nhiều cột nên bị đọc lẫn. Hãy dán nội dung thủ công.',
-  CV_NOT_A_CV: 'File này có vẻ không phải CV.',
+  CV_NOT_A_CV:
+    'File này có vẻ không phải CV: không thấy các mục quen thuộc như Kinh nghiệm, Học vấn, Kỹ năng, Dự án hay mốc thời gian làm việc.',
+  CV_LOOKS_LIKE_JD:
+    'File này giống một bản mô tả công việc (JD) hơn là CV. Hãy tải JD ở bước JD và tải CV của bạn ở đây.',
+  CV_NO_CONTENT:
+    'Không tìm thấy kỹ năng, kinh nghiệm, dự án hay học vấn nào trong CV. Hãy kiểm tra lại file hoặc dán nội dung CV.',
+  JD_NO_TEXT_LAYER: 'JD là ảnh scan hoặc quá ngắn. Hãy dùng PDF có chữ hoặc dán nội dung JD.',
+  JD_UNREADABLE: 'Không đọc được nội dung JD.',
+  JD_NOT_A_JD:
+    'File này có vẻ không phải mô tả công việc (JD): không thấy các phần như Mô tả công việc, Yêu cầu, Trách nhiệm hay Quyền lợi.',
+  JD_LOOKS_LIKE_CV: 'File này giống một CV hơn là JD. Hãy tải CV ở bước CV và tải JD của vị trí ứng tuyển ở đây.',
+  JD_NO_REQUIREMENTS: 'Không tìm thấy yêu cầu công việc nào trong JD. Hãy kiểm tra lại file hoặc dán nội dung JD.',
 };
+
+/** Ném lỗi 422 với mã + thông báo tiếng Việt tương ứng. */
+export function rejectionError(reason: RejectReason | PostExtractionRejectReason): AppError {
+  return new AppError(REJECT_REASON_MESSAGES[reason], 422, reason);
+}

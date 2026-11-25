@@ -133,7 +133,7 @@ describe('DocumentExtractionService persists insights and refreshes stale LEXICA
     const failing: IAiProvider = { ...provider, extractDocument: async () => { throw new Error('must not be called'); } };
     const service = new DocumentExtractionService(failing, skillNodeRepo, {} as ICandidateProfileRepository, repo as IJobRequirementProfileRepository, new SkillNormalizer(skillNodeRepo));
 
-    expect(await service.extractJobRequirementProfile({ userId: 'u1', label: 'JD', rawText: 'Node.js required', sourceFormat: 'PASTED' })).toBe(cached);
+    expect(await service.extractJobRequirementProfile({ userId: 'u1', label: 'JD', rawText: 'Mô tả công việc\nBackend developer cho sản phẩm SaaS.\nYêu cầu\nNode.js required, at least 2 years.\nQuyền lợi\nLương tháng 13, bảo hiểm sức khoẻ.', sourceFormat: 'PASTED' })).toBe(cached);
   });
 });
 

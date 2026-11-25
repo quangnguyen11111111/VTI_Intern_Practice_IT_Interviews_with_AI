@@ -1,6 +1,17 @@
 // Tác dụng: `answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo
 //   (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để
 //   chấm qua outbox.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: interview.controller.ts answerTurn (POST /interviews/:id/turns).
+ * answerTurn đi qua 5 bước (đánh số trong thân hàm): chống gửi lặp → kiểm tra trạng thái → planNext (quyết định lượt,
+ * ngoài transaction vì có thể gọi AI) → một transaction ghi mọi thay đổi → trả câu hỏi kế tiếp.
+ * planNext: DemonstratedSkillDetector → AnswerAssessor.assessAnswer (độ phủ, 0 token) → TurnDecider.decideTurn
+ *   → FOLLOW_UP: buildFollowUp (ngân hàng → AI probe ≤ 2/phiên → câu mẫu)
+ *   → NEXT: replan (AdaptivePlanner đổi độ khó) + resolveNextMain (chọn câu cho ô kế tiếp)
+ *   → CLOSING: câu kết (không chấm)   → FINISH: lượt cuối, enqueueEvaluation đưa lệnh chấm vào Outbox.
+ * → Đọc tiếp: AnswerAssessor.ts, TurnDecider.ts, selection/AdaptivePlanner.ts. Mục 3.8 trong tài liệu.
+ */
 import mongoose from 'mongoose';
 import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';
@@ -145,6 +156,8 @@ export class ConversationService {
     if (!mongoose.isObjectIdOrHexString(actorId)) {
       throw new AppError('Định danh không hợp lệ', 400, 'AUTH_UNAUTHORIZED');
     }
+    // Bước 1: chống gửi lặp. Dấu vân tay = băm (phiên, version, câu hỏi, nội dung trả lời). Cùng Idempotency-Key và
+    // cùng dấu vân tay (VD mất mạng gửi lại) → trả lại đúng kết quả lần trước, không tạo lượt mới.
     const answerText = input.skipped ? '' : (input.candidateAnswer ?? '').trim();
     const skipped = input.skipped === true || answerText.length === 0;
     const keyHash = sha256(idempotencyKey);
@@ -162,6 +175,8 @@ export class ConversationService {
     const replay = await this.findReplay(actorId, keyHash, fingerprint);
     if (replay) return this.replayResponse(sessionId, replay);
 
+    // Bước 2: kiểm tra trạng thái. Phải đúng chủ phiên, phiên hội thoại, IN_PROGRESS, version khớp và đang hỏi đúng câu
+    // này; lệch bất kỳ điều gì (tab khác đã trả lời, gửi câu cũ) → 409 STATE_CONFLICT để client tải lại phiên.
     // --- Doc trang thai + quyet dinh luot (ngoai transaction; AI probe neu co cung o day).
     const session = await InterviewSessionModel.findById(sessionId).lean();
     if (!session) throw new AppError('Interview session not found', 404, 'INTERVIEW_NOT_FOUND');
@@ -187,6 +202,8 @@ export class ConversationService {
       throw new AppError('Trạng thái hoặc lượt hỏi của phiên đã thay đổi', 409, 'STATE_CONFLICT');
     }
 
+    // Bước 3: quyết định lượt tiếp theo (chấm độ phủ, chọn FOLLOW_UP/NEXT/CLOSING/FINISH, dựng câu hỏi kế tiếp).
+    // Làm NGOÀI transaction vì có thể gọi AI (probe, tối đa PROBE_TIMEOUT_MS): không giữ transaction mở trong lúc chờ.
     const planned = await this.planNext(session, conversation, questions, current, answerText, skipped);
     const now = new Date();
     const nextId = planned.nextQuestion ? new mongoose.Types.ObjectId() : null;
@@ -229,6 +246,9 @@ export class ConversationService {
       throw new AppError('Phiên chưa có câu trả lời nào để chấm', 409, 'STATE_CONFLICT');
     }
 
+    // Bước 4: ghi MỌI thay đổi trong một transaction: OperationRecord của lượt → lưu câu trả lời → chèn câu kế tiếp
+    // → (lượt cuối) enqueueEvaluation tạo lệnh chấm điểm qua Outbox → cập nhật conversation + version bằng CAS.
+    // Bất kỳ bước nào không khớp (modifiedCount !== 1) → huỷ cả transaction, trả 409.
     const usage = planned.probeUsage;
     try {
       await transaction(async (mongoSession) => {
@@ -329,6 +349,7 @@ export class ConversationService {
       throw error;
     }
 
+    // Bước 5: trả kết quả lượt. Câu hỏi kế tiếp và bản tóm tắt KHÔNG chứa ý chính mong đợi (tránh lộ đáp án).
     return {
       action: planned.decision.action,
       replayed: false,

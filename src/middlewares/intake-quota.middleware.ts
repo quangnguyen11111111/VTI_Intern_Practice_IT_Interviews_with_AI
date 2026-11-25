@@ -1,5 +1,11 @@
-// Tác dụng: Quota ngày cho upload JD/CV (saga reserve/commit/release). Đã xác minh: không được route
-//   nào mount – chỉ dùng trong test `intake-quota-rate-limit.integration.test.ts`.
+// Tác dụng: Quota ngày cho upload JD/CV (saga reserve/commit/release), gắn ở POST /intake/jd và
+//   POST /intake/cv (routes/intake.route.ts). Trả 429 INTAKE_QUOTA_EXCEEDED khi hết lượt.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gắn ở: routes/intake.route.ts, trước uploadMiddleware.
+ * Mẫu saga hạn mức: reserve (giữ 1 lượt) → next() → response 'finish' 2xx thì commit, còn lại release;
+ * 'close' trước 'finish' (client ngắt) cũng release. Cờ `finalized` đảm bảo chỉ chốt/trả đúng một lần.
+ */
 import {
   Request,
   Response,
@@ -75,7 +81,7 @@ export class IntakeQuotaMiddleware {
         if (!quota.reserved && !quota.alreadyExists) {
           next(
             new AppError(
-              'Daily document intake quota exceeded. Please try again tomorrow.',
+              'Bạn đã dùng hết lượt tải JD/CV trong hôm nay. Vui lòng thử lại vào ngày mai.',
               429,
               'INTAKE_QUOTA_EXCEEDED'
             )

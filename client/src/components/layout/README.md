@@ -10,4 +10,5 @@
 |---|---|
 | [`Footer.tsx`](Footer.tsx) | Chân trang (footer) hiển thị ở mọi trang. |
 | [`Header.tsx`](Header.tsx) | Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất. |
-| [`MainLayout.tsx`](MainLayout.tsx) | Khung trang chung: Header + nội dung trang + Footer. |
+| [`MainLayout.test.tsx`](MainLayout.test.tsx) | Test MainLayout: trang thường có Header + Footer; phòng phỏng vấn và sơ đồ luồng chức năng hiển thị toàn màn hình (không Header/Footer). |
+| [`MainLayout.tsx`](MainLayout.tsx) | Khung trang chung: Header + nội dung trang + Footer. Phòng phỏng vấn và trang sơ đồ luồng chức năng (/admin/project-map) hiển thị toàn màn hình, không có Header/Footer. |

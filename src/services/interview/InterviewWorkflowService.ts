@@ -1,6 +1,15 @@
 // Tác dụng: Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency
 //   theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`.
 //   Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: interview.controller.ts (generate/submit/progress có Idempotency-Key) và ConversationService (lượt cuối).
+ * Ý tưởng (ADR 003): KHÔNG làm việc nặng trong request. Trong MỘT transaction chỉ ghi:
+ *   OperationRecord (lệnh + khoá chống trùng đã băm + dấu vân tay request) → đổi trạng thái phiên bằng CAS theo version
+ *   → giữ chỗ quota (UserQuotaLedger RESERVED) → OutboxEvent (việc cần đẩy cho worker). Rồi trả 202 ngay.
+ * Gửi lại cùng Idempotency-Key + cùng nội dung → findReplay trả lại biên nhận cũ; cùng khoá khác nội dung → 409.
+ * → Đọc tiếp: infrastructure/jobs/OutboxDispatcher.ts → services/interview/InterviewOperationProcessor.ts. Mục 3.7.
+ */
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
 import mongoose, { ClientSession } from 'mongoose';
@@ -11,6 +20,7 @@ import { AppError } from '../../utils/AppError';
 import { InterviewSessionModel } from '../../models/interview-session.model';
 import { InterviewQuestionModel } from '../../models/interview-question.model';
 import { OperationRecordModel } from '../../models/operation-record.model';
+import { ParseQualityGuard, rejectionError } from '../intake/ParseQualityGuard';
 import { OutboxEventModel } from '../../models/outbox-event.model';
 import {
   InterviewSubmissionModel,
@@ -157,6 +167,9 @@ export class InterviewWorkflowService {
     const { FileParserFactory } = await import('../../utils/parsers/FileParserFactory');
     const parser = FileParserFactory.getParser(mimeType);
     const jdText = await parser.parse(fileBuffer);
+    // Cùng bộ chặn với /intake/jd: file không phải JD (hoặc là CV) bị từ chối trước khi tạo phiên.
+    const guard = new ParseQualityGuard().evaluate(jdText, 'JD');
+    if (!guard.accepted) throw rejectionError(guard.rejectReason!);
     return this.createInterviewSession(
       { ...setupData, jdText: jdText.substring(0, 10000) },
       actorId
@@ -183,6 +196,7 @@ export class InterviewWorkflowService {
     this.requireObjectId(actorId, 'AUTH_UNAUTHORIZED');
     const keyHash = sha256(idempotencyKey);
     const fingerprint = sha256(canonicalize({ action: 'GENERATE_QUESTIONS', targetId: id }));
+    // Bước 1: đã nhận lệnh này rồi (cùng khoá, cùng nội dung) → trả lại biên nhận cũ.
     const replay = await this.findReplay(actorId, GENERATE_ROUTE, keyHash, fingerprint);
     if (replay) return this.toReceipt(replay, true);
 
@@ -204,6 +218,7 @@ export class InterviewWorkflowService {
           throw new AppError('Trạng thái phiên đã thay đổi', 409, 'STATE_CONFLICT');
         }
 
+        // Bước 2 (trong transaction): ghi lệnh OperationRecord PENDING cho worker.
         const operationId = new mongoose.Types.ObjectId();
         const aggregateVersion = interview!.version + 1;
         const operation = new OperationRecordModel({
@@ -221,6 +236,7 @@ export class InterviewWorkflowService {
         });
         await operation.save({ session: mongoSession });
 
+        // Bước 3: CAS phiên PENDING → GENERATING (điều kiện có version: request song song chỉ một cái thắng).
         const transition = await InterviewSessionModel.updateOne(
           { _id: id, userId: actorId, status: 'PENDING', version: interview!.version },
           {
@@ -238,6 +254,7 @@ export class InterviewWorkflowService {
           throw new AppError('Trạng thái phiên đã thay đổi', 409, 'STATE_CONFLICT');
         }
 
+        // Bước 4: giữ chỗ quota (RESERVED); worker chốt khi xong, trả lại khi thất bại hẳn.
         await new UserQuotaLedgerModel({
           actorId,
           operationId,
@@ -246,6 +263,8 @@ export class InterviewWorkflowService {
           status: 'RESERVED'
         }).save({ session: mongoSession });
 
+        // Bước 5: ghi "việc cần làm" vào Outbox, cùng transaction nên không thể có lệnh mà thiếu việc (hoặc ngược lại).
+        // OutboxDispatcher sẽ đẩy nó thành job GENERATE_QUESTIONS.
         await new OutboxEventModel({
           businessKey: `GENERATE:${id}:${aggregateVersion}`,
           eventType: 'INTERVIEW_GENERATION_REQUESTED',

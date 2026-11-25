@@ -4,14 +4,6 @@ import { AudioMimeType } from './providers/ISpeechToTextProvider';
 // P4-21: kiem tra file audio truoc khi gui cho provider. Mimetype do trinh duyet khai bao nen khong
 // tin duoc; phai khop voi magic bytes cua noi dung that.
 
-export const ACCEPTED_AUDIO_MIME_TYPES: readonly AudioMimeType[] = [
-  'audio/webm',
-  'audio/ogg',
-  'audio/mp4',
-  'audio/mpeg',
-  'audio/wav',
-];
-
 const ALIASES: Record<string, AudioMimeType> = {
   'audio/webm': 'audio/webm',
   'video/webm': 'audio/webm',

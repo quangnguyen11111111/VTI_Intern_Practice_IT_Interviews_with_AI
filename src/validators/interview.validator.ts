@@ -160,12 +160,6 @@ export const interviewTurnSchema = z.object({
   headers: idempotencyHeadersSchema,
 });
 
-export const interviewAnswersSchema = z.object({
-  body: answersBodySchema,
-  params: idParamsSchema,
-  query: emptyQuerySchema,
-});
-
 const optionalTrimmedString = z.string().trim().min(1).optional();
 
 /**

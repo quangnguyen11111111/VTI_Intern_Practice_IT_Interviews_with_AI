@@ -11,7 +11,7 @@ export class PromptTemplate {
   static injectVariables(template: string, variables: Record<string, any>): string {
     if (!template) return '';
     
-    return template.replace(/\{\{(.+?)\}\}/g, (match, key) => {
+    return template.replace(/\{\{(.+?)\}\}/g, (_match, key) => {
       const trimmedKey = key.trim();
       const value = variables[trimmedKey];
       

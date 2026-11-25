@@ -13,6 +13,7 @@
 | [`admin-fit-policy.controller.ts`](admin-fit-policy.controller.ts) | Nhận request API admin bộ trọng số Fit: xem, tạo, sửa, công bố (publish) phiên bản mới. |
 | [`admin-interview-blueprint.controller.ts`](admin-interview-blueprint.controller.ts) | Nhận request API admin quản lý blueprint phỏng vấn (xem, tạo, sửa) và gọi InterviewBlueprintService. |
 | [`admin-metrics.controller.ts`](admin-metrics.controller.ts) | Nhận request API admin xem số liệu thống kê (người dùng, phiên phỏng vấn, AI) và trả JSON. |
+| [`admin-project-map.controller.ts`](admin-project-map.controller.ts) | Nhận request API admin xem sơ đồ luồng chức năng của dự án và trả JSON. |
 | [`admin-question-bank.controller.ts`](admin-question-bank.controller.ts) | Nhận request API admin ngân hàng câu hỏi: thêm/sửa/duyệt câu hỏi, nhờ AI soạn nháp và rà soát. |
 | [`admin-skill-node.controller.ts`](admin-skill-node.controller.ts) | Nhận request API admin cây kỹ năng: xem danh sách, sửa, duyệt kỹ năng do hệ thống đề xuất. |
 | [`admin-system-prompt.controller.ts`](admin-system-prompt.controller.ts) | Nhận request API admin quản lý system prompt cho AI (tạo phiên bản, kích hoạt, xem). |

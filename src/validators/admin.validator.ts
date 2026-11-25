@@ -26,3 +26,4 @@ const dateRangeQuerySchema = z
 export const adminUserListSchema = z.object({ query: adminUserQuerySchema });
 export const adminUserActionSchema = z.object({ params: idParamsSchema, query: emptyQuerySchema });
 export const adminMetricsSchema = z.object({ query: dateRangeQuerySchema });
+export const adminProjectMapSchema = z.object({ query: emptyQuerySchema });

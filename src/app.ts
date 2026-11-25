@@ -1,6 +1,12 @@
 // Tác dụng: Factory `createApp()` dựng Express app: requestContext → httpLogger → helmet (CSP cho
 //   Google GSI) → CORS whitelist → enforceContentType → JSON/urlencoded body limit → `/health` →
 //   `/api/v1` → 404 API → phục vụ `client/dist` (SPA fallback) → globalErrorHandler.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: server.ts (app.listen) và các test tích hợp (supertest dùng `app` hoặc createApp()).
+ * Mọi request đi qua middleware theo đúng thứ tự khai báo bên dưới; lỗi ở bất kỳ đâu rơi xuống globalErrorHandler.
+ * → Đọc tiếp: routes/index.ts (bảng tiền tố URL → file route). Mục 3.2 trong tài liệu.
+ */
 import "reflect-metadata";
 import "./config/di";
 import path from "path";

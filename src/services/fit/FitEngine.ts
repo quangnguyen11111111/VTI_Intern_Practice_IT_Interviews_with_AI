@@ -1,5 +1,12 @@
 // Tác dụng: Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode
 //   TARGET/CALIBRATED/GAP_FOCUSED.
+/*
+ * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
+ * ← Được gọi từ: FitAssessmentService.assess (báo cáo Fit) và TailoredCvService.projectTailoredScore (điểm ước tính CV theo JD).
+ * compute() đi qua 5 bước (đánh số trong thân hàm): chấm từng yêu cầu → độ phủ từng nhóm → điểm tổng
+ * → band + blocker → chế độ luyện tập gợi ý. Mọi trọng số lấy từ FitPolicy (admin sửa ở /admin/fit-policy).
+ * Hàm thuần: không I/O, không Date.now (trừ mặc định asOfYear), không random → cùng đầu vào luôn ra cùng kết quả.
+ */
 // Deterministic CV<->JD fit scoring (design doc §8.3). Pure functions only — no I/O,
 // no Date.now(), no randomness — so the same input always produces the same output
 // byte-for-byte. Callers (FitAssessmentService) are responsible for resolving the
@@ -183,7 +190,10 @@ export function compute(input: FitEngineInput): FitEngineResult {
   const plusItems: { weight: number; m: number }[] = [];
   const itemsFor = { MUST: mustItems, NICE: niceItems, PLUS: plusItems };
 
+  // Bước 1: chấm TỪNG yêu cầu của JD, ra độ khớp m ∈ [0, 1].
   for (const requirement of input.requirements) {
+    // 1a. Yêu cầu không gắn kỹ năng (số năm, ngoại ngữ, bằng cấp, công nghệ ngoài cây kỹ năng): dùng presetMatch do
+    //     RequirementEvidenceMatcher tính sẵn. Không có presetMatch → UNVERIFIABLE: bỏ khỏi điểm, báo cáo hỏi người dùng.
     if (requirement.skillIds.length === 0) {
       const preset = requirement.presetMatch;
       if (preset === null || preset === undefined) {
@@ -212,6 +222,9 @@ export function compute(input: FitEngineInput): FitEngineResult {
       continue;
     }
 
+    // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất.
+    //     m = độ khớp (EXACT > HIERARCHY > RELATED) × bằng chứng (EXPLICIT/INFERRED) × độ gần đây (năm dùng cuối)
+    //         × đủ số năm (yearsUsed / minYears, tối đa 1) × (0,5 + 0,5 × strength).
     let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null = null;
 
     for (const skill of input.cvSkills) {
@@ -250,12 +263,15 @@ export function compute(input: FitEngineInput): FitEngineResult {
     itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
   }
 
+  // Bước 2: độ phủ từng nhóm = trung bình có trọng số của m (nhóm rỗng tính là phủ đủ = 1).
   const mustCoverage = weightedCoverage(mustItems);
   const niceCoverage = weightedCoverage(niceItems);
   const plusCoverage = plusItems.length > 0 ? weightedCoverage(plusItems) : null;
   const domainMatch = input.domainMatch ?? 1;
   const seniorityFactorValue = seniorityFactorFor(input.seniorityDelta, policy.seniorityFactor);
 
+  // Bước 3: điểm tổng 0–100 = (trọng số nhóm × độ phủ) × hệ số cấp bậc (CV thấp hơn JD bị nhân < 1) + thưởng PLUS.
+  //         Thiếu PLUS chỉ mất phần thưởng, không bao giờ bị trừ điểm.
   const raw =
     policy.groupWeights.must * mustCoverage +
     policy.groupWeights.nice * niceCoverage +
@@ -264,6 +280,8 @@ export function compute(input: FitEngineInput): FitEngineResult {
   const plusBonus = (policy.plusBonusMax ?? DEFAULT_PLUS_BONUS_MAX) * (plusCoverage ?? 0);
   const score = Math.min(100, Math.round(100 * raw * seniorityFactorValue + plusBonus));
 
+  // Bước 4: band theo ngưỡng của policy; có "blocker" (MUST trọng số ≥ blockerWeightThreshold mà CV không có chút
+  //         bằng chứng nào) thì hạ band một bậc dù điểm cao.
   const hasBlocker = input.requirements.some((r) => {
     if (r.necessity !== 'MUST' || r.weight < policy.blockerWeightThreshold) return false;
     const item = breakdown.find((b) => b.requirementId === r.id);
@@ -278,6 +296,8 @@ export function compute(input: FitEngineInput): FitEngineResult {
 
   if (hasBlocker) band = downgradeBand(band);
 
+  // Bước 5: chế độ luyện tập gợi ý. MISMATCH → CALIBRATED (luyện đúng trình độ hiện tại); STRETCH hoặc dưới 50% MUST
+  //         đạt MET → GAP_FOCUSED (xoáy vào chỗ thiếu); còn lại → TARGET (bám sát JD).
   // A good band can still hide most MUST requirements being only partially shown; then practising the
   // gaps is more useful than a straight JD interview. UNVERIFIABLE items (soft skills) are left out.
   const verifiableMust = breakdown.filter(
