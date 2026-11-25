@@ -594,3 +594,35 @@ Lịch sử: IN_PROGRESS → nút "Tiếp tục" (mở lại phòng, câu trả 
 **Hội đồng có thể hỏi:**
 - *"Máy so từ khoá có thể sai, vậy có làm người dùng hiểu nhầm không?"* → Có thể sai (diễn đạt bằng từ khác thì không khớp). Vì vậy giao diện ghi rõ đây là gợi ý ôn tập, và điểm chính thức vẫn là điểm AI chấm theo ngữ nghĩa ngay phía trên. Bộ đánh giá C3 cho thấy điểm AI ổn định; còn đây chỉ là danh sách ý để ôn.
 - *"Sao không để AI liệt kê ý thiếu?"* → Sẽ tốn thêm token ở mỗi lần chấm và phải kiểm tra thêm một trường AI tự sinh. Ý chính trong ngân hàng đã được người duyệt (C2), nên đối chiếu với danh sách có sẵn vừa rẻ vừa truy vết được.
+
+### 4.5. Chụp yêu cầu JD vào phiên lúc tạo phiên ✅
+
+**Vấn đề.** Xoá JD sẽ cascade xoá FitAssessment. Lúc chấm điểm, `loadEvaluationContext` đi theo đường `phiên → fitAssessmentId → FitAssessment → JobRequirementProfile` nên trả `undefined`. Phiên vẫn được chấm nhưng như phiên thủ công, mất mục "Theo yêu cầu JD" mà người dùng không được báo. Sửa JD sau khi tạo phiên còn tệ hơn: phiên bị chấm theo JD **mới**, không phải JD đã dùng để sinh câu hỏi.
+
+**Cách sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`domain/interview/types.ts`](../src/domain/interview/types.ts), [`models/interview-session.model.ts`](../src/models/interview-session.model.ts) | `setupData.jdSnapshot = { jobTitle, seniority, mustHaveSkills, capturedAt }` (subdocument, giới hạn độ dài 120 / 40 / 80 ký tự mỗi kỹ năng). |
+| [`services/interview/InterviewService.ts`](../src/services/interview/InterviewService.ts) | `assertFitAssessmentAcknowledged` đọc thêm `seniority`, `mustHaveSkills` của JD (cùng một lần truy vấn đã có để lấy chức danh). Hàm mới `toJdSnapshot`: `minimizeText`, cắt độ dài như `sanitizeEvaluationContext`, tối đa 15 kỹ năng, **bỏ hẳn mục bị che** (dòng có thông tin liên hệ). Tra cứu lỗi thì không chặn việc tạo phiên (giữ hành vi cũ). |
+| [`services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | `loadEvaluationContext` ưu tiên `jdSnapshot`. Phiên cũ (tạo trước 4.5) chưa có bản chụp thì tra JD sống như trước. |
+| Tài liệu | `data_model.md`, sơ đồ luồng "Chuẩn bị & tạo phiên" và "Chấm điểm & xem kết quả". |
+
+**Vì sao chụp lại mà không chặn xoá JD:** người dùng có quyền xoá dữ liệu của mình (M3, chính sách riêng tư), nên không thể bắt họ giữ JD chỉ vì còn phiên cũ. Bản chụp chỉ gồm chức danh, cấp độ, tên kỹ năng: không có dữ liệu cá nhân và không phải toàn văn JD. Muốn luyện theo JD khác thì tạo phiên mới; phiên cũ không bị sửa để kết quả luôn truy vết về đúng JD đã dùng.
+
+**Giới hạn còn lại:** bản chụp chỉ phục vụ **chấm điểm**. Bước **sinh câu hỏi** (worker, ngay sau khi tạo phiên) vẫn đọc JD + CV sống qua FitAssessment. Nếu xoá JD trong vài giây giữa lúc tạo phiên và lúc worker chạy thì phiên sinh câu theo luồng thủ công. Khoảng thời gian này rất ngắn nên chưa xử lý trong đợt này.
+
+**Test:** mới [`tests/interview/jd-snapshot.integration.test.ts`](../tests/interview/jd-snapshot.integration.test.ts) (5 test):
+- Tạo phiên → bản chụp đúng chức danh, cấp độ, cắt còn 15 kỹ năng.
+- Xoá JD + FitAssessment sau khi tạo phiên → ngữ cảnh chấm vẫn đúng như lúc tạo.
+- Sửa JD sau khi tạo phiên → bản chụp không đổi.
+- Phiên cũ không có bản chụp vẫn tra JD sống; JD đã xoá → không có ngữ cảnh (đúng hành vi cũ).
+- `toJdSnapshot` cắt độ dài, bỏ mục rỗng / không phải chuỗi / bị che.
+
+Test cổng Fit `fit-gate.unit.test.ts` vẫn pass nguyên trạng.
+
+**Kiểm chứng:** 41 file test interview / fit / selection / taxonomy / project-map: 352/352 pass; `tsc` sạch.
+
+**Hội đồng có thể hỏi:**
+- *"Đổi JD giữa chừng thì sao?"* → Phiên đã tạo luôn chấm theo bản chụp JD lúc tạo. Đổi JD nghĩa là tạo phiên mới; hai phiên có hai bản chụp riêng, nên so sánh kết quả vẫn biết mỗi phiên theo JD nào.
+- *"Lưu thêm bản chụp có trái chính sách giảm thiểu dữ liệu không?"* → Không. Chỉ lưu vài trường mô tả vị trí (không có tên công ty, không có thông tin liên hệ: dòng có thông tin liên hệ bị bỏ). Bản chụp nằm trong phiên nên bị xoá cùng phiên (retention, M3 xoá tài khoản).

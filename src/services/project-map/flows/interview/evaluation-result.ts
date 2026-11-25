@@ -24,6 +24,7 @@ export const flow: FeatureFlowSpec = {
               how: [
                 'Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.',
                 '`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.',
+                '4.5: ưu tiên bản chụp `setupData.jdSnapshot` lưu lúc tạo phiên (JD bị sửa / xoá sau đó không ảnh hưởng); phiên cũ chưa có bản chụp mới tra JD sống qua FitAssessment.',
                 'Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.',
                 'Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED (failedStage EVALUATION) kèm điểm sơ bộ 0 token (`computeProvisionalEvaluation` → provisional-evaluation.ts), giữ bản nộp, trả lại suất quota, phát `STATE_CHANGED`.'
               ],

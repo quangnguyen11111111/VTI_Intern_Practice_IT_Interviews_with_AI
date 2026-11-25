@@ -12,6 +12,7 @@
 | [`conversation-turn-logic.unit.test.ts`](conversation-turn-logic.unit.test.ts) | Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo. |
 | [`conversation-turns.integration.test.ts`](conversation-turns.integration.test.ts) | Kiểm thử API phỏng vấn hội thoại theo lượt. |
 | [`demonstrated-skill-detector.unit.test.ts`](demonstrated-skill-detector.unit.test.ts) | Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời. |
+| [`jd-snapshot.integration.test.ts`](jd-snapshot.integration.test.ts) | Kiểm thử 4.5: tạo phiên JD+CV chụp yêu cầu JD vào setupData.jdSnapshot; chấm điểm dùng bản chụp nên xoá / sửa JD sau đó không mất ngữ cảnh; phiên cũ vẫn tra JD sống. |
 | [`key-point-review.integration.test.ts`](key-point-review.integration.test.ts) | Kiểm thử Phase 4 "ý chính đạt / thiếu": GET /interviews/:id trả `keyPointReview` cho từng câu CHỈ khi phiên COMPLETED; không lộ alias / nhãn trước khi chấm; cùng quy tắc so khớp với AnswerAssessor. |
 | [`interview-analytics.integration.test.ts`](interview-analytics.integration.test.ts) | Kiểm thử API thống kê phỏng vấn. |
 | [`interview-concurrency.integration.test.ts`](interview-concurrency.integration.test.ts) | Kiểm thử chống ghi đè khi nhiều request đồng thời (optimistic locking, idempotency). |

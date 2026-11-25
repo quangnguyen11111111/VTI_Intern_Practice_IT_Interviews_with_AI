@@ -15,6 +15,16 @@ export interface InterviewSetupPayload {
   skipFitReport?: boolean;
   // Chuc danh trich tu JD (hien o phong phong van), chi co khi co fitAssessmentId.
   targetJobTitle?: string;
+  // 4.5 (Phase 4): ban chup yeu cau JD luc tao phien. Xoa / sua JD sau do khong anh huong phien nay:
+  // cham diem dung ban chup, ket qua truy vet ve dung JD da dung. Phien cu (truoc 4.5) khong co -> tra JD song.
+  jdSnapshot?: JdSnapshot;
+}
+
+export interface JdSnapshot {
+  jobTitle: string | null;
+  seniority: string | null;
+  mustHaveSkills: string[];
+  capturedAt: Date;
 }
 
 export type InterviewPracticeMode = 'TARGET' | 'CALIBRATED' | 'GAP_FOCUSED';

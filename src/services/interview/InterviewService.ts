@@ -26,6 +26,7 @@ import {
 import {
   InterviewSetupPayload,
   InterviewPracticeMode,
+  JdSnapshot,
 } from '../../domain/interview/types';
 
 import Role from '../../models/role.model';
@@ -62,10 +63,12 @@ export class InterviewService {
   async createInterviewSession(setupData: InterviewSetupPayload, userId: string) {
     let mode = setupData.mode;
     let targetJobTitle: string | undefined;
+    let jdSnapshot: JdSnapshot | undefined;
     if (setupData.fitAssessmentId) {
       const fit = await this.assertFitAssessmentAcknowledged(setupData.fitAssessmentId, userId, setupData.skipFitReport === true);
       mode = mode ?? fit?.recommendedMode;
       targetJobTitle = fit?.jobTitle;
+      jdSnapshot = fit?.jdSnapshot;
     } else {
       mode = undefined;
     }
@@ -82,6 +85,9 @@ export class InterviewService {
       ...(mode !== undefined ? { mode } : {}),
 
       ...(targetJobTitle ? { targetJobTitle: minimizeText(targetJobTitle).slice(0, 120) } : {}),
+
+      // 4.5: chup yeu cau JD vao phien -> xoa / sua JD sau nay khong lam phien mat ngu canh cham diem.
+      ...(jdSnapshot ? { jdSnapshot } : {}),
 
       ...(setupData.language !== undefined
         ? { language: setupData.language }
@@ -108,7 +114,7 @@ export class InterviewService {
     fitAssessmentId: string,
     userId: string,
     skipFitReport = false,
-  ): Promise<{ recommendedMode?: InterviewPracticeMode; jobTitle?: string } | undefined> {
+  ): Promise<{ recommendedMode?: InterviewPracticeMode; jobTitle?: string; jdSnapshot?: JdSnapshot } | undefined> {
     if (!this.fitAssessmentRepo) return undefined;
     const assessment = await this.fitAssessmentRepo.findOwned(fitAssessmentId, userId);
     if (!assessment) {
@@ -118,17 +124,23 @@ export class InterviewService {
     if (!assessment.acknowledgedAt && !skipFitReport) {
       throw new AppError('Cần xác nhận đã đọc báo cáo độ phù hợp trước khi bắt đầu phỏng vấn', 409, 'FIT_NOT_ACKNOWLEDGED');
     }
-    // Chuc danh chi de hien thi: loi tra cuu khong duoc chan viec tao phien.
+    // Chuc danh + ban chup JD: loi tra cuu khong duoc chan viec tao phien (khi do cham diem roi ve tra JD song).
     let jobTitle: string | undefined;
+    let jdSnapshot: JdSnapshot | undefined;
     if (assessment.jobProfileId && mongoose.connection.readyState === 1) {
       try {
-        const jd = await JobRequirementProfile.findById(assessment.jobProfileId).select('interviewInsights.jobTitle').lean();
-        jobTitle = jd?.interviewInsights?.jobTitle ?? undefined;
+        const jd = await JobRequirementProfile.findById(assessment.jobProfileId)
+          .select('interviewInsights.jobTitle interviewInsights.seniority interviewInsights.mustHaveSkills')
+          .lean();
+        const insights = jd?.interviewInsights;
+        jobTitle = insights?.jobTitle ?? undefined;
+        if (insights) jdSnapshot = toJdSnapshot(insights);
       } catch {
         jobTitle = undefined;
+        jdSnapshot = undefined;
       }
     }
-    return { recommendedMode: assessment.recommendedMode ?? undefined, jobTitle };
+    return { recommendedMode: assessment.recommendedMode ?? undefined, jobTitle, jdSnapshot };
   }
 
   private async validateSetupTaxonomy(
@@ -284,4 +296,22 @@ export class InterviewService {
       query,
     );
   }
+}
+
+// 4.5: ban chup yeu cau JD (khong co du lieu ca nhan): chuc danh, cap do, ky nang bat buoc. Cat do dai nhu
+// sanitizeEvaluationContext (prompt-security.ts) de ban chup luon dung duoc lam ngu canh cham diem.
+export function toJdSnapshot(insights: { jobTitle?: string | null; seniority?: string | null; mustHaveSkills?: unknown }): JdSnapshot {
+  const text = (value: unknown, max: number): string | null =>
+    typeof value === 'string' && value.trim() ? minimizeText(value).slice(0, max) : null;
+  const skills = Array.isArray(insights.mustHaveSkills) ? insights.mustHaveSkills : [];
+  return {
+    jobTitle: text(insights.jobTitle, 120),
+    seniority: text(insights.seniority, 40),
+    // Muc bi che (dong co thong tin lien he) khong phai ky nang -> bo han.
+    mustHaveSkills: skills
+      .map((skill) => text(skill, 80))
+      .filter((skill): skill is string => !!skill && !skill.includes('[REDACTED]'))
+      .slice(0, 15),
+    capturedAt: new Date(),
+  };
 }

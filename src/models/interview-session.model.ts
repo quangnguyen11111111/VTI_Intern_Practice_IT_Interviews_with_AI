@@ -111,7 +111,20 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
       strategy: { type: String, enum: ['STANDARD', 'ADAPTIVE'], default: 'STANDARD' },
       fitAssessmentId: { type: String, default: null },
       mode: { type: String, enum: ['TARGET', 'CALIBRATED', 'GAP_FOCUSED', null], default: null },
-      targetJobTitle: { type: String, maxlength: 120, default: null }
+      targetJobTitle: { type: String, maxlength: 120, default: null },
+      // 4.5: ban chup yeu cau JD luc tao phien (xem InterviewSetupPayload.jdSnapshot).
+      jdSnapshot: {
+        type: new Schema(
+          {
+            jobTitle: { type: String, maxlength: 120, default: null },
+            seniority: { type: String, maxlength: 40, default: null },
+            mustHaveSkills: { type: [{ type: String, maxlength: 80 }], default: [] },
+            capturedAt: { type: Date, required: true },
+          },
+          { _id: false }
+        ),
+        default: undefined,
+      }
     },
     conversation: {
       type: new Schema(

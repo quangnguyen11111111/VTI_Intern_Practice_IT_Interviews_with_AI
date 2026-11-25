@@ -283,8 +283,20 @@ export class InterviewOperationProcessor {
   }
 
   // Tom tat vi tri tu JD (chi khi phien co fitAssessmentId); khong co thi tra undefined, cham nhu cu.
+  // 4.5: uu tien ban chup JD luu trong phien (khong doi khi JD bi sua / xoa); phien cu chua co ban chup -> tra JD song
+  // qua FitAssessment (JD da xoa thi khong co ngu canh, cham nhu phien thu cong).
   private async loadEvaluationContext(sessionId: mongoose.Types.ObjectId): Promise<EvaluationContext | undefined> {
-    const session = await InterviewSessionModel.findById(sessionId).select('setupData.fitAssessmentId').lean();
+    const session = await InterviewSessionModel.findById(sessionId)
+      .select('setupData.fitAssessmentId setupData.jdSnapshot')
+      .lean();
+    const snapshot = session?.setupData?.jdSnapshot;
+    if (snapshot) {
+      return {
+        position: snapshot.jobTitle ?? null,
+        seniority: snapshot.seniority ?? null,
+        mustHaveSkills: snapshot.mustHaveSkills ?? [],
+      };
+    }
     const fitAssessmentId = session?.setupData?.fitAssessmentId;
     if (!fitAssessmentId || !mongoose.isValidObjectId(fitAssessmentId)) return undefined;
     const assessment = await FitAssessment.findById(fitAssessmentId).select('jobProfileId').lean();

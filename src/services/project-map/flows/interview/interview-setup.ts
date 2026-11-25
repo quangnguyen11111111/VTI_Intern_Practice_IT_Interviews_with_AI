@@ -96,10 +96,11 @@ export const flow: FeatureFlowSpec = {
                       does: 'Lấy các trường cấu hình từ body, gọi `interviewService.createInterviewSession` và trả 201 kèm phiên vừa tạo.',
                       children: [
                         service('Tạo InterviewSession (PENDING)', 'services/interview/InterviewService.ts', {
-                          symbols: ['createInterviewSession', 'assertFitAssessmentAcknowledged', 'validateSetupTaxonomy'],
+                          symbols: ['createInterviewSession', 'assertFitAssessmentAcknowledged', 'validateSetupTaxonomy', 'toJdSnapshot'],
                           does: 'Kiểm tra cấu hình hợp lệ rồi tạo bản ghi phiên ở trạng thái PENDING (chưa có câu hỏi).',
                           how: [
                             'Có `fitAssessmentId`: `assertFitAssessmentAcknowledged` kiểm tra báo cáo thuộc người dùng và đã được xác nhận đọc (trừ khi `skipFitReport`), lấy chế độ gợi ý nếu người dùng không chọn.',
+                            '4.5: chụp yêu cầu JD (chức danh, cấp độ, ≤ 15 kỹ năng bắt buộc; `toJdSnapshot` cắt độ dài, bỏ dòng có thông tin liên hệ) vào `setupData.jdSnapshot` để kết quả luôn truy vết về đúng JD đã dùng.',
                             'Không có JD dạng chữ: `validateSetupTaxonomy` kiểm tra vị trí, cấp độ, công nghệ tồn tại và đang hoạt động (sai → 400).',
                             'Làm sạch dữ liệu cấu hình rồi lưu phiên mới (PENDING, version 0) và trả về.'
                           ],
