@@ -892,6 +892,99 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": ["Profile"],
+        "summary": "Delete own account (M3)",
+        "description": "Permanently deletes the authenticated account and every record owned by it (CV/JD profiles, fit assessments incl. tailored CV drafts, interview sessions, questions, submissions, evaluation results, operations, quota records, refresh tokens, OTPs) in one transaction. Password accounts must send the current password; Google-only accounts must send confirmation \"XOA TAI KHOAN\".",
+        "operationId": "deleteCurrentAccount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "confirmation": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account and owned data deleted; data.deleted holds per-collection counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "deleted": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong password (ACCOUNT_DELETE_PASSWORD_INVALID), wrong confirmation (ACCOUNT_DELETE_CONFIRMATION_INVALID) or unknown body field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized or account no longer active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

@@ -17,6 +17,8 @@ export const events = [
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',
   'intake.extraction_fallback',
+  // M3: xoa tai khoan / job retention — chi so dem, actorIdHash.
+  'account.deleted', 'retention.dry_run', 'retention.failed',
   // P4-21: chuyen giong noi thanh chu — chi so do, khong bao gio co noi dung loi noi.
   'stt.transcribed', 'stt.suspect_output', 'stt.failed',
 ] as const;
@@ -40,6 +42,9 @@ export interface LogFields {
   created?: number;
   updated?: number;
   skippedKnown?: number;
+  deleted?: number;
+  contentEligible?: number;
+  recordEligible?: number;
   reasonCode?: string;
   schemaPath?: string;
   // P4-21 (STT)

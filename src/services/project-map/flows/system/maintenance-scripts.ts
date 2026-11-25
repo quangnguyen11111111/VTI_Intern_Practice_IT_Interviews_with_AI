@@ -47,7 +47,7 @@ export const flow: FeatureFlowSpec = {
     service('Dọn dữ liệu cũ (RETENTION_MUTATION_ENABLED)', 'services/retention/DataRetentionService.ts', {
       symbols: ['runRetentionBatch'],
       does: 'Xoá / ẩn danh dữ liệu quá hạn lưu trữ theo chính sách, chạy từng lô nhỏ. Mặc định chỉ "chạy thử" vì `RETENTION_MUTATION_ENABLED=false`.',
-      note: 'Hiện CHƯA được gắn vào server hay job nào; chỉ test `ai-ownership-retention` dùng. Chính sách xem `docs/data-retention.md`.',
+      note: 'Từ M3 (25/11/2026) job `RETENTION_DRY_RUN` gọi mỗi 24 giờ ở chế độ dry-run (chỉ đếm, không xoá). Xoá thật chưa bật, cần duyệt theo `docs/data-retention.md`.',
       children: [
         service('Chính sách lưu trữ', 'services/retention/retention-policy.ts', {
           symbols: ['TERMINAL_STATUSES'],

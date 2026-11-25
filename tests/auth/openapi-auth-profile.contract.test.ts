@@ -34,6 +34,7 @@ describe('OpenAPI Auth & Profile Contract Tests', () => {
       { path: '/api/v1/auth/password/reset', method: 'post' },
       { path: '/api/v1/profile', method: 'get' },
       { path: '/api/v1/profile', method: 'patch' },
+      { path: '/api/v1/profile', method: 'delete' },
     ];
 
     for (const { path: routePath, method } of requiredEndpoints) {
@@ -59,6 +60,7 @@ describe('OpenAPI Auth & Profile Contract Tests', () => {
       { path: '/api/v1/auth/password', method: 'patch' },
       { path: '/api/v1/profile', method: 'get' },
       { path: '/api/v1/profile', method: 'patch' },
+      { path: '/api/v1/profile', method: 'delete' },
     ];
 
     for (const { path: routePath, method } of protectedEndpoints) {

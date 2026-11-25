@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { getProfile, logout, setCvConsent, updateProfile } from '../auth/apiClient';
+import { clearLocalSession, getProfile, logout, setCvConsent, updateProfile } from '../auth/apiClient';
+import { DeleteAccountSection } from '../features/Profile/DeleteAccountSection';
 import { useAuthStore } from '../auth/authStore';
 import {
   PROFILE_LEVEL_OPTIONS,
@@ -346,6 +347,13 @@ export function ProfilePage() {
             )}
           </div>
         </section>
+
+        <DeleteAccountSection
+          onDeleted={() => {
+            clearLocalSession();
+            navigate('/login', { replace: true });
+          }}
+        />
       </main>
     </div>
   );

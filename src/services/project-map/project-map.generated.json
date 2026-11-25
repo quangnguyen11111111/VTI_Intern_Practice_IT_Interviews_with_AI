@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 590,
-    "files": 349
+    "nodes": 595,
+    "files": 351
   },
   "features": [
     {
@@ -859,8 +859,8 @@
       "id": "profile",
       "title": "Hồ sơ cá nhân",
       "group": "USER",
-      "summary": "Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu) và bật / tắt \"đồng ý xử lý CV\". Chưa bật đồng ý thì không tải CV lên được.",
-      "nodeCount": 11,
+      "summary": "Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt \"đồng ý xử lý CV\" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được.",
+      "nodeCount": 15,
       "children": [
         {
           "id": "profile.0",
@@ -940,11 +940,65 @@
                 },
                 {
                   "id": "profile.0.0.2",
-                  "title": "POST /api/v1/profile/cv-consent",
+                  "title": "DELETE /api/v1/profile",
                   "layer": "route",
                   "children": [
                     {
                       "id": "profile.0.0.2.0",
+                      "title": "Kiểm tra body",
+                      "layer": "validator",
+                      "children": [],
+                      "file": "src/validators/profile.validator.ts",
+                      "symbols": [
+                        "deleteAccountSchema"
+                      ],
+                      "does": "Chỉ nhận `password` (≤ 128 ký tự) và `confirmation` (≤ 40 ký tự); trường nào bắt buộc do service quyết định."
+                    },
+                    {
+                      "id": "profile.0.0.2.1",
+                      "title": "Xoá tài khoản",
+                      "layer": "controller",
+                      "children": [],
+                      "file": "src/controllers/profile.controller.ts",
+                      "symbols": [
+                        "deleteAccountHandler"
+                      ],
+                      "does": "Gọi `deleteAccount(userId, body)`, trả số bản ghi đã xoá theo từng loại dữ liệu."
+                    },
+                    {
+                      "id": "profile.0.0.2.2",
+                      "title": "Xoá tài khoản và mọi dữ liệu liên quan",
+                      "layer": "service",
+                      "children": [],
+                      "file": "src/services/auth/account-deletion.ts",
+                      "symbols": [
+                        "deleteAccount",
+                        "ACCOUNT_DELETION_CONFIRMATION"
+                      ],
+                      "does": "Xác nhận lại danh tính rồi xoá trong MỘT transaction toàn bộ dữ liệu của người đó và tài khoản; lỗi giữa chừng thì không mất gì.",
+                      "how": [
+                        "Tài khoản có mật khẩu: so mật khẩu bằng bcrypt, sai → 400 `ACCOUNT_DELETE_PASSWORD_INVALID`. Tài khoản chỉ Google: phải gõ đúng \"XOA TAI KHOAN\".",
+                        "Xoá: phiên phỏng vấn và mọi thứ gắn với phiên (câu hỏi, bản nộp, kết quả chấm, outbox, thao tác nền, lượt dùng AI, sổ quota) → CV, JD, báo cáo Fit (gồm CV theo JD) → hạn mức ngày → refresh token, OTP → tài khoản.",
+                        "Log chỉ ghi tổng số bản ghi đã xoá và hash của id, không ghi email."
+                      ],
+                      "note": "Token truy cập cũ hết dùng được ngay vì `authenticate` không còn tìm thấy tài khoản."
+                    }
+                  ],
+                  "file": "src/routes/profile.route.ts",
+                  "endpoint": {
+                    "method": "DELETE",
+                    "path": "/",
+                    "fullPath": "/api/v1/profile"
+                  },
+                  "does": "Cửa vào xoá hẳn tài khoản của chính người đang đăng nhập (M3). Body `{ password?, confirmation? }`, trường lạ bị từ chối."
+                },
+                {
+                  "id": "profile.0.0.3",
+                  "title": "POST /api/v1/profile/cv-consent",
+                  "layer": "route",
+                  "children": [
+                    {
+                      "id": "profile.0.0.3.0",
                       "title": "Đồng ý xử lý CV",
                       "layer": "controller",
                       "children": [],
@@ -968,9 +1022,10 @@
               "symbols": [
                 "getProfile",
                 "updateProfile",
-                "setCvConsent"
+                "setCvConsent",
+                "deleteAccount"
               ],
-              "does": "Ba hàm gọi backend: lấy hồ sơ (GET /profile), sửa hồ sơ (PATCH /profile), bật / tắt đồng ý CV (POST /profile/cv-consent)."
+              "does": "Bốn hàm gọi backend: lấy hồ sơ (GET /profile), sửa hồ sơ (PATCH /profile), bật / tắt đồng ý CV (POST /profile/cv-consent), xoá tài khoản (DELETE /profile)."
             }
           ],
           "file": "client/src/pages/ProfilePage.tsx",
@@ -981,7 +1036,8 @@
           "how": [
             "Khi mở trang gọi `getProfile()` rồi đổ dữ liệu vào form (react-hook-form).",
             "Bấm lưu gọi `updateProfile`; thành công thì cập nhật user trong `useAuthStore` để Header hiện tên mới.",
-            "Công tắc đồng ý CV gọi `setCvConsent(true/false)` và hiện lỗi riêng nếu thất bại."
+            "Công tắc đồng ý CV gọi `setCvConsent(true/false)` và hiện lỗi riêng nếu thất bại.",
+            "Khối \"Xoá tài khoản\" (`DeleteAccountSection`): nhập mật khẩu hoặc gõ \"XOA TAI KHOAN\", gọi `deleteAccount`, xong thì xoá phiên trên trình duyệt và về /login."
           ]
         },
         {
@@ -7489,7 +7545,7 @@
       "title": "Outbox & job nền",
       "group": "SYSTEM",
       "summary": "Mẫu thiết kế cho mọi việc tốn thời gian (gọi AI sinh câu hỏi, chấm điểm). Thay vì làm ngay trong request, server ghi \"lệnh\" (OperationRecord) và \"việc cần làm\" (OutboxEvent) trong CÙNG một transaction với thay đổi trạng thái phiên, rồi trả 202 ngay. Dispatcher chuyển việc sang hàng đợi Agenda, worker xử lý (có khoá theo thời hạn, thử lại khi lỗi tạm thời), xong thì báo client qua SSE. Lợi ích: không mất lệnh khi server sập, không xử lý trùng, request không bị treo chờ AI. Xem ADR 003.",
-      "nodeCount": 13,
+      "nodeCount": 14,
       "children": [
         {
           "id": "outbox-jobs.0",
@@ -7577,6 +7633,18 @@
                   ],
                   "does": "Job lặp 24 giờ (không qua Outbox): đề xuất kỹ năng mới từ các từ không khớp trong CV / JD.",
                   "note": "Chi tiết xem chức năng \"Admin: cây kỹ năng\"."
+                },
+                {
+                  "id": "outbox-jobs.1.0.3",
+                  "title": "RETENTION_DRY_RUN (24h)",
+                  "layer": "job",
+                  "children": [],
+                  "file": "src/domain/jobs/handlers/RetentionDryRunJobHandler.ts",
+                  "symbols": [
+                    "handle"
+                  ],
+                  "does": "Job lặp 24 giờ (M3): đếm số phiên đã quá hạn xoá nội dung / xoá hẳn theo chính sách lưu trữ, ghi log số đếm. Không xoá gì.",
+                  "note": "Gọi `runRetentionBatch({ dryRun: true })`; lỗi chỉ ghi log `retention.failed`, không làm sập hàng đợi."
                 }
               ],
               "file": "src/infrastructure/jobs/AgendaJobScheduler.ts",
@@ -8021,7 +8089,7 @@
             "runRetentionBatch"
           ],
           "does": "Xoá / ẩn danh dữ liệu quá hạn lưu trữ theo chính sách, chạy từng lô nhỏ. Mặc định chỉ \"chạy thử\" vì `RETENTION_MUTATION_ENABLED=false`.",
-          "note": "Hiện CHƯA được gắn vào server hay job nào; chỉ test `ai-ownership-retention` dùng. Chính sách xem `docs/data-retention.md`."
+          "note": "Từ M3 (25/11/2026) job `RETENTION_DRY_RUN` gọi mỗi 24 giờ ở chế độ dry-run (chỉ đếm, không xoá). Xoá thật chưa bật, cần duyệt theo `docs/data-retention.md`."
         }
       ]
     }
@@ -8184,7 +8252,7 @@
     "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).",
     "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService).",
     "src/controllers/level.controller.ts": "Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).",
-    "src/controllers/profile.controller.ts": "Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent).",
+    "src/controllers/profile.controller.ts": "Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent), xoá tài khoản (M3).",
     "src/controllers/role.controller.ts": "Nhận request API danh mục vị trí công việc (xem; admin thêm/sửa/xoá).",
     "src/controllers/speech.controller.ts": "`POST /interviews/:id/transcribe`: gọi TranscriptionService, trả bản chữ; không đổi trạng thái phiên.",
     "src/controllers/technology.controller.ts": "Nhận request API danh mục công nghệ (xem; admin thêm/sửa/xoá).",
@@ -8194,6 +8262,7 @@
     "src/domain/interview/types.ts": "Kiểu domain dùng chung: interface `IAiProvider` (generateQuestions, evaluateAnswers, extractDocument tuỳ chọn), DTO câu hỏi/đánh giá.",
     "src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts": "Job `EVALUATE_ANSWERS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'SUBMIT_ANSWERS') (chấm điểm bằng AI).",
     "src/domain/jobs/handlers/GenerateQuestionJobHandler.ts": "Job `GENERATE_QUESTIONS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho InterviewOperationProcessor.process(operationId, 'GENERATE_QUESTIONS') (ngân hàng câu hỏi + AI dự phòng).",
+    "src/domain/jobs/handlers/RetentionDryRunJobHandler.ts": "Job hằng ngày (M3) chạy DataRetentionService.runRetentionBatch ở chế độ DRY-RUN: chỉ đếm số phiên đã quá hạn xoá nội dung / xoá hẳn, ghi RetentionRun + log số đếm; KHÔNG xoá gì.",
     "src/domain/jobs/handlers/TaxonomyProposalJobHandler.ts": "Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode `PENDING_REVIEW` cho admin duyệt.",
     "src/domain/jobs/IJobHandler.ts": "Interface cho một job chạy nền (tên job + hàm xử lý).",
     "src/domain/jobs/IJobScheduler.ts": "Interface scheduler (đăng ký handler, lên lịch job).",
@@ -8264,7 +8333,7 @@
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
     "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry",
     "src/routes/level.route.ts": "Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
-    "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · POST /cv-consent",
+    "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · DELETE / (xoá tài khoản, M3) · POST /cv-consent",
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/technology.route.ts": "Khai báo API danh mục công nghệ (/api/v1/technologies). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/scripts/check-failed-ai-attempts.ts": "Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất.",
@@ -8295,6 +8364,7 @@
     "src/services/ai/SystemPromptService.ts": "Admin system prompt: tạo draft, publish (idempotent), rollback, lấy bản published; bản archived không publish lại.",
     "src/services/audit/audited-mutation.ts": "Bọc thao tác ghi nghiệp vụ + audit SUCCESS trong một transaction; unique requestId/action chống trùng.",
     "src/services/audit/AuditService.ts": "Ghi nhật ký kiểm toán (ai làm gì, lên tài nguyên nào, kết quả).",
+    "src/services/auth/account-deletion.ts": "Xoá tài khoản theo yêu cầu của chính người dùng (M3): xác nhận lại danh tính, rồi xoá hẳn trong MỘT transaction mọi dữ liệu gắn với người đó (CV, JD, Fit, CV theo JD, phiên phỏng vấn, hạn mức, token) và tài khoản.",
     "src/services/auth/account-security.ts": "Admin khoá tài khoản (có audit log) và người dùng đổi mật khẩu (tăng credentialVersion để vô hiệu token cũ).",
     "src/services/auth/google-login.ts": "Đăng nhập bằng Google: xác minh ID token, tạo hoặc liên kết tài khoản, cấp cặp JWT.",
     "src/services/auth/GoogleIdentityService.ts": "Xác minh Google ID token (Google Identity Services) và ánh xạ sang user.",
@@ -8342,7 +8412,7 @@
     "src/services/question/QuestionReviewService.ts": "Kiểm duyệt nháp theo 5 tiêu chí (SCOPE, SKILL_ALIGNMENT, CLARITY, KEY_POINTS_WEIGHT, DUPLICATE).",
     "src/services/quota/InterviewQuotaService.ts": "Service quota phỏng vấn (reserve / commit / release) và `interviewGenerateQuotaKey` (khoá một lượt quota của một phiên, dùng chung cho middleware và worker hoàn lượt).",
     "src/services/quota/SttQuotaService.ts": "Hạn mức STT theo ngày (reserve +1 có điều kiện / release −1).",
-    "src/services/retention/DataRetentionService.ts": "Dọn dữ liệu theo chính sách retention. Không file nào trong `src/` import; chỉ test `ai-ownership-retention` dùng (mặc định `RETENTION_MUTATION_ENABLED=false`).",
+    "src/services/retention/DataRetentionService.ts": "Dọn dữ liệu theo chính sách retention. Job RetentionDryRunJobHandler gọi mỗi ngày ở chế độ dry-run (M3, chỉ đếm); xoá thật cần `RETENTION_MUTATION_ENABLED=true` + `RETENTION_APPROVAL_ID`.",
     "src/services/retention/retention-policy.ts": "Hằng số chính sách retention.",
     "src/services/selection/AdaptivePlanner.ts": "SessionPlan thích ứng: `createInitialPlan`, `replan` (điều chỉnh độ khó), `resolveNext`.",
     "src/services/selection/AdaptiveQuestionPicker.ts": "Phỏng vấn hội thoại: chọn TRỄ một câu trong kho cho lượt kế tiếp, dựa trên tín hiệu từ câu trả lời trước (độ khó đã điều chỉnh, kỹ năng đã thể hiện / khai không đúng). 0 token; trả null nếu kho cạn để nơi gọi dùng câu dự phòng.",

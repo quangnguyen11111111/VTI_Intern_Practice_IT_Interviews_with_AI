@@ -403,3 +403,31 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 - *"Làm sao biết AI chấm ổn định?"* → Chấm lại cùng 25 câu trả lời 3 lần (13/15 lần gọi xong): độ lệch chuẩn trung bình 0,2 điểm, lớn nhất 0,71 (thang 10), dưới ngưỡng 1,0 đặt ra trước khi đo. Số liệu và script để chạy lại có trong repo.
 - *"Đúng so với cái gì?"* → So với khoảng điểm người gán cho 5 loại câu trả lời; 98,5% điểm rơi đúng khoảng. Hạn chế: nhãn do một người gán, bộ nhỏ (25 câu), chỉ tiếng Việt, chỉ một model.
 - *"Sao không chấm nhiều hơn?"* → Key Gemini miễn phí có hạn mức ngày; mỗi lần gọi chấm cả 5 câu (đúng như production) nên 15 lần gọi là đủ cho 3 vòng. Script chạy tiếp được nên có thể tăng `--runs` qua nhiều ngày.
+
+## Phase 3 (nhánh `feature/REVIEW-3-du-lieu-ca-nhan-va-bao-mat`)
+
+### M3. Xoá tài khoản + job retention chạy thử hằng ngày ✅
+
+**Vấn đề.** Không có cách nào để người dùng xoá tài khoản và dữ liệu cá nhân (checklist P1-3; `docs/data-retention.md` ghi "not yet wired"). `DataRetentionService` viết xong nhưng không job nào gọi.
+
+**Cách sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/services/auth/account-deletion.ts`](../src/services/auth/account-deletion.ts) (mới) | `deleteAccount(userId, { password?, confirmation? })`. **Xác nhận lại**: tài khoản có mật khẩu → bcrypt so mật khẩu (sai → 400 `ACCOUNT_DELETE_PASSWORD_INVALID`); tài khoản chỉ Google → phải gõ `XOA TAI KHOAN` (sai → 400 `ACCOUNT_DELETE_CONFIRMATION_INVALID`). Sau đó **một transaction** xoá 17 loại bản ghi: phiên phỏng vấn + câu hỏi, bản nộp, kết quả chấm, outbox, OperationRecord, ProviderUsageAttempt, UserQuotaLedger; CandidateProfile, JobRequirementProfile, FitAssessment (gồm bản nháp CV theo JD); quota phỏng vấn / tải JD-CV / giọng nói; RefreshToken, PasswordResetOtp; cuối cùng User. Trả số bản ghi đã xoá theo loại. Log `account.deleted` chỉ có tổng số + `actorIdHash`. |
+| [`routes/profile.route.ts`](../src/routes/profile.route.ts), [`controllers/profile.controller.ts`](../src/controllers/profile.controller.ts), [`validators/profile.validator.ts`](../src/validators/profile.validator.ts) | `DELETE /api/v1/profile` (bắt buộc đăng nhập; body strict, trường lạ → 400). |
+| [`src/domain/jobs/handlers/RetentionDryRunJobHandler.ts`](../src/domain/jobs/handlers/RetentionDryRunJobHandler.ts) (mới) + `server.ts`, `config/di.ts` | Job `RETENTION_DRY_RUN` mỗi 24 giờ gọi `runRetentionBatch({ dryRun: true, limit: 100 })`, log `retention.dry_run` (số phiên quá hạn xoá nội dung / xoá hẳn). **Không xoá gì**; xoá thật vẫn cần `RETENTION_MUTATION_ENABLED` + `RETENTION_APPROVAL_ID` và một quyết định riêng. Lỗi chỉ log `retention.failed`. |
+| Client [`features/Profile/DeleteAccountSection.tsx`](../client/src/features/Profile/DeleteAccountSection.tsx) (mới) + `ProfilePage.tsx`, `auth/apiClient.ts` | Khối "Xoá tài khoản" cuối trang hồ sơ: nói rõ dữ liệu nào bị xoá; ô mật khẩu hoặc ô gõ cụm xác nhận; nút chỉ bật khi đã nhập; xong thì xoá phiên trên trình duyệt và về `/login`. Client không biết tài khoản có mật khẩu hay không nên hiện cả hai ô; server dùng ô phù hợp. |
+| Tài liệu | `openapi-auth-profile.json` (thêm `delete`), `data-retention.md` (bảng dữ liệu + mục CV + mục "Runtime gate"), sơ đồ luồng "Hồ sơ cá nhân", "Outbox & job", "Script bảo trì", README 7 thư mục. |
+
+**Test:**
+- [`tests/auth/account-deletion.integration.test.ts`](../tests/auth/account-deletion.integration.test.ts) (5 test, replica set thật vì dùng transaction): cần đăng nhập; sai mật khẩu không xoá gì; đúng mật khẩu → **mỗi collection trong 16 collection còn đúng 1 bản ghi của người kia**, User bị xoá, token cũ gọi `/profile` ra 401; tài khoản Google phải gõ đúng cụm xác nhận (không phân biệt hoa thường); trường lạ bị từ chối.
+- [`tests/security/retention-dry-run-job.unit.test.ts`](../tests/security/retention-dry-run-job.unit.test.ts): job luôn gọi `dryRun: true`; lỗi không ném.
+- Client [`DeleteAccountSection.test.tsx`](../client/src/features/Profile/DeleteAccountSection.test.tsx): nút chỉ bật khi đủ điều kiện; thành công gọi `onDeleted`; lỗi hiện thông báo.
+
+**Giữ lại có chủ đích (không xoá khi xoá tài khoản):** `AuditLog` của thao tác admin (người dùng thường không có), `RetentionRun` (chỉ số đếm, không có danh tính), log ứng dụng (đã lọc, vòng đời 30 ngày), bản sao lưu (≤ 90 ngày). Đã ghi trong `data-retention.md`.
+
+**Hội đồng có thể hỏi:**
+- *"Xoá giữa chừng bị lỗi thì sao?"* → Cả 17 lệnh xoá nằm trong một transaction MongoDB (đó là lý do dự án bắt buộc replica set): lỗi ở đâu thì quay lại toàn bộ, không có trạng thái "xoá một nửa".
+- *"Kẻ lấy được token có xoá được tài khoản người khác không?"* → Chỉ xoá được tài khoản của chính token đó, và vẫn phải nhập đúng mật khẩu (hoặc gõ cụm xác nhận với tài khoản Google). Id người dùng lấy từ token, không nhận từ body.
+- *"Sao job retention chỉ chạy thử?"* → Xoá dữ liệu theo thời hạn là quyết định chính sách (cần người có thẩm quyền duyệt thời hạn). Job hằng ngày cho số liệu thật để duyệt; bật xoá thật cần hai biến môi trường, không thể vô tình bật khi deploy.

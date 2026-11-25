@@ -54,3 +54,13 @@ export type UpdateProfileInput = z.infer<typeof updateProfileBodySchema>;
 
 export const cvConsentBodySchema = z.object({ granted: z.boolean() }).strict();
 export const cvConsentSchema = z.object({ body: cvConsentBodySchema });
+
+// M3: xoa tai khoan. Tai khoan co mat khau -> password; tai khoan chi Google -> confirmation ("XOA TAI KHOAN").
+// Service quyet dinh truong nao bat buoc (biet tai khoan co mat khau hay khong), o day chi gioi han do dai.
+export const deleteAccountBodySchema = z
+  .object({
+    password: z.string().max(128).optional(),
+    confirmation: z.string().trim().max(40).optional(),
+  })
+  .strict();
+export const deleteAccountSchema = z.object({ body: deleteAccountBodySchema });

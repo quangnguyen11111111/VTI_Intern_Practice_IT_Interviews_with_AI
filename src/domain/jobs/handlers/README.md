@@ -10,4 +10,5 @@
 |---|---|
 | [`EvaluateAnswersJobHandler.ts`](EvaluateAnswersJobHandler.ts) | Job `EVALUATE_ANSWERS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho `InterviewOperationProcessor.process(…, 'SUBMIT_ANSWERS')` (chấm điểm bằng AI). |
 | [`GenerateQuestionJobHandler.ts`](GenerateQuestionJobHandler.ts) | Job `GENERATE_QUESTIONS`: nhận `operationId` từ OutboxDispatcher và uỷ quyền cho `InterviewOperationProcessor.process` (ngân hàng câu hỏi + AI dự phòng). |
+| [`RetentionDryRunJobHandler.ts`](RetentionDryRunJobHandler.ts) | Job hằng ngày (M3) chạy DataRetentionService.runRetentionBatch ở chế độ DRY-RUN: chỉ đếm số phiên đã quá hạn xoá nội dung / xoá hẳn, ghi RetentionRun + log số đếm; KHÔNG xoá gì. |
 | [`TaxonomyProposalJobHandler.ts`](TaxonomyProposalJobHandler.ts) | Job `TAXONOMY_PROPOSAL_SCAN` (24h): gom `unmappedTerms` từ CV/JD thành SkillNode `PENDING_REVIEW` cho admin duyệt. |

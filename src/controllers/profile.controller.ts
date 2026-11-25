@@ -1,6 +1,7 @@
-// Tác dụng: Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent).
+// Tác dụng: Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent), xoá tài khoản (M3).
 import { Request, Response } from 'express';
 import { getCurrentProfile, updateCurrentProfile, setCvConsent } from '../services/auth/ProfileService';
+import { deleteAccount } from '../services/auth/account-deletion';
 import { ApiResponse } from '../types/response.type';
 import { SafeUser } from '../types/auth.type';
 
@@ -28,4 +29,10 @@ export const setCvConsentHandler = async (req: Request, res: Response): Promise<
     data: profile,
   };
   res.status(200).json(response);
+};
+
+// M3: xoa han tai khoan + moi du lieu gan voi tai khoan (xem services/auth/account-deletion.ts).
+export const deleteAccountHandler = async (req: Request, res: Response): Promise<void> => {
+  const deleted = await deleteAccount(req.user!._id.toString(), req.body);
+  res.status(200).json({ success: true, message: 'Đã xoá tài khoản và toàn bộ dữ liệu liên quan', data: { deleted } });
 };

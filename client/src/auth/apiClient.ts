@@ -165,3 +165,9 @@ export const updateProfile = (body: unknown) =>
 
 export const setCvConsent = (granted: boolean) =>
   request<User>('profile/cv-consent', { method: 'POST', body: JSON.stringify({ granted }) });
+
+// M3: xoa tai khoan. Server da xoa refresh token; o day chi don phien phia trinh duyet.
+export const deleteAccount = (body: { password?: string; confirmation?: string }) =>
+  request<{ deleted: Record<string, number> }>('profile', { method: 'DELETE', body: JSON.stringify(body) });
+
+export const clearLocalSession = () => invalidateSession();

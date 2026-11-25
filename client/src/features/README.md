@@ -28,4 +28,5 @@
 | [`InterviewResult/`](InterviewResult/README.md) | Kết quả một buổi phỏng vấn: điểm, radar, nhận xét, lộ trình học, độ phủ JD. |
 | [`InterviewRoom/`](InterviewRoom/README.md) | Phòng phỏng vấn: ConversationRoom (dạng chat, phiên mới) và InterviewRoom (dạng bài thi, phiên cũ). |
 | [`InterviewSetup/`](InterviewSetup/README.md) | Chuẩn bị phỏng vấn: stepper 4 bước JD → CV → báo cáo Fit → chọn chế độ & bắt đầu, hoặc tab thủ công. |
+| [`Profile/`](Profile/README.md) | Khối trên trang hồ sơ cá nhân: xoá tài khoản (M3). |
 | [`TailoredCv/`](TailoredCv/README.md) | Soạn "CV theo JD": sửa CV, chèn gợi ý, xem điểm ước tính, xuất DOCX / in PDF. |

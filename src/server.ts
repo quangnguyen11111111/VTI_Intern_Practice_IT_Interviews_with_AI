@@ -20,6 +20,7 @@ import { container } from "./config/di";
 import { GenerateQuestionJobHandler } from "./domain/jobs/handlers/GenerateQuestionJobHandler";
 import { EvaluateAnswersJobHandler } from "./domain/jobs/handlers/EvaluateAnswersJobHandler";
 import { TaxonomyProposalJobHandler } from "./domain/jobs/handlers/TaxonomyProposalJobHandler";
+import { RetentionDryRunJobHandler, RETENTION_DRY_RUN_JOB } from "./domain/jobs/handlers/RetentionDryRunJobHandler";
 import { AgendaJobScheduler } from "./infrastructure/jobs/AgendaJobScheduler";
 import { OutboxDispatcher } from "./infrastructure/jobs/OutboxDispatcher";
 
@@ -37,12 +38,15 @@ const startServer = async () => {
     jobScheduler.registerHandler(container.resolve(GenerateQuestionJobHandler));
     jobScheduler.registerHandler(container.resolve(EvaluateAnswersJobHandler));
     jobScheduler.registerHandler(container.resolve(TaxonomyProposalJobHandler));
+    jobScheduler.registerHandler(container.resolve(RetentionDryRunJobHandler));
     
     // Start Queue
     await jobScheduler.start();
 
     // P0-13: gom unmappedTerms thanh SkillNode PENDING_REVIEW moi ngay.
     await jobScheduler.scheduleRecurring("24 hours", "TAXONOMY_PROPOSAL_SCAN", {});
+    // M3: dem du lieu qua han retention moi ngay (CHI dry-run, khong xoa); bat xoa that can duyet rieng.
+    await jobScheduler.scheduleRecurring("24 hours", RETENTION_DRY_RUN_JOB, {});
     const outboxDispatcher = container.resolve(OutboxDispatcher);
     await outboxDispatcher.start();
 

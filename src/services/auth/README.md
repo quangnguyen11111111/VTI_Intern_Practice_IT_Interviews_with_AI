@@ -8,6 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`account-deletion.ts`](account-deletion.ts) | Xoá tài khoản theo yêu cầu của chính người dùng (M3): xác nhận lại danh tính, rồi xoá hẳn trong MỘT transaction mọi dữ liệu gắn với người đó (CV, JD, Fit, CV theo JD, phiên phỏng vấn, hạn mức, token) và tài khoản. |
 | [`account-security.ts`](account-security.ts) | Admin khoá tài khoản (có audit log) và người dùng đổi mật khẩu (tăng credentialVersion để vô hiệu token cũ). |
 | [`auth-shared.ts`](auth-shared.ts) | Hằng số và hàm dùng chung cho các file auth: hash giả để so sánh thời gian cố định, kiểm tra định danh refresh token, chuyển user sang dạng an toàn để trả về client. |
 | [`AuthService.ts`](AuthService.ts) | Cửa ngõ của nghiệp vụ xác thực: gom và xuất lại (re-export) các hàm auth từ các file con (đăng ký/đăng nhập, refresh/đăng xuất, khoá tài khoản/đổi mật khẩu, quên mật khẩu, Google). Controller và test import từ file này nên không cần biết hàm nằm ở file con nào. |

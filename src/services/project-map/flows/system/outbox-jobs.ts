@@ -56,6 +56,11 @@ export const flow: FeatureFlowSpec = {
               symbols: ['handle'],
               does: 'Job lặp 24 giờ (không qua Outbox): đề xuất kỹ năng mới từ các từ không khớp trong CV / JD.',
               note: 'Chi tiết xem chức năng "Admin: cây kỹ năng".'
+            }),
+            job('RETENTION_DRY_RUN (24h)', 'domain/jobs/handlers/RetentionDryRunJobHandler.ts', {
+              symbols: ['handle'],
+              does: 'Job lặp 24 giờ (M3): đếm số phiên đã quá hạn xoá nội dung / xoá hẳn theo chính sách lưu trữ, ghi log số đếm. Không xoá gì.',
+              note: 'Gọi `runRetentionBatch({ dryRun: true })`; lỗi chỉ ghi log `retention.failed`, không làm sập hàng đợi.'
             })
           ]
         })

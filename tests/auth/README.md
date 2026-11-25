@@ -8,6 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`account-deletion.integration.test.ts`](account-deletion.integration.test.ts) | Kiểm thử M3 xoá tài khoản (DELETE /api/v1/profile): phải xác nhận lại (mật khẩu hoặc cụm xác nhận), xoá hết dữ liệu của đúng người đó ở mọi collection, không đụng dữ liệu của người khác, token cũ hết dùng được. |
 | [`auth-edge-cases.integration.test.ts`](auth-edge-cases.integration.test.ts) | Kiểm thử các trường hợp biên của đăng nhập: refresh/logout sai, phân quyền chặn mặc định. |
 | [`auth.integration.test.ts`](auth.integration.test.ts) | Kiểm thử đăng ký, đăng nhập, refresh token, đăng xuất. |
 | [`authorization.integration.test.ts`](authorization.integration.test.ts) | Kiểm thử phân quyền theo vai trò và quyền sở hữu dữ liệu. |

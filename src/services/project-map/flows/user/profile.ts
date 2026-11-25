@@ -8,7 +8,7 @@ export const flow: FeatureFlowSpec = {
   title: 'Hồ sơ cá nhân',
   group: 'USER',
   summary:
-    'Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu) và bật / tắt "đồng ý xử lý CV". Chưa bật đồng ý thì không tải CV lên được.',
+    'Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt "đồng ý xử lý CV" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được.',
   children: [
     page('Trang hồ sơ', 'pages/ProfilePage.tsx', {
       symbols: ['ProfilePage'],
@@ -16,12 +16,13 @@ export const flow: FeatureFlowSpec = {
       how: [
         'Khi mở trang gọi `getProfile()` rồi đổ dữ liệu vào form (react-hook-form).',
         'Bấm lưu gọi `updateProfile`; thành công thì cập nhật user trong `useAuthStore` để Header hiện tên mới.',
-        'Công tắc đồng ý CV gọi `setCvConsent(true/false)` và hiện lỗi riêng nếu thất bại.'
+        'Công tắc đồng ý CV gọi `setCvConsent(true/false)` và hiện lỗi riêng nếu thất bại.',
+        'Khối "Xoá tài khoản" (`DeleteAccountSection`): nhập mật khẩu hoặc gõ "XOA TAI KHOAN", gọi `deleteAccount`, xong thì xoá phiên trên trình duyệt và về /login.'
       ],
       children: [
         apiClient('Gọi API hồ sơ', 'auth/apiClient.ts', {
-          symbols: ['getProfile', 'updateProfile', 'setCvConsent'],
-          does: 'Ba hàm gọi backend: lấy hồ sơ (GET /profile), sửa hồ sơ (PATCH /profile), bật / tắt đồng ý CV (POST /profile/cv-consent).',
+          symbols: ['getProfile', 'updateProfile', 'setCvConsent', 'deleteAccount'],
+          does: 'Bốn hàm gọi backend: lấy hồ sơ (GET /profile), sửa hồ sơ (PATCH /profile), bật / tắt đồng ý CV (POST /profile/cv-consent), xoá tài khoản (DELETE /profile).',
           children: [
             route('profile.route.ts', '/profile', 'GET', '/', {
               does: 'Cửa vào xem hồ sơ của chính người đang đăng nhập (bắt buộc `authenticate`).',
@@ -47,6 +48,29 @@ export const flow: FeatureFlowSpec = {
                 controller('Sửa hồ sơ', 'controllers/profile.controller.ts', {
                   symbols: ['updateProfileHandler'],
                   does: 'Gọi `updateCurrentProfile(userId, body)` và trả hồ sơ sau khi sửa.'
+                })
+              ]
+            }),
+            route('profile.route.ts', '/profile', 'DELETE', '/', {
+              does: 'Cửa vào xoá hẳn tài khoản của chính người đang đăng nhập (M3). Body `{ password?, confirmation? }`, trường lạ bị từ chối.',
+              children: [
+                validator('Kiểm tra body', 'validators/profile.validator.ts', {
+                  symbols: ['deleteAccountSchema'],
+                  does: 'Chỉ nhận `password` (≤ 128 ký tự) và `confirmation` (≤ 40 ký tự); trường nào bắt buộc do service quyết định.'
+                }),
+                controller('Xoá tài khoản', 'controllers/profile.controller.ts', {
+                  symbols: ['deleteAccountHandler'],
+                  does: 'Gọi `deleteAccount(userId, body)`, trả số bản ghi đã xoá theo từng loại dữ liệu.'
+                }),
+                service('Xoá tài khoản và mọi dữ liệu liên quan', 'services/auth/account-deletion.ts', {
+                  symbols: ['deleteAccount', 'ACCOUNT_DELETION_CONFIRMATION'],
+                  does: 'Xác nhận lại danh tính rồi xoá trong MỘT transaction toàn bộ dữ liệu của người đó và tài khoản; lỗi giữa chừng thì không mất gì.',
+                  how: [
+                    'Tài khoản có mật khẩu: so mật khẩu bằng bcrypt, sai → 400 `ACCOUNT_DELETE_PASSWORD_INVALID`. Tài khoản chỉ Google: phải gõ đúng "XOA TAI KHOAN".',
+                    'Xoá: phiên phỏng vấn và mọi thứ gắn với phiên (câu hỏi, bản nộp, kết quả chấm, outbox, thao tác nền, lượt dùng AI, sổ quota) → CV, JD, báo cáo Fit (gồm CV theo JD) → hạn mức ngày → refresh token, OTP → tài khoản.',
+                    'Log chỉ ghi tổng số bản ghi đã xoá và hash của id, không ghi email.'
+                  ],
+                  note: 'Token truy cập cũ hết dùng được ngay vì `authenticate` không còn tìm thấy tài khoản.'
                 })
               ]
             }),
