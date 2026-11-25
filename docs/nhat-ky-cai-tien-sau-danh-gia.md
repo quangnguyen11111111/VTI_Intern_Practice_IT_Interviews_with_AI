@@ -563,3 +563,34 @@ Lịch sử: IN_PROGRESS → nút "Tiếp tục" (mở lại phòng, câu trả 
 - *"Người dùng đóng tab giữa chừng thì sao?"* → Phiên vẫn IN_PROGRESS, câu trả lời từng lượt đã lưu trên server, lịch sử có nút "Tiếp tục". Không quay lại trong 24 giờ thì job đóng phiên (ABANDONED, INACTIVE) và phiên đi vào vòng đời retention như mọi phiên kết thúc.
 - *"Bấm 'Bỏ phiên' hai lần (mạng chập chờn) có sao không?"* → Khoá chống trùng gắn với version + lựa chọn, nên lần bấm thứ hai dùng lại khoá cũ và nhận lại đúng kết quả cũ (`replayed: true`), không tạo lệnh thứ hai.
 - *"Vì sao có hai đường vào ABANDONED mà không sợ tranh chấp?"* → Cả hai đều là CAS theo `{status, version}`. Lệnh nào tới trước thì thắng, lệnh sau trượt (người dùng nhận 409, job bỏ qua phiên đó).
+
+### KP. Trang kết quả hiện ý chính đã nêu / còn thiếu của từng câu ✅ (kế hoạch Phase 4 của báo cáo)
+
+**Vấn đề.** Trang kết quả chỉ có điểm và lời nhận xét của AI. Người dùng không biết câu trả lời của mình **thiếu ý nào**, nên không biết cần ôn gì cụ thể. Trong khi đó mỗi câu trong ngân hàng (C2) đã có sẵn danh sách ý chính, và `AnswerAssessor` đã dùng danh sách này để điều phối lượt hỏi.
+
+**Cách làm (0 token, không đổi dữ liệu đã lưu):**
+
+| File | Thay đổi |
+|---|---|
+| [`services/conversation/AnswerAssessor.ts`](../src/services/conversation/AnswerAssessor.ts) | Thêm `keyPointReport(input)` trả từng ý chính kèm `covered: true/false`. Dùng **chính hàm so khớp `keyPointHit`** của `assessAnswer` (alias, hoặc ≥ 50% từ khoá của nhãn; từ có sẵn trong câu hỏi không được tính theo H1), nên kết quả không thể lệch với lúc phỏng vấn. |
+| [`repositories/interview.repository.ts`](../src/repositories/interview.repository.ts) | `findById`: **chỉ khi phiên COMPLETED** mới gắn `keyPointReview: { covered, missing }` (nhãn en/vi) cho từng câu qua hàm `buildKeyPointReview`. Câu kết (CLOSING) và câu không có ý chính → `null`. Không trả alias, trọng số. |
+| `repositories/interfaces/IInterviewRepository.ts`, client `InterviewRoom/types.ts` | Thêm trường `keyPointReview` vào kiểu câu hỏi. |
+| Client [`InterviewResult/components/FeedbackList.tsx`](../client/src/features/InterviewResult/components/FeedbackList.tsx) | Dưới nhận xét của AI có khối "Ý chính: đã nêu x/y": ✓ ý đã nêu, ○ ý còn thiếu (có chữ ẩn "Còn thiếu:" cho trình đọc màn hình). Ghi rõ đây là đối chiếu tự động theo từ khoá, chỉ để gợi ý ôn tập; điểm chính thức là điểm AI chấm. |
+| Tài liệu | `openapi.yaml` (GET `/interviews/{id}`), sơ đồ luồng "Chấm điểm & xem kết quả" (bước "Ý chính đạt / thiếu"). |
+
+**Vì sao tính lúc đọc mà không lưu vào DB:** không phải migrate phiên cũ (phiên đã chấm từ trước cũng có ngay), và quy tắc so khớp chỉ có một nơi. Đổi lại, khi sửa `AnswerAssessor` thì kết quả phiên cũ cũng đổi theo. Điều này chấp nhận được vì đây là gợi ý ôn tập, không phải điểm.
+
+**Vì sao chỉ khi COMPLETED:** ý chính chính là đáp án gợi ý. Nếu trả về khi phiên đang làm, người dùng mở DevTools là chép được vào câu trả lời. Sau khi chấm xong thì việc biết mình thiếu ý nào là mục đích luyện tập. Câu đã hỏi không bị hỏi lại trong 7 ngày (recency), nên lộ đáp án sau buổi không giúp gì cho buổi kế tiếp gần đó.
+
+**Test:**
+- Mới [`tests/interview/key-point-review.integration.test.ts`](../tests/interview/key-point-review.integration.test.ts) (3 test):
+  - Phiên COMPLETED trả đúng ý đã nêu / còn thiếu; câu không có ý chính và câu kết → `null`; JSON không có alias, không có `expectedKeyPoints`.
+  - Phiên IN_PROGRESS không có `keyPointReview` và không lộ nhãn ý chính.
+  - `keyPointReport` cho ra ý còn thiếu đúng bằng `missingKeyPoints` của `assessAnswer`; alias đã có trong câu hỏi không được tính.
+- Client mới [`FeedbackList.test.tsx`](../client/src/features/InterviewResult/components/FeedbackList.test.tsx) (2 test): hiện "đã nêu 1/3" và từng ý theo ngôn ngữ; không có `keyPointReview` thì không hiện khối này.
+
+**Kiểm chứng:** backend 862/864 (`google-identity` #3 có sẵn; `quota-rate-limit` flaky khi chạy song song, chạy riêng 24/24), client 179/179 (test đăng ký từng quá 5 giây khi máy bận, chạy lại pass), `tsc` + `eslint` sạch.
+
+**Hội đồng có thể hỏi:**
+- *"Máy so từ khoá có thể sai, vậy có làm người dùng hiểu nhầm không?"* → Có thể sai (diễn đạt bằng từ khác thì không khớp). Vì vậy giao diện ghi rõ đây là gợi ý ôn tập, và điểm chính thức vẫn là điểm AI chấm theo ngữ nghĩa ngay phía trên. Bộ đánh giá C3 cho thấy điểm AI ổn định; còn đây chỉ là danh sách ý để ôn.
+- *"Sao không để AI liệt kê ý thiếu?"* → Sẽ tốn thêm token ở mỗi lần chấm và phải kiểm tra thêm một trường AI tự sinh. Ý chính trong ngân hàng đã được người duyệt (C2), nên đối chiếu với danh sách có sẵn vừa rẻ vừa truy vết được.

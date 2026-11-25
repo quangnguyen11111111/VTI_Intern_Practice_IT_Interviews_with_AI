@@ -1,4 +1,4 @@
-// Tác dụng: Danh sách nhận xét chi tiết cho từng câu trả lời.
+// Tác dụng: Danh sách nhận xét chi tiết cho từng câu trả lời, kèm ý chính đã nêu / còn thiếu (Phase 4) khi phiên đã chấm xong.
 import React from 'react';
 import type { Question } from '../../InterviewRoom/types';
 import { PHASE_LABEL } from '../../InterviewRoom/constants';
@@ -11,6 +11,44 @@ interface Props {
 const qid = (q: Question) => q.id || q._id || '';
 
 const scoreText = (q: Question) => (typeof q.score === 'number' ? `${q.score}/10` : 'N/A');
+
+// Phase 4: y chinh da neu / con thieu. Do may doi chieu tu khoa (0 token) nen chi la goi y, khong phai diem.
+const KeyPointReview: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, language }) => {
+  const review = q.keyPointReview;
+  if (!review || review.covered.length + review.missing.length === 0) return null;
+  const label = (item: { en: string; vi: string }) => item[language] || item.en;
+  return (
+    <div data-testid="key-point-review" className="rounded-xl p-4 border border-line bg-surface">
+      <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-2 block">
+        {language === 'vi'
+          ? `Ý chính: đã nêu ${review.covered.length}/${review.covered.length + review.missing.length}`
+          : `Key points: covered ${review.covered.length}/${review.covered.length + review.missing.length}`}
+      </span>
+      <ul className="space-y-1 text-sm">
+        {review.covered.map((item, i) => (
+          <li key={`c${i}`} data-testid="key-point-covered" className="flex gap-2 text-emerald-700">
+            <span aria-hidden="true">✓</span>
+            <span>{label(item)}</span>
+          </li>
+        ))}
+        {review.missing.map((item, i) => (
+          <li key={`m${i}`} data-testid="key-point-missing" className="flex gap-2 text-amber-800">
+            <span aria-hidden="true">○</span>
+            <span>
+              <span className="sr-only">{language === 'vi' ? 'Còn thiếu: ' : 'Missing: '}</span>
+              {label(item)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-fg-subtle">
+        {language === 'vi'
+          ? 'Đối chiếu tự động theo từ khoá, chỉ để gợi ý ôn tập; điểm chính thức là điểm AI chấm ở trên.'
+          : 'Automatic keyword matching, for revision hints only; the official score is the AI score above.'}
+      </p>
+    </div>
+  );
+};
 
 const AnswerAndFeedback: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, language }) => (
   <>
@@ -30,6 +68,7 @@ const AnswerAndFeedback: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q
         {q.feedback?.[language] || q.feedback?.en || (language === 'vi' ? 'Không có nhận xét' : 'No feedback')}
       </p>
     </div>
+    <KeyPointReview q={q} language={language} />
   </>
 );
 

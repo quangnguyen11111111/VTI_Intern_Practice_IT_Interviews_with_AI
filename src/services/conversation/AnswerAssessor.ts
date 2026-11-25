@@ -10,6 +10,7 @@
  * Câu kỹ thuật (không phải câu về bản thân) có ý chính mà không trúng ý nào → coverage ≤ 0,15 (WEAK): nói dài,
  *   chung chung không qua được.
  * Câu kiểu "không biết" (< 25 từ) bị chặn coverage ≤ 0,1. Kết quả chỉ để điều phối, KHÔNG phải điểm chính thức.
+ * keyPointReport (Phase 4): cùng hàm so khớp, trả từng ý chính đã nêu / còn thiếu cho trang kết quả (sau khi chấm xong).
  */
 import { normalize } from '../taxonomy/SkillNormalizer';
 import { AnswerQuality } from './interviewer-lines';
@@ -142,6 +143,21 @@ function questionContextOf(texts: AssessInput['questionText']): QuestionContext 
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
+
+// Phase 4: tung y chinh da neu / con thieu (cung quy tac so khop voi assessAnswer) cho trang ket qua.
+export interface KeyPointReportItem {
+  label: { en: string; vi: string };
+  covered: boolean;
+}
+
+export function keyPointReport(input: Pick<AssessInput, 'answer' | 'skipped' | 'expectedKeyPoints' | 'questionText'>): KeyPointReportItem[] {
+  const kps = input.expectedKeyPoints.filter((kp) => kp.weight > 0);
+  const normalized = input.skipped ? '' : normalizeText((input.answer ?? '').trim());
+  if (!normalized) return kps.map((kp) => ({ label: kp.label, covered: false }));
+  const answerTokens = new Set(normalized.split(' '));
+  const question = questionContextOf(input.questionText);
+  return kps.map((kp) => ({ label: kp.label, covered: keyPointHit(normalized, answerTokens, kp, question) }));
+}
 
 export function assessAnswer(input: AssessInput): AnswerAssessment {
   const raw = (input.answer ?? '').trim();

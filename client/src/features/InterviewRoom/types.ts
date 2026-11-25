@@ -25,6 +25,8 @@ export interface Question {
   interviewerLead?: LocalizedContent | null;
   askedAt?: string | null;
   answeredAt?: string | null;
+  // Phase 4: chi co khi phien da cham xong: y chinh da neu / con thieu (server tinh 0 token).
+  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[] } | null;
 }
 
 export type InterviewPhase = 'OPENING' | 'CV_DEEP_DIVE' | 'JD_TECHNICAL' | 'SCENARIO' | 'CLOSING';

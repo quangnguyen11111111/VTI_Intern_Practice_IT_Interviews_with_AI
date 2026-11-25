@@ -12,6 +12,7 @@
 | [`conversation-turn-logic.unit.test.ts`](conversation-turn-logic.unit.test.ts) | Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo. |
 | [`conversation-turns.integration.test.ts`](conversation-turns.integration.test.ts) | Kiểm thử API phỏng vấn hội thoại theo lượt. |
 | [`demonstrated-skill-detector.unit.test.ts`](demonstrated-skill-detector.unit.test.ts) | Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời. |
+| [`key-point-review.integration.test.ts`](key-point-review.integration.test.ts) | Kiểm thử Phase 4 "ý chính đạt / thiếu": GET /interviews/:id trả `keyPointReview` cho từng câu CHỈ khi phiên COMPLETED; không lộ alias / nhãn trước khi chấm; cùng quy tắc so khớp với AnswerAssessor. |
 | [`interview-analytics.integration.test.ts`](interview-analytics.integration.test.ts) | Kiểm thử API thống kê phỏng vấn. |
 | [`interview-concurrency.integration.test.ts`](interview-concurrency.integration.test.ts) | Kiểm thử chống ghi đè khi nhiều request đồng thời (optimistic locking, idempotency). |
 | [`interview-generation-blockers.unit.test.ts`](interview-generation-blockers.unit.test.ts) | Kiểm thử các trường hợp chặn sinh câu hỏi. |

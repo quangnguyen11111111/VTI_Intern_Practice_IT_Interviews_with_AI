@@ -121,6 +121,15 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['forOwner'],
                           does: 'Tạo một repository "chỉ nhìn thấy dữ liệu của người này": mọi truy vấn sau đó tự thêm điều kiện chủ sở hữu.',
                           note: 'Nhờ vậy service không thể vô tình đọc phiên của người khác dù quên kiểm tra.'
+                        }),
+                        repository('Ý chính đạt / thiếu', 'repositories/interview.repository.ts', {
+                          symbols: ['findById', 'buildKeyPointReview'],
+                          does: 'Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing} (nhãn en/vi), tính lại 0 token khi đọc.',
+                          how: [
+                            'Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (alias hoặc ≥ 50% từ khoá nhãn; từ có sẵn trong câu hỏi không tính).',
+                            'Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số.'
+                          ],
+                          note: 'Trước khi chấm xong KHÔNG trả: ý chính là đáp án gợi ý, lộ sớm thì người dùng chép vào câu trả lời.'
                         })
                       ]
                     })
@@ -179,7 +188,8 @@ export const flow: FeatureFlowSpec = {
         }),
         component('Nhận xét từng câu', 'features/InterviewResult/components/FeedbackList.tsx', {
           symbols: ['FeedbackList'],
-          does: 'Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.'
+          does: 'Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.',
+          how: ['Phase 4: dưới nhận xét AI có khối "Ý chính: đã nêu x/y" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm.']
         }),
         component('Lộ trình học', 'features/InterviewResult/components/LearningPathView.tsx', {
           symbols: ['LearningPathView'],

@@ -2,6 +2,8 @@
 //   `forOwner(userId)` ép phạm vi chủ sở hữu; tạo/đọc phiên, history (lọc/sort/phân trang), analytics (aggregate).
 //   Ghi trạng thái/câu trả lời/điểm nằm ở luồng Outbox (transaction trên model, M1 25/11/2026). Đăng ký cho 3 token: IInterviewRepository,
 //   IInterviewHistoryRepository, IInterviewAnalyticsRepository.
+import { keyPointReport } from '../services/conversation/AnswerAssessor';
+import { LocalizedContent } from '../domain/interview/types';
 import {
   IInterviewHistoryRepository,
   InterviewHistoryQuery,
@@ -111,6 +113,14 @@ export class MongoInterviewRepository
     entity.questions = questions.map((question) =>
       this.mapQuestionToEntity(question)
     );
+
+    // Phase 4: phien da cham xong -> kem y chinh da neu / con thieu cua tung cau (y chinh la dap an goi y nen chi
+    // lo ra SAU khi cham; cau ket CLOSING va cau khong co y chinh -> null).
+    if (session.status === 'COMPLETED') {
+      entity.questions.forEach((entityQuestion, index) => {
+        entityQuestion.keyPointReview = buildKeyPointReview(questions[index]);
+      });
+    }
 
     return entity;
   }
@@ -595,4 +605,26 @@ export class MongoInterviewRepository
       updatedAt: doc.updatedAt
     };
   }
+}
+
+// Phase 4: y chinh da neu / con thieu cua mot cau (0 token). Dung cung quy tac so khop voi AnswerAssessor
+// (alias hoac >= 50% tu khoa nhan; tu da co trong cau hoi khong tinh).
+function buildKeyPointReview(doc: any): { covered: LocalizedContent[]; missing: LocalizedContent[] } | null {
+  if (doc.kind === 'CLOSING') return null;
+  const keyPoints = (doc.expectedKeyPoints ?? []).map((kp: any) => ({
+    label: { en: kp.label?.en ?? '', vi: kp.label?.vi ?? kp.label?.en ?? '' },
+    weight: typeof kp.weight === 'number' ? kp.weight : 1,
+    aliases: Array.isArray(kp.aliases) ? kp.aliases : [],
+  }));
+  if (keyPoints.length === 0) return null;
+  const report = keyPointReport({
+    answer: doc.candidateAnswer,
+    expectedKeyPoints: keyPoints,
+    questionText: [doc.content?.en, doc.content?.vi],
+  });
+  if (report.length === 0) return null;
+  return {
+    covered: report.filter((item) => item.covered).map((item) => item.label),
+    missing: report.filter((item) => !item.covered).map((item) => item.label),
+  };
 }

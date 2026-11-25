@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "stats": {
     "features": 28,
-    "nodes": 609,
+    "nodes": 610,
     "files": 355
   },
   "features": [
@@ -4345,7 +4345,7 @@
       "title": "Chấm điểm & xem kết quả",
       "group": "INTERVIEW",
       "summary": "Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục \"Theo yêu cầu JD\".",
-      "nodeCount": 26,
+      "nodeCount": 27,
       "children": [
         {
           "id": "evaluation-result.0",
@@ -4533,6 +4533,23 @@
                               ],
                               "does": "Tạo một repository \"chỉ nhìn thấy dữ liệu của người này\": mọi truy vấn sau đó tự thêm điều kiện chủ sở hữu.",
                               "note": "Nhờ vậy service không thể vô tình đọc phiên của người khác dù quên kiểm tra."
+                            },
+                            {
+                              "id": "evaluation-result.1.0.0.0.0.1",
+                              "title": "Ý chính đạt / thiếu",
+                              "layer": "repository",
+                              "children": [],
+                              "file": "src/repositories/interview.repository.ts",
+                              "symbols": [
+                                "findById",
+                                "buildKeyPointReview"
+                              ],
+                              "does": "Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing} (nhãn en/vi), tính lại 0 token khi đọc.",
+                              "how": [
+                                "Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (alias hoặc ≥ 50% từ khoá nhãn; từ có sẵn trong câu hỏi không tính).",
+                                "Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số."
+                              ],
+                              "note": "Trước khi chấm xong KHÔNG trả: ý chính là đáp án gợi ý, lộ sớm thì người dùng chép vào câu trả lời."
                             }
                           ],
                           "file": "src/services/interview/InterviewService.ts",
@@ -4669,7 +4686,10 @@
               "symbols": [
                 "FeedbackList"
               ],
-              "does": "Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm."
+              "does": "Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.",
+              "how": [
+                "Phase 4: dưới nhận xét AI có khối \"Ý chính: đã nêu x/y\" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm."
+              ]
             },
             {
               "id": "evaluation-result.1.4",
@@ -8372,7 +8392,7 @@
     "client/src/features/InterviewHistory/HistoryTable.tsx": "Bảng danh sách các phiên phỏng vấn đã làm.",
     "client/src/features/InterviewHistory/useInterviewHistory.ts": "Hook tải lịch sử phỏng vấn theo bộ lọc và phân trang.",
     "client/src/features/InterviewResult/components/EvaluationFailedView.tsx": "Màn kết quả khi AI chấm điểm thất bại (C1): báo rõ câu trả lời vẫn được lưu, hiện điểm SƠ BỘ (0 token, ước tính từ độ phủ ý chính) cho từng câu và nút \"Chấm lại bằng AI\".",
-    "client/src/features/InterviewResult/components/FeedbackList.tsx": "Danh sách nhận xét chi tiết cho từng câu trả lời.",
+    "client/src/features/InterviewResult/components/FeedbackList.tsx": "Danh sách nhận xét chi tiết cho từng câu trả lời, kèm ý chính đã nêu / còn thiếu (Phase 4) khi phiên đã chấm xong.",
     "client/src/features/InterviewResult/components/JdCoverageSummary.tsx": "Khối \"Theo yêu cầu JD\": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa.",
     "client/src/features/InterviewResult/components/LearningPathView.tsx": "Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.",
     "client/src/features/InterviewResult/components/RadarScoreChart.tsx": "Biểu đồ radar điểm theo từng tiêu chí.",

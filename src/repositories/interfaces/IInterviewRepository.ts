@@ -30,6 +30,9 @@ export interface InterviewQuestionEntity {
   interviewerLead?: LocalizedContent | null;
   askedAt?: Date | null;
   answeredAt?: Date | null;
+  // Phase 4: chi co khi phien COMPLETED va cau co y chinh: y da neu / con thieu (0 token, AnswerAssessor.keyPointReport).
+  // Truoc khi cham xong KHONG tra (y chinh = dap an goi y).
+  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[] } | null;
   createdAt: Date;
   updatedAt: Date;
 }

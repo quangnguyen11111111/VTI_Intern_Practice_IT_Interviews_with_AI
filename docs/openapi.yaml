@@ -370,6 +370,10 @@ paths:
   /interviews/{id}:
     get:
       summary: Lấy chi tiết phiên phỏng vấn
+      description: |
+        Phase 4: khi phiên `COMPLETED`, mỗi câu trong `questions` có thêm `keyPointReview`
+        (`{covered: [{en, vi}], missing: [{en, vi}]}`): ý chính đã nêu / còn thiếu, đối chiếu từ khoá 0 token,
+        chỉ để gợi ý ôn tập. Câu kết (CLOSING) và câu không có ý chính → `null`. Phiên chưa chấm xong không có trường này.
       tags:
         - Interview
       security:
