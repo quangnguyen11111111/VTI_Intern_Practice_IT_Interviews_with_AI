@@ -54,6 +54,22 @@ export interface LearningPathItem {
   suggestion: LocalizedContent;
 }
 
+// C1: diem so bo khi AI khong cham duoc (0 token, tinh tu do phu y chinh). KHONG phai diem chinh thuc:
+// khong vao analytics, khong co nhan xet; cham lai bang AI thanh cong thi bi xoa.
+export interface ProvisionalEvaluationItem {
+  questionId: string;
+  // 0-10 = round(coverage x 10) cua AnswerAssessor; cau bo trong = 0.
+  score: number;
+  quality: 'STRONG' | 'OK' | 'WEAK' | 'SKIPPED';
+  // So y chinh chua duoc nhac toi (chi so luong, khong lo nhan y chinh = dap an).
+  missingKeyPoints: number;
+}
+export interface ProvisionalEvaluation {
+  overallScore: number;
+  items: ProvisionalEvaluationItem[];
+  computedAt: Date;
+}
+
 export interface EvaluationResult {
   evaluations: EvaluatedAnswer[];
   overallScore: number;

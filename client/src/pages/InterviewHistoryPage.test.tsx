@@ -567,4 +567,28 @@ describe('InterviewHistoryPage', () => {
       screen.getByTestId('location'),
     ).toHaveTextContent('/history');
   });
+  it('C1: FAILED do cham diem mo duoc trang ket qua de xem va cham lai', async () => {
+    vi.mocked(interviewApi.fetchInterviewHistory).mockResolvedValue({
+      ...history,
+      items: [
+        {
+          ...history.items[0],
+          sessionId: 'session-eval-failed-1',
+          status: 'FAILED',
+          failedStage: 'EVALUATION',
+        },
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('cell', { name: 'Chưa chấm được' })).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: 'Xem & chấm lại' });
+    expect(open).toBeEnabled();
+    fireEvent.click(open);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/interview/session-eval-failed-1/result'),
+    );
+  });
 });

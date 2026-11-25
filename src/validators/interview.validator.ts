@@ -153,6 +153,14 @@ export const interviewTranscribeSchema = z.object({
   query: emptyQuerySchema,
 });
 
+// C1: cham lai phien da cham loi. Bat buoc Idempotency-Key + expectedVersion; khong nhan cau tra loi moi.
+export const interviewRetryEvaluationSchema = z.object({
+  body: z.object({ expectedVersion: z.number().int().nonnegative() }).strict(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+  headers: idempotencyHeadersSchema,
+});
+
 export const interviewTurnSchema = z.object({
   body: turnBodySchema,
   params: idParamsSchema,

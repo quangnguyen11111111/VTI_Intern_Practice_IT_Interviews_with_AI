@@ -43,12 +43,16 @@ export interface InterviewEntity {
   submissionVersion: number;
   activeOperationId?: string | null;
   safeErrorCode?: string | null;
+  // C1: FAILED + EVALUATION = cham loi, cham lai duoc; FAILED + GENERATION = khong phuc hoi.
+  failedStage?: 'GENERATION' | 'EVALUATION' | null;
   setupData: InterviewSetupPayload;
   // Phien hoi thoai theo luot: ban rut gon cho client; null voi phien bai thi cu.
   conversation?: import('../../domain/interview/conversation').ConversationSummary | null;
   questions?: InterviewQuestionEntity[];
   dimensions?: { name: string; score: number; reasoning: string }[] | null;
   overallScore?: number | null;
+  // C1: diem so bo 0 token khi AI cham loi (khong phai diem chinh thuc).
+  provisionalEvaluation?: import('../../domain/interview/types').ProvisionalEvaluation | null;
   learningPath?: {
     topic: LocalizedContent;
     priority: string;

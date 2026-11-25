@@ -1,7 +1,7 @@
 // Tác dụng: Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê
 //   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
 //   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
-//   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit
+//   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry
 import { Router } from 'express';
 import {
   authenticate,
@@ -20,6 +20,7 @@ import {
   interviewHistoryQuerySchema,
   interviewJdCreateSchema,
   interviewProgressSchema,
+  interviewRetryEvaluationSchema,
   interviewSetupSuggestionSchema,
   interviewSubmitSchema,
   interviewTranscribeSchema,
@@ -251,6 +252,19 @@ router.post(
   validate(interviewSubmitSchema),
   submitRateLimit,
   interviewController.submitAnswers
+);
+
+// C1: cham lai phien bi loi o buoc cham diem (FAILED + failedStage EVALUATION) bang ban nop cu.
+// Gioi han goi AI dung chung aiRateLimit; KHONG gan interviewQuotaMiddleware (khong tinh la mot buoi moi);
+// so lan cham lai / 24 gio kiem o InterviewWorkflowService.retryEvaluation.
+router.post(
+  '/:id/evaluation/retry',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  validate(interviewRetryEvaluationSchema),
+  aiRateLimit,
+  interviewController.retryEvaluation
 );
 
 export default router;

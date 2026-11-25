@@ -450,6 +450,58 @@ paths:
         "502":
           description: Lỗi từ AI Provider
 
+  /interviews/{id}/evaluation/retry:
+    post:
+      summary: Chấm lại phiên bị lỗi ở bước chấm điểm (C1)
+      description: |
+        Chỉ dùng cho phiên `status = FAILED` và `failedStage = EVALUATION` (AI chấm lỗi hết lượt thử).
+        Dùng lại câu trả lời của bản nộp bị lỗi gần nhất (không gửi câu trả lời mới), đưa lệnh chấm vào Outbox,
+        chuyển phiên FAILED → EVALUATING và trả 202. Kết quả đến qua SSE `/stream` hoặc `GET /interviews/{id}`.
+        Khi phiên FAILED do chấm điểm, `GET /interviews/{id}` có thêm `provisionalEvaluation`
+        (`overallScore`, `items[{questionId, score, quality, missingKeyPoints}]`, `computedAt`): điểm sơ bộ 0 token,
+        không phải điểm chính thức, bị xoá khi chấm lại thành công.
+        Không trừ hạn mức phỏng vấn ngày; tối đa 3 lần / 24 giờ / phiên.
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 0
+      responses:
+        "202":
+          description: Đã nhận lệnh chấm lại (biên nhận OperationReceipt; gửi lại cùng khoá → `replayed = true`)
+        "400":
+          description: Thiếu Idempotency-Key hoặc body sai
+        "403":
+          description: Phiên của người khác (`AUTH_FORBIDDEN`)
+        "409":
+          description: Phiên không lỗi ở bước chấm điểm (`EVALUATION_NOT_RETRYABLE`) hoặc sai version (`STATE_CONFLICT`)
+        "429":
+          description: Đã chấm lại 3 lần trong 24 giờ (`EVALUATION_RETRY_LIMIT`) hoặc vượt giới hạn tần suất
+
   /interviews/{id}/turns:
     post:
       summary: Trả lời một lượt của phiên phỏng vấn hội thoại (strategy ADAPTIVE)

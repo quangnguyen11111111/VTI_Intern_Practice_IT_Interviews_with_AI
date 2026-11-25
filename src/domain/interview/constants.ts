@@ -13,3 +13,7 @@ export const MAX_FOLLOW_UPS = 3;
 export const MAX_AI_PROBES = 2;
 // So cau toi da duoc cham diem trong mot phien hoi thoai (cau chinh + cau noi tiep).
 export const GRADED_TURNS_MAX = MAIN_QUESTION_COUNT + MAX_FOLLOW_UPS;
+
+// C1 (25/11/2026): cham diem loi (phien FAILED, failedStage EVALUATION) duoc cham lai bang chinh ban nop cu.
+// Gioi han so lan bam "Cham lai" trong 24 gio de tranh dot token khi AI dang loi keo dai.
+export const MAX_EVALUATION_RETRIES_PER_DAY = 3;

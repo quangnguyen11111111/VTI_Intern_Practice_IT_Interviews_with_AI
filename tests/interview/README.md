@@ -14,6 +14,8 @@
 | [`interview-analytics.integration.test.ts`](interview-analytics.integration.test.ts) | Kiểm thử API thống kê phỏng vấn. |
 | [`interview-concurrency.integration.test.ts`](interview-concurrency.integration.test.ts) | Kiểm thử chống ghi đè khi nhiều request đồng thời (optimistic locking, idempotency). |
 | [`interview-generation-blockers.unit.test.ts`](interview-generation-blockers.unit.test.ts) | Kiểm thử các trường hợp chặn sinh câu hỏi. |
+| [`evaluation-retry.integration.test.ts`](evaluation-retry.integration.test.ts) | Kiểm thử C1: chấm lỗi → FAILED giữ bản nộp + điểm sơ bộ; POST /evaluation/retry chấm lại → COMPLETED; idempotency, 409, 403, giới hạn 3 lần / 24 giờ. |
+| [`provisional-evaluation.unit.test.ts`](provisional-evaluation.unit.test.ts) | Kiểm thử hàm điểm sơ bộ 0 token: điểm câu = độ phủ × 10, câu bỏ trống = 0, trọng số giai đoạn. |
 | [`interview-scoring.unit.test.ts`](interview-scoring.unit.test.ts) | Kiểm thử công thức điểm tổng theo giai đoạn, câu bỏ trống = 0, 4 chiều mâu thuẫn bị từ chối và được thử lại. |
 | [`interview-history.integration.test.ts`](interview-history.integration.test.ts) | Kiểm thử API lịch sử phỏng vấn. |
 | [`interview-state-machine.integration.test.ts`](interview-state-machine.integration.test.ts) | Kiểm thử chuyển trạng thái phiên phỏng vấn (State pattern). |

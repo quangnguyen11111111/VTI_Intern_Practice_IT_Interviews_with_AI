@@ -8,6 +8,8 @@
  *   OperationRecord (lệnh + khoá chống trùng đã băm + dấu vân tay request) → đổi trạng thái phiên bằng CAS theo version
  *   → giữ chỗ quota (UserQuotaLedger RESERVED) → OutboxEvent (việc cần đẩy cho worker). Rồi trả 202 ngay.
  * Gửi lại cùng Idempotency-Key + cùng nội dung → findReplay trả lại biên nhận cũ; cùng khoá khác nội dung → 409.
+ * retryEvaluation (C1): phiên chấm lỗi (FAILED + failedStage EVALUATION) → dùng lại bản nộp cũ → enqueueEvaluation
+ *   → CAS FAILED → EVALUATING. Tối đa MAX_EVALUATION_RETRIES_PER_DAY lần / 24 giờ.
  * → Đọc tiếp: infrastructure/jobs/OutboxDispatcher.ts → services/interview/InterviewOperationProcessor.ts. Mục 3.7.
  */
 import { createHash } from 'node:crypto';
@@ -15,7 +17,7 @@ import { inject, injectable } from 'tsyringe';
 import mongoose, { ClientSession } from 'mongoose';
 import { IInterviewRepository } from '../../repositories/interfaces/IInterviewRepository';
 import { AnswerPayload, InterviewSetupPayload } from '../../domain/interview/types';
-import { QUESTION_COUNT } from '../../domain/interview/constants';
+import { MAX_EVALUATION_RETRIES_PER_DAY, QUESTION_COUNT } from '../../domain/interview/constants';
 import { AppError } from '../../utils/AppError';
 import { InterviewSessionModel } from '../../models/interview-session.model';
 import { InterviewQuestionModel } from '../../models/interview-question.model';
@@ -30,6 +32,7 @@ import { UserQuotaLedgerModel } from '../../models/user-quota-ledger.model';
 
 const GENERATE_ROUTE = '/api/v1/interviews/:id/generate';
 const SUBMIT_ROUTE = '/api/v1/interviews/:id/submit';
+const RETRY_EVALUATION_ROUTE = '/api/v1/interviews/:id/evaluation/retry';
 
 export interface SubmitAnswerInput {
   questionId: string;
@@ -401,6 +404,117 @@ export class InterviewWorkflowService {
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         const concurrentReplay = await this.findReplay(actorId, SUBMIT_ROUTE, keyHash, fingerprint);
+        if (concurrentReplay) return this.toReceipt(concurrentReplay, true);
+      }
+      throw error;
+    }
+  }
+
+  // C1: cham lai mot phien da cham loi (FAILED + failedStage EVALUATION) bang CHINH ban nop cu.
+  // Giong submitAnswers nhung: khong nhan cau tra loi moi (lay tu InterviewSubmission FAILED gan nhat),
+  // CAS FAILED -> EVALUATING, toi da MAX_EVALUATION_RETRIES_PER_DAY lan / 24 gio / phien.
+  // Khong tru quota phong van ngay (route khong gan InterviewQuotaMiddleware); ledger AI_EVALUATION chi de thong ke.
+  async retryEvaluation(
+    id: string,
+    actorId: string,
+    idempotencyKey: string,
+    expectedVersion: number
+  ): Promise<OperationReceipt> {
+    this.requireObjectId(id, 'VALIDATION_ERROR');
+    this.requireObjectId(actorId, 'AUTH_UNAUTHORIZED');
+    const keyHash = sha256(idempotencyKey);
+    const fingerprint = sha256(canonicalize({ action: 'RETRY_EVALUATION', targetId: id, expectedVersion }));
+    const replay = await this.findReplay(actorId, RETRY_EVALUATION_ROUTE, keyHash, fingerprint);
+    if (replay) return this.toReceipt(replay, true);
+
+    try {
+      return await transaction(async (mongoSession) => {
+        const existing = await OperationRecordModel.findOne({
+          actorId,
+          route: RETRY_EVALUATION_ROUTE,
+          idempotencyKeyHash: keyHash
+        }).session(mongoSession);
+        if (existing) {
+          this.assertFingerprint(existing.requestFingerprint, fingerprint);
+          return this.toReceipt(existing, true);
+        }
+
+        const interview = await InterviewSessionModel.findById(id).session(mongoSession);
+        this.assertOwnedInterview(interview, actorId);
+        if (interview!.status !== 'FAILED' || interview!.failedStage !== 'EVALUATION') {
+          throw new AppError('Chỉ chấm lại được phiên bị lỗi ở bước chấm điểm', 409, 'EVALUATION_NOT_RETRYABLE');
+        }
+        if (interview!.version !== expectedVersion) {
+          throw new AppError('Trạng thái hoặc phiên bản phiên đã thay đổi', 409, 'STATE_CONFLICT');
+        }
+
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const recentRetries = await OperationRecordModel.countDocuments({
+          targetId: id,
+          route: RETRY_EVALUATION_ROUTE,
+          createdAt: { $gte: since }
+        }).session(mongoSession);
+        if (recentRetries >= MAX_EVALUATION_RETRIES_PER_DAY) {
+          throw new AppError(
+            `Đã chấm lại ${MAX_EVALUATION_RETRIES_PER_DAY} lần trong 24 giờ, vui lòng thử lại sau`,
+            429,
+            'EVALUATION_RETRY_LIMIT'
+          );
+        }
+
+        // Ban nop da bi cham loi gan nhat: cau tra loi nguoi dung KHONG phai nhap lai.
+        const lastSubmission = await InterviewSubmissionModel.findOne({ sessionId: id, status: 'FAILED' })
+          .sort({ submissionVersion: -1 })
+          .session(mongoSession);
+        if (!lastSubmission) {
+          throw new AppError('Không tìm thấy bản nộp để chấm lại', 409, 'EVALUATION_NOT_RETRYABLE');
+        }
+
+        const aggregateVersion = expectedVersion + 1;
+        const submissionVersion = interview!.submissionVersion + 1;
+        const { operation, operationId } = await enqueueEvaluation(mongoSession, {
+          sessionId: id,
+          actorId,
+          route: RETRY_EVALUATION_ROUTE,
+          keyHash,
+          fingerprint,
+          aggregateVersion,
+          submissionVersion,
+          answers: lastSubmission.answers.map((answer) => ({
+            questionId: answer.questionId.toString(),
+            state: answer.state,
+            ...(answer.candidateAnswer ? { candidateAnswer: answer.candidateAnswer } : {})
+          }))
+        });
+
+        // CAS FAILED -> EVALUATING. Bo moc xoa du lieu cua phien FAILED (se dat lai khi COMPLETED / FAILED lan nua).
+        // Giu provisionalEvaluation de giao dien van hien diem so bo trong luc cho.
+        const transition = await InterviewSessionModel.updateOne(
+          { _id: id, userId: actorId, status: 'FAILED', failedStage: 'EVALUATION', version: expectedVersion },
+          {
+            $set: {
+              status: 'EVALUATING',
+              activeOperationId: operationId,
+              submissionVersion,
+              failedStage: null,
+              safeErrorCode: null,
+              terminalAt: null,
+              contentPurgeAt: null,
+              recordPurgeAt: null
+            },
+            $inc: { version: 1 }
+          },
+          { session: mongoSession }
+        );
+        if (transition.modifiedCount !== 1) {
+          throw new AppError('Trạng thái hoặc phiên bản phiên đã thay đổi', 409, 'STATE_CONFLICT');
+        }
+
+        return this.toReceipt(operation, false);
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        const concurrentReplay = await this.findReplay(actorId, RETRY_EVALUATION_ROUTE, keyHash, fingerprint);
         if (concurrentReplay) return this.toReceipt(concurrentReplay, true);
       }
       throw error;

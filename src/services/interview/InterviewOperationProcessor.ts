@@ -11,6 +11,8 @@
  *   3. commitGeneratedQuestions / commitEvaluation trong transaction: lưu kết quả, đổi trạng thái phiên, chốt quota.
  *   4. Phát STATE_CHANGED (InterviewEventBus) → SSE báo trình duyệt.
  *   Lỗi → handleProviderFailure: lỗi tạm thời và còn lượt → PENDING + chờ lùi dần; không thì FAILED + trả lại quota.
+ *   Chấm điểm FAILED (failedStage EVALUATION, C1): lưu kèm điểm sơ bộ 0 token (provisional-evaluation.ts), giữ bản nộp;
+ *   người dùng chấm lại qua InterviewWorkflowService.retryEvaluation → lệnh SUBMIT_ANSWERS mới chạy lại đúng hàm này.
  * → Đọc tiếp: services/selection/QuestionSelectionService.ts, services/ai/prompt-security.ts. Mục 3.7 và 3.10.
  */
 import { randomUUID } from 'node:crypto';
@@ -29,6 +31,8 @@ import { UserQuotaLedgerModel } from '../../models/user-quota-ledger.model';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { classifyProviderError } from '../ai/provider-errors';
 import { logger } from '../../infrastructure/logging/logger';
+import { buildProvisionalEvaluation } from './provisional-evaluation';
+import { ProvisionalEvaluation } from '../../domain/interview/types';
 import { validateEvaluationResult } from '../ai/output-validation';
 import { EvaluationContext, evaluateThroughBoundary } from '../ai/prompt-security';
 import FitAssessment from '../../models/fit-assessment.model';
@@ -439,6 +443,8 @@ export class InterviewOperationProcessor {
             status: 'COMPLETED',
             activeOperationId: null,
             safeErrorCode: null,
+            // C1: da co diem chinh thuc -> bo diem so bo (neu phien tung cham loi roi duoc cham lai).
+            provisionalEvaluation: null,
             overallScore: evaluation.overallScore,
             dimensions: evaluation.dimensions,
             learningPath: evaluation.learningPath,
@@ -499,6 +505,37 @@ export class InterviewOperationProcessor {
     );
   }
 
+  // C1: diem so bo 0 token cho dung tap cau se duoc cham (cung bo loc voi nhanh SUBMIT_ANSWERS cua process).
+  // Loi o day KHONG duoc chan duong chuyen FAILED -> nuot loi, tra null (giao dien chi mat diem so bo).
+  private async computeProvisionalEvaluation(operation: any): Promise<ProvisionalEvaluation | null> {
+    try {
+      const submission = await InterviewSubmissionModel.findOne({ operationId: operation._id }).lean();
+      if (!submission) return null;
+      const allQuestions = await InterviewQuestionModel.find({ sessionId: operation.targetId }).sort({ order: 1 }).lean();
+      const conversational = allQuestions.some((question) => !!question.kind);
+      const submittedIds = new Set(submission.answers.map((answer) => answer.questionId.toString()));
+      const graded = conversational
+        ? allQuestions.filter((question) => question.kind !== 'CLOSING' && submittedIds.has(question._id.toString()))
+        : allQuestions;
+      return buildProvisionalEvaluation(
+        graded.map((question) => ({
+          id: question._id.toString(),
+          phase: question.phase ?? null,
+          kind: question.kind ?? null,
+          expectedKeyPoints: question.expectedKeyPoints ?? [],
+        })),
+        submission.answers.map((answer) => ({
+          questionId: answer.questionId.toString(),
+          state: answer.state,
+          candidateAnswer: answer.candidateAnswer ?? null,
+        })),
+        this.now()
+      );
+    } catch {
+      return null;
+    }
+  }
+
   private async handleProviderFailure(
     operation: any,
     leaseToken: string,
@@ -548,6 +585,11 @@ export class InterviewOperationProcessor {
     }
 
     const safeCode = failure.retryable ? 'AI_RETRY_EXHAUSTED' : failure.safeCode;
+    // C1: cham diem that bai han -> tinh diem so bo 0 token TRUOC transaction (chi doc DB). Phien van FAILED
+    // (failedStage EVALUATION) nhung giu ban nop, nguoi dung xem lai duoc va bam "Cham lai" (retryEvaluation).
+    const provisionalEvaluation = operation.action === 'SUBMIT_ANSWERS'
+      ? await this.computeProvisionalEvaluation(operation)
+      : null;
     const failedVersion = await withTransaction(async (session) => {
       await ProviderUsageAttemptModel.updateOne(
         { operationId: operation._id, attempt: operation.attempts, status: 'STARTED' },
@@ -595,6 +637,7 @@ export class InterviewOperationProcessor {
             activeOperationId: null,
             failedStage: operation.action === 'GENERATE_QUESTIONS' ? 'GENERATION' : 'EVALUATION',
             safeErrorCode: safeCode,
+            ...(provisionalEvaluation ? { provisionalEvaluation } : {}),
             terminalAt: now,
             contentPurgeAt: new Date(now.getTime() + 30 * DAY_MS),
             recordPurgeAt: new Date(now.getTime() + 365 * DAY_MS)

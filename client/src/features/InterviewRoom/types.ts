@@ -46,6 +46,18 @@ export interface AnswerState {
   candidateAnswer: string;
 }
 
+export interface ProvisionalEvaluationItem {
+  questionId: string;
+  score: number;
+  quality: 'STRONG' | 'OK' | 'WEAK' | 'SKIPPED';
+  missingKeyPoints: number;
+}
+export interface ProvisionalEvaluation {
+  overallScore: number;
+  items: ProvisionalEvaluationItem[];
+  computedAt: string;
+}
+
 export interface InterviewSession {
   id?: string;
   _id?: string;
@@ -68,7 +80,12 @@ export interface InterviewSession {
   questions?: Question[];
   dimensions?: { name: string; score: number; reasoning: string }[];
   overallScore?: number;
-  learningPath?: { 
+  // C1: FAILED + 'EVALUATION' = AI cham loi, cau tra loi van con, cham lai duoc; 'GENERATION' = khong phuc hoi.
+  failedStage?: 'GENERATION' | 'EVALUATION' | null;
+  safeErrorCode?: string | null;
+  // C1: diem so bo 0 token (do phu y chinh), chi co khi AI cham loi; KHONG phai diem chinh thuc.
+  provisionalEvaluation?: ProvisionalEvaluation | null;
+  learningPath?: {
     topic: LocalizedContent; 
     priority: string; 
     suggestion: LocalizedContent 

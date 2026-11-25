@@ -26,6 +26,8 @@ export interface InterviewHistoryItem {
   technologies: string[];
   score: number | null;
   status: InterviewStatus;
+  // C1: client phan biet phien cham loi (cham lai duoc) voi phien sinh cau loi.
+  failedStage: 'GENERATION' | 'EVALUATION' | null;
   createdAt: Date;
   updatedAt: Date;
 }

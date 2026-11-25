@@ -82,7 +82,12 @@ export const useInterviewSession = (sessionId: string) => {
         return;
       }
       if (data.status === 'FAILED') {
-         throw new Error('Lỗi trong quá trình xử lý bằng AI.');
+        // C1: cham diem loi -> cau tra loi van con; trang ket qua hien diem so bo + nut "Cham lai".
+        if (data.failedStage === 'EVALUATION') {
+          window.location.href = `/interview/${sessionId}/result`;
+          return;
+        }
+        throw new Error('Lỗi trong quá trình xử lý bằng AI.');
       }
 
       setSession(data);

@@ -10,7 +10,8 @@ import {
 } from '../domain/interview/IInterviewState';
 
 import {
-  InterviewSetupPayload
+  InterviewSetupPayload,
+  ProvisionalEvaluation
 } from '../domain/interview/types';
 import { ConversationState } from '../domain/interview/conversation';
 
@@ -35,6 +36,8 @@ export interface IInterviewSessionDocument
   conversation?: ConversationState | null;
 
   overallScore: number | null;
+  // C1: diem SO BO (0 token, tu AnswerAssessor) khi AI cham loi het luot thu; xoa khi cham lai thanh cong.
+  provisionalEvaluation?: ProvisionalEvaluation | null;
   dimensions: { name: string; score: number; reasoning: string }[] | null;
   learningPath: { 
     topic: { en: string; vi: string }; 
@@ -133,6 +136,25 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
     overallScore: {
       type: Number,
       default: null
+    },
+    provisionalEvaluation: {
+      type: new Schema(
+        {
+          overallScore: { type: Number, min: 0, max: 10, required: true },
+          items: [
+            {
+              _id: false,
+              questionId: { type: Schema.Types.ObjectId, required: true },
+              score: { type: Number, min: 0, max: 10, required: true },
+              quality: { type: String, enum: ['STRONG', 'OK', 'WEAK', 'SKIPPED'], required: true },
+              missingKeyPoints: { type: Number, min: 0, default: 0 },
+            },
+          ],
+          computedAt: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: null,
     },
     dimensions: [{
       name: { type: String },

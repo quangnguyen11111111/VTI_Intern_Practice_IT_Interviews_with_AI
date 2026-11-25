@@ -115,3 +115,84 @@ Job SUBMIT_ANSWERS → InterviewOperationProcessor.process
 - *"Câu nối tiếp tính thế nào?"* → Trọng số 0,5. Câu nối tiếp đào sâu câu chính nên vừa được tính riêng, vừa được AI xem xét khi chấm câu chính (prompt có hướng dẫn), nên không cho nặng bằng câu chính để tránh tính hai lần.
 - *"Nếu AI vẫn cho điểm 4 chiều sai sau 3 lần?"* → Hiện phiên FAILED (giống lỗi AI khác). Sau C1 sẽ có điểm sơ bộ + nút chấm lại.
 - *"Điểm từng câu vẫn do AI cho, vậy có khác gì?"* → Đúng, điểm từng câu vẫn là đánh giá của AI. Cái khác là điểm tổng giờ **truy vết được**: bằng một công thức công khai từ các điểm câu người dùng nhìn thấy, và 4 chiều không thể mâu thuẫn với nó. Độ tin cậy của chính điểm từng câu sẽ được đo ở C3.
+
+### C1. Chấm điểm lỗi không còn làm mất buổi phỏng vấn ✅
+
+**Vấn đề.** AI chấm lỗi hết 3 lượt thử thì phiên chuyển `FAILED` vĩnh viễn: không có cách chấm lại, lịch sử khoá nút ("Không khả dụng"), người dùng không xem lại được câu trả lời của chính mình. Gemini quá tải một lúc là mất trắng 15–25 phút luyện tập.
+
+**Quyết định (chủ dự án chốt 25/11):** giữ câu trả lời, hiện điểm sơ bộ 0 token + nút "Chấm lại bằng AI".
+
+**Thiết kế trạng thái (Claude đề xuất, ghi lại để giải thích được):** giữ `status: 'FAILED'` và dùng trường **`failedStage`** có sẵn để phân biệt:
+
+| Trạng thái | Ý nghĩa | Làm gì được |
+|---|---|---|
+| FAILED + `failedStage: 'GENERATION'` | Lỗi lúc sinh câu hỏi, chưa có câu trả lời nào | Kết thúc; tạo phiên mới |
+| FAILED + `failedStage: 'EVALUATION'` | Lỗi lúc chấm, **bản nộp còn nguyên** | Xem câu trả lời + điểm sơ bộ; chấm lại FAILED → EVALUATING |
+
+Không thêm trạng thái mới `EVALUATION_FAILED` vì danh sách trạng thái đang bị liệt kê ở khoảng 12 nơi (model, validator, State pattern cũ, retention, analytics, client). Thêm một giá trị là phải sửa tất cả mà hành vi không khác gì. Analytics chỉ tính phiên COMPLETED nên không bị ảnh hưởng.
+
+**Luồng mới:**
+```
+Lượt cuối / nộp bài → Outbox → InterviewOperationProcessor.process('SUBMIT_ANSWERS')
+  AI lỗi tạm thời → thử lại (≤ 3 lần, lùi dần)
+  hết lượt / lỗi vĩnh viễn → handleProviderFailure
+      → computeProvisionalEvaluation → provisional-evaluation.ts buildProvisionalEvaluation   (0 token)
+            mỗi câu: AnswerAssessor.assessAnswer → điểm = độPhủ × 10 (bỏ trống = 0)
+            điểm tổng: computeOverallScore (cùng trọng số với điểm chính thức, H2)
+      → transaction: phiên FAILED + failedStage EVALUATION + provisionalEvaluation; trả quota; bản nộp FAILED
+Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:id/result
+  InterviewResultPage → EvaluationFailedView (câu trả lời + điểm sơ bộ + nút)
+  bấm nút → interviewApi.retryEvaluation → POST /interviews/:id/evaluation/retry
+      → InterviewWorkflowService.retryEvaluation (transaction):
+            kiểm FAILED + EVALUATION, đúng expectedVersion, ≤ 3 lần / 24 giờ
+            → sao chép bản nộp FAILED gần nhất → enqueueEvaluation (Outbox, bản nộp mới submissionVersion + 1)
+            → CAS FAILED → EVALUATING (bỏ mốc xoá dữ liệu của phiên FAILED)
+      → 202; trang hiện "AI đang chấm…", hỏi lại server mỗi 3 giây
+  Worker chấm lại bằng đúng process ở trên → COMPLETED (xoá provisionalEvaluation) hoặc lại FAILED (hiện lại nút)
+```
+
+**Đã đổi (backend):**
+
+| File | Thay đổi |
+|---|---|
+| [`src/services/interview/provisional-evaluation.ts`](../src/services/interview/provisional-evaluation.ts) (**mới**) | `buildProvisionalEvaluation(questions, answers)`: điểm sơ bộ từng câu + điểm tổng. Hàm thuần, dễ test. |
+| [`src/domain/interview/types.ts`](../src/domain/interview/types.ts) | Kiểu `ProvisionalEvaluation` / `ProvisionalEvaluationItem` (`score`, `quality`, `missingKeyPoints` = **số lượng** ý chưa nhắc, không lộ nội dung ý chính vì đó là đáp án). |
+| [`src/domain/interview/constants.ts`](../src/domain/interview/constants.ts) | `MAX_EVALUATION_RETRIES_PER_DAY = 3`. |
+| [`src/models/interview-session.model.ts`](../src/models/interview-session.model.ts) | Trường `provisionalEvaluation` (mặc định null). |
+| [`src/services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | `computeProvisionalEvaluation` (đọc bản nộp + câu cần chấm, cùng bộ lọc với nhánh chấm; lỗi ở đây bị nuốt để không chặn đường chuyển FAILED). `handleProviderFailure` lưu kèm điểm sơ bộ. `commitEvaluation` đặt `provisionalEvaluation: null`. |
+| [`src/services/interview/InterviewWorkflowService.ts`](../src/services/interview/InterviewWorkflowService.ts) | `retryEvaluation(id, actorId, idempotencyKey, expectedVersion)` + hằng `RETRY_EVALUATION_ROUTE`. Cùng khuôn với `submitAnswers`: replay theo khoá → transaction → `enqueueEvaluation` → CAS. |
+| [`src/validators/interview.validator.ts`](../src/validators/interview.validator.ts) | `interviewRetryEvaluationSchema`: bắt buộc Idempotency-Key, body chỉ có `expectedVersion`. |
+| [`src/controllers/interview.controller.ts`](../src/controllers/interview.controller.ts) | `retryEvaluation` → 202. |
+| [`src/routes/interview.route.ts`](../src/routes/interview.route.ts) | `POST /:id/evaluation/retry`: authenticate → authorize → requireInterviewOwner → validate → `aiRateLimit`. **Không** gắn `interviewQuotaMiddleware`: chấm lại không phải một buổi mới. |
+| [`src/repositories/interview.repository.ts`](../src/repositories/interview.repository.ts) + 2 interface | API trả thêm `failedStage`, `provisionalEvaluation` (xem phiên) và `failedStage` (lịch sử). |
+
+**Đã đổi (client):**
+
+| File | Thay đổi |
+|---|---|
+| [`client/src/features/InterviewResult/components/EvaluationFailedView.tsx`](../client/src/features/InterviewResult/components/EvaluationFailedView.tsx) (**mới**) | Thông báo câu trả lời còn nguyên, điểm sơ bộ (ghi rõ "chưa phải điểm chính thức"), từng câu: câu trả lời, nhãn mức phủ, "Chưa nhắc N ý chính"; nút chấm lại + lỗi. Bỏ câu kết (không chấm). |
+| [`client/src/pages/InterviewResultPage.tsx`](../client/src/pages/InterviewResultPage.tsx) | Hiện được 3 trạng thái: COMPLETED, FAILED do chấm điểm, EVALUATING (màn chờ + hỏi lại mỗi 3 giây). Trước đây mọi trạng thái khác COMPLETED đều bị đẩy về phòng phỏng vấn. |
+| [`client/src/services/api/interviewApi.ts`](../client/src/services/api/interviewApi.ts) | `retryEvaluation(sessionId, expectedVersion)`; Idempotency-Key gắn với `retry-evaluation:<version>`: bấm lại khi mất mạng dùng lại khoá cũ, lần chấm lại sau một lần lỗi mới (version đã tăng) dùng khoá mới. |
+| [`client/src/features/InterviewRoom/hooks/useInterviewSession.ts`](../client/src/features/InterviewRoom/hooks/useInterviewSession.ts) | FAILED + EVALUATION → chuyển sang trang kết quả thay vì báo lỗi. |
+| [`client/src/features/InterviewHistory/`](../client/src/features/InterviewHistory/) `types.ts`, `HistoryTable.tsx`, `pages/InterviewHistoryPage.tsx` | `isRetryableFailure`; phiên chấm lỗi hiện "Chưa chấm được" + nút "Xem & chấm lại" mở trang kết quả. |
+| `features/InterviewRoom/types.ts` | Kiểu `failedStage`, `provisionalEvaluation`. |
+
+**Test mới:** `tests/interview/evaluation-retry.integration.test.ts` (4 test: cả vòng lỗi → điểm sơ bộ → chấm lại → COMPLETED; idempotency; 409/409/403; giới hạn 3 lần → 429), `tests/interview/provisional-evaluation.unit.test.ts` (2), client `EvaluationFailedView.test.tsx` (2), thêm 1 test vào `InterviewHistoryPage.test.tsx`.
+
+**Tài liệu:** `docs/openapi.yaml` (endpoint mới + mô tả `provisionalEvaluation`), `docs/architecture/data_model.md`, `docs/huong-dan-doc-code-theo-luong.md` mục 3.10 (đoạn "Khi AI chấm lỗi"), sơ đồ project-map (ô "Màn AI chưa chấm được + chấm lại" với chuỗi client → route → validator → controller → service), README 3 thư mục.
+
+**Hai điều phát hiện khi làm:**
+1. **Tài liệu ghi sai mã lỗi ownership.** Mục 3.2 hướng dẫn đọc code ghi `requireOwnership` "không phải của mình thì 404". Code thật: **không tồn tại → 404, của người khác → 403 `AUTH_FORBIDDEN`**. Đã sửa tài liệu theo code, test mới xác nhận.
+2. **Quy tắc H2 + câu bỏ trống.** Test đầu tiên kẹt ở EVALUATING vì câu bỏ trống bị ép 0 làm điểm tổng tụt (5,8) trong khi 4 chiều giả vẫn ~7,45, lệch quá 1,5 nên lệnh bị đưa lại hàng chờ. Hệ thống làm đúng thiết kế. Với AI thật, prompt đã dặn "câu trống = 0" nên 4 chiều cũng phải thấp theo. Nếu khi chạy thật (C3) thấy quy tắc này hay từ chối, cần xem lại ngưỡng 1,5.
+
+**Lưu ý đã biết (chưa sửa):** output Gemini sai khuôn bị ném dưới dạng `AppError` 502, và bộ phân loại lỗi coi 502 là lỗi tạm thời. Vì vậy output sai khuôn từ Gemini thực tế **vẫn được thử lại** 3 lần (tốn token nhưng tăng khả năng thành công). Không đổi trong C1; có số liệu ở C3 thì quyết định có giữ không.
+
+**Kiểm chứng:** backend `tsc` sạch, full suite **798/799** (chỉ còn `google-identity` #3 có sẵn); client `tsc -b` + `eslint .` sạch, **165/165**; `project-map:check` khớp (597 ô).
+
+**Chưa kiểm chứng:** chưa bấm thử trên trình duyệt thật. Cách thử tay: tạm đặt `GEMINI_API_KEY` sai → làm hết một phiên → chờ phiên FAILED → mở trang kết quả, kiểm tra điểm sơ bộ → trả key đúng → bấm "Chấm lại bằng AI".
+
+**Hội đồng có thể hỏi:**
+- *"Điểm sơ bộ có đáng tin không?"* → Không, và giao diện nói rõ điều đó. Đây là độ phủ ý chính tính bằng so khớp từ khoá (0 token), dùng để người dùng có phản hồi tức thì thay vì màn hình trống. Nó không vào lịch sử điểm hay analytics, và bị xoá khi AI chấm được. (Nhược điểm của bộ so khớp này là H1, sẽ sửa ở Phase 2.)
+- *"Bấm chấm lại 2 lần liền có tạo 2 lệnh không?"* → Không. (1) Cùng Idempotency-Key thì trả lại biên nhận cũ. (2) Khác khoá thì lần thứ hai bị CAS theo `version` chặn (409), vì lần đầu đã chuyển phiên sang EVALUATING và tăng version.
+- *"Sao chấm lại không trừ quota?"* → Quota ngày giới hạn số **buổi** phỏng vấn. Chấm lại là hoàn thành một buổi đã được tính quota, lỗi lại nằm ở phía hệ thống. Chi phí được giới hạn bằng `aiRateLimit` + tối đa 3 lần / 24 giờ / phiên.
+- *"Vì sao không tự động chấm lại sau vài phút mà bắt người dùng bấm?"* → Lỗi thường gặp là hết quota ngày của Gemini, tự thử lại liên tục chỉ đốt request. Để người dùng chủ động thì dễ kiểm soát chi phí, và người dùng vẫn xem được câu trả lời ngay. Có thể thêm job tự thử lại sau, khi có số liệu.

@@ -189,6 +189,7 @@ export class MongoInterviewRepository
           'setupData.techStacks': 1,
           overallScore: 1,
           status: 1,
+          failedStage: 1,
           createdAt: 1,
           updatedAt: 1
         })
@@ -215,6 +216,7 @@ export class MongoInterviewRepository
           : [],
         score: session.overallScore ?? null,
         status: session.status as InterviewStatus,
+        failedStage: session.failedStage ?? null,
         createdAt: session.createdAt,
         updatedAt: session.updatedAt
       })),
@@ -796,9 +798,22 @@ export class MongoInterviewRepository
       activeOperationId:
         doc.activeOperationId?.toString?.() ?? null,
       safeErrorCode: doc.safeErrorCode ?? null,
+      failedStage: doc.failedStage ?? null,
       setupData: doc.setupData,
       conversation: summarizeConversation(doc.conversation),
       overallScore: doc.overallScore,
+      provisionalEvaluation: doc.provisionalEvaluation
+        ? {
+            overallScore: doc.provisionalEvaluation.overallScore,
+            computedAt: doc.provisionalEvaluation.computedAt,
+            items: (doc.provisionalEvaluation.items ?? []).map((item: any) => ({
+              questionId: item.questionId.toString(),
+              score: item.score,
+              quality: item.quality,
+              missingKeyPoints: item.missingKeyPoints ?? 0
+            }))
+          }
+        : null,
       dimensions: doc.dimensions,
       learningPath: doc.learningPath,
       promptVersions: doc.promptVersions,

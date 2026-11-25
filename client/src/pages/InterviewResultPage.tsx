@@ -1,5 +1,6 @@
-// Tác dụng: Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result).
-import React, { useEffect, useState } from 'react';
+// Tác dụng: Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). Phiên AI chấm lỗi
+//   (FAILED + failedStage EVALUATION): hiện câu trả lời, điểm sơ bộ và nút chấm lại; đang chấm: chờ và tự tải lại.
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { interviewApi, type BaseEntity } from '../services/api/interviewApi';
 import type { InterviewSession } from '../features/InterviewRoom/types';
@@ -7,6 +8,14 @@ import { RadarScoreChart } from '../features/InterviewResult/components/RadarSco
 import { FeedbackList } from '../features/InterviewResult/components/FeedbackList';
 import { LearningPathView } from '../features/InterviewResult/components/LearningPathView';
 import { JdCoverageSummary } from '../features/InterviewResult/components/JdCoverageSummary';
+import { EvaluationFailedView } from '../features/InterviewResult/components/EvaluationFailedView';
+
+// C1: trang ket qua hien duoc 3 trang thai: COMPLETED (ket qua that), FAILED do cham diem (diem so bo + cham lai),
+// EVALUATING (dang cham, hoi lai server moi 3 giay). Trang thai khac -> ve phong phong van.
+const isEvaluationFailure = (s: InterviewSession) => s.status === 'FAILED' && s.failedStage === 'EVALUATION';
+const showsOnResultPage = (s: InterviewSession) =>
+  s.status === 'COMPLETED' || s.status === 'EVALUATING' || isEvaluationFailure(s);
+const POLL_MS = 3_000;
 
 export const InterviewResultPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -17,6 +26,39 @@ export const InterviewResultPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState<'vi' | 'en'>('vi');
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+
+  // Dang cham (lan dau hoac cham lai): hoi lai server toi khi COMPLETED hoac FAILED.
+  useEffect(() => {
+    if (!sessionId || session?.status !== 'EVALUATING') return;
+    const timer = window.setInterval(async () => {
+      try {
+        const latest = await interviewApi.fetchInterviewSession(sessionId);
+        if (latest.status !== 'EVALUATING') {
+          setSession(latest);
+          if (isEvaluationFailure(latest)) setRetryError('AI vẫn chưa chấm được. Bạn có thể thử lại sau ít phút.');
+        }
+      } catch {
+        // Loi mang tam thoi: lan hoi sau se thu lai.
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [sessionId, session?.status]);
+
+  const handleRetry = useCallback(async () => {
+    if (!sessionId || !session) return;
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      await interviewApi.retryEvaluation(sessionId, session.version);
+      setSession({ ...session, status: 'EVALUATING' });
+    } catch (err) {
+      setRetryError((err as { message?: string })?.message || 'Không gửi được yêu cầu chấm lại.');
+    } finally {
+      setRetrying(false);
+    }
+  }, [sessionId, session]);
 
   useEffect(() => {
     const fetchResult = async () => {
@@ -28,8 +70,8 @@ export const InterviewResultPage: React.FC = () => {
           interviewApi.fetchRoles(),
           interviewApi.fetchLevels()
         ]);
-        if (data.status !== 'COMPLETED') {
-          // If not completed, maybe redirect to room
+        if (!showsOnResultPage(data)) {
+          // Phien chua toi buoc cham diem (hoac loi luc sinh cau hoi): ve phong phong van.
           navigate(`/interview/${sessionId}`);
           return;
         }
@@ -61,6 +103,38 @@ export const InterviewResultPage: React.FC = () => {
           <h2 className="text-xl font-bold text-red-600 mb-2">Lỗi</h2>
           <p className="text-fg-muted mb-6">{error}</p>
           <Link to="/" className="px-6 py-2 bg-primary-600 text-white rounded-xl">Về trang chủ</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (session.status === 'EVALUATING') {
+    return (
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 text-center" role="status">
+        <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
+        <p className="mt-4 text-fg font-semibold">AI đang chấm điểm buổi phỏng vấn của bạn…</p>
+        <p className="mt-1 text-sm text-fg-muted">Thường mất dưới một phút. Trang sẽ tự cập nhật.</p>
+      </div>
+    );
+  }
+
+  if (isEvaluationFailure(session)) {
+    return (
+      <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-3xl font-black text-fg">Kết quả phỏng vấn</h1>
+            <Link to="/history" className="px-4 py-2 border border-line rounded-xl font-bold text-fg-soft hover:bg-surface-2">
+              Về lịch sử
+            </Link>
+          </div>
+          <EvaluationFailedView
+            session={session}
+            language={language}
+            retrying={retrying}
+            retryError={retryError}
+            onRetry={handleRetry}
+          />
         </div>
       </div>
     );

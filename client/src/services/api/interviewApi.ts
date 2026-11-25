@@ -59,6 +59,8 @@ export interface InterviewHistoryItem {
   technologies: string[];
   score: number | null;
   status: InterviewHistoryStatus;
+  // C1: phien FAILED do cham diem (EVALUATION) van mo duoc de xem va cham lai.
+  failedStage?: 'GENERATION' | 'EVALUATION' | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -173,7 +175,7 @@ export interface TranscribeResult {
 
 const operationKey = (
   sessionId: string,
-  action: 'generate' | 'submit' | `turn:${string}`
+  action: 'generate' | 'submit' | `turn:${string}` | `retry-evaluation:${number}`
 ): string => {
   const storageKey = `interview_${sessionId}_${action}_idempotency_key`;
   const existing = sessionStorage.getItem(storageKey);
@@ -437,6 +439,21 @@ export const interviewApi = {
         }),
       }
     );
+  },
+
+  /**
+   * C1: cham lai phien bi loi o buoc cham diem bang chinh ban nop cu (khong gui lai cau tra loi).
+   * Khoa chong trung gan voi version hien tai: bam lai khi mat mang dung lai khoa cu (khong tao lenh thu hai);
+   * lan cham lai sau mot lan loi moi (version da tang) tu sinh khoa moi.
+   */
+  retryEvaluation: async (sessionId: string, expectedVersion: number): Promise<any> => {
+    return request<any>(`interviews/${sessionId}/evaluation/retry`, {
+      method: 'POST',
+      headers: {
+        'Idempotency-Key': operationKey(sessionId, `retry-evaluation:${expectedVersion}`),
+      },
+      body: JSON.stringify({ expectedVersion }),
+    });
   },
 
   /**

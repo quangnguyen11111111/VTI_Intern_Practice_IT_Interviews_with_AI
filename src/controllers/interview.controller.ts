@@ -286,6 +286,20 @@ export class InterviewController {
   });
 
   /**
+   * POST /api/interviews/:id/evaluation/retry (C1)
+   * Cham lai phien da cham loi bang chinh ban nop cu. Chi co nhanh Outbox (bat buoc Idempotency-Key).
+   */
+  retryEvaluation = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const result = await this.workflowService.retryEvaluation(
+      req.params.id as string,
+      req.user!._id.toString(),
+      req.get('Idempotency-Key') as string,
+      req.body.expectedVersion
+    );
+    res.status(202).json({ success: true, data: result });
+  });
+
+  /**
    * POST /api/interviews/:id/progress
    */
   saveProgress = catchAsync(async (req: Request, res: Response): Promise<void> => {

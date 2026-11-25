@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 27,
-    "nodes": 591,
-    "files": 354
+    "nodes": 597,
+    "files": 355
   },
   "features": [
     {
@@ -4247,7 +4247,7 @@
       "title": "Chấm điểm & xem kết quả",
       "group": "INTERVIEW",
       "summary": "Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục \"Theo yêu cầu JD\".",
-      "nodeCount": 20,
+      "nodeCount": 26,
       "children": [
         {
           "id": "evaluation-result.0",
@@ -4385,7 +4385,7 @@
                     "Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.",
                     "`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.",
                     "Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.",
-                    "Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED, trả lại suất quota, phát `STATE_CHANGED`."
+                    "Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED (failedStage EVALUATION) kèm điểm sơ bộ 0 token (`computeProvisionalEvaluation` → provisional-evaluation.ts), giữ bản nộp, trả lại suất quota, phát `STATE_CHANGED`."
                   ]
                 }
               ],
@@ -4468,6 +4468,91 @@
             },
             {
               "id": "evaluation-result.1.1",
+              "title": "Màn \"AI chưa chấm được\" + chấm lại",
+              "layer": "component",
+              "children": [
+                {
+                  "id": "evaluation-result.1.1.0",
+                  "title": "Gửi yêu cầu chấm lại",
+                  "layer": "api-client",
+                  "children": [
+                    {
+                      "id": "evaluation-result.1.1.0.0",
+                      "title": "POST /api/v1/interviews/:id/evaluation/retry",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "evaluation-result.1.1.0.0.0",
+                          "title": "Kiểm tra yêu cầu chấm lại",
+                          "layer": "validator",
+                          "children": [],
+                          "file": "src/validators/interview.validator.ts",
+                          "symbols": [
+                            "interviewRetryEvaluationSchema"
+                          ],
+                          "does": "Bắt buộc header Idempotency-Key và body chỉ có `expectedVersion`; không nhận câu trả lời mới."
+                        },
+                        {
+                          "id": "evaluation-result.1.1.0.0.1",
+                          "title": "Chấm lại",
+                          "layer": "controller",
+                          "children": [
+                            {
+                              "id": "evaluation-result.1.1.0.0.1.0",
+                              "title": "Đưa lệnh chấm lại vào Outbox",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/interview/InterviewWorkflowService.ts",
+                              "symbols": [
+                                "retryEvaluation",
+                                "enqueueEvaluation"
+                              ],
+                              "does": "Trong một transaction: sao chép bản nộp bị lỗi gần nhất thành bản nộp mới, ghi lệnh chấm vào Outbox, chuyển phiên FAILED → EVALUATING.",
+                              "how": [
+                                "Chỉ nhận phiên FAILED do chấm điểm, đúng `expectedVersion`, tối đa 3 lần / 24 giờ (đếm OperationRecord của route này).",
+                                "Trùng Idempotency-Key + cùng nội dung → trả lại biên nhận cũ.",
+                                "Sai trạng thái → 409 `EVALUATION_NOT_RETRYABLE`; sai version → 409 `STATE_CONFLICT`; quá số lần → 429 `EVALUATION_RETRY_LIMIT`.",
+                                "Worker chấm lại bằng đúng luồng nền ở trên; thành công thì xoá điểm sơ bộ."
+                              ],
+                              "note": "Giới hạn ở `MAX_EVALUATION_RETRIES_PER_DAY` (domain/interview/constants.ts)."
+                            }
+                          ],
+                          "file": "src/controllers/interview.controller.ts",
+                          "symbols": [
+                            "retryEvaluation"
+                          ],
+                          "does": "Gọi `InterviewWorkflowService.retryEvaluation` và trả 202 kèm biên nhận thao tác."
+                        }
+                      ],
+                      "file": "src/routes/interview.route.ts",
+                      "endpoint": {
+                        "method": "POST",
+                        "path": "/:id/evaluation/retry",
+                        "fullPath": "/api/v1/interviews/:id/evaluation/retry"
+                      },
+                      "does": "Cửa vào chấm lại: đăng nhập, đúng chủ phiên, kiểm tra body/header, giới hạn tần suất gọi AI. KHÔNG trừ quota phỏng vấn ngày."
+                    }
+                  ],
+                  "file": "client/src/services/api/interviewApi.ts",
+                  "symbols": [
+                    "retryEvaluation"
+                  ],
+                  "does": "POST /interviews/:id/evaluation/retry kèm `expectedVersion`; Idempotency-Key gắn với version hiện tại nên bấm lại khi mất mạng không tạo lệnh thứ hai."
+                }
+              ],
+              "file": "client/src/features/InterviewResult/components/EvaluationFailedView.tsx",
+              "symbols": [
+                "EvaluationFailedView"
+              ],
+              "does": "Khi AI chấm lỗi hết lượt thử (phiên FAILED, failedStage EVALUATION): báo câu trả lời vẫn được lưu, hiện điểm sơ bộ từng câu và nút \"Chấm lại bằng AI\".",
+              "how": [
+                "Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, ghi rõ không phải điểm chính thức.",
+                "Bấm nút → `retryEvaluation`; trang chuyển sang \"AI đang chấm…\" và hỏi lại server mỗi 3 giây tới khi COMPLETED hoặc FAILED."
+              ],
+              "note": "Lịch sử hiện \"Xem & chấm lại\" cho phiên này thay vì \"Không khả dụng\" (`isRetryableFailure`)."
+            },
+            {
+              "id": "evaluation-result.1.2",
               "title": "Radar điểm theo tiêu chí",
               "layer": "component",
               "children": [],
@@ -4478,7 +4563,7 @@
               "does": "Biểu đồ radar (recharts) điểm từng tiêu chí trên thang 10, tên tiêu chí dịch sang tiếng Việt khi chọn vi."
             },
             {
-              "id": "evaluation-result.1.2",
+              "id": "evaluation-result.1.3",
               "title": "Nhận xét từng câu",
               "layer": "component",
               "children": [],
@@ -4489,7 +4574,7 @@
               "does": "Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm."
             },
             {
-              "id": "evaluation-result.1.3",
+              "id": "evaluation-result.1.4",
               "title": "Lộ trình học",
               "layer": "component",
               "children": [],
@@ -4500,7 +4585,7 @@
               "does": "Các chủ đề nên học tiếp do AI gợi ý, gắn nhãn ưu tiên cao / vừa / thấp; không có gợi ý thì ẩn."
             },
             {
-              "id": "evaluation-result.1.4",
+              "id": "evaluation-result.1.5",
               "title": "Theo yêu cầu JD",
               "layer": "component",
               "children": [],
@@ -8074,6 +8159,7 @@
     "client/src/features/InterviewHistory/HistoryFilters.tsx": "Thanh lọc trang lịch sử phỏng vấn.",
     "client/src/features/InterviewHistory/HistoryTable.tsx": "Bảng danh sách các phiên phỏng vấn đã làm.",
     "client/src/features/InterviewHistory/useInterviewHistory.ts": "Hook tải lịch sử phỏng vấn theo bộ lọc và phân trang.",
+    "client/src/features/InterviewResult/components/EvaluationFailedView.tsx": "Màn kết quả khi AI chấm điểm thất bại (C1): báo rõ câu trả lời vẫn được lưu, hiện điểm SƠ BỘ (0 token, ước tính từ độ phủ ý chính) cho từng câu và nút \"Chấm lại bằng AI\".",
     "client/src/features/InterviewResult/components/FeedbackList.tsx": "Danh sách nhận xét chi tiết cho từng câu trả lời.",
     "client/src/features/InterviewResult/components/JdCoverageSummary.tsx": "Khối \"Theo yêu cầu JD\": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa.",
     "client/src/features/InterviewResult/components/LearningPathView.tsx": "Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.",
@@ -8127,7 +8213,7 @@
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",
-    "client/src/pages/InterviewResultPage.tsx": "Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result).",
+    "client/src/pages/InterviewResultPage.tsx": "Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). Phiên AI chấm lỗi (FAILED + failedStage EVALUATION): hiện câu trả lời, điểm sơ bộ và nút chấm lại; đang chấm: chờ và tự tải lại.",
     "client/src/pages/InterviewRoomPage.tsx": "Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId).",
     "client/src/pages/InterviewSetupPage.tsx": "Trang chuẩn bị phỏng vấn 4 bước JD → CV → báo cáo Fit → bắt đầu (route /setup).",
     "client/src/pages/LoginPage.tsx": "Trang đăng nhập.",
@@ -8249,7 +8335,7 @@
     "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
     "src/routes/index.ts": "Gom tất cả router con và gắn vào tiền tố /api/v1.",
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
-    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit",
+    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry",
     "src/routes/level.route.ts": "Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · POST /cv-consent",
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",

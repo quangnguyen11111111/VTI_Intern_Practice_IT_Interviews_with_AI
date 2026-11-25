@@ -70,7 +70,7 @@ Middleware chung trong [src/app.ts](../src/app.ts) `createApp`, theo đúng th�
 Trong từng route, các "trạm gác" thường xếp theo thứ tự:
 1. `authenticate` ([middlewares/auth.middleware.ts](../src/middlewares/auth.middleware.ts)): đọc access token, gắn `req.user`.
 2. `authorize('CANDIDATE', ...)` / `requireAdmin`: kiểm tra vai trò.
-3. `requireOwnership` ([middlewares/ownership.middleware.ts](../src/middlewares/ownership.middleware.ts)): tài nguyên phải của người gọi, không phải thì **404** (không tiết lộ tài nguyên có tồn tại).
+3. `requireOwnership` ([middlewares/ownership.middleware.ts](../src/middlewares/ownership.middleware.ts)): tài nguyên phải của người gọi, không phải thì **403 `AUTH_FORBIDDEN`**; không tìm thấy tài nguyên thì 404. (Sửa 25/11/2026: bản trước ghi nhầm là luôn trả 404; test `evaluation-retry.integration.test.ts` xác nhận hành vi thật.)
 4. `validate(schema)` ([middlewares/validate.middleware.ts](../src/middlewares/validate.middleware.ts)): kiểm tra `body/query/params/headers` bằng zod trong `validators/`.
 5. Giới hạn: `RateLimitMiddleware` (số lần / khung thời gian), `InterviewQuotaMiddleware`, `IntakeQuotaMiddleware` (số lượt / ngày).
 6. Controller, bọc bởi `catchAsync`.
@@ -205,6 +205,13 @@ Chuỗi gọi (chạy nền, sau `enqueueEvaluation` ở lượt cuối hoặc n
    4 chiều kỹ năng (radar) chỉ để hiển thị; điểm gộp 4 chiều theo `RUBRIC_WEIGHTS` lệch điểm tổng quá 1,5 → `AiInconsistentOutputError` (được thử lại như lỗi tạm thời).
 5. `commitEvaluation` (transaction): lưu `InterviewEvaluationResult`, ghi điểm/nhận xét vào từng câu, phiên → COMPLETED, chốt quota → phát `STATE_CHANGED`.
 6. Client: [pages/InterviewResultPage.tsx](../client/src/pages/InterviewResultPage.tsx) → `GET /interviews/:id` → `InterviewService.getInterviewSession` (repository `forOwner` tự thêm điều kiện chủ sở hữu) → radar, nhận xét, lộ trình học, mục "Theo yêu cầu JD".
+
+**Khi AI chấm lỗi (C1, 25/11/2026):**
+1. Lỗi tạm thời (429, timeout, 5xx, output mâu thuẫn) → thử lại tối đa 3 lần, lùi dần. Hết lượt hoặc lỗi vĩnh viễn → `handleProviderFailure`: phiên **FAILED, `failedStage: 'EVALUATION'`**, trả lại quota. **Bản nộp và câu trả lời vẫn còn.**
+2. Trước khi chuyển FAILED, `computeProvisionalEvaluation` → [services/interview/provisional-evaluation.ts](../src/services/interview/provisional-evaluation.ts) `buildProvisionalEvaluation`: mỗi câu `AnswerAssessor.assessAnswer` → `điểm = độPhủ × 10`, câu bỏ trống 0 → điểm tổng bằng cùng `computeOverallScore`. Lưu vào `InterviewSession.provisionalEvaluation` (0 token, **không phải điểm chính thức**).
+3. Client: phòng phỏng vấn gặp FAILED + EVALUATION thì chuyển sang trang kết quả → [EvaluationFailedView.tsx](../client/src/features/InterviewResult/components/EvaluationFailedView.tsx): câu trả lời + điểm sơ bộ + nút "Chấm lại bằng AI". Lịch sử hiện "Xem & chấm lại".
+4. Bấm nút → `interviewApi.retryEvaluation` → `POST /interviews/:id/evaluation/retry` (Idempotency-Key + `expectedVersion`, không trừ quota ngày) → [InterviewWorkflowService.ts](../src/services/interview/InterviewWorkflowService.ts) `retryEvaluation`: trong một transaction kiểm tra trạng thái/version, tối đa `MAX_EVALUATION_RETRIES_PER_DAY` (3) lần / 24 giờ, sao chép bản nộp lỗi gần nhất → `enqueueEvaluation` (Outbox) → CAS FAILED → EVALUATING. Worker chấm lại bằng đúng bước 1–5 ở trên; thành công thì xoá `provisionalEvaluation`.
+5. Phiên FAILED do **sinh câu hỏi** (`failedStage: 'GENERATION'`) vẫn là trạng thái kết thúc: chưa có câu trả lời nào để giữ, người dùng tạo phiên mới.
 
 ### 3.11. Lịch sử và thống kê
 

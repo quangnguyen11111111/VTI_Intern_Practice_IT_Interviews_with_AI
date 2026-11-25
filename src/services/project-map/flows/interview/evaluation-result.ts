@@ -1,7 +1,7 @@
 // Tác dụng: Luồng "Chấm điểm & xem kết quả" trên sơ đồ: worker nền gọi AI chấm cả buổi một lần, kiểm tra kết quả,
 //   lưu và chuyển phiên COMPLETED, rồi trang kết quả hiển thị điểm, radar, nhận xét, lộ trình học, mục theo JD.
 import { FeatureFlowSpec } from '../../flow-spec';
-import { ai, apiClient, component, controller, domain, group, infra, job, model, page, repository, route, service } from '../helpers';
+import { ai, apiClient, component, controller, domain, group, infra, job, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'evaluation-result',
@@ -25,7 +25,7 @@ export const flow: FeatureFlowSpec = {
                 'Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.',
                 '`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.',
                 'Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.',
-                'Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED, trả lại suất quota, phát `STATE_CHANGED`.'
+                'Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED (failedStage EVALUATION) kèm điểm sơ bộ 0 token (`computeProvisionalEvaluation` → provisional-evaluation.ts), giữ bản nộp, trả lại suất quota, phát `STATE_CHANGED`.'
               ],
               children: [
                 ai('Dựng prompt chấm điểm an toàn', 'services/ai/prompt-security.ts', {
@@ -121,6 +121,49 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['forOwner'],
                           does: 'Tạo một repository "chỉ nhìn thấy dữ liệu của người này": mọi truy vấn sau đó tự thêm điều kiện chủ sở hữu.',
                           note: 'Nhờ vậy service không thể vô tình đọc phiên của người khác dù quên kiểm tra.'
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        }),
+        component('Màn "AI chưa chấm được" + chấm lại', 'features/InterviewResult/components/EvaluationFailedView.tsx', {
+          symbols: ['EvaluationFailedView'],
+          does: 'Khi AI chấm lỗi hết lượt thử (phiên FAILED, failedStage EVALUATION): báo câu trả lời vẫn được lưu, hiện điểm sơ bộ từng câu và nút "Chấm lại bằng AI".',
+          how: [
+            'Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, ghi rõ không phải điểm chính thức.',
+            'Bấm nút → `retryEvaluation`; trang chuyển sang "AI đang chấm…" và hỏi lại server mỗi 3 giây tới khi COMPLETED hoặc FAILED.'
+          ],
+          note: 'Lịch sử hiện "Xem & chấm lại" cho phiên này thay vì "Không khả dụng" (`isRetryableFailure`).',
+          children: [
+            apiClient('Gửi yêu cầu chấm lại', 'services/api/interviewApi.ts', {
+              symbols: ['retryEvaluation'],
+              does: 'POST /interviews/:id/evaluation/retry kèm `expectedVersion`; Idempotency-Key gắn với version hiện tại nên bấm lại khi mất mạng không tạo lệnh thứ hai.',
+              children: [
+                route('interview.route.ts', '/interviews', 'POST', '/:id/evaluation/retry', {
+                  does: 'Cửa vào chấm lại: đăng nhập, đúng chủ phiên, kiểm tra body/header, giới hạn tần suất gọi AI. KHÔNG trừ quota phỏng vấn ngày.',
+                  children: [
+                    validator('Kiểm tra yêu cầu chấm lại', 'validators/interview.validator.ts', {
+                      symbols: ['interviewRetryEvaluationSchema'],
+                      does: 'Bắt buộc header Idempotency-Key và body chỉ có `expectedVersion`; không nhận câu trả lời mới.'
+                    }),
+                    controller('Chấm lại', 'controllers/interview.controller.ts', {
+                      symbols: ['retryEvaluation'],
+                      does: 'Gọi `InterviewWorkflowService.retryEvaluation` và trả 202 kèm biên nhận thao tác.',
+                      children: [
+                        service('Đưa lệnh chấm lại vào Outbox', 'services/interview/InterviewWorkflowService.ts', {
+                          symbols: ['retryEvaluation', 'enqueueEvaluation'],
+                          does: 'Trong một transaction: sao chép bản nộp bị lỗi gần nhất thành bản nộp mới, ghi lệnh chấm vào Outbox, chuyển phiên FAILED → EVALUATING.',
+                          how: [
+                            'Chỉ nhận phiên FAILED do chấm điểm, đúng `expectedVersion`, tối đa 3 lần / 24 giờ (đếm OperationRecord của route này).',
+                            'Trùng Idempotency-Key + cùng nội dung → trả lại biên nhận cũ.',
+                            'Sai trạng thái → 409 `EVALUATION_NOT_RETRYABLE`; sai version → 409 `STATE_CONFLICT`; quá số lần → 429 `EVALUATION_RETRY_LIMIT`.',
+                            'Worker chấm lại bằng đúng luồng nền ở trên; thành công thì xoá điểm sơ bộ.'
+                          ],
+                          note: 'Giới hạn ở `MAX_EVALUATION_RETRIES_PER_DAY` (domain/interview/constants.ts).'
                         })
                       ]
                     })

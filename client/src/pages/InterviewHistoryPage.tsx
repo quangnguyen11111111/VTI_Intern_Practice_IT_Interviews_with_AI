@@ -9,6 +9,7 @@ import {
 import { HistoryFilters } from '../features/InterviewHistory/HistoryFilters';
 import { HistoryTable } from '../features/InterviewHistory/HistoryTable';
 import { useInterviewHistory } from '../features/InterviewHistory/useInterviewHistory';
+import { isRetryableFailure } from '../features/InterviewHistory/types';
 
 const catalogMap = (items: BaseEntity[]) =>
   new Map(items.map((item) => [item._id, item.name]));
@@ -64,7 +65,8 @@ export const InterviewHistoryPage = () => {
   );
 
   const openItem = (item: InterviewHistoryItem) => {
-    if (item.status === 'COMPLETED') {
+    // C1: phien cham diem loi -> trang ket qua (diem so bo + nut cham lai).
+    if (item.status === 'COMPLETED' || isRetryableFailure(item)) {
       navigate(`/interview/${item.sessionId}/result`);
       return;
     }
