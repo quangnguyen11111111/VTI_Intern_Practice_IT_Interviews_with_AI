@@ -558,6 +558,31 @@ paths:
         "409":
           description: Phiên chưa chấm xong (PRACTICE_TOPICS_NOT_READY)
 
+  /interviews/{id}/topic-progress:
+    get:
+      summary: So điểm chủ đề trọng tâm giữa các lần luyện (4.4)
+      description: |
+        Chỉ phiên COMPLETED có `setupData.focusSkillIds` (phiên khác → `topics: []`). Mỗi kỹ năng:
+        `{skillId, name, points[{sessionId, date, averageScore, questionCount, focused, current}], currentScore, previousScore, delta}`;
+        tối đa 5 lần gần nhất trong các phiên đã chấm của người dùng tạo không muộn hơn phiên này. 0 token.
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{ topics: TopicProgress[] }"
+        "403":
+          description: Phiên của người khác
+        "409":
+          description: Phiên chưa chấm xong (TOPIC_PROGRESS_NOT_READY)
+
   /interviews/{id}/abandon:
     post:
       summary: Bỏ phiên hoặc kết thúc sớm và chấm phần đã trả lời (M2)

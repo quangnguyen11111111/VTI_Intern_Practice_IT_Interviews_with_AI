@@ -1,7 +1,7 @@
 // Tác dụng: Luồng "Luyện chủ đề yếu" trên sơ đồ (4.4): trang kết quả lấy các kỹ năng làm kém của phiên, nút
 //   "Luyện chủ đề này" tạo phiên mới kèm focusSkillIds, bộ chọn câu ưu tiên câu thuộc kỹ năng đó.
 import { FeatureFlowSpec } from '../../flow-spec';
-import { apiClient, component, controller, domain, route, service } from '../helpers';
+import { apiClient, component, controller, domain, page, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'practice-weak-topics',
@@ -68,6 +68,42 @@ export const flow: FeatureFlowSpec = {
         'Nhờ vậy phiên luôn đủ 5 chủ đề dù kho mới có 3 câu cho kỹ năng đó; điểm yếu của người dùng (UserSkillProfile) vẫn được cộng ưu tiên như cũ.'
       ],
       note: 'Phiên không có `focusSkillIds` đi đúng đường cũ (chỉ một truy vấn bộ lọc thường).'
+    }),
+    page('So điểm chủ đề giữa các lần luyện', 'features/InterviewResult/components/TopicProgressChart.tsx', {
+      symbols: ['TopicProgressChart'],
+      does: 'Trang kết quả của phiên luyện chủ đề: mỗi chủ đề có điểm lần này, ▲/▼ so với lần trước và biểu đồ cột điểm TB qua tối đa 5 lần gần nhất.',
+      how: [
+        'Một chuỗi số liệu → một màu (forest-500, đã kiểm tương phản), không cần chú thích; chỉ ghi số trên cột "Lần này"; rê chuột xem ngày, điểm, số câu.',
+        'Có bảng ẩn cho trình đọc màn hình; tăng / giảm hiện bằng mũi tên + chữ, không chỉ bằng màu. Tải lỗi thì ẩn mục.'
+      ],
+      children: [
+        apiClient('API tiến bộ chủ đề', 'services/api/interviewApi.ts', {
+          symbols: ['fetchTopicProgress'],
+          does: 'Gọi GET /interviews/:id/topic-progress.',
+          children: [
+            route('interview.route.ts', '/interviews', 'GET', '/:id/topic-progress', {
+              does: 'Cửa vào chỉ đọc: đăng nhập, đúng chủ phiên.',
+              children: [
+                controller('Tiến bộ chủ đề', 'controllers/interview.controller.ts', {
+                  symbols: ['getTopicProgress'],
+                  does: 'Gọi `computeTopicProgress(id, userId)` và trả kết quả.',
+                  children: [
+                    service('Tính điểm chủ đề qua các lần', 'services/interview/topic-progress.ts', {
+                      symbols: ['computeTopicProgress'],
+                      does: 'Mỗi kỹ năng trọng tâm: điểm TB theo từng phiên đã chấm của người dùng (tới phiên này), 5 lần gần nhất, delta so với lần trước.',
+                      how: [
+                        'Cùng quy tắc "câu trong kho → kỹ năng" với practice-topics.ts; phiên không có câu nào của kỹ năng thì không thành một điểm.',
+                        'Chỉ phiên tạo không muộn hơn phiên đang xem (xem lại phiên cũ không bị lẫn lần luyện sau); tối đa quét 50 phiên gần nhất.',
+                        'Phiên chưa chấm → 409 TOPIC_PROGRESS_NOT_READY; phiên không phải luyện chủ đề → rỗng.'
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        })
+      ]
     })
   ]
 };

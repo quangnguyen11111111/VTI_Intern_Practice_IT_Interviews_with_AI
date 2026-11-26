@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 29,
-    "nodes": 619,
-    "files": 358
+    "nodes": 624,
+    "files": 360
   },
   "features": [
     {
@@ -4735,7 +4735,7 @@
       "title": "Luyện chủ đề yếu",
       "group": "INTERVIEW",
       "summary": "Nối kết quả với hành động: sau khi chấm xong, trang kết quả liệt kê tối đa 3 kỹ năng có điểm trung bình < 6 (tính từ các câu trong ngân hàng câu hỏi gắn kỹ năng đó). Bấm \"Luyện chủ đề này\" tạo phiên mới cùng vị trí / cấp độ / công nghệ nhưng ưu tiên câu thuộc kỹ năng đã chọn. Chủ đề chưa đủ 3 câu trong kho thì gợi ý chủ đề gần trong taxonomy. 0 token.",
-      "nodeCount": 9,
+      "nodeCount": 14,
       "children": [
         {
           "id": "practice-weak-topics.0",
@@ -4861,6 +4861,76 @@
             "Nhờ vậy phiên luôn đủ 5 chủ đề dù kho mới có 3 câu cho kỹ năng đó; điểm yếu của người dùng (UserSkillProfile) vẫn được cộng ưu tiên như cũ."
           ],
           "note": "Phiên không có `focusSkillIds` đi đúng đường cũ (chỉ một truy vấn bộ lọc thường)."
+        },
+        {
+          "id": "practice-weak-topics.2",
+          "title": "So điểm chủ đề giữa các lần luyện",
+          "layer": "page",
+          "children": [
+            {
+              "id": "practice-weak-topics.2.0",
+              "title": "API tiến bộ chủ đề",
+              "layer": "api-client",
+              "children": [
+                {
+                  "id": "practice-weak-topics.2.0.0",
+                  "title": "GET /api/v1/interviews/:id/topic-progress",
+                  "layer": "route",
+                  "children": [
+                    {
+                      "id": "practice-weak-topics.2.0.0.0",
+                      "title": "Tiến bộ chủ đề",
+                      "layer": "controller",
+                      "children": [
+                        {
+                          "id": "practice-weak-topics.2.0.0.0.0",
+                          "title": "Tính điểm chủ đề qua các lần",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/interview/topic-progress.ts",
+                          "symbols": [
+                            "computeTopicProgress"
+                          ],
+                          "does": "Mỗi kỹ năng trọng tâm: điểm TB theo từng phiên đã chấm của người dùng (tới phiên này), 5 lần gần nhất, delta so với lần trước.",
+                          "how": [
+                            "Cùng quy tắc \"câu trong kho → kỹ năng\" với practice-topics.ts; phiên không có câu nào của kỹ năng thì không thành một điểm.",
+                            "Chỉ phiên tạo không muộn hơn phiên đang xem (xem lại phiên cũ không bị lẫn lần luyện sau); tối đa quét 50 phiên gần nhất.",
+                            "Phiên chưa chấm → 409 TOPIC_PROGRESS_NOT_READY; phiên không phải luyện chủ đề → rỗng."
+                          ]
+                        }
+                      ],
+                      "file": "src/controllers/interview.controller.ts",
+                      "symbols": [
+                        "getTopicProgress"
+                      ],
+                      "does": "Gọi `computeTopicProgress(id, userId)` và trả kết quả."
+                    }
+                  ],
+                  "file": "src/routes/interview.route.ts",
+                  "endpoint": {
+                    "method": "GET",
+                    "path": "/:id/topic-progress",
+                    "fullPath": "/api/v1/interviews/:id/topic-progress"
+                  },
+                  "does": "Cửa vào chỉ đọc: đăng nhập, đúng chủ phiên."
+                }
+              ],
+              "file": "client/src/services/api/interviewApi.ts",
+              "symbols": [
+                "fetchTopicProgress"
+              ],
+              "does": "Gọi GET /interviews/:id/topic-progress."
+            }
+          ],
+          "file": "client/src/features/InterviewResult/components/TopicProgressChart.tsx",
+          "symbols": [
+            "TopicProgressChart"
+          ],
+          "does": "Trang kết quả của phiên luyện chủ đề: mỗi chủ đề có điểm lần này, ▲/▼ so với lần trước và biểu đồ cột điểm TB qua tối đa 5 lần gần nhất.",
+          "how": [
+            "Một chuỗi số liệu → một màu (forest-500, đã kiểm tương phản), không cần chú thích; chỉ ghi số trên cột \"Lần này\"; rê chuột xem ngày, điểm, số câu.",
+            "Có bảng ẩn cho trình đọc màn hình; tăng / giảm hiện bằng mũi tên + chữ, không chỉ bằng màu. Tải lỗi thì ẩn mục."
+          ]
         }
       ]
     },
@@ -8534,6 +8604,7 @@
     "client/src/features/InterviewResult/components/LearningPathView.tsx": "Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.",
     "client/src/features/InterviewResult/components/PracticeTopics.tsx": "Mục \"Luyện chủ đề yếu\" trên trang kết quả (4.4): tải các kỹ năng làm kém của phiên, nút \"Luyện chủ đề này\" tạo phiên mới tập trung vào kỹ năng đó; chủ đề chưa đủ câu trong kho thì gợi ý chủ đề gần.",
     "client/src/features/InterviewResult/components/RadarScoreChart.tsx": "Biểu đồ radar điểm theo từng tiêu chí.",
+    "client/src/features/InterviewResult/components/TopicProgressChart.tsx": "Biểu đồ so điểm chủ đề giữa các lần luyện (4.4): trên trang kết quả của phiên \"Luyện chủ đề này\", mỗi chủ đề trọng tâm có số nổi bật (điểm lần này, tăng / giảm so với lần trước) và biểu đồ cột điểm TB qua tối đa 5 lần gần nhất.",
     "client/src/features/InterviewRoom/components/AbandonSessionControl.tsx": "Nút \"Kết thúc buổi\" trong phòng phỏng vấn (M2) + hộp xác nhận: bỏ phiên (không chấm) hoặc, với phiên hội thoại đã trả lời ≥ 2 câu chính, kết thúc sớm và chấm phần đã trả lời. Gọi POST /interviews/:id/abandon.",
     "client/src/features/InterviewRoom/components/InterviewLoadingScreen.tsx": "Màn hình chờ trong lúc hệ thống chuẩn bị câu hỏi.",
     "client/src/features/InterviewRoom/components/ProgressBar.tsx": "Thanh tiến độ số câu đã trả lời.",
@@ -8701,7 +8772,7 @@
     "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
     "src/routes/index.ts": "Gom tất cả router con và gắn vào tiền tố /api/v1.",
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
-    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon · GET /:id/practice-topics",
+    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon · GET /:id/practice-topics · GET /:id/topic-progress",
     "src/routes/level.route.ts": "Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · DELETE / (xoá tài khoản, M3) · POST /cv-consent",
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
@@ -8774,6 +8845,7 @@
     "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",
     "src/services/interview/practice-topics.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): từ một phiên đã chấm xong, tìm các kỹ năng làm kém (điểm trung bình các câu trong kho gắn kỹ năng đó < WEAK_TOPIC_SCORE), đếm số câu còn trong kho, gợi ý chủ đề gần khi không đủ câu.",
+    "src/services/interview/topic-progress.ts": "So điểm chủ đề giữa các lần luyện (4.4, Phase 4): với phiên \"Luyện chủ đề này\" đã chấm xong, tính điểm TB của từng kỹ năng trọng tâm ở phiên này và ở các phiên đã chấm trước đó của cùng người dùng (tối đa MAX_POINTS lần gần nhất).",
     "src/services/project-map/flow-spec.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
     "src/services/project-map/flows/index.ts": "Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`.",
     "src/services/project-map/project-map-builder.ts": "Dựng sơ đồ luồng chức năng từ khai báo viết tay: gán id cho từng ô, giữ mô tả does / how / note, đọc dòng `// Tác dụng:` của file làm mô tả, kiểm tra file / hàm / endpoint còn tồn tại và mỗi bước có `does` hợp lệ (trả danh sách lỗi). Hàm thuần, việc đọc file được truyền vào nên test được không cần ổ đĩa.",

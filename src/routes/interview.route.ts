@@ -2,7 +2,7 @@
 //   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
 //   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
 //   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry ·
-//   POST /:id/abandon · GET /:id/practice-topics
+//   POST /:id/abandon · GET /:id/practice-topics · GET /:id/topic-progress
 import { Router } from 'express';
 import {
   authenticate,
@@ -200,6 +200,16 @@ router.get(
   authorize('CANDIDATE', 'INTERVIEWER'),
   requireInterviewOwner,
   interviewController.getPracticeTopics
+);
+
+// 4.4: so diem chu de trong tam cua phien luyen chu de voi cac lan truoc (bieu do tren trang ket qua). Chi doc.
+router.get(
+  '/:id/topic-progress',
+  validate(interviewGetSchema),
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  interviewController.getTopicProgress
 );
 
 router.get(

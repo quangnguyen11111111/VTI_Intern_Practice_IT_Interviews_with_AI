@@ -17,3 +17,5 @@
 | [`RadarScoreChart.tsx`](RadarScoreChart.tsx) | Biểu đồ radar điểm theo từng tiêu chí. |
 | [`PracticeTopics.tsx`](PracticeTopics.tsx) | Mục "Luyện chủ đề yếu" trên trang kết quả (4.4): tải các kỹ năng làm kém của phiên, nút "Luyện chủ đề này" tạo phiên mới tập trung vào kỹ năng đó; chủ đề chưa đủ câu thì gợi ý chủ đề gần. |
 | [`PracticeTopics.test.tsx`](PracticeTopics.test.tsx) | Kiểm thử mục "Luyện chủ đề yếu": tạo phiên với focusSkillIds rồi vào phòng; thiếu câu thì gợi ý chủ đề gần; không có chủ đề / API lỗi thì ẩn; tạo lỗi thì hiện lỗi. |
+| [`TopicProgressChart.tsx`](TopicProgressChart.tsx) | Biểu đồ so điểm chủ đề giữa các lần luyện (4.4): số nổi bật (điểm lần này, tăng / giảm so với lần trước) và biểu đồ cột điểm TB qua tối đa 5 lần gần nhất. |
+| [`TopicProgressChart.test.tsx`](TopicProgressChart.test.tsx) | Kiểm thử biểu đồ so điểm chủ đề: số nổi bật, mũi tên tăng / giảm, bảng cho trình đọc màn hình, lần đầu, ẩn khi không có số liệu / API lỗi. |

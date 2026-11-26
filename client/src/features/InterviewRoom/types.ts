@@ -76,6 +76,8 @@ export interface InterviewSession {
     targetJobTitle?: string | null;
     strategy?: 'STANDARD' | 'ADAPTIVE';
     language?: 'VI' | 'EN';
+    // 4.4: phien "Luyen chu de nay" — ky nang trong tam.
+    focusSkillIds?: string[];
   };
   // Co gia tri = phien phong van hoi thoai theo luot; null = phien bai thi 5 cau cu.
   conversation?: ConversationState | null;

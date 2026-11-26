@@ -9,7 +9,7 @@
  *   generateQuestions / submitAnswers / retryEvaluation → InterviewWorkflowService (Outbox, 202). saveProgress → InterviewWorkflowService (200).
  *   (M1, 25/11/2026: đã gỡ nhánh cũ không Idempotency-Key / không expectedVersion; validator bắt buộc các trường này.)
  *   answerTurn → ConversationService (phỏng vấn hội thoại).  streamStatus → SSE nghe InterviewEventBus.
- *   getPracticeTopics → services/interview/practice-topics.ts (chủ đề yếu, 4.4).
+ *   getPracticeTopics → services/interview/practice-topics.ts (chủ đề yếu, 4.4); getTopicProgress → topic-progress.ts (so điểm chủ đề).
  *   abandonSession → InterviewAbandonmentService (bỏ phiên / kết thúc sớm và chấm phần đã trả lời).
  * → Đọc tiếp: services/interview/InterviewWorkflowService.ts, services/conversation/ConversationService.ts.
  */
@@ -23,6 +23,7 @@ import { ConversationService } from '../services/conversation/ConversationServic
 import { InterviewAbandonmentService } from '../services/interview/InterviewAbandonmentService';
 import { logger } from '../infrastructure/logging/logger';
 import { computePracticeTopics } from '../services/interview/practice-topics';
+import { computeTopicProgress } from '../services/interview/topic-progress';
 import { AppError } from '../utils/AppError';
 import { catchAsync } from '../utils/catch-async';
 
@@ -46,6 +47,15 @@ export class InterviewController {
    */
   getPracticeTopics = catchAsync(async (req: Request, res: Response): Promise<void> => {
     const data = await computePracticeTopics(req.params.id as string, req.user!._id.toString());
+    res.status(200).json({ success: true, data });
+  });
+
+  /**
+   * GET /api/interviews/:id/topic-progress (4.4)
+   * Diem TB tung chu de trong tam qua cac lan luyen gan nhat (phien luyen chu de da cham xong).
+   */
+  getTopicProgress = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const data = await computeTopicProgress(req.params.id as string, req.user!._id.toString());
     res.status(200).json({ success: true, data });
   });
 

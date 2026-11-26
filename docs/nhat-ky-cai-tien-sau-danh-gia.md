@@ -676,8 +676,61 @@ Bấm nút → POST /interviews { cấu hình phiên cũ, focusSkillIds: [kỹ n
 
 **Bài học khi viết test:** lần đầu test 4.4 pass khi chạy riêng nhưng fail khi chạy cả suite (E11000 trùng `code: null`). Nguyên nhân: `QuestionBankItem` có unique index trên `code`, và index được tạo bất đồng bộ. Chạy riêng thì index chưa kịp tạo nên dữ liệu thiếu `code` lọt qua; chạy cùng suite (máy bận hơn) thì index đã có. Đã cấp `code` riêng cho mỗi câu và gọi `Model.init()` trong `beforeAll` để chạy riêng cũng có index thật.
 
-**Giới hạn:** chưa có biểu đồ "so điểm chủ đề này giữa hai lần luyện" (báo cáo đề xuất ở mục Output). Dữ liệu đã đủ để làm (mỗi phiên lưu `focusSkillIds`, mỗi câu có điểm và `bankItemId`), nhưng phần analytics chưa làm trong đợt này. Cũng chưa đo tiêu chí "≥ 3/5 người dùng thử bấm 'Luyện chủ đề này'" vì chưa có buổi thử với người dùng thật.
+**Giới hạn:** biểu đồ so điểm chủ đề giữa các lần luyện đã làm ở mục 4.4b bên dưới. Chưa đo tiêu chí "≥ 3/5 người dùng thử bấm 'Luyện chủ đề này'" vì chưa có buổi thử với người dùng thật.
 
 **Hội đồng có thể hỏi:**
 - *"Nếu kho chỉ có 3 câu cho chủ đề, luyện lần hai có bị lặp không?"* → Bộ chọn câu vẫn trừ điểm câu đã hỏi gần đây (recency). Hết câu mới thì dùng câu thường cùng vị trí. Muốn luyện sâu hơn thì cần bổ sung câu vào ngân hàng; giao diện báo rõ số câu hiện có.
 - *"Vì sao không cho AI sinh câu theo chủ đề yếu?"* → Có thể làm, nhưng tốn token cho mỗi phiên luyện và câu không qua người duyệt. Ngân hàng câu đã duyệt (C2) cộng với gợi ý chủ đề gần là đủ cho phạm vi đồ án; AI vẫn là tầng dự phòng cuối khi kho cạn.
+
+### 4.4b. Biểu đồ so điểm chủ đề giữa các lần luyện ✅
+
+**Vấn đề.** Mục "Output" của luồng 4.4 trong báo cáo ghi "analytics so điểm skill đó giữa hai lần", nhưng sau khi làm 4.4 người dùng vẫn chưa thấy được việc luyện có giúp tiến bộ hay không.
+
+**Luồng:**
+
+```
+Trang kết quả của phiên có setupData.focusSkillIds → TopicProgressChart → GET /interviews/:id/topic-progress
+  → computeTopicProgress: câu trong kho gắn các kỹ năng trọng tâm
+      → các phiên COMPLETED của chính người dùng, tạo không muộn hơn phiên này (tối đa 50 phiên gần nhất)
+      → câu có điểm thuộc các câu kho đó → điểm TB theo (kỹ năng, phiên)
+      → mỗi kỹ năng: 5 lần gần nhất theo thời gian (luôn gồm phiên này), delta = lần này − lần gần nhất trước đó
+  → mỗi chủ đề: số lớn "6.5/10", "▲ +3.0 so với lần trước" (lần đầu: "chưa có lần trước để so"), biểu đồ cột
+```
+
+**File:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/interview/topic-progress.ts`](../src/services/interview/topic-progress.ts) (mới) | `computeTopicProgress`. Cùng quy tắc "câu trong kho → kỹ năng" với `practice-topics.ts`, nên điểm khớp với mục "Luyện chủ đề yếu". 0 token, chỉ đọc. |
+| [`routes/interview.route.ts`](../src/routes/interview.route.ts), [`controllers/interview.controller.ts`](../src/controllers/interview.controller.ts) | `GET /:id/topic-progress` (đúng chủ phiên). Phiên chưa chấm → 409 `TOPIC_PROGRESS_NOT_READY`; phiên không phải luyện chủ đề → `topics: []`. |
+| Client [`InterviewResult/components/TopicProgressChart.tsx`](../client/src/features/InterviewResult/components/TopicProgressChart.tsx) (mới), `pages/InterviewResultPage.tsx`, `services/api/interviewApi.ts`, `InterviewRoom/types.ts` | Mục "Tiến bộ theo chủ đề", chỉ hiện ở phiên luyện chủ đề. Tải lỗi thì ẩn mục. |
+| Tài liệu | `openapi.yaml`, sơ đồ luồng "Luyện chủ đề yếu" (thêm nhánh biểu đồ), README. |
+
+**Cách vẽ (theo quy tắc trực quan hoá dữ liệu):**
+- **Dạng biểu đồ:** cột theo từng lần (≤ 5 điểm rời rạc, mỗi lần là một phiên). Kèm một **số nổi bật** (điểm lần này + mức tăng / giảm), vì câu hỏi chính của người dùng là "lần này có khá hơn không".
+- **Màu:** chỉ một chuỗi số liệu nên một màu (`forest-500` #2F855C). Đã chạy bộ kiểm màu: đạt dải độ sáng, độ bão hoà, tương phản ≥ 3:1 trên nền trắng. Không có chú thích vì tiêu đề đã ghi tên chủ đề. Chữ và số dùng màu chữ của giao diện, không dùng màu của cột.
+- **Nét vẽ:** đầu cột bo 4px, nằm trên trục; trục Y cố định 0–10 để các chủ đề so được với nhau; lưới ngang mờ; chỉ ghi số trên cột "Lần này" (không ghi số trên mọi cột).
+- **Tương tác và truy cập:**
+  - Rê chuột xem ngày, điểm, số câu, và cho biết đó có phải phiên luyện chủ đề không.
+  - Tăng / giảm hiển thị bằng mũi tên ▲▼ kèm chữ, không chỉ bằng màu.
+  - Có bảng dữ liệu ẩn cho trình đọc màn hình (biểu đồ được đánh dấu `aria-hidden`).
+- **Ngày dạng `dd/MM` tự định dạng:** `Intl` cho vi-VN ra `01/11` hoặc `01-11` tuỳ môi trường.
+
+**Quyết định:**
+- **Tính cả phiên thường, không chỉ phiên luyện chủ đề:** "lần trước" thường là phiên thường. Đó chính là phiên phát hiện chủ đề yếu, nên phải là mốc so sánh. Tooltip ghi rõ lần nào là phiên luyện chủ đề.
+- **Chỉ tính phiên tạo không muộn hơn phiên đang xem:** mở lại kết quả của lần luyện thứ 2 thì vẫn thấy đúng "lần 1 → lần 2", không lẫn lần 3.
+- **Không phải điểm tổng của phiên:** chỉ trung bình các câu thuộc chủ đề, nên không bị ảnh hưởng bởi các câu khác trong buổi.
+
+**Test:**
+- Thêm 3 test vào [`tests/interview/practice-topics.integration.test.ts`](../tests/interview/practice-topics.integration.test.ts) (8 test tổng):
+  - Điểm theo từng lần, đúng thứ tự thời gian, delta đúng; bỏ phiên không có câu của chủ đề và phiên tạo sau phiên đang xem.
+  - Lần đầu → delta null; giữ đúng 5 lần gần nhất; phiên không phải luyện chủ đề → rỗng; chưa chấm → 409.
+  - Không lẫn phiên của người khác; người khác xem → 403.
+- Client mới [`TopicProgressChart.test.tsx`](../client/src/features/InterviewResult/components/TopicProgressChart.test.tsx) (3 test): số nổi bật, mũi tên tăng / giảm, bảng dữ liệu, lần đầu, ẩn khi không có số liệu / API lỗi.
+
+**Lưu ý kiểm chứng:**
+- Backend 876/877 (chỉ `google-identity` #3 có sẵn), `tsc` + `eslint` sạch. Client 186/186 ở lần chạy toàn bộ thứ ba. Hai lần trước mỗi lần có 1–2 test khác nhau (đổi mật khẩu, phòng hội thoại) vượt timeout 5 giây khi máy bận; chạy riêng đều pass. Các test này nhạy thời gian từ trước, không liên quan thay đổi này.
+- Chưa xem biểu đồ trên trình duyệt thật: test chạy trong jsdom nên chỉ kiểm được số nổi bật và bảng, không kiểm được hình vẽ.
+
+**Hội đồng có thể hỏi:**
+- *"Hai lần luyện với câu khác nhau thì so điểm có công bằng không?"* → Không hoàn toàn: độ khó các câu có thể khác nhau. Biểu đồ cho biết xu hướng, không phải phép đo chính xác. Vì vậy nó ghi số câu mỗi lần, và bộ chọn câu đã điều chỉnh độ khó theo câu trả lời nên các lần luyện có độ khó gần nhau.

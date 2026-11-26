@@ -38,6 +38,24 @@ export interface PracticeTopic extends PracticeTopicAlternative {
   practiceable: boolean;
   alternatives: PracticeTopicAlternative[];
 }
+// 4.4: diem chu de trong tam qua cac lan luyen (GET /interviews/:id/topic-progress).
+export interface TopicProgressPoint {
+  sessionId: string;
+  date: string;
+  averageScore: number;
+  questionCount: number;
+  focused: boolean;
+  current: boolean;
+}
+export interface TopicProgress {
+  skillId: string;
+  name: { en: string; vi: string };
+  points: TopicProgressPoint[];
+  currentScore: number | null;
+  previousScore: number | null;
+  delta: number | null;
+}
+
 export interface PracticeTopicsResult {
   topics: PracticeTopic[];
   setup: {
@@ -321,6 +339,10 @@ export const interviewApi = {
   /**
    * 4.4: chu de yeu cua phien da cham xong (nut "Luyen chu de nay").
    */
+  fetchTopicProgress: async (sessionId: string): Promise<{ topics: TopicProgress[] }> => {
+    return request<{ topics: TopicProgress[] }>(`interviews/${sessionId}/topic-progress`);
+  },
+
   fetchPracticeTopics: async (sessionId: string): Promise<PracticeTopicsResult> => {
     return request<PracticeTopicsResult>(`interviews/${sessionId}/practice-topics`);
   },

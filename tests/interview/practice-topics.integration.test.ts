@@ -199,3 +199,81 @@ describe('4.4: loadFocusAwareCandidates', () => {
     expect(out.map((i) => i._id.toString())).toEqual(['f1', 'f3', 'b1']);
   });
 });
+
+describe('4.4: GET /interviews/:id/topic-progress (so điểm chủ đề giữa các lần luyện)', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day));
+  async function sessionAt(userId: string, day: number, scored: Array<[unknown, number]>, extra: Record<string, unknown> = {}) {
+    const session = await InterviewSessionModel.create({
+      userId, status: 'COMPLETED', overallScore: 5, setupData: { jobPosition: 'r', level: 'l', techStacks: ['t'], ...extra },
+    });
+    await InterviewSessionModel.collection.updateOne({ _id: session._id }, { $set: { createdAt: at(day) } });
+    await InterviewQuestionModel.insertMany(
+      scored.map(([bankItemId, score], i) => ({
+        sessionId: session._id, order: i + 1, difficulty: 2, kind: 'MAIN',
+        content: { en: `Q${i}`, vi: `Câu ${i}` }, bankItemId, score, candidateAnswer: 'x',
+      }))
+    );
+    return session;
+  }
+  const progressOf = (token: string, id: unknown) =>
+    request(app).get(`/api/v1/interviews/${id}/topic-progress`).set('Authorization', `Bearer ${token}`);
+
+  it('điểm TB chủ đề theo từng lần, xếp theo thời gian, delta so với lần gần nhất trước đó; bỏ phiên sau phiên này', async () => {
+    const { userId, token } = await makeUser();
+    const { ids, bank } = await seedTaxonomyAndBank();
+    const a = ids.a.toString();
+    await sessionAt(userId, 1, [[bank.a[0]._id, 3], [bank.a[1]._id, 4], [bank.b[0]._id, 9]]); // A: 3,5
+    await sessionAt(userId, 2, [[bank.b[0]._id, 8]]); // khong co cau A -> khong phai mot diem
+    const current = await sessionAt(userId, 3, [[bank.a[0]._id, 6], [bank.a[2]._id, 7]], { focusSkillIds: [a] }); // A: 6,5
+    await sessionAt(userId, 4, [[bank.a[1]._id, 9]], { focusSkillIds: [a] }); // sau phien nay -> khong tinh
+
+    const res = await progressOf(token, current._id);
+    expect(res.status).toBe(200);
+    expect(res.body.data.topics).toHaveLength(1);
+    const topic = res.body.data.topics[0];
+    expect(topic).toMatchObject({ skillId: a, currentScore: 6.5, previousScore: 3.5, delta: 3 });
+    expect(topic.name.vi).toBe('Chỉ mục SQL');
+    expect(topic.points.map((p: any) => [p.averageScore, p.questionCount, p.focused, p.current])).toEqual([
+      [3.5, 2, false, false],
+      [6.5, 2, true, true],
+    ]);
+  });
+
+  it('lần luyện đầu tiên → delta null; giữ tối đa 5 lần gần nhất; phiên không phải luyện chủ đề → rỗng; chưa chấm → 409', async () => {
+    const { userId, token } = await makeUser();
+    const { ids, bank } = await seedTaxonomyAndBank();
+    const a = ids.a.toString();
+    const first = await sessionAt(userId, 1, [[bank.a[0]._id, 4]], { focusSkillIds: [a] });
+    const firstRes = await progressOf(token, first._id);
+    expect(firstRes.body.data.topics[0]).toMatchObject({ currentScore: 4, previousScore: null, delta: null });
+
+    for (let day = 2; day <= 7; day += 1) await sessionAt(userId, day, [[bank.a[0]._id, day]]);
+    const last = await sessionAt(userId, 8, [[bank.a[1]._id, 8]], { focusSkillIds: [a] });
+    const lastTopic = (await progressOf(token, last._id)).body.data.topics[0];
+    expect(lastTopic.points).toHaveLength(5);
+    expect(lastTopic.points.map((p: any) => p.averageScore)).toEqual([4, 5, 6, 7, 8]);
+    expect(lastTopic.points.at(-1).current).toBe(true);
+    expect(lastTopic.delta).toBe(1);
+
+    const plain = await sessionAt(userId, 9, [[bank.a[0]._id, 5]]);
+    expect((await progressOf(token, plain._id)).body.data.topics).toEqual([]);
+
+    const running = await InterviewSessionModel.create({ userId, status: 'IN_PROGRESS', setupData: { focusSkillIds: [a] } });
+    const notReady = await progressOf(token, running._id);
+    expect(notReady.status).toBe(409);
+    expect(notReady.body.code).toBe('TOPIC_PROGRESS_NOT_READY');
+  });
+
+  it('chỉ tính phiên của chính người dùng; người khác xem → 403', async () => {
+    const me = await makeUser();
+    const other = await makeUser();
+    const { ids, bank } = await seedTaxonomyAndBank();
+    const a = ids.a.toString();
+    await sessionAt(other.userId, 1, [[bank.a[0]._id, 1]]);
+    const mine = await sessionAt(me.userId, 2, [[bank.a[0]._id, 7]], { focusSkillIds: [a] });
+    const topic = (await progressOf(me.token, mine._id)).body.data.topics[0];
+    expect(topic.points).toHaveLength(1);
+    expect(topic.previousScore).toBeNull();
+    expect((await progressOf(other.token, mine._id)).status).toBe(403);
+  });
+});
