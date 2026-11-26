@@ -18,6 +18,9 @@ export interface InterviewSetupPayload {
   // 4.5 (Phase 4): ban chup yeu cau JD luc tao phien. Xoa / sua JD sau do khong anh huong phien nay:
   // cham diem dung ban chup, ket qua truy vet ve dung JD da dung. Phien cu (truoc 4.5) khong co -> tra JD song.
   jdSnapshot?: JdSnapshot;
+  // 4.4 (Phase 4): "Luyen chu de nay" — phien uu tien cau hoi thuoc cac ky nang nay (toi da MAX_FOCUS_SKILLS).
+  // Chi dung cho luong thu cong (khong kem fitAssessmentId).
+  focusSkillIds?: string[];
 }
 
 export interface JdSnapshot {

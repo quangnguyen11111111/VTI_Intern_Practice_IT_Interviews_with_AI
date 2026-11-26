@@ -15,3 +15,5 @@
 | [`JdCoverageSummary.tsx`](JdCoverageSummary.tsx) | Khối "Theo yêu cầu JD": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa. |
 | [`LearningPathView.tsx`](LearningPathView.tsx) | Hiển thị lộ trình học gợi ý sau buổi phỏng vấn. |
 | [`RadarScoreChart.tsx`](RadarScoreChart.tsx) | Biểu đồ radar điểm theo từng tiêu chí. |
+| [`PracticeTopics.tsx`](PracticeTopics.tsx) | Mục "Luyện chủ đề yếu" trên trang kết quả (4.4): tải các kỹ năng làm kém của phiên, nút "Luyện chủ đề này" tạo phiên mới tập trung vào kỹ năng đó; chủ đề chưa đủ câu thì gợi ý chủ đề gần. |
+| [`PracticeTopics.test.tsx`](PracticeTopics.test.tsx) | Kiểm thử mục "Luyện chủ đề yếu": tạo phiên với focusSkillIds rồi vào phòng; thiếu câu thì gợi ý chủ đề gần; không có chủ đề / API lỗi thì ẩn; tạo lỗi thì hiện lỗi. |

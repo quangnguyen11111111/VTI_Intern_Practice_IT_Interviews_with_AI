@@ -43,6 +43,8 @@ import {
 
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { ParseQualityGuard, rejectionError } from '../intake/ParseQualityGuard';
+import { countFocusQuestions } from '../selection/focus-topic';
+import { MIN_FOCUS_TOPIC_QUESTIONS } from '../../domain/interview/constants';
 
 @injectable()
 export class InterviewService {
@@ -75,6 +77,17 @@ export class InterviewService {
     if (!setupData.jdText) {
       await this.validateSetupTaxonomy(setupData);
     }
+    // 4.4: chu de phai co du cau trong kho, neu khong phien se toan cau ngoai chu de (khong dung y nguoi dung).
+    if (setupData.focusSkillIds?.length && !setupData.fitAssessmentId) {
+      const available = await countFocusQuestions(setupData.focusSkillIds);
+      if (available < MIN_FOCUS_TOPIC_QUESTIONS) {
+        throw new AppError(
+          `Chủ đề này mới có ${available} câu trong ngân hàng câu hỏi (cần ít nhất ${MIN_FOCUS_TOPIC_QUESTIONS})`,
+          409,
+          'FOCUS_TOPIC_TOO_FEW_QUESTIONS'
+        );
+      }
+    }
     const safeSetupData = {
       ...generationPrompt(setupData).data,
 
@@ -88,6 +101,11 @@ export class InterviewService {
 
       // 4.5: chup yeu cau JD vao phien -> xoa / sua JD sau nay khong lam phien mat ngu canh cham diem.
       ...(jdSnapshot ? { jdSnapshot } : {}),
+
+      // 4.4: ky nang trong tam cua phien "Luyen chu de nay" (chi luong thu cong).
+      ...(setupData.focusSkillIds?.length && !setupData.fitAssessmentId
+        ? { focusSkillIds: setupData.focusSkillIds.map(String) }
+        : {}),
 
       ...(setupData.language !== undefined
         ? { language: setupData.language }

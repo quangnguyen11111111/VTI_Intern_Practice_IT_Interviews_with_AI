@@ -21,4 +21,5 @@
 | [`provisional-evaluation.unit.test.ts`](provisional-evaluation.unit.test.ts) | Kiểm thử hàm điểm sơ bộ 0 token: điểm câu = độ phủ × 10, câu bỏ trống = 0, trọng số giai đoạn. |
 | [`interview-scoring.unit.test.ts`](interview-scoring.unit.test.ts) | Kiểm thử công thức điểm tổng theo giai đoạn, câu bỏ trống = 0, 4 chiều mâu thuẫn bị từ chối và được thử lại. |
 | [`interview-history.integration.test.ts`](interview-history.integration.test.ts) | Kiểm thử API lịch sử phỏng vấn. |
+| [`practice-topics.integration.test.ts`](practice-topics.integration.test.ts) | Kiểm thử 4.4: GET /practice-topics (chủ đề yếu, đếm câu trong kho, gợi ý chủ đề gần, 409/403), POST /interviews kèm focusSkillIds (đủ câu → 201, thiếu → 409, kèm Fit → 400), loadFocusAwareCandidates. |
 | [`session-abandon.integration.test.ts`](session-abandon.integration.test.ts) | Kiểm thử M2: bỏ phiên (POST /abandon → ABANDONED + mốc retention), kết thúc sớm và chấm phần đã trả lời (≥ 2 câu chính, bỏ câu đang hỏi, không vào analytics), chống gửi lặp, 409/403/400, job đóng phiên không hoạt động (CAS theo version), log số đếm. |

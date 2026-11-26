@@ -21,3 +21,9 @@ export const MAX_EVALUATION_RETRIES_PER_DAY = 3;
 // M2 (25/11/2026): "Ket thuc som" phien hoi thoai chi duoc cham phan da tra loi khi da tra loi it nhat ngan nay
 // cau CHINH (bo qua khong tinh). It hon thi chi bo phien duoc: 1 cau khong du de nhan xet ca buoi.
 export const MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION = 2;
+
+// 4.4 (Phase 4): "Luyen chu de nay". Chu de phai co it nhat ngan nay cau trong kho moi tao phien luyen duoc;
+// toi da MAX_FOCUS_SKILLS ky nang mot phien; ky nang co diem trung binh < WEAK_TOPIC_SCORE la "chu de yeu".
+export const MIN_FOCUS_TOPIC_QUESTIONS = 3;
+export const MAX_FOCUS_SKILLS = 3;
+export const WEAK_TOPIC_SCORE = 6;

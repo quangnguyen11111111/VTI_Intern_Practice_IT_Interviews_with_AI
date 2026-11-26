@@ -22,3 +22,4 @@
 | [`SelectionEngine.ts`](SelectionEngine.ts) | Chấm/xếp hạng ứng viên câu hỏi, tham lam theo slot với 4 pha nới lỏng ràng buộc. |
 | [`types.ts`](types.ts) | Kiểu `SelectedQuestion`, slot kế hoạch… |
 | [`UserSkillProfileService.ts`](UserSkillProfileService.ts) | Bản đồ điểm yếu kỹ năng từ lịch sử phiên của user (ưu tiên hỏi lại). |
+| [`focus-topic.ts`](focus-topic.ts) | "Luyện chủ đề này" (4.4): lấy câu trong kho thuộc kỹ năng được chọn (`setupData.focusSkillIds`), không đủ câu thì nới về bộ lọc thường để phiên vẫn đủ 5 chủ đề; đếm câu dùng được của một chủ đề. |

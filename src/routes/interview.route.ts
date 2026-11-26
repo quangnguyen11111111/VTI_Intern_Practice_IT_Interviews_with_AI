@@ -2,7 +2,7 @@
 //   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
 //   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
 //   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry ·
-//   POST /:id/abandon
+//   POST /:id/abandon · GET /:id/practice-topics
 import { Router } from 'express';
 import {
   authenticate,
@@ -190,6 +190,16 @@ router.get(
   authorize('CANDIDATE', 'INTERVIEWER'),
   requireInterviewOwner,
   interviewController.getSession
+);
+
+// 4.4: chu de yeu cua phien da cham xong (nut "Luyen chu de nay" tren trang ket qua). 0 token, chi doc.
+router.get(
+  '/:id/practice-topics',
+  validate(interviewGetSchema),
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  interviewController.getPracticeTopics
 );
 
 router.get(

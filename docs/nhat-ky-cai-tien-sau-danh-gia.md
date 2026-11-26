@@ -626,3 +626,58 @@ Test cổng Fit `fit-gate.unit.test.ts` vẫn pass nguyên trạng.
 **Hội đồng có thể hỏi:**
 - *"Đổi JD giữa chừng thì sao?"* → Phiên đã tạo luôn chấm theo bản chụp JD lúc tạo. Đổi JD nghĩa là tạo phiên mới; hai phiên có hai bản chụp riêng, nên so sánh kết quả vẫn biết mỗi phiên theo JD nào.
 - *"Lưu thêm bản chụp có trái chính sách giảm thiểu dữ liệu không?"* → Không. Chỉ lưu vài trường mô tả vị trí (không có tên công ty, không có thông tin liên hệ: dòng có thông tin liên hệ bị bỏ). Bản chụp nằm trong phiên nên bị xoá cùng phiên (retention, M3 xoá tài khoản).
+
+### 4.4. "Luyện chủ đề này": từ kết quả sang phiên luyện tập ✅
+
+**Vấn đề.** Trang kết quả có lộ trình học do AI viết (chữ tự do) nhưng không có hành động nào đi kèm: người dùng đọc xong phải tự vào /setup và chọn lại từ đầu. Sản phẩm dừng ở mức "báo cáo", chưa thành "vòng luyện tập".
+
+**Luồng mới:**
+
+```
+Trang kết quả (phiên COMPLETED) → PracticeTopics → GET /interviews/:id/practice-topics
+  → computePracticeTopics: câu có điểm, lấy từ ngân hàng (bankItemId), không phải câu kết
+      → kỹ năng của câu trong kho (skillIds) → điểm TB theo kỹ năng → < 6 là yếu, yếu nhất trước, tối đa 3
+      → mỗi chủ đề: đếm câu PUBLISHED dùng được (bỏ DISCOVERY / MCQ)
+          ≥ 3 → nút "Luyện chủ đề này"
+          < 3 → chủ đề gần trong taxonomy (cha, anh em, con, liên quan) đang ACTIVE và đủ câu (tối đa 2)
+Bấm nút → POST /interviews { cấu hình phiên cũ, focusSkillIds: [kỹ năng] }
+  → InterviewService: kiểm lại ≥ 3 câu (không đủ → 409 FOCUS_TOPIC_TOO_FEW_QUESTIONS) → lưu setupData.focusSkillIds
+  → vào phòng phỏng vấn mới (hội thoại) → sinh kế hoạch (selectForSession) và mỗi lượt (AdaptiveQuestionPicker)
+      dùng loadFocusAwareCandidates: câu chủ đề đứng trước; thiếu thì nối câu của bộ lọc thường
+```
+
+**File thay đổi:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/interview/practice-topics.ts`](../src/services/interview/practice-topics.ts) (mới) | `computePracticeTopics` + `nearbyTopics` như luồng trên. 0 token, chỉ đọc. |
+| [`services/selection/focus-topic.ts`](../src/services/selection/focus-topic.ts) (mới) | `loadFocusAwareCandidates` (câu chủ đề trước, đủ thì chỉ dùng chúng, thiếu thì nối câu thường, bỏ trùng và câu đã hỏi), `countFocusQuestions`. Không có `focusSkillIds` → đúng một truy vấn như cũ. |
+| [`QuestionSelectionService.ts`](../src/services/selection/QuestionSelectionService.ts), [`AdaptiveQuestionPicker.ts`](../src/services/selection/AdaptiveQuestionPicker.ts) | Nhánh thủ công thay `findPublishedCandidates(baseFilter)` bằng `loadFocusAwareCandidates`. Nhánh JD+CV không đổi. |
+| [`domain/interview/types.ts`](../src/domain/interview/types.ts), [`constants.ts`](../src/domain/interview/constants.ts), [`models/interview-session.model.ts`](../src/models/interview-session.model.ts) | `setupData.focusSkillIds`; `MIN_FOCUS_TOPIC_QUESTIONS = 3`, `MAX_FOCUS_SKILLS = 3`, `WEAK_TOPIC_SCORE = 6`. |
+| [`validators/interview.validator.ts`](../src/validators/interview.validator.ts), [`controllers/interview.controller.ts`](../src/controllers/interview.controller.ts), [`routes/interview.route.ts`](../src/routes/interview.route.ts), [`InterviewService.ts`](../src/services/interview/InterviewService.ts) | `focusSkillIds` (1–3 id, không trùng, không dùng chung với `fitAssessmentId`); kiểm đủ câu trước khi tạo phiên; route `GET /:id/practice-topics` (đúng chủ phiên). |
+| Client [`InterviewResult/components/PracticeTopics.tsx`](../client/src/features/InterviewResult/components/PracticeTopics.tsx) (mới), `pages/InterviewResultPage.tsx`, `services/api/interviewApi.ts` | Mục "Luyện chủ đề yếu" giữa lộ trình học và nhận xét từng câu. Tải lỗi thì ẩn mục, không hỏng trang kết quả. |
+| Tài liệu | `openapi.yaml`, sơ đồ luồng mới **"Luyện chủ đề yếu"** (`flows/interview/practice-weak-topics.ts`, 29 chức năng), README 5 thư mục. |
+
+**Quyết định thiết kế:**
+- **Chủ đề yếu tính từ kỹ năng gắn với câu trong kho, không từ lộ trình học AI viết:** lộ trình học là chữ tự do, không map chắc chắn về kỹ năng. Câu trong kho đã gắn `skillIds` khi biên soạn (C2), nên "câu điểm thấp → kỹ năng" truy vết được và 0 token. Câu AI sinh / câu mẫu từ CV không có `bankItemId` nên không tính.
+- **Đếm câu ở mọi role / level:** câu đã gắn kỹ năng thì đúng chủ đề. Độ khó vẫn do bộ chọn câu điều chỉnh theo từng lượt như phiên thường.
+- **Thiếu câu thì nối câu thường, không dừng phiên:** chủ đề có 3 câu mà phiên cần 4–5 câu chính. Nối thêm câu cùng vị trí / công nghệ thì phiên vẫn trọn vẹn, phần lớn câu vẫn thuộc chủ đề. Ngưỡng 3 câu chặn trường hợp phiên "luyện chủ đề" mà gần như không có câu nào thuộc chủ đề.
+- **Luồng thủ công, không kèm FitAssessment:** phiên JD+CV chọn câu theo kế hoạch 5 giai đoạn bám JD; trộn thêm "chủ đề trọng tâm" sẽ phá kế hoạch đó. Phiên luyện chủ đề dùng lại vị trí / cấp độ / công nghệ của phiên cũ (mọi phiên đều có, validator bắt buộc).
+
+**Test:**
+- Mới [`tests/interview/practice-topics.integration.test.ts`](../tests/interview/practice-topics.integration.test.ts) (5 test):
+  - Chủ đề yếu xếp đúng thứ tự; chỉ đếm câu PUBLISHED dùng được (bỏ MCQ, bỏ DRAFT); chủ đề thiếu câu → gợi ý anh em cùng cha có đủ câu, không gợi ý cha (0 câu).
+  - Phiên chưa chấm → 409; người khác → 403; không có câu yếu → rỗng.
+  - Tạo phiên: đủ câu → 201 lưu `focusSkillIds`; thiếu → 409; kèm Fit → 400; > 3 chủ đề → 400.
+  - `loadFocusAwareCandidates`: không chủ đề → bộ lọc cũ (1 truy vấn); đủ → chỉ câu chủ đề; thiếu → câu chủ đề trước, nối câu thường, bỏ trùng / câu đã hỏi, MCQ không tính là dùng được.
+- Client mới [`PracticeTopics.test.tsx`](../client/src/features/InterviewResult/components/PracticeTopics.test.tsx) (4 test): bấm luyện → gọi tạo phiên với `focusSkillIds` → chuyển vào phòng mới; thiếu câu → nút chủ đề gần; API lỗi → ẩn; tạo phiên lỗi → hiện lỗi, ở lại trang.
+
+**Kiểm chứng:** backend 873/874 (chỉ `google-identity` #3 có sẵn), client 183/183, `tsc` + `eslint` sạch.
+
+**Bài học khi viết test:** lần đầu test 4.4 pass khi chạy riêng nhưng fail khi chạy cả suite (E11000 trùng `code: null`). Nguyên nhân: `QuestionBankItem` có unique index trên `code`, và index được tạo bất đồng bộ. Chạy riêng thì index chưa kịp tạo nên dữ liệu thiếu `code` lọt qua; chạy cùng suite (máy bận hơn) thì index đã có. Đã cấp `code` riêng cho mỗi câu và gọi `Model.init()` trong `beforeAll` để chạy riêng cũng có index thật.
+
+**Giới hạn:** chưa có biểu đồ "so điểm chủ đề này giữa hai lần luyện" (báo cáo đề xuất ở mục Output). Dữ liệu đã đủ để làm (mỗi phiên lưu `focusSkillIds`, mỗi câu có điểm và `bankItemId`), nhưng phần analytics chưa làm trong đợt này. Cũng chưa đo tiêu chí "≥ 3/5 người dùng thử bấm 'Luyện chủ đề này'" vì chưa có buổi thử với người dùng thật.
+
+**Hội đồng có thể hỏi:**
+- *"Nếu kho chỉ có 3 câu cho chủ đề, luyện lần hai có bị lặp không?"* → Bộ chọn câu vẫn trừ điểm câu đã hỏi gần đây (recency). Hết câu mới thì dùng câu thường cùng vị trí. Muốn luyện sâu hơn thì cần bổ sung câu vào ngân hàng; giao diện báo rõ số câu hiện có.
+- *"Vì sao không cho AI sinh câu theo chủ đề yếu?"* → Có thể làm, nhưng tốn token cho mỗi phiên luyện và câu không qua người duyệt. Ngân hàng câu đã duyệt (C2) cộng với gợi ý chủ đề gần là đủ cho phạm vi đồ án; AI vẫn là tầng dự phòng cuối khi kho cạn.

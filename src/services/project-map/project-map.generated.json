@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "stats": {
-    "features": 28,
-    "nodes": 610,
-    "files": 355
+    "features": 29,
+    "nodes": 619,
+    "files": 358
   },
   "features": [
     {
@@ -4731,6 +4731,140 @@
       ]
     },
     {
+      "id": "practice-weak-topics",
+      "title": "Luyện chủ đề yếu",
+      "group": "INTERVIEW",
+      "summary": "Nối kết quả với hành động: sau khi chấm xong, trang kết quả liệt kê tối đa 3 kỹ năng có điểm trung bình < 6 (tính từ các câu trong ngân hàng câu hỏi gắn kỹ năng đó). Bấm \"Luyện chủ đề này\" tạo phiên mới cùng vị trí / cấp độ / công nghệ nhưng ưu tiên câu thuộc kỹ năng đã chọn. Chủ đề chưa đủ 3 câu trong kho thì gợi ý chủ đề gần trong taxonomy. 0 token.",
+      "nodeCount": 9,
+      "children": [
+        {
+          "id": "practice-weak-topics.0",
+          "title": "Mục \"Luyện chủ đề yếu\"",
+          "layer": "component",
+          "children": [
+            {
+              "id": "practice-weak-topics.0.0",
+              "title": "API chủ đề yếu",
+              "layer": "api-client",
+              "children": [
+                {
+                  "id": "practice-weak-topics.0.0.0",
+                  "title": "GET /api/v1/interviews/:id/practice-topics",
+                  "layer": "route",
+                  "children": [
+                    {
+                      "id": "practice-weak-topics.0.0.0.0",
+                      "title": "Chủ đề yếu",
+                      "layer": "controller",
+                      "children": [
+                        {
+                          "id": "practice-weak-topics.0.0.0.0.0",
+                          "title": "Tính chủ đề yếu",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/interview/practice-topics.ts",
+                          "symbols": [
+                            "computePracticeTopics",
+                            "nearbyTopics"
+                          ],
+                          "does": "Phiên COMPLETED → kỹ năng của các câu trong kho có điểm → điểm TB theo kỹ năng → lấy < 6, yếu nhất trước, tối đa 3.",
+                          "how": [
+                            "Phiên chưa chấm xong → 409 PRACTICE_TOPICS_NOT_READY.",
+                            "Mỗi chủ đề đếm số câu PUBLISHED dùng được cho lượt chính (bỏ DISCOVERY / MCQ); ≥ 3 câu mới luyện được.",
+                            "Thiếu câu → `nearbyTopics`: kỹ năng cha, anh em cùng cha, con, liên quan đang ACTIVE và đủ câu (tối đa 2).",
+                            "Trả kèm cấu hình phiên cũ (vị trí, cấp độ, công nghệ, ngôn ngữ, thời gian) để client tạo phiên mới."
+                          ]
+                        }
+                      ],
+                      "file": "src/controllers/interview.controller.ts",
+                      "symbols": [
+                        "getPracticeTopics"
+                      ],
+                      "does": "Gọi `computePracticeTopics(id, userId)` và trả kết quả."
+                    }
+                  ],
+                  "file": "src/routes/interview.route.ts",
+                  "endpoint": {
+                    "method": "GET",
+                    "path": "/:id/practice-topics",
+                    "fullPath": "/api/v1/interviews/:id/practice-topics"
+                  },
+                  "does": "Cửa vào chỉ đọc: đăng nhập, đúng chủ phiên."
+                }
+              ],
+              "file": "client/src/services/api/interviewApi.ts",
+              "symbols": [
+                "fetchPracticeTopics"
+              ],
+              "does": "Gọi GET /interviews/:id/practice-topics."
+            },
+            {
+              "id": "practice-weak-topics.0.1",
+              "title": "Tạo phiên luyện chủ đề",
+              "layer": "api-client",
+              "children": [
+                {
+                  "id": "practice-weak-topics.0.1.0",
+                  "title": "Kiểm tra chủ đề",
+                  "layer": "service",
+                  "children": [
+                    {
+                      "id": "practice-weak-topics.0.1.0.0",
+                      "title": "Ngưỡng chủ đề",
+                      "layer": "domain",
+                      "children": [],
+                      "file": "src/domain/interview/constants.ts",
+                      "symbols": [
+                        "MIN_FOCUS_TOPIC_QUESTIONS",
+                        "MAX_FOCUS_SKILLS",
+                        "WEAK_TOPIC_SCORE"
+                      ],
+                      "does": "Tối thiểu 3 câu trong kho, tối đa 3 chủ đề một phiên, điểm TB < 6 là chủ đề yếu."
+                    }
+                  ],
+                  "file": "src/services/interview/InterviewService.ts",
+                  "symbols": [
+                    "createInterviewSession"
+                  ],
+                  "does": "Chủ đề phải có ≥ 3 câu trong kho (không đủ → 409 FOCUS_TOPIC_TOO_FEW_QUESTIONS); lưu `setupData.focusSkillIds`.",
+                  "how": [
+                    "Validator: tối đa 3 chủ đề, không trùng, không dùng chung với `fitAssessmentId` (luyện chủ đề là luồng thủ công)."
+                  ]
+                }
+              ],
+              "file": "client/src/services/api/interviewApi.ts",
+              "symbols": [
+                "setupInterview"
+              ],
+              "does": "Gọi POST /interviews với cấu hình phiên cũ + `focusSkillIds: [kỹ năng]`, rồi chuyển vào phòng phỏng vấn mới."
+            }
+          ],
+          "file": "client/src/features/InterviewResult/components/PracticeTopics.tsx",
+          "symbols": [
+            "PracticeTopics"
+          ],
+          "does": "Tải chủ đề yếu của phiên; mỗi chủ đề có điểm TB, số câu, nút \"Luyện chủ đề này\" hoặc các chủ đề gần nếu thiếu câu. Lỗi tải thì ẩn mục, không hỏng trang."
+        },
+        {
+          "id": "practice-weak-topics.1",
+          "title": "Chọn câu ưu tiên chủ đề",
+          "layer": "service",
+          "children": [],
+          "file": "src/services/selection/focus-topic.ts",
+          "symbols": [
+            "loadFocusAwareCandidates",
+            "countFocusQuestions"
+          ],
+          "does": "Lúc sinh kế hoạch (`selectForSession`) và mỗi lượt hội thoại (`AdaptiveQuestionPicker.pick`): câu thuộc kỹ năng trọng tâm đứng trước.",
+          "how": [
+            "Đủ số câu cần (bỏ câu đã hỏi) → chỉ dùng câu chủ đề; thiếu → nối thêm câu của bộ lọc thường (vị trí / cấp độ / công nghệ), bỏ trùng.",
+            "Nhờ vậy phiên luôn đủ 5 chủ đề dù kho mới có 3 câu cho kỹ năng đó; điểm yếu của người dùng (UserSkillProfile) vẫn được cộng ưu tiên như cũ."
+          ],
+          "note": "Phiên không có `focusSkillIds` đi đúng đường cũ (chỉ một truy vấn bộ lọc thường)."
+        }
+      ]
+    },
+    {
       "id": "abandon-resume",
       "title": "Bỏ dở / kết thúc sớm / tiếp tục phiên",
       "group": "INTERVIEW",
@@ -8398,6 +8532,7 @@
     "client/src/features/InterviewResult/components/FeedbackList.tsx": "Danh sách nhận xét chi tiết cho từng câu trả lời, kèm ý chính đã nêu / còn thiếu (Phase 4) khi phiên đã chấm xong.",
     "client/src/features/InterviewResult/components/JdCoverageSummary.tsx": "Khối \"Theo yêu cầu JD\": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa.",
     "client/src/features/InterviewResult/components/LearningPathView.tsx": "Hiển thị lộ trình học gợi ý sau buổi phỏng vấn.",
+    "client/src/features/InterviewResult/components/PracticeTopics.tsx": "Mục \"Luyện chủ đề yếu\" trên trang kết quả (4.4): tải các kỹ năng làm kém của phiên, nút \"Luyện chủ đề này\" tạo phiên mới tập trung vào kỹ năng đó; chủ đề chưa đủ câu trong kho thì gợi ý chủ đề gần.",
     "client/src/features/InterviewResult/components/RadarScoreChart.tsx": "Biểu đồ radar điểm theo từng tiêu chí.",
     "client/src/features/InterviewRoom/components/AbandonSessionControl.tsx": "Nút \"Kết thúc buổi\" trong phòng phỏng vấn (M2) + hộp xác nhận: bỏ phiên (không chấm) hoặc, với phiên hội thoại đã trả lời ≥ 2 câu chính, kết thúc sớm và chấm phần đã trả lời. Gọi POST /interviews/:id/abandon.",
     "client/src/features/InterviewRoom/components/InterviewLoadingScreen.tsx": "Màn hình chờ trong lúc hệ thống chuẩn bị câu hỏi.",
@@ -8566,7 +8701,7 @@
     "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
     "src/routes/index.ts": "Gom tất cả router con và gắn vào tiền tố /api/v1.",
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
-    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon",
+    "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon · GET /:id/practice-topics",
     "src/routes/level.route.ts": "Khai báo API danh mục cấp độ (/api/v1/levels). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/profile.route.ts": "Khai báo API hồ sơ cá nhân (/api/v1/profile). Các endpoint: GET / · PATCH / · DELETE / (xoá tài khoản, M3) · POST /cv-consent",
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
@@ -8638,6 +8773,7 @@
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
     "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",
+    "src/services/interview/practice-topics.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): từ một phiên đã chấm xong, tìm các kỹ năng làm kém (điểm trung bình các câu trong kho gắn kỹ năng đó < WEAK_TOPIC_SCORE), đếm số câu còn trong kho, gợi ý chủ đề gần khi không đủ câu.",
     "src/services/project-map/flow-spec.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
     "src/services/project-map/flows/index.ts": "Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`.",
     "src/services/project-map/project-map-builder.ts": "Dựng sơ đồ luồng chức năng từ khai báo viết tay: gán id cho từng ô, giữ mô tả does / how / note, đọc dòng `// Tác dụng:` của file làm mô tả, kiểm tra file / hàm / endpoint còn tồn tại và mỗi bước có `does` hợp lệ (trả danh sách lỗi). Hàm thuần, việc đọc file được truyền vào nên test được không cần ổ đĩa.",
@@ -8653,6 +8789,7 @@
     "src/services/selection/AdaptivePlanner.ts": "SessionPlan thích ứng: `createInitialPlan`, `replan` (điều chỉnh độ khó), `resolveNext`.",
     "src/services/selection/AdaptiveQuestionPicker.ts": "Phỏng vấn hội thoại: chọn TRỄ một câu trong kho cho lượt kế tiếp, dựa trên tín hiệu từ câu trả lời trước (độ khó đã điều chỉnh, kỹ năng đã thể hiện / khai không đúng). 0 token; trả null nếu kho cạn để nơi gọi dùng câu dự phòng.",
     "src/services/selection/CvGroundedQuestionBuilder.ts": "Sinh câu hỏi từ projects/experiences trong CV, 0 token (fallback khi AI lỗi).",
+    "src/services/selection/focus-topic.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): lấy câu hỏi trong kho thuộc kỹ năng được chọn (`setupData.focusSkillIds`), không đủ câu thì nới về bộ lọc thường (role / level / công nghệ) để phiên vẫn đủ 5 chủ đề.",
     "src/services/selection/InterviewPlanBuilder.ts": "Kế hoạch 5 giai đoạn khi có JD+CV: OPENING → CV_DEEP_DIVE → JD_TECHNICAL ×2 → SCENARIO (hàm thuần).",
     "src/services/selection/InterviewSetupSuggestionService.ts": "Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước 4 setup.",
     "src/services/selection/JdCvSessionSelector.ts": "Chọn câu hỏi cho phiên có JD + CV: lập kế hoạch theo giai đoạn (mở đầu → dự án CV → kỹ thuật JD → tình huống); câu kỹ thuật lấy từ ngân hàng lọc theo kỹ năng JD; câu mở đầu/dự án/tình huống do AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token).",

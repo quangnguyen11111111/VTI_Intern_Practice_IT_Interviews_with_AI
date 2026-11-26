@@ -9,6 +9,7 @@
  *   generateQuestions / submitAnswers / retryEvaluation → InterviewWorkflowService (Outbox, 202). saveProgress → InterviewWorkflowService (200).
  *   (M1, 25/11/2026: đã gỡ nhánh cũ không Idempotency-Key / không expectedVersion; validator bắt buộc các trường này.)
  *   answerTurn → ConversationService (phỏng vấn hội thoại).  streamStatus → SSE nghe InterviewEventBus.
+ *   getPracticeTopics → services/interview/practice-topics.ts (chủ đề yếu, 4.4).
  *   abandonSession → InterviewAbandonmentService (bỏ phiên / kết thúc sớm và chấm phần đã trả lời).
  * → Đọc tiếp: services/interview/InterviewWorkflowService.ts, services/conversation/ConversationService.ts.
  */
@@ -21,6 +22,7 @@ import { IEventPublisher } from '../domain/events/IEventPublisher';
 import { ConversationService } from '../services/conversation/ConversationService';
 import { InterviewAbandonmentService } from '../services/interview/InterviewAbandonmentService';
 import { logger } from '../infrastructure/logging/logger';
+import { computePracticeTopics } from '../services/interview/practice-topics';
 import { AppError } from '../utils/AppError';
 import { catchAsync } from '../utils/catch-async';
 
@@ -37,6 +39,15 @@ export class InterviewController {
     @inject(InterviewAbandonmentService)
     private readonly abandonmentService?: InterviewAbandonmentService
   ) {}
+
+  /**
+   * GET /api/interviews/:id/practice-topics (4.4)
+   * Chu de yeu cua phien da cham xong + cau hinh de tao phien "Luyen chu de nay".
+   */
+  getPracticeTopics = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const data = await computePracticeTopics(req.params.id as string, req.user!._id.toString());
+    res.status(200).json({ success: true, data });
+  });
 
   /**
    * POST /api/interviews/:id/abandon (M2)
@@ -154,7 +165,7 @@ export class InterviewController {
    * POST /api/interviews
    */
   createSession = catchAsync(async (req: Request, res: Response): Promise<void> => {
-    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy, fitAssessmentId, mode, skipFitReport } = req.body;
+    const { jobPosition, level, techStacks, language, secondsPerQuestion, strategy, fitAssessmentId, mode, skipFitReport, focusSkillIds } = req.body;
 
     const setupData = {
       jobPosition,
@@ -165,7 +176,8 @@ export class InterviewController {
       strategy,
       fitAssessmentId,
       mode,
-      skipFitReport
+      skipFitReport,
+      focusSkillIds
     };
 
     const session = await this.interviewService.createInterviewSession(

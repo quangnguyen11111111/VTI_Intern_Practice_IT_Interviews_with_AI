@@ -112,6 +112,8 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
       fitAssessmentId: { type: String, default: null },
       mode: { type: String, enum: ['TARGET', 'CALIBRATED', 'GAP_FOCUSED', null], default: null },
       targetJobTitle: { type: String, maxlength: 120, default: null },
+      // 4.4: phien "Luyen chu de nay" — ky nang trong tam (SkillNode id).
+      focusSkillIds: { type: [String], default: undefined },
       // 4.5: ban chup yeu cau JD luc tao phien (xem InterviewSetupPayload.jdSnapshot).
       jdSnapshot: {
         type: new Schema(

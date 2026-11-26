@@ -1,7 +1,7 @@
 // Tác dụng: Schema zod kiểm tra dữ liệu gửi lên (body/query/params) cho API phỏng vấn (tạo phiên, trả
 //   lời lượt, nộp bài, ...). Sai thì trả lỗi 400.
 import { z } from 'zod';
-import { QUESTION_COUNT } from '../domain/interview/constants';
+import { MAX_FOCUS_SKILLS, QUESTION_COUNT } from '../domain/interview/constants';
 import { emptyQuerySchema, idParamsSchema, objectIdSchema, resourceQuerySchema } from './common.validator';
 
 const uniqueObjectIds = z
@@ -22,6 +22,13 @@ const setupBodySchema = z
     mode: z.enum(['TARGET', 'CALIBRATED', 'GAP_FOCUSED']).optional(),
     // Nguoi dung tat "Bao cao do phu hop": van dung FitAssessment lam ngu canh cau hoi nhung bo qua buoc xac nhan da doc.
     skipFitReport: z.boolean().optional(),
+    // 4.4: "Luyen chu de nay" — ky nang trong tam (SkillNode id), khong trung.
+    focusSkillIds: z
+      .array(objectIdSchema)
+      .min(1)
+      .max(MAX_FOCUS_SKILLS, `Chỉ luyện tối đa ${MAX_FOCUS_SKILLS} chủ đề một phiên`)
+      .refine((ids) => new Set(ids).size === ids.length, 'Chủ đề không được trùng lặp')
+      .optional(),
   })
   .strict()
   .refine((body) => !body.mode || !!body.fitAssessmentId, {
@@ -31,6 +38,10 @@ const setupBodySchema = z
   .refine((body) => !body.skipFitReport || !!body.fitAssessmentId, {
     message: 'skipFitReport chỉ dùng khi có đánh giá độ phù hợp JD/CV',
     path: ['skipFitReport'],
+  })
+  .refine((body) => !body.focusSkillIds || !body.fitAssessmentId, {
+    message: 'Luyện chủ đề dùng luồng thủ công, không kèm đánh giá độ phù hợp JD/CV',
+    path: ['focusSkillIds'],
   });
 
 

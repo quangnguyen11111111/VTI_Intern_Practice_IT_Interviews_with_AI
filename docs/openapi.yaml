@@ -351,7 +351,17 @@ paths:
                   type: array
                   items:
                     type: string
+                focusSkillIds:
+                  type: array
+                  description: |
+                    4.4 "Luyện chủ đề này": 1–3 SkillNode id không trùng. Phiên ưu tiên câu thuộc các kỹ năng này,
+                    thiếu thì nới về bộ lọc thường. Không dùng chung với fitAssessmentId (→ 400).
+                  maxItems: 3
+                  items:
+                    type: string
       responses:
+        "409":
+          description: "Chủ đề chưa đủ 3 câu trong ngân hàng câu hỏi (FOCUS_TOPIC_TOO_FEW_QUESTIONS) hoặc chưa xác nhận báo cáo Fit (FIT_NOT_ACKNOWLEDGED)"
         "201":
           description: Tạo thành công
           content:
@@ -521,6 +531,32 @@ paths:
           description: Phiên không lỗi ở bước chấm điểm (`EVALUATION_NOT_RETRYABLE`) hoặc sai version (`STATE_CONFLICT`)
         "429":
           description: Đã chấm lại 3 lần trong 24 giờ (`EVALUATION_RETRY_LIMIT`) hoặc vượt giới hạn tần suất
+
+  /interviews/{id}/practice-topics:
+    get:
+      summary: Chủ đề yếu của phiên đã chấm xong (4.4, nút "Luyện chủ đề này")
+      description: |
+        Kỹ năng của các câu lấy từ ngân hàng có điểm trung bình < 6, yếu nhất trước, tối đa 3. Mỗi chủ đề:
+        `{skillId, name{en,vi}, averageScore, questionCount, availableQuestions, practiceable, alternatives[]}`.
+        `practiceable` = kho có ≥ 3 câu dùng được; không đủ thì `alternatives` là chủ đề gần trong taxonomy có đủ câu.
+        Kèm `setup` (jobPosition, level, techStacks, language, secondsPerQuestion) để tạo phiên mới với `focusSkillIds`. 0 token.
+      tags:
+        - Interview
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{ topics: PracticeTopic[], setup }"
+        "403":
+          description: Phiên của người khác
+        "409":
+          description: Phiên chưa chấm xong (PRACTICE_TOPICS_NOT_READY)
 
   /interviews/{id}/abandon:
     post:

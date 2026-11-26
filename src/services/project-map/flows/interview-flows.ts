@@ -8,6 +8,7 @@ import { flow as voiceAnswer } from './interview/voice-answer';
 import { flow as evaluationResult } from './interview/evaluation-result';
 import { flow as historyAnalytics } from './interview/history-analytics';
 import { flow as abandonResume } from './interview/abandon-resume';
+import { flow as practiceWeakTopics } from './interview/practice-weak-topics';
 import { flow as legacyExam } from './interview/legacy-exam';
 
-export const INTERVIEW_FLOWS: FeatureFlowSpec[] = [interviewSetup, questionGeneration, conversation, voiceAnswer, evaluationResult, abandonResume, historyAnalytics, legacyExam];
+export const INTERVIEW_FLOWS: FeatureFlowSpec[] = [interviewSetup, questionGeneration, conversation, voiceAnswer, evaluationResult, practiceWeakTopics, abandonResume, historyAnalytics, legacyExam];

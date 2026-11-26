@@ -9,6 +9,7 @@ import { UserSkillProfileService } from './UserSkillProfileService';
 import { EngineCandidate, EngineSignals, ScoredCandidate, SlotSpec, attemptFillSlots, computeScoredCandidates } from './SelectionEngine';
 import { DEFAULT_PRIORITY_WEIGHTS, InterviewPhase, QuestionSource, SelectedQuestion } from './types';
 import { SelectionDataLoader } from './SelectionDataLoader';
+import { loadFocusAwareCandidates } from './focus-topic';
 import { SCENARIO_TYPES, asObjectIdOrUndefined, jdRequirementLabel, shortLabel, toEngineCandidate } from './selection-helpers';
 
 export interface AdaptivePickSlot {
@@ -98,11 +99,19 @@ export class AdaptiveQuestionPicker {
         ]);
         items = [...bySkill, ...byTech];
       } else {
-        items = await this.bankRepository.findPublishedCandidates({
-          roleIds: roleId ? [roleId] : undefined,
-          levelIds: levels,
-          technologyIds: technologyIds.length ? technologyIds : undefined,
-        });
+        // 4.4: phien "Luyen chu de nay" -> uu tien cau thuoc ky nang trong tam (con it nhat 1 cau chua hoi),
+        // het thi noi ve bo loc thuong.
+        items = await loadFocusAwareCandidates(
+          this.bankRepository,
+          {
+            roleIds: roleId ? [roleId] : undefined,
+            levelIds: levels,
+            technologyIds: technologyIds.length ? technologyIds : undefined,
+          },
+          setupData.focusSkillIds,
+          1,
+          exclude
+        );
       }
       const byId = new Map<string, EngineCandidate>();
       for (const item of items) {

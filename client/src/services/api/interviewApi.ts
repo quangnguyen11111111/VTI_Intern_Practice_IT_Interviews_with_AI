@@ -22,6 +22,31 @@ export interface InterviewSetupPayload {
   mode?: InterviewPracticeMode;
   /** Nguoi dung tat bao cao do phu hop: backend bo qua buoc xac nhan da doc bao cao. */
   skipFitReport?: boolean;
+  /** 4.4: "Luyen chu de nay" — ky nang trong tam (SkillNode id), chi luong thu cong. */
+  focusSkillIds?: string[];
+}
+
+// 4.4: chu de yeu cua mot phien da cham xong (GET /interviews/:id/practice-topics).
+export interface PracticeTopicAlternative {
+  skillId: string;
+  name: { en: string; vi: string };
+  availableQuestions: number;
+}
+export interface PracticeTopic extends PracticeTopicAlternative {
+  averageScore: number;
+  questionCount: number;
+  practiceable: boolean;
+  alternatives: PracticeTopicAlternative[];
+}
+export interface PracticeTopicsResult {
+  topics: PracticeTopic[];
+  setup: {
+    jobPosition?: string;
+    level?: string;
+    techStacks: string[];
+    language?: 'VI' | 'EN';
+    secondsPerQuestion?: number;
+  };
 }
 
 export interface InterviewSetupSuggestion {
@@ -291,6 +316,13 @@ export const interviewApi = {
       method: 'POST',
       body: JSON.stringify({ strategy: 'ADAPTIVE', ...payload }),
     });
+  },
+
+  /**
+   * 4.4: chu de yeu cua phien da cham xong (nut "Luyen chu de nay").
+   */
+  fetchPracticeTopics: async (sessionId: string): Promise<PracticeTopicsResult> => {
+    return request<PracticeTopicsResult>(`interviews/${sessionId}/practice-topics`);
   },
 
   /**

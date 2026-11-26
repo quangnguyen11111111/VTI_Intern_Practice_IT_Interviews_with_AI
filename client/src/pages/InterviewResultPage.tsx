@@ -9,6 +9,7 @@ import { FeedbackList } from '../features/InterviewResult/components/FeedbackLis
 import { LearningPathView } from '../features/InterviewResult/components/LearningPathView';
 import { JdCoverageSummary } from '../features/InterviewResult/components/JdCoverageSummary';
 import { EvaluationFailedView } from '../features/InterviewResult/components/EvaluationFailedView';
+import { PracticeTopics } from '../features/InterviewResult/components/PracticeTopics';
 
 // C1: trang ket qua hien duoc 3 trang thai: COMPLETED (ket qua that), FAILED do cham diem (diem so bo + cham lai),
 // EVALUATING (dang cham, hoi lai server moi 3 giay). Trang thai khac -> ve phong phong van.
@@ -216,6 +217,9 @@ export const InterviewResultPage: React.FC = () => {
             jobTitle={session.setupData.targetJobTitle}
           />
         )}
+
+        {/* 4.4: luyen lai chu de yeu (phien moi tap trung vao ky nang da chon) */}
+        {sessionId && <PracticeTopics sessionId={sessionId} language={language} />}
 
         {/* Detailed Feedback Section */}
         <div>

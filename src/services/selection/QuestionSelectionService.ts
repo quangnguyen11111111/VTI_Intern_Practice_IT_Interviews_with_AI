@@ -48,6 +48,7 @@ import {
   fitBlueprintToQuestionCount,
   toEngineCandidate,
 } from './selection-helpers';
+import { loadFocusAwareCandidates } from './focus-topic';
 
 // Giu duong import cu cho code/test dang dung cac ham/kieu nay tu file nay.
 export { buildInterviewBriefing, buildPersonalizeBriefing } from './question-briefing';
@@ -139,7 +140,8 @@ export class QuestionSelectionService {
       levelIds: levelId ? [levelId] : undefined,
       technologyIds: technologyIds.length ? technologyIds : undefined,
     };
-    const baseItems = await this.bankRepository.findPublishedCandidates(baseFilter);
+    // 4.4: phien "Luyen chu de nay" -> cau thuoc ky nang trong tam dung truoc, thieu thi noi ve bo loc thuong.
+    const baseItems = await loadFocusAwareCandidates(this.bankRepository, baseFilter, setupData.focusSkillIds, questionCount);
     const baseCandidates = baseItems.map(toEngineCandidate);
 
     const allSkillIds = Array.from(new Set(baseCandidates.flatMap((c) => c.skillIds)));
