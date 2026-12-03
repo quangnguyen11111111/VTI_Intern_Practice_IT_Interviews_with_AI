@@ -1,0 +1,128 @@
+{
+  "model": "gemini-3.6-flash",
+  "temperature": 0.5,
+  "promptVersion": "SEC03-v5-draft",
+  "runs": {
+    "1:S1-FE-FRESHER": {
+      "at": "2026-11-30T10:28:37.652Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 5,
+        "QC-FE-FRESHER-03": 2,
+        "QC-FE-FRESHER-04": 1,
+        "QC-FE-FRESHER-05": 0
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1845,
+        "output": 1457,
+        "total": 3302
+      }
+    },
+    "1:S4-QA-FRESHER": {
+      "at": "2026-12-01T01:26:56.785Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 1,
+        "QC-QA-FRESHER-02": 10,
+        "QC-QA-FRESHER-03": 5,
+        "QC-QA-FRESHER-04": 0,
+        "QC-QA-FRESHER-05": 0
+      },
+      "overallScore": 3.2,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1885,
+        "output": 1744,
+        "total": 3629
+      }
+    },
+    "1:S5-BE-SENIOR": {
+      "at": "2026-12-01T01:27:16.627Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-SENIOR-01": 10,
+        "QC-BE-SENIOR-02": 5,
+        "QC-BE-SENIOR-03": 1,
+        "QC-BE-SENIOR-04": 1,
+        "QC-BE-SENIOR-05": 0
+      },
+      "overallScore": 3.4,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 2029,
+        "output": 1667,
+        "total": 3696
+      }
+    }
+  },
+  "failures": [
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-11-30T10:30:15.687Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-11-30T10:31:53.702Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-11-30T21:06:19.596Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S3-BE-JUNIOR",
+      "at": "2026-12-01T01:26:30.317Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:H1-BE-FRESHER",
+      "at": "2026-12-01T01:27:24.894Z",
+      "reasonCode": "AI_RATE_LIMITED"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-12-03T01:38:30.903Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-12-03T01:40:43.132Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-12-03T01:42:21.145Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-12-03T01:44:07.170Z",
+      "reasonCode": "AI_DEPENDENCY_UNAVAILABLE"
+    },
+    {
+      "key": "1:S2-BE-FRESHER",
+      "at": "2026-12-03T01:53:14.391Z",
+      "reasonCode": "AI_RATE_LIMITED"
+    }
+  ]
+}
