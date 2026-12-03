@@ -13,6 +13,10 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary"],
       reportsDirectory: join(tmpdir(), "ME-ai-interview-backend-coverage"),
+      // Coverage DO CHON LOC: chi cac file/thu muc liet ke duoi day duoc do va chiu nguong.
+      // Chua do (03/12/2026): services/speech, quota, admin, retention, audit, taxonomy,
+      // InterviewBlueprintService, phan lon controllers/routes/models. "Dat nguong" chi dung
+      // voi danh sach nay, khong phai toan bo src/ (F-15).
       include: [
         "src/controllers/auth.controller.ts",
         "src/controllers/interview.controller.ts",
@@ -58,6 +62,9 @@ export default defineConfig({
         "src/services/fit/**/*.ts",
         "src/services/intake/**/*.ts",
         "src/services/selection/**/*.ts",
+        // F-15 (03/12/2026): hai module loi cua phong van theo luot.
+        "src/services/conversation/**/*.ts",
+        "src/services/discovery/**/*.ts",
         // InterviewBlueprintService (doi vao question/ 20/11/2026) chua co test, chua tinh vao nguong.
         "src/services/question/{QuestionBankAdminService,QuestionAuthoringService,QuestionReviewService}.ts",
       ],
@@ -93,6 +100,14 @@ export default defineConfig({
         },
         "src/services/question/{QuestionBankAdminService,QuestionAuthoringService,QuestionReviewService}.ts": {
           branches: 65,
+        },
+        // F-15 (03/12/2026), do tren ca suite: conversation 82,23% nhanh (ConversationService
+        // 74%), discovery 100%. Nguong dat sat so that, khong phai muc tieu ao.
+        "src/services/conversation/**/*.ts": {
+          branches: 80,
+        },
+        "src/services/discovery/**/*.ts": {
+          branches: 90,
         },
       },
     },
