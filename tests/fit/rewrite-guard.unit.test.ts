@@ -1,6 +1,12 @@
 // Tác dụng: Kiểm thử chống bịa đặt khi AI viết lại CV.
 import { describe, expect, it } from 'vitest';
-import { auditRewrite, extractPlaceholders, hasInventedNumbers, templateRewrite } from '../../src/services/fit/RewriteGuard';
+import {
+  auditRewrite,
+  extractPlaceholders,
+  findInventedClaim,
+  hasInventedNumbers,
+  templateRewrite,
+} from '../../src/services/fit/RewriteGuard';
 import { compareAssessments } from '../../src/services/fit/FitComparison';
 import { calibrationReport, spearman } from '../../src/services/fit/FitCalibration';
 
@@ -32,6 +38,61 @@ describe('RewriteGuard.auditRewrite', () => {
     expect(
       auditRewrite({ ...base, suggested: 'Xây dựng REST API bằng Node.js, giảm [X%] độ trễ', skillIdsInSuggestion: ['node'] })
     ).toBeNull();
+  });
+});
+
+// F-04: bịa đặt không có chữ số (báo cáo kiểm thử 26/11, luồng L6).
+describe('RewriteGuard.auditRewrite — bịa đặt không có chữ số (F-04)', () => {
+  const source = 'Xây dựng trang quản lý sản phẩm bằng React cho đồ án môn học.';
+  const audit = (suggested: string, backingText = `${source} React`) =>
+    auditRewrite({ suggested, backingText, original: source, skillIdsInSuggestion: [], allowedSkillIds: new Set() });
+
+  it('loại đúng câu tái hiện của báo cáo: vai trò + quy mô bịa', () => {
+    expect(
+      audit('Trưởng nhóm, dẫn dắt cả team xây dựng trang quản lý sản phẩm bằng React phục vụ hàng nghìn người dùng.')
+    ).not.toBeNull();
+  });
+
+  it.each([
+    ['Tối ưu trang quản lý sản phẩm bằng React, giảm bốn mươi phần trăm thời gian tải.', 'INVENTED_NUMBER'],
+    ['Xây dựng trang quản lý sản phẩm bằng React phục vụ hàng nghìn người dùng.', 'INVENTED_NUMBER'],
+    ['Built a React product page used by thousands of users.', 'INVENTED_NUMBER'],
+    ['Xây dựng hai module quản lý sản phẩm bằng React.', 'INVENTED_NUMBER'],
+    ['Trưởng nhóm phát triển trang quản lý sản phẩm bằng React.', 'INVENTED_ROLE'],
+    ['Dẫn dắt nhóm xây dựng trang quản lý sản phẩm bằng React.', 'INVENTED_ROLE'],
+    ['Led the development of a React product management page.', 'INVENTED_ROLE'],
+    ['Mentored juniors while building a React product page.', 'INVENTED_ROLE'],
+    ['Xây dựng trang quản lý sản phẩm bằng React cho khách hàng doanh nghiệp thực tế.', 'INVENTED_CONTEXT'],
+    ['Deployed a React product page to production.', 'INVENTED_CONTEXT'],
+  ])('loại: %s → %s', (suggested, reason) => {
+    expect(audit(suggested)).toBe(reason);
+  });
+
+  it('giữ câu chỉ đổi câu chữ, có [placeholder] cho quy mô', () => {
+    expect(audit('Phát triển trang quản lý sản phẩm bằng React (đồ án môn học), giúp [kết quả đo được].')).toBeNull();
+    expect(audit('Xây dựng trang quản lý sản phẩm bằng React, phục vụ [số người dùng] người dùng.')).toBeNull();
+  });
+
+  it('không loại nhầm: "quản lý" là tên chức năng, "lead to" là "dẫn tới", "BA" là vai trò, "ngắn" không phải "ngàn"', () => {
+    expect(audit('Thiết kế trang quản lý sản phẩm bằng React, rút ngắn thao tác nhập liệu.')).toBeNull();
+    expect(audit('Refactored the React product page, which could lead to [X%] faster loading.')).toBeNull();
+    expect(audit('Phối hợp với BA để xây dựng trang quản lý sản phẩm bằng React.')).toBeNull();
+  });
+
+  it('có căn cứ trong CV gốc thì không loại (kể cả CV gõ không dấu, hoặc ghi bằng chữ số)', () => {
+    const lead = 'Truong nhom 4 nguoi, xay dung web ban hang cho khach hang bang React';
+    expect(
+      auditRewrite({
+        suggested: 'Trưởng nhóm bốn người, xây dựng web bán hàng bằng React cho khách hàng.',
+        backingText: lead,
+        original: lead,
+        skillIdsInSuggestion: [],
+        allowedSkillIds: new Set(),
+      })
+    ).toBeNull();
+    expect(findInventedClaim('Tối ưu hai dịch vụ', 'Tối ưu 2 dịch vụ')).toBeNull();
+    // Giới hạn đã biết: số ghép bằng chữ không quy đổi ra chữ số, nên "hai mươi" ≠ "20" → vẫn loại.
+    expect(findInventedClaim('Giảm hai mươi phần trăm độ trễ', 'Giảm 20% độ trễ')?.reason).toBe('INVENTED_NUMBER');
   });
 });
 
@@ -123,4 +184,5 @@ describe('FitCalibration', () => {
     expect(spearman([1, 2], [1, 2])).toBeNull();
     expect(spearman([10, 10, 30], [1, 2, 3])).toBeCloseTo(0.866, 3);
   });
+
 });

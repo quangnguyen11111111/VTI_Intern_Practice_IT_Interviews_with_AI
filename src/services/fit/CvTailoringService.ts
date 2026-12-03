@@ -140,7 +140,9 @@ export class CvTailoringService {
 
     // Numbers are only "backed" by the candidate's own text and skill names — never by the JD
     // (copying "3 năm" from the requirement into the CV would be inventing experience).
-    const backingText = `${sourceText} ${allowedSkills.join(' ')}`;
+    // F-04: tiêu đề mục (VD "Thực tập sinh — Công ty ABC") cũng là chữ của chính ứng viên, nên vai trò /
+    // bối cảnh có trong tiêu đề được coi là có căn cứ.
+    const backingText = `${sourceText} ${sectionTitle ?? ''} ${allowedSkills.join(' ')}`;
     const items: IRewriteSuggestion['items'] = [];
     let rejectedCount = 0;
     for (const suggestion of ai?.suggestions ?? []) {

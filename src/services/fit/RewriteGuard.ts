@@ -1,12 +1,28 @@
-// Tác dụng: Kiểm tra bullet AI viết lại: loại nếu thêm số liệu/công nghệ không có trong CV gốc.
+// Tác dụng: Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò
+//   lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.
 // Deterministic audit of AI-written CV bullets (0 token). A suggestion is dropped — never shown —
-// when it introduces a number or a technology that is not backed by the candidate's own text.
+// when it introduces a fact that is not backed by the candidate's own text.
+//
+// F-04 (03/12/2026): trước đây chỉ kiểm số dạng chữ số + kỹ năng, nên "Trưởng nhóm, dẫn dắt cả team...
+// phục vụ hàng nghìn người dùng" hay "bốn mươi phần trăm" đều lọt. Nay thêm 3 nhóm luật từ vựng:
+//   - INVENTED_NUMBER: số viết bằng chữ ("bốn mươi", "hàng nghìn", "thousands", "phần trăm").
+//   - INVENTED_ROLE: vai trò lãnh đạo ("trưởng nhóm", "dẫn dắt", "led", "mentor").
+//   - INVENTED_CONTEXT: bối cảnh ("khách hàng", "doanh nghiệp", "thực tế", "production").
+// Một từ chỉ bị coi là bịa khi CÙNG LUẬT không có trong văn bản gốc. Phát hiện trên chữ có dấu (chính
+// xác: "ngắn" không bị hiểu là "ngàn"); đối chiếu văn bản gốc trên chữ bỏ dấu (rộng tay: CV gõ không dấu
+// vẫn được tính là có).
 
 const PLACEHOLDER = /\[[^[\]]{1,40}\]/g;
 // Standalone numbers only: "S3", "EC2", "ES6" are names, not metrics.
 const STANDALONE_NUMBER = /(?<![\p{L}\d])\d+(?:[.,]\d+)?(?![\p{L}\d])/gu;
 
-export type RewriteRejectReason = 'INVENTED_NUMBER' | 'UNBACKED_SKILL' | 'UNCHANGED' | null;
+export type RewriteRejectReason =
+  | 'INVENTED_NUMBER'
+  | 'INVENTED_ROLE'
+  | 'INVENTED_CONTEXT'
+  | 'UNBACKED_SKILL'
+  | 'UNCHANGED'
+  | null;
 
 export function extractPlaceholders(text: string): string[] {
   return [...new Set(text.match(PLACEHOLDER) ?? [])];
@@ -22,9 +38,108 @@ export function hasInventedNumbers(suggested: string, backingText: string): bool
   return numbersIn(suggested).some((n) => !backed.has(n));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Luật từ vựng (F-04)
+// ---------------------------------------------------------------------------------------------
+
+/** Chữ thường, bỏ dấu tiếng Việt, gộp khoảng trắng: dạng dùng để ĐỐI CHIẾU với văn bản gốc. */
+function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd');
+}
+
+/** Bọc mẫu bằng ranh giới từ Unicode (\b của JS không hiểu chữ có dấu). */
+function wordRegex(source: string): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'u');
+}
+
+interface LexicalRule {
+  id: string;
+  reason: Exclude<RewriteRejectReason, null | 'UNBACKED_SKILL' | 'UNCHANGED'>;
+  /** Regex source viết có dấu, chữ thường. */
+  source: string;
+  /** Chữ số tương đương: văn bản gốc có số này thì từ được coi là có căn cứ ("2 dịch vụ" ↔ "hai dịch vụ"). */
+  digit?: string;
+  /** Văn bản gốc có ký tự "%" thì "phần trăm" / "percent" có căn cứ. */
+  backedByPercent?: boolean;
+}
+
+// Số đếm nhỏ viết bằng chữ. Cố ý KHÔNG có "một" (= mạo từ "a") và "năm" (= "year");
+// "năm mươi", "một nghìn" vẫn bị bắt nhờ "mươi", "nghìn".
+const SMALL_NUMBERS: Array<[string, string]> = [
+  ['hai', '2'], ['ba', '3'], ['bốn', '4'], ['sáu', '6'], ['bảy', '7'], ['tám', '8'], ['chín', '9'], ['mười', '10'],
+  ['two', '2'], ['three', '3'], ['four', '4'], ['five', '5'], ['six', '6'], ['seven', '7'], ['eight', '8'],
+  ['nine', '9'], ['ten', '10'], ['eleven', '11'], ['twelve', '12'], ['fifteen', '15'], ['twenty', '20'],
+  ['thirty', '30'], ['forty', '40'], ['fifty', '50'],
+];
+
+const RAW_RULES: LexicalRule[] = [
+  ...SMALL_NUMBERS.map(([word, digit]): LexicalRule => ({ id: `num-${word}`, reason: 'INVENTED_NUMBER', source: word, digit })),
+  { id: 'num-percent', reason: 'INVENTED_NUMBER', source: 'phần trăm|percent(?:age)?', backedByPercent: true },
+  { id: 'num-tens', reason: 'INVENTED_NUMBER', source: 'mươi|chục|dozens?' },
+  { id: 'num-hundred', reason: 'INVENTED_NUMBER', source: 'trăm|hundreds?' },
+  { id: 'num-thousand', reason: 'INVENTED_NUMBER', source: 'nghìn|ngàn|thousands?' },
+  { id: 'num-million', reason: 'INVENTED_NUMBER', source: 'triệu|tỷ|tỉ|millions?|billions?' },
+
+  // Vai trò lãnh đạo. "quản lý" đứng một mình KHÔNG có trong danh sách: "trang quản lý sản phẩm" là tên
+  // chức năng, không phải vai trò. Tương tự "manage state" là kỹ thuật, chỉ bắt "manage(d) a team".
+  { id: 'role-team-lead', reason: 'INVENTED_ROLE', source: 'trưởng nhóm|nhóm trưởng|trưởng dự án|trưởng phòng|team lead(?:er)?|tech lead|leader' },
+  { id: 'role-lead-verb', reason: 'INVENTED_ROLE', source: 'dẫn dắt|lãnh đạo|chỉ đạo|(?:lead|leads|leading|led)(?! to)' },
+  { id: 'role-manage-team', reason: 'INVENTED_ROLE', source: 'quản lý (?:nhóm|team|dự án|thành viên|nhân sự)|(?:manage|managed|managing) (?:a |the )?(?:team|project|people)' },
+  { id: 'role-mentor', reason: 'INVENTED_ROLE', source: 'kèm cặp|hướng dẫn (?:thành viên|các bạn|nhân viên|junior|intern)|mentor(?:ed|ing|s)?|coach(?:ed|ing)?|supervis(?:e|ed|ing)|oversaw|spearhead(?:ed)?' },
+
+  // Bối cảnh: biến đồ án môn học thành dự án thật cho khách hàng / doanh nghiệp.
+  { id: 'ctx-client', reason: 'INVENTED_CONTEXT', source: 'khách hàng|đối tác|clients?|customers?' },
+  { id: 'ctx-company', reason: 'INVENTED_CONTEXT', source: 'doanh nghiệp|công ty|enterprise|commercial|thương mại' },
+  { id: 'ctx-real', reason: 'INVENTED_CONTEXT', source: 'thực tế|người dùng thật|real[- ]world|real users' },
+  { id: 'ctx-production', reason: 'INVENTED_CONTEXT', source: 'production|môi trường thật|go[- ]live' },
+  { id: 'ctx-scale', reason: 'INVENTED_CONTEXT', source: 'quy mô lớn|large[- ]scale|high[- ]traffic|doanh thu|revenue' },
+];
+const LEXICAL_RULES: LexicalRule[] = RAW_RULES.map((rule) => ({ ...rule, source: rule.source.normalize('NFC') }));
+
+const COMPILED_RULES = LEXICAL_RULES.map((rule) => ({
+  rule,
+  detect: new RegExp(wordRegex(rule.source).source, 'giu'),
+  backed: wordRegex(fold(rule.source)),
+}));
+
+/**
+ * Tìm từ chỉ số lượng / vai trò / bối cảnh có trong `suggested` mà `backingText` không có.
+ * Trả về luật đầu tiên bị vi phạm (để lấy lý do), hoặc null.
+ */
+export function findInventedClaim(
+  suggested: string,
+  backingText: string
+): { reason: LexicalRule['reason']; ruleId: string; term: string } | null {
+  // [placeholder] là chỗ người dùng tự điền, không phải lời khẳng định của AI.
+  // Giữ nguyên chữ hoa/thường (regex có cờ i) để còn nhận ra từ viết tắt.
+  const text = suggested.replace(PLACEHOLDER, ' ').normalize('NFC').replace(/\s+/g, ' ');
+  const foldedBacking = fold(backingText);
+  const backingNumbers = new Set(numbersIn(backingText));
+  const backingHasPercent = backingText.includes('%');
+
+  for (const { rule, detect, backed } of COMPILED_RULES) {
+    for (const match of text.matchAll(detect)) {
+      // "BA" (Business Analyst) viết hoa là tên vai trò, không phải số 3.
+      if (rule.digit && match[0].length >= 2 && match[0] === match[0].toUpperCase()) continue;
+      const isBacked =
+        backed.test(foldedBacking) ||
+        (rule.digit !== undefined && backingNumbers.has(rule.digit)) ||
+        (rule.backedByPercent === true && backingHasPercent);
+      if (!isBacked) return { reason: rule.reason, ruleId: rule.id, term: match[0] };
+      break; // luật này đã có căn cứ, sang luật khác
+    }
+  }
+  return null;
+}
+
 export interface RewriteAuditInput {
   suggested: string;
-  /** sourceText plus the names of allowed skills (so "Vue 3" does not trip the number check). */
+  /** Candidate's own text (sourceText, section title) plus the names of allowed skills. Never the JD. */
   backingText: string;
   original: string;
   skillIdsInSuggestion: string[];
@@ -36,7 +151,7 @@ export function auditRewrite(input: RewriteAuditInput): RewriteRejectReason {
   if (input.original && normalize(input.original) === normalize(input.suggested)) return 'UNCHANGED';
   if (hasInventedNumbers(input.suggested, input.backingText)) return 'INVENTED_NUMBER';
   if (input.skillIdsInSuggestion.some((id) => !input.allowedSkillIds.has(id))) return 'UNBACKED_SKILL';
-  return null;
+  return findInventedClaim(input.suggested, input.backingText)?.reason ?? null;
 }
 
 export interface TemplateInput {
