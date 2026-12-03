@@ -32,6 +32,7 @@ import { AppError } from '../../utils/AppError';
 import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { supportedSkillIds, verifySkillsAgainstText } from './skill-text-verification';
+import { CvSectionKind, EVIDENCE_SECTIONS, lexicalSkillSource, splitCvBySection } from './cv-sections';
 
 // Phien ban bo boc tach = phien ban prompt + phien ban hau kiem (H3). Doi mot trong hai thi cache CV cu (AI) duoc
 // boc tach lai lan tai sau, de ho so cu cung duoc hau kiem.
@@ -128,7 +129,7 @@ export class DocumentExtractionService {
   ) {}
 
   async extractCandidateProfile(params: ExtractCandidateProfileParams): Promise<ICandidateProfile> {
-    const guard = this.parseQualityGuard.evaluate(params.rawText, 'CV');
+    const guard = this.parseQualityGuard.evaluate(params.rawText, 'CV', { pasted: params.sourceFormat === 'PASTED' });
     if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
     const { text } = this.cvSanitizer.sanitize(guard.text);
@@ -181,6 +182,8 @@ export class DocumentExtractionService {
           lastUsedYear: skill.lastUsedYear,
           strength,
           mentions: skill.mentions,
+          // F-05: chỉ bản LEXICAL điền (AI không trả trường này → null, Fit dựa vào source + experiences/projects).
+          listedInSkillsSection: (skill as { listedInSkillsSection?: boolean }).listedInSkillsSection ?? null,
         };
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
@@ -254,7 +257,7 @@ export class DocumentExtractionService {
   }
 
   async extractJobRequirementProfile(params: ExtractJobRequirementProfileParams): Promise<IJobRequirementProfile> {
-    const guard = this.parseQualityGuard.evaluate(params.rawText, 'JD');
+    const guard = this.parseQualityGuard.evaluate(params.rawText, 'JD', { pasted: params.sourceFormat === 'PASTED' });
     if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
     const text = minimizeText(params.rawText).substring(0, INPUT_LIMITS.document);
@@ -336,24 +339,46 @@ export class DocumentExtractionService {
   }
 
   private async lexicalExtractCv(text: string, idToCode: Map<string, string>) {
-    const segments = splitIntoSkillSegments(text);
-    const mentions = new Map<string, number>();
+    // F-05: ghi nhận kỹ năng nằm ở mục nào. Trước đây mọi kỹ năng đều là SKILL_SECTION, nên FitEngine không
+    // phân biệt được "liệt kê ở mục Kỹ năng" với "đã dùng trong kinh nghiệm / dự án".
+    const { lines, hasHeadings } = splitCvBySection(text);
+    const mentions = new Map<string, { count: number; sections: Set<CvSectionKind> }>();
 
-    for (const segment of segments) {
-      const match = await this.skillNormalizer.match(segment);
-      const code = match.skillId ? idToCode.get(match.skillId) : undefined;
-      if (code && match.confidence >= 0.5) {
-        mentions.set(code, (mentions.get(code) ?? 0) + 1);
+    const record = (code: string, section: CvSectionKind) => {
+      const entry = mentions.get(code) ?? { count: 0, sections: new Set<CvSectionKind>() };
+      entry.count += 1;
+      entry.sections.add(section);
+      mentions.set(code, entry);
+    };
+
+    for (const line of lines) {
+      const segmentCodes: string[] = [];
+      for (const segment of splitIntoSkillSegments(line.text)) {
+        const match = await this.skillNormalizer.match(segment);
+        const code = match.skillId ? idToCode.get(match.skillId) : undefined;
+        if (code && match.confidence >= 0.5) segmentCodes.push(code);
       }
+      if (!EVIDENCE_SECTIONS.has(line.section)) {
+        for (const code of segmentCodes) record(code, line.section);
+        continue;
+      }
+      // Dòng kinh nghiệm / dự án / học vấn / chứng chỉ thường là câu dài ("Xây dựng API bằng Node.js và MongoDB"):
+      // cách cắt đoạn ở trên bỏ đoạn > 80 ký tự và mỗi đoạn chỉ lấy 1 kỹ năng, nên tìm thêm mọi tên kỹ năng trong câu
+      // (findAllExact, chỉ khớp alias chính xác, F-02). Mỗi kỹ năng tính 1 lần nhắc cho dòng này.
+      const sentenceCodes = (await this.skillNormalizer.findAllExact(line.text))
+        .map((id) => idToCode.get(id))
+        .filter((code): code is string => Boolean(code));
+      for (const code of new Set([...segmentCodes, ...sentenceCodes])) record(code, line.section);
     }
 
-    const skills = Array.from(mentions.entries()).map(([skillCode, count]) => ({
+    const skills = Array.from(mentions.entries()).map(([skillCode, entry]) => ({
       skillCode,
       evidence: 'EXPLICIT' as const,
-      source: 'SKILL_SECTION' as const,
+      source: lexicalSkillSource(entry.sections, hasHeadings),
       yearsUsed: null as number | null,
       lastUsedYear: null as number | null,
-      mentions: count,
+      mentions: entry.count,
+      listedInSkillsSection: entry.sections.has('SKILLS'),
     }));
 
     return {

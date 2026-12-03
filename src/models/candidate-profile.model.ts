@@ -22,6 +22,9 @@ export interface ICandidateSkill {
   mentions: number;
   // H3: ten/alias ky nang (hoac ky nang con) co trong chu CV khong. null = ho so cu / sua tay, chua hau kiem.
   textVerified?: boolean | null;
+  // F-05: ky nang co nam o muc "Ky nang" cua CV khong (chi ban LEXICAL dien; source la noi co bang chung manh nhat).
+  // null = AI boc tach / ho so cu: dung source === 'SKILL_SECTION'.
+  listedInSkillsSection?: boolean | null;
 }
 
 export interface ICandidateExperience {
@@ -124,6 +127,7 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
         strength: { type: Number, required: true, min: 0, max: 1 },
         mentions: { type: Number, required: true, min: 0 },
         textVerified: { type: Boolean, default: null },
+        listedInSkillsSection: { type: Boolean, default: null },
       },
     ],
     experiences: [

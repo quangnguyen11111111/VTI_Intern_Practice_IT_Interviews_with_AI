@@ -313,3 +313,79 @@ describe('FitEngine.compute — recommended practice mode', () => {
     expect(result.recommendedMode).toBe('GAP_FOCUSED');
   });
 });
+
+describe('FitEngine.compute — F-05 kỹ năng chỉ được liệt kê (listedOnly)', () => {
+  const docker = (listedOnly?: boolean) => ({
+    skillId: 'docker',
+    evidence: 'EXPLICIT' as const,
+    yearsUsed: 3,
+    lastUsedYear: ASOF,
+    strength: 1,
+    listedOnly,
+  });
+  const mustDocker = { id: 'REQ-01', skillIds: ['docker'], necessity: 'MUST' as const, minYears: null, weight: 1 };
+
+  it('kỹ năng chỉ liệt kê: m × 0,5, trần dưới ngưỡng PARTIAL → WEAK_EVIDENCE, lý do LISTED_ONLY', () => {
+    const used = compute(baseInput({ cvSkills: [docker(false)], requirements: [mustDocker] }));
+    const listed = compute(baseInput({ cvSkills: [docker(true)], requirements: [mustDocker] }));
+    expect(used.breakdown[0].status).toBe('MET');
+    expect(used.breakdown[0].matchStrength).toBe(1);
+    // m = 1 × 0,5 = 0,5 nhưng bị trần 0,49 → không lên được PARTIAL.
+    expect(listed.breakdown[0].matchStrength).toBe(0.49);
+    expect(listed.breakdown[0].status).toBe('WEAK_EVIDENCE');
+    expect(listed.breakdown[0].reasonCode).toBe('LISTED_ONLY');
+    expect(listed.score).toBeLessThan(used.score);
+  });
+
+  it('không truyền listedOnly = có bằng chứng (giữ hành vi cũ)', () => {
+    const legacy = compute(baseInput({ cvSkills: [docker(undefined)], requirements: [mustDocker] }));
+    expect(legacy.breakdown[0].status).toBe('MET');
+    expect(legacy.breakdown[0].reasonCode).toBe('MATCHED');
+  });
+
+  it('MUST trọng số cao chỉ được liệt kê vẫn là blocker: nhồi kỹ năng không nâng được band', () => {
+    const missing = compute(baseInput({ cvSkills: [], requirements: [mustDocker] }));
+    const listed = compute(baseInput({ cvSkills: [docker(true)], requirements: [mustDocker] }));
+    expect(missing.hasBlocker).toBe(true);
+    expect(listed.hasBlocker).toBe(true);
+    const used = compute(baseInput({ cvSkills: [docker(false)], requirements: [mustDocker] }));
+    expect(used.hasBlocker).toBe(false);
+  });
+
+  it('nhồi 3 kỹ năng chỉ liệt kê không vượt được 1 kỹ năng dùng thật (ca tái hiện của báo cáo kiểm thử)', () => {
+    const requirements = [
+      { id: 'R-NODE', skillIds: ['node'], necessity: 'MUST' as const, minYears: null, weight: 1 },
+      { id: 'R-DOCKER', skillIds: ['docker'], necessity: 'MUST' as const, minYears: null, weight: 1 },
+      { id: 'R-K8S', skillIds: ['k8s'], necessity: 'NICE' as const, minYears: null, weight: 0.5 },
+      { id: 'R-REDIS', skillIds: ['redis'], necessity: 'NICE' as const, minYears: null, weight: 0.5 },
+    ];
+    const skill = (skillId: string, listedOnly: boolean) => ({
+      skillId,
+      evidence: 'EXPLICIT' as const,
+      yearsUsed: null,
+      lastUsedYear: null,
+      strength: 0.41,
+      listedOnly,
+    });
+    const node = skill('node', false);
+    const realDocker = compute(baseInput({ cvSkills: [node, skill('docker', false)], requirements }));
+    const stuffed = compute(
+      baseInput({ cvSkills: [node, skill('docker', true), skill('k8s', true), skill('redis', true)], requirements })
+    );
+    expect(stuffed.score).toBeLessThan(realDocker.score);
+    expect(stuffed.breakdown.filter((b) => b.reasonCode === 'LISTED_ONLY')).toHaveLength(3);
+  });
+
+  it('kỹ năng dùng thật qua quan hệ cha-con vẫn được chọn nếu cho m lớn hơn bản chỉ liệt kê', () => {
+    const result = compute(
+      baseInput({
+        cvSkills: [docker(true), { ...docker(false), skillId: 'docker-compose' }],
+        requirements: [mustDocker],
+        skillGraph: { 'docker-compose': { ancestors: ['docker'], relatedIds: [] } },
+      })
+    );
+    // HIERARCHY 0,7 > 0,49 của bản chỉ liệt kê.
+    expect(result.breakdown[0].matchedSkillId).toBe('docker-compose');
+    expect(result.breakdown[0].matchVia).toBe('HIERARCHY');
+  });
+});

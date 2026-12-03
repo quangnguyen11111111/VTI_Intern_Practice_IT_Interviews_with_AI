@@ -415,4 +415,36 @@ describe('buildSkillPresence / confirmationMap', () => {
     expect(confirmationMap({} as any)).toEqual({});
     expect(confirmationMap({ confirmations: [{ requirementId: 'R', answer: 'HAVE' }] } as any)).toEqual({ R: 'HAVE' });
   });
+
+  it('F-05: listedOnlySkillIds = chỉ liệt kê, không dùng ở kinh nghiệm / dự án / học vấn / chứng chỉ', async () => {
+    const { listedOnlySkillIds } = await import('../../src/services/fit/FitAssessmentService');
+    const ids = listedOnlySkillIds({
+      skills: [
+        { skillId: 'listed', source: 'SKILL_SECTION' },
+        { skillId: 'tagged', source: 'SKILL_SECTION' },
+        { skillId: 'used', source: 'EXPERIENCE' },
+        { skillId: 'edu', source: 'EDUCATION' },
+        { skillId: 'cert', source: 'CERT' },
+      ],
+      experiences: [{ skillIds: ['tagged'] }],
+      projects: [],
+    } as any);
+    expect([...ids]).toEqual(['listed']);
+  });
+
+  it('F-05: listedInSkillsSection (bản LEXICAL) quyết định "có ở mục Kỹ năng", không có thì dựa vào source', async () => {
+    const { buildSkillPresence } = await import('../../src/services/fit/FitAssessmentService');
+    const presence = buildSkillPresence({
+      skills: [
+        // LEXICAL: dùng trong kinh nghiệm VÀ có ở mục Kỹ năng → không bị CV-R04 báo "thiếu ở mục Kỹ năng".
+        { skillId: 'a', source: 'EXPERIENCE', listedInSkillsSection: true },
+        // LEXICAL: chỉ nhắc ở phần giới thiệu → source SKILL_SECTION nhưng không thật sự ở mục Kỹ năng.
+        { skillId: 'b', source: 'SKILL_SECTION', listedInSkillsSection: false },
+        { skillId: 'c', source: 'SKILL_SECTION', listedInSkillsSection: null },
+      ],
+    } as any);
+    expect(presence.get('a')).toEqual({ inSkillsSection: true, inExperienceOrProject: true });
+    expect(presence.get('b')).toEqual({ inSkillsSection: false, inExperienceOrProject: false });
+    expect(presence.get('c')?.inSkillsSection).toBe(true);
+  });
 });

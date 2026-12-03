@@ -30,7 +30,7 @@ export interface GapRequirementContext {
 }
 
 export interface GapCvContext {
-  skills: { skillId: string; source: string }[];
+  skills: { skillId: string; source: string; listedInSkillsSection?: boolean | null }[];
   experiences: { title: string; skillIds: string[]; hasQuantifiedImpact: boolean }[];
   projects: { title: string; skillIds: string[] }[];
 }
@@ -86,6 +86,14 @@ function actionTypeFor(item: FitBreakdownItem, confirmation: ConfirmationAnswer 
   return 'SURFACE';
 }
 
+/**
+ * Kỹ năng có nằm ở mục "Kỹ năng" của CV không. Bản LEXICAL ghi riêng `listedInSkillsSection` (F-05) vì `source`
+ * của nó là nơi có bằng chứng mạnh nhất; bản AI / hồ sơ cũ không có trường này → dựa vào `source`.
+ */
+export function isInSkillsSection(skill: { source: string; listedInSkillsSection?: boolean | null }): boolean {
+  return skill.listedInSkillsSection ?? skill.source === 'SKILL_SECTION';
+}
+
 function locationsFor(skillIds: Set<string>, cv: GapCvContext): GapLocation[] {
   const locations: GapLocation[] = [];
   cv.experiences.forEach((e, index) => {
@@ -94,7 +102,7 @@ function locationsFor(skillIds: Set<string>, cv: GapCvContext): GapLocation[] {
   cv.projects.forEach((p, index) => {
     if (p.skillIds.some((id) => skillIds.has(id))) locations.push({ kind: 'PROJECT', index, title: p.title });
   });
-  if (cv.skills.some((s) => s.source === 'SKILL_SECTION' && skillIds.has(s.skillId))) {
+  if (cv.skills.some((s) => isInSkillsSection(s) && skillIds.has(s.skillId))) {
     locations.push({ kind: 'SKILL_SECTION', index: 0, title: 'Kỹ năng' });
   }
   return locations;

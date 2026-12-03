@@ -20,35 +20,30 @@ interface Signal {
   pattern: RegExp;
 }
 
+// Mẫu tiêu đề mục của CV, chạy trên văn bản đã bỏ dấu + chữ thường (xem normalizeForKind).
+// Export để bộ trích xuất LEXICAL chia CV theo mục (cv-sections.ts, F-05) dùng chung một danh sách.
+export const CV_HEADING_PATTERNS = {
+  experience:
+    /^(kinh nghiem( lam viec)?|work experience|experience|professional experience|employment history|qua trinh (cong tac|lam viec))/,
+  education: /^(hoc van|trinh do hoc van|qua trinh hoc tap|education)/,
+  skills: /^(ky nang( chuyen mon)?|(technical |hard |soft )?skills)/,
+  projects: /^(du an( ca nhan| da tham gia| tieu bieu)?|(personal |key )?projects?)/,
+  achievements:
+    /^(chung chi|giai thuong|thanh tich|hoat dong( ngoai khoa)?|certifications?|certificates?|awards?|activities)/,
+  objective:
+    /^(muc tieu( nghe nghiep)?|career objective|objective|(professional )?summary|about me|gioi thieu ban than|tom tat ban than)/,
+  personal: /^(thong tin ca nhan|personal (information|details)|so thich|hobbies|interests|nguoi tham chieu|references)/,
+} as const;
+
 // Mọi pattern chạy trên văn bản đã bỏ dấu + chữ thường (xem normalizeForKind).
 const CV_SIGNALS: Signal[] = [
-  {
-    name: 'experience_heading',
-    mode: 'HEADING',
-    pattern: /^(kinh nghiem( lam viec)?|work experience|experience|professional experience|employment history|qua trinh (cong tac|lam viec))/,
-  },
-  { name: 'education_heading', mode: 'HEADING', pattern: /^(hoc van|trinh do hoc van|qua trinh hoc tap|education)/ },
-  { name: 'skills_heading', mode: 'HEADING', pattern: /^(ky nang( chuyen mon)?|(technical |hard |soft )?skills)/ },
-  {
-    name: 'projects_heading',
-    mode: 'HEADING',
-    pattern: /^(du an( ca nhan| da tham gia| tieu bieu)?|(personal |key )?projects?)/,
-  },
-  {
-    name: 'achievements_heading',
-    mode: 'HEADING',
-    pattern: /^(chung chi|giai thuong|thanh tich|hoat dong( ngoai khoa)?|certifications?|certificates?|awards?|activities)/,
-  },
-  {
-    name: 'objective_heading',
-    mode: 'HEADING',
-    pattern: /^(muc tieu( nghe nghiep)?|career objective|objective|(professional )?summary|about me|gioi thieu ban than|tom tat ban than)/,
-  },
-  {
-    name: 'personal_heading',
-    mode: 'HEADING',
-    pattern: /^(thong tin ca nhan|personal (information|details)|so thich|hobbies|interests|nguoi tham chieu|references)/,
-  },
+  { name: 'experience_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.experience },
+  { name: 'education_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.education },
+  { name: 'skills_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.skills },
+  { name: 'projects_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.projects },
+  { name: 'achievements_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.achievements },
+  { name: 'objective_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.objective },
+  { name: 'personal_heading', mode: 'HEADING', pattern: CV_HEADING_PATTERNS.personal },
   {
     name: 'date_range',
     mode: 'ANYWHERE',
@@ -130,9 +125,9 @@ export function normalizeForKind(value: string): string {
 }
 
 // Bỏ ký hiệu đầu dòng ("-", "•", "1.", "#", "I.") để "1. KINH NGHIỆM" vẫn được coi là tiêu đề.
-const LEADING_MARKERS = /^[\s\-–•*#>|.)(\d]*(?:[ivx]+[.)]\s*)?/;
+export const LEADING_MARKERS = /^[\s\-–•*#>|.)(\d]*(?:[ivx]+[.)]\s*)?/;
 
-function isHeadingMatch(line: string, pattern: RegExp): boolean {
+export function isHeadingMatch(line: string, pattern: RegExp): boolean {
   const match = line.match(pattern);
   if (!match) return false;
   const rest = line.slice(match[0].length);

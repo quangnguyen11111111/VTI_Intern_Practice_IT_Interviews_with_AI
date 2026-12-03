@@ -83,10 +83,12 @@ const createCandidate = async () => {
 
 // >=200 non-whitespace chars, >=2 recognizable section headings, no GitHub/portfolio
 // link (so CV-R07 fires), and no Kubernetes mention (so that requirement is MISSING).
+// F-05: Node.js / MongoDB phải xuất hiện trong mục kinh nghiệm thì mới "đạt"; chỉ liệt kê ở mục Kỹ năng
+// thì tối đa WEAK_EVIDENCE (FIT-v2.3).
 const CV_TEXT = `
 Kinh nghiệm làm việc
 Backend Developer tại Công ty ABC (2021-2024). Phát triển và vận hành dịch vụ backend
-quy mô lớn, thiết kế API REST, tối ưu hiệu năng truy vấn cơ sở dữ liệu.
+quy mô lớn, thiết kế API REST bằng Node.js, tối ưu hiệu năng truy vấn MongoDB.
 
 Kỹ năng
 Node.js, MongoDB

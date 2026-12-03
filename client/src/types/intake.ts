@@ -140,6 +140,8 @@ export interface ICandidateSkill {
   mentions: number;
   // H3: false = AI ghi kỹ năng này nhưng không thấy tên nó trong chữ của CV (đã bị hạ bằng chứng). null = chưa kiểm.
   textVerified?: boolean | null;
+  // F-05: kỹ năng có nằm ở mục "Kỹ năng" của CV không (chỉ bản bóc tách LEXICAL điền). null = dựa vào source.
+  listedInSkillsSection?: boolean | null;
 }
 
 export interface ICandidateExperience {

@@ -27,7 +27,20 @@ export interface FitEngineSkill {
   yearsUsed: number | null;
   lastUsedYear: number | null;
   strength: number;
+  /**
+   * F-05: true = kỹ năng chỉ được liệt kê (mục Kỹ năng / lời giới thiệu), không thấy dùng trong kinh nghiệm,
+   * dự án, học vấn hay chứng chỉ. Không truyền = coi như có bằng chứng (giữ hành vi cũ cho test / what-if).
+   */
+  listedOnly?: boolean;
 }
+
+/**
+ * F-05: kỹ năng chỉ được liệt kê được tính m × LISTED_ONLY_FACTOR và không vượt LISTED_ONLY_MAX_MATCH,
+ * nên tối đa là WEAK_EVIDENCE (ngưỡng PARTIAL là 0,5). Nhồi tên kỹ năng vào mục Kỹ năng không còn đẩy
+ * yêu cầu lên PARTIAL/MET, và không gỡ được "blocker" của yêu cầu MUST (xem bước 4).
+ */
+export const LISTED_ONLY_FACTOR = 0.5;
+export const LISTED_ONLY_MAX_MATCH = 0.49;
 
 export interface FitEngineRequirement {
   id: string;
@@ -154,6 +167,7 @@ function reasonCodeFor(
     return 'YEARS_SHORT';
   }
   if (matchVia === 'RELATED') return 'RELATED_ONLY';
+  if (matched.listedOnly) return 'LISTED_ONLY';
   if (matched.lastUsedYear !== null && asOfYear - matched.lastUsedYear > 3) return 'STALE_SKILL';
   if (matched.strength < 0.4) return 'ONLY_LISTED_NOT_USED';
   return 'MATCHED';
@@ -225,6 +239,7 @@ export function compute(input: FitEngineInput): FitEngineResult {
     // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất.
     //     m = độ khớp (EXACT > HIERARCHY > RELATED) × bằng chứng (EXPLICIT/INFERRED) × độ gần đây (năm dùng cuối)
     //         × đủ số năm (yearsUsed / minYears, tối đa 1) × (0,5 + 0,5 × strength).
+    //     F-05: kỹ năng chỉ được liệt kê → m × 0,5, trần 0,49 (tối đa WEAK_EVIDENCE).
     let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null = null;
 
     for (const skill of input.cvSkills) {
@@ -232,12 +247,13 @@ export function compute(input: FitEngineInput): FitEngineResult {
       if (matchVia === 'NONE') continue;
 
       const base = policy.matchStrength[matchVia];
-      const m =
+      const raw =
         base *
         policy.evidenceFactor[skill.evidence] *
         recencyFactor(skill.lastUsedYear, asOfYear, policy.recencyFactor) *
         yearsFit(skill.yearsUsed, requirement.minYears) *
         (0.5 + 0.5 * skill.strength);
+      const m = skill.listedOnly ? Math.min(raw * LISTED_ONLY_FACTOR, LISTED_ONLY_MAX_MATCH) : raw;
 
       if (!best || m > best.m) {
         best = { skill, matchVia, m };
@@ -281,11 +297,12 @@ export function compute(input: FitEngineInput): FitEngineResult {
   const score = Math.min(100, Math.round(100 * raw * seniorityFactorValue + plusBonus));
 
   // Bước 4: band theo ngưỡng của policy; có "blocker" (MUST trọng số ≥ blockerWeightThreshold mà CV không có chút
-  //         bằng chứng nào) thì hạ band một bậc dù điểm cao.
+  //         bằng chứng nào) thì hạ band một bậc dù điểm cao. F-05: chỉ liệt kê tên ở mục Kỹ năng (LISTED_ONLY) chưa
+  //         phải bằng chứng → vẫn là blocker, để nhồi kỹ năng không nâng được band.
   const hasBlocker = input.requirements.some((r) => {
     if (r.necessity !== 'MUST' || r.weight < policy.blockerWeightThreshold) return false;
     const item = breakdown.find((b) => b.requirementId === r.id);
-    return item?.status === 'MISSING' && item.matchStrength === 0;
+    return (item?.status === 'MISSING' && item.matchStrength === 0) || item?.reasonCode === 'LISTED_ONLY';
   });
 
   let band: FitBand;

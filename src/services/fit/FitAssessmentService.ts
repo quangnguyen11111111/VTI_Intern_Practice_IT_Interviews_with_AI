@@ -27,7 +27,14 @@ import {
 } from './FitEngine';
 import { CvQualityLinter } from './CvQualityLinter';
 import { CvLintInput, JdLintInput } from './rules';
-import { classifyGaps, ConfirmationAnswer, GapAction, GapCvContext, GapRequirementContext } from './GapClassifier';
+import {
+  classifyGaps,
+  ConfirmationAnswer,
+  GapAction,
+  GapCvContext,
+  GapRequirementContext,
+  isInSkillsSection,
+} from './GapClassifier';
 import { computeDomainMatch, CvNonSkillEvidence, matchNonSkillRequirement } from './RequirementEvidenceMatcher';
 import { AppError } from '../../utils/AppError';
 import { IFitAssessment, IGapAction } from '../../models/fit-assessment.model';
@@ -43,7 +50,9 @@ import Role from '../../models/role.model';
 // v2.1: SOFT requirements are never scored, even when mapped to a taxonomy node.
 // v2.2: CV-R02 also treats skills tagged on experiences/projects as "used" (no more false positives
 // when the extractor stored a skill once with source SKILL_SECTION).
-export const ENGINE_VERSION = 'FIT-v2.2';
+// v2.3 (F-05): a skill only listed (skills section / self-description), not used in any experience, project,
+// education or certificate, scores m × 0.5 capped below PARTIAL (reason LISTED_ONLY) and does not clear a MUST blocker.
+export const ENGINE_VERSION = 'FIT-v2.3';
 
 type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
 
@@ -53,7 +62,7 @@ export function buildSkillPresence(cv: SkillPresenceCv) {
   for (const s of cv.skills) {
     const id = s.skillId.toString();
     const entry = presence.get(id) ?? { inSkillsSection: false, inExperienceOrProject: false };
-    if (s.source === 'SKILL_SECTION') entry.inSkillsSection = true;
+    if (isInSkillsSection(s)) entry.inSkillsSection = true;
     if (s.source === 'EXPERIENCE' || s.source === 'PROJECT') entry.inExperienceOrProject = true;
     presence.set(id, entry);
   }
@@ -62,6 +71,21 @@ export function buildSkillPresence(cv: SkillPresenceCv) {
   );
   for (const [id, entry] of presence) if (used.has(id)) entry.inExperienceOrProject = true;
   return presence;
+}
+
+/**
+ * F-05: id các kỹ năng "chỉ được liệt kê": không dùng trong kinh nghiệm / dự án (buildSkillPresence) và cũng không
+ * đến từ học vấn hay chứng chỉ. FitEngine tính các kỹ năng này với hệ số LISTED_ONLY_FACTOR.
+ */
+export function listedOnlySkillIds(cv: SkillPresenceCv): Set<string> {
+  const otherEvidence = new Set(
+    cv.skills.filter((s) => s.source === 'EDUCATION' || s.source === 'CERT').map((s) => s.skillId.toString())
+  );
+  const result = new Set<string>();
+  for (const [id, entry] of buildSkillPresence(cv)) {
+    if (!entry.inExperienceOrProject && !otherEvidence.has(id)) result.add(id);
+  }
+  return result;
 }
 
 function sha256(value: string): string {
@@ -130,12 +154,14 @@ export class FitAssessmentService {
       };
     }
 
+    const listedOnly = listedOnlySkillIds(cv);
     const cvSkills: FitEngineSkill[] = cv.skills.map((s) => ({
       skillId: s.skillId.toString(),
       evidence: s.evidence,
       yearsUsed: s.yearsUsed,
       lastUsedYear: s.lastUsedYear,
       strength: s.strength,
+      listedOnly: listedOnly.has(s.skillId.toString()),
     }));
 
     const cvInsights = cv.interviewInsights ?? null;
@@ -229,7 +255,11 @@ export class FitAssessmentService {
         skillIds: r.skillIds.map((id) => id.toString()),
       })),
       gapCv: {
-        skills: cv.skills.map((s) => ({ skillId: s.skillId.toString(), source: s.source })),
+        skills: cv.skills.map((s) => ({
+          skillId: s.skillId.toString(),
+          source: s.source,
+          listedInSkillsSection: s.listedInSkillsSection ?? null,
+        })),
         experiences: (cv.experiences ?? []).map((e) => ({
           title: e.title ?? '',
           skillIds: (e.skillIds ?? []).map((id) => id.toString()),
@@ -276,7 +306,7 @@ export class FitAssessmentService {
     const skillPresence = buildSkillPresence(cv);
 
     const cvLintInput: CvLintInput = {
-      hasSkillsSection: cv.skills.some((s) => s.source === 'SKILL_SECTION'),
+      hasSkillsSection: cv.skills.some((s) => isInSkillsSection(s)),
       skills: Array.from(skillPresence.entries()).map(([skillId, presence]) => ({
         skillId,
         label: nameFor(skillId),

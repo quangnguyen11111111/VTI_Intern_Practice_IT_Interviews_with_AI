@@ -82,6 +82,8 @@ const candidateSkillSchema = z
     mentions: z.number().int().min(0).max(1000),
     // H3: client gui lai nguyen dong da nhan; khong dung gia tri nay de tin la "da kiem" (server khong doi no).
     textVerified: z.boolean().nullable().optional(),
+    // F-05: client gui lai nguyen dong; Fit dung de biet ky nang co o muc "Ky nang" khong.
+    listedInSkillsSection: z.boolean().nullable().optional(),
   })
   .strict();
 

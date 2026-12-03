@@ -56,6 +56,8 @@ const REASON_HINT: Record<string, string> = {
   UNMAPPED_SKILL: 'Hệ thống chưa nhận diện được yêu cầu này trong CV.',
   YEARS_UNKNOWN: 'CV chưa ghi rõ tổng số năm kinh nghiệm.',
   TEXT_MATCH_ONLY: 'CV có nhắc tới nhưng chưa có bằng chứng sử dụng cụ thể.',
+  LISTED_ONLY:
+    'Kỹ năng này chỉ được liệt kê ở mục Kỹ năng, chưa thấy dùng trong kinh nghiệm hay dự án nào nên chỉ được tính một phần. Nếu đã dùng thật, hãy ghi rõ bạn dùng nó ở đâu, làm gì.',
 };
 
 const NECESSITY_LABEL: Record<IGapAction['necessity'], string> = { MUST: 'Bắt buộc', NICE: 'Nên có', PLUS: 'Điểm cộng' };
