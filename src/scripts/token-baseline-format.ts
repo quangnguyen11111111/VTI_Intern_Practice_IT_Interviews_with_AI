@@ -1,29 +1,40 @@
-// Tác dụng: Script phụ trợ (chạy tay).
+// Tác dụng: Định dạng bảng token cho `npm run metrics:token-baseline` (hàm thuần, có test): tách số của TỪNG lần gọi AI
+//   (OUTBOX) với TỔNG cả phiên (SESSION_TOTAL, từ InterviewSession.metadata), mỗi loại một số trung bình riêng.
 export interface TokenBaselineRow {
   sessionId: string;
   flow: 'LEGACY' | 'OUTBOX';
-  action: 'GENERATE_QUESTIONS' | 'SUBMIT_ANSWERS' | 'EVALUATE_ANSWERS';
+  /** SESSION_TOTAL = tổng token cả phiên (sinh câu + hỏi nối tiếp + chấm điểm), không phải một lần gọi. */
+  action: 'GENERATE_QUESTIONS' | 'SUBMIT_ANSWERS' | 'EVALUATE_ANSWERS' | 'SESSION_TOTAL';
   promptTokens: number;
   candidatesTokens: number;
   totalTokens: number;
   capturedAt: string;
 }
 
-const REQUIRED_SAMPLES = 10;
+const REQUIRED_SESSIONS = 10;
 
-// Pure so P0-7's acceptance check (>= 10 samples) can be unit tested without a
+const average = (values: number[]) =>
+  values.length > 0 ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length) : 0;
+
+// Pure so P0-7's acceptance check (>= 10 sessions) can be unit tested without a
 // live Gemini call or a Mongo connection; src/scripts/token-baseline-report.ts
-// does the actual DB read and writes this output to docs/metrics/token-baseline.md.
+// does the actual DB read. F-17: trước đây một số "Average total tokens/call" trộn cả
+// dòng một-lần-gọi lẫn dòng tổng-cả-phiên, nên số đó vô nghĩa; nay tách hai số.
 export function formatTokenBaselineTable(rows: TokenBaselineRow[]): string {
   const header = '| Session | Flow | Action | Prompt | Candidates | Total | Captured At |\n' +
     '|---|---|---|--:|--:|--:|---|';
   const body = rows
     .map((r) => `| ${r.sessionId} | ${r.flow} | ${r.action} | ${r.promptTokens} | ${r.candidatesTokens} | ${r.totalTokens} | ${r.capturedAt} |`)
     .join('\n');
-  const totalTokens = rows.reduce((sum, r) => sum + r.totalTokens, 0);
-  const avgTokens = rows.length > 0 ? Math.round(totalTokens / rows.length) : 0;
-  const warning = rows.length < REQUIRED_SAMPLES
-    ? `\n\n> ⚠️ Only ${rows.length}/${REQUIRED_SAMPLES} samples captured — not enough to call this a baseline yet (P0-7).`
+  const sessions = rows.filter((r) => r.action === 'SESSION_TOTAL');
+  const calls = rows.filter((r) => r.action !== 'SESSION_TOTAL');
+  const warning = sessions.length < REQUIRED_SESSIONS
+    ? `\n\n> ⚠️ Only ${sessions.length}/${REQUIRED_SESSIONS} sessions captured — not enough to call this a baseline yet (P0-7).`
     : '';
-  return `${header}\n${body}\n\n**Samples:** ${rows.length} · **Average total tokens/call:** ${avgTokens}${warning}`;
+  return (
+    `${header}\n${body}\n\n` +
+    `**Sessions:** ${sessions.length} · **Average total tokens/session:** ${average(sessions.map((r) => r.totalTokens))}\n\n` +
+    `**AI calls (OUTBOX):** ${calls.length} · **Average total tokens/call:** ${average(calls.map((r) => r.totalTokens))}` +
+    warning
+  );
 }

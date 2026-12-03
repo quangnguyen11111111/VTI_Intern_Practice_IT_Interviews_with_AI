@@ -1,0 +1,170 @@
+{
+  "mode": "LEXICAL",
+  "model": null,
+  "engineVersion": "FIT-v2.4",
+  "policyVersion": 1,
+  "pairs": {
+    "FC01": {
+      "score": 64,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.6275833333333333,
+      "at": "2026-12-03T07:59:48.858Z"
+    },
+    "FC02": {
+      "score": 59,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.6134166666666666,
+      "at": "2026-12-03T07:59:48.937Z"
+    },
+    "FC03": {
+      "score": 32,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.2854583333333333,
+      "at": "2026-12-03T07:59:49.007Z"
+    },
+    "FC04": {
+      "score": 62,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.61625,
+      "at": "2026-12-03T07:59:49.126Z"
+    },
+    "FC05": {
+      "score": 49,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.49639999999999995,
+      "at": "2026-12-03T07:59:49.184Z"
+    },
+    "FC06": {
+      "score": 11,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "at": "2026-12-03T07:59:49.252Z"
+    },
+    "FC07": {
+      "score": 64,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.59925,
+      "at": "2026-12-03T07:59:49.343Z"
+    },
+    "FC08": {
+      "score": 47,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.44943749999999993,
+      "at": "2026-12-03T07:59:49.398Z"
+    },
+    "FC09": {
+      "score": 43,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.43881249999999994,
+      "at": "2026-12-03T07:59:49.468Z"
+    },
+    "FC10": {
+      "score": 62,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.61625,
+      "at": "2026-12-03T07:59:49.600Z"
+    },
+    "FC11": {
+      "score": 46,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.41522499999999996,
+      "at": "2026-12-03T07:59:49.672Z"
+    },
+    "FC12": {
+      "score": 17,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.08497874999999999,
+      "at": "2026-12-03T07:59:49.733Z"
+    },
+    "FC13": {
+      "score": 60,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.59925,
+      "at": "2026-12-03T07:59:49.819Z"
+    },
+    "FC14": {
+      "score": 15,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.055674999999999995,
+      "at": "2026-12-03T07:59:49.870Z"
+    },
+    "FC15": {
+      "score": 22,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.11984999999999998,
+      "at": "2026-12-03T07:59:49.923Z"
+    },
+    "FC16": {
+      "score": 54,
+      "band": "STRETCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.60775,
+      "at": "2026-12-03T07:59:50.008Z"
+    },
+    "FC17": {
+      "score": 26,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.2312,
+      "at": "2026-12-03T07:59:50.065Z"
+    },
+    "FC18": {
+      "score": 44,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.48789999999999994,
+      "at": "2026-12-03T07:59:50.116Z"
+    }
+  }
+}

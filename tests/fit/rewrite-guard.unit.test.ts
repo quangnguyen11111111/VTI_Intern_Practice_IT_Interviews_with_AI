@@ -8,7 +8,12 @@ import {
   templateRewrite,
 } from '../../src/services/fit/RewriteGuard';
 import { compareAssessments } from '../../src/services/fit/FitComparison';
-import { calibrationReport, spearman } from '../../src/services/fit/FitCalibration';
+import {
+  calibrationReport,
+  parseHumanRatings,
+  spearman,
+  withinJdOrderAgreement,
+} from '../../src/services/fit/FitCalibration';
 
 describe('RewriteGuard.hasInventedNumbers', () => {
   it('rejects a metric that is not in the candidate text', () => {
@@ -185,4 +190,24 @@ describe('FitCalibration', () => {
     expect(spearman([10, 10, 30], [1, 2, 3])).toBeCloseTo(0.866, 3);
   });
 
+  it('F-17: đọc CSV nhãn người, bỏ dòng chưa chấm và điểm ngoài 0–100', () => {
+    const csv = ['pairId,rater,score,note', 'FC01,hr1,80,ok', 'FC02,hr1,,', 'FC03,hr2,120,', 'FC04, hr2 , 35 ,', ''].join('\n');
+    expect(parseHumanRatings(csv)).toEqual([
+      { pairId: 'FC01', rater: 'hr1', score: 80 },
+      { pairId: 'FC04', rater: 'hr2', score: 35 },
+    ]);
+  });
+
+  it('F-17: đúng thứ tự trong cùng JD chỉ so cặp CV cùng JD, nhãn chênh đủ lớn; engine bằng nhau tính sai', () => {
+    const pairs = [
+      { pairId: 'A1', jdId: 'A' },
+      { pairId: 'A2', jdId: 'A' },
+      { pairId: 'A3', jdId: 'A' },
+      { pairId: 'B1', jdId: 'B' },
+    ];
+    const label: Record<string, number> = { A1: 90, A2: 50, A3: 45, B1: 10 };
+    const engine: Record<string, number> = { A1: 70, A2: 70, A3: 30, B1: 99 };
+    // A1-A2: engine bằng nhau → sai; A1-A3: đúng; A2-A3: nhãn chênh 5 < 10 → bỏ; B1 khác JD → không so.
+    expect(withinJdOrderAgreement(pairs, (id) => label[id], (id) => engine[id], 10)).toEqual({ agree: 1, total: 2 });
+  });
 });

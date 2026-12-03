@@ -95,3 +95,52 @@ export function calibrationReport(
       .slice(0, 5),
   };
 }
+
+// ------------------------------------------------------------------ F-17: bộ dữ liệu hiệu chuẩn (scripts/fit-calibration.ts)
+
+export interface HumanRating {
+  pairId: string;
+  rater: string;
+  score: number;
+}
+
+/** Đọc CSV nhãn người `pairId,rater,score,note` (dòng đầu là tiêu đề). Bỏ dòng chưa có điểm hoặc điểm ngoài 0–100. */
+export function parseHumanRatings(csv: string): HumanRating[] {
+  return csv
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(','))
+    .filter((cols) => cols.length >= 3 && cols[0].trim() !== '' && cols[2].trim() !== '')
+    .map((cols) => ({ pairId: cols[0].trim(), rater: cols[1].trim(), score: Number(cols[2]) }))
+    .filter((r) => Number.isFinite(r.score) && r.score >= 0 && r.score <= 100);
+}
+
+/**
+ * Hai CV cùng một JD, nhãn chênh nhau ≥ minGap: engine có xếp đúng thứ tự như nhãn không (engine bằng nhau tính là sai).
+ * Không phụ thuộc thang điểm tuyệt đối, nên vẫn có nghĩa khi engine lệch đều lên / xuống so với người chấm.
+ */
+export function withinJdOrderAgreement(
+  pairs: { pairId: string; jdId: string }[],
+  label: (pairId: string) => number | undefined,
+  engine: (pairId: string) => number | undefined,
+  minGap: number
+): { agree: number; total: number } {
+  let agree = 0;
+  let total = 0;
+  for (let i = 0; i < pairs.length; i++) {
+    for (let j = i + 1; j < pairs.length; j++) {
+      const a = pairs[i];
+      const b = pairs[j];
+      if (a.jdId !== b.jdId) continue;
+      const la = label(a.pairId);
+      const lb = label(b.pairId);
+      const ea = engine(a.pairId);
+      const eb = engine(b.pairId);
+      if (la === undefined || lb === undefined || ea === undefined || eb === undefined) continue;
+      if (Math.abs(la - lb) < minGap) continue;
+      total++;
+      if (Math.sign(la - lb) === Math.sign(ea - eb)) agree++;
+    }
+  }
+  return { agree, total };
+}

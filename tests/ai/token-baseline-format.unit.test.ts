@@ -1,4 +1,4 @@
-// Tác dụng: Kiểm thử định dạng báo cáo token.
+// Tác dụng: Kiểm thử định dạng báo cáo token: tách trung bình theo lần gọi và theo phiên (F-17).
 import { describe, expect, it } from 'vitest';
 import { formatTokenBaselineTable, TokenBaselineRow } from '../../src/scripts/token-baseline-format';
 
@@ -12,27 +12,34 @@ const row = (overrides: Partial<TokenBaselineRow> = {}): TokenBaselineRow => ({
   capturedAt: '2026-10-12T00:00:00.000Z',
   ...overrides,
 });
+const session = (totalTokens: number) => row({ flow: 'LEGACY', action: 'SESSION_TOTAL', totalTokens });
 
 describe('formatTokenBaselineTable (P0-7)', () => {
-  it('renders one markdown row per sample with the average total tokens', () => {
+  it('renders one markdown row per sample with the average total tokens per call', () => {
     const table = formatTokenBaselineTable([row({ totalTokens: 100 }), row({ totalTokens: 200 })]);
     expect(table).toContain('| 507f1f77bcf86cd799439011 | OUTBOX | GENERATE_QUESTIONS | 100 | 50 | 100 |');
-    expect(table).toContain('**Samples:** 2');
-    expect(table).toContain('**Average total tokens/call:** 150');
+    expect(table).toContain('**AI calls (OUTBOX):** 2 · **Average total tokens/call:** 150');
   });
 
-  it('warns when fewer than 10 samples were captured', () => {
-    const table = formatTokenBaselineTable([row()]);
-    expect(table).toContain('Only 1/10 samples captured');
+  it('F-17: does not mix whole-session totals into the per-call average', () => {
+    const table = formatTokenBaselineTable([row({ totalTokens: 2000 }), session(7000), session(6000)]);
+    expect(table).toContain('**Average total tokens/call:** 2000');
+    expect(table).toContain('**Sessions:** 2 · **Average total tokens/session:** 6500');
   });
 
-  it('does not warn once the 10-sample acceptance threshold is met', () => {
-    const table = formatTokenBaselineTable(Array.from({ length: 10 }, () => row()));
+  it('warns when fewer than 10 sessions were captured', () => {
+    const table = formatTokenBaselineTable([session(7000), row()]);
+    expect(table).toContain('Only 1/10 sessions captured');
+  });
+
+  it('does not warn once the 10-session acceptance threshold is met', () => {
+    const table = formatTokenBaselineTable(Array.from({ length: 10 }, () => session(7000)));
     expect(table).not.toContain('⚠️');
   });
 
   it('handles an empty sample set without dividing by zero', () => {
     const table = formatTokenBaselineTable([]);
     expect(table).toContain('**Average total tokens/call:** 0');
+    expect(table).toContain('**Average total tokens/session:** 0');
   });
 });

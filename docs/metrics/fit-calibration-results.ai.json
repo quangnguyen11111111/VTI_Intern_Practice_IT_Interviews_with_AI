@@ -1,0 +1,170 @@
+{
+  "mode": "AI",
+  "model": "gemini-3.8-flash",
+  "engineVersion": "FIT-v2.4",
+  "policyVersion": 1,
+  "pairs": {
+    "FC01": {
+      "score": 79,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6629999999999999,
+      "at": "2026-12-03T08:07:22.412Z"
+    },
+    "FC02": {
+      "score": 72,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6488333333333333,
+      "at": "2026-12-03T08:07:37.989Z"
+    },
+    "FC03": {
+      "score": 43,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.24125833333333335,
+      "at": "2026-12-03T08:08:07.137Z"
+    },
+    "FC04": {
+      "score": 77,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.76925,
+      "at": "2026-12-03T08:08:33.556Z"
+    },
+    "FC05": {
+      "score": 46,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.5496,
+      "at": "2026-12-03T08:08:44.093Z"
+    },
+    "FC06": {
+      "score": 12,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "at": "2026-12-03T08:08:51.528Z"
+    },
+    "FC07": {
+      "score": 78,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6488333333333333,
+      "at": "2026-12-03T08:09:29.423Z"
+    },
+    "FC08": {
+      "score": 55,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.486625,
+      "at": "2026-12-03T08:09:43.447Z"
+    },
+    "FC09": {
+      "score": 46,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.36295,
+      "at": "2026-12-03T08:09:49.968Z"
+    },
+    "FC10": {
+      "score": 86,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.7714500000000001,
+      "at": "2026-12-03T08:10:10.780Z"
+    },
+    "FC11": {
+      "score": 58,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.504475,
+      "at": "2026-12-03T08:10:31.640Z"
+    },
+    "FC12": {
+      "score": 30,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.14805,
+      "at": "2026-12-03T08:10:40.788Z"
+    },
+    "FC13": {
+      "score": 85,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.7495999999999998,
+      "at": "2026-12-03T08:11:18.159Z"
+    },
+    "FC14": {
+      "score": 31,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.0655,
+      "at": "2026-12-03T08:12:25.933Z"
+    },
+    "FC15": {
+      "score": 50,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.32976666666666665,
+      "at": "2026-12-03T08:12:32.070Z"
+    },
+    "FC16": {
+      "score": 88,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.7970833333333335,
+      "at": "2026-12-03T08:12:54.056Z"
+    },
+    "FC17": {
+      "score": 43,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.3274166666666667,
+      "at": "2026-12-03T08:13:13.362Z"
+    },
+    "FC18": {
+      "score": 59,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5560277777777778,
+      "at": "2026-12-03T08:13:21.762Z"
+    }
+  }
+}

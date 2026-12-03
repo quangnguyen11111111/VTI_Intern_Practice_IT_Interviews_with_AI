@@ -21,7 +21,8 @@ async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
   // ABANDON_SESSION (M2, bo phien) khong goi AI.
   const operations = await OperationRecordModel.find({ status: 'SUCCEEDED', action: { $nin: ['ANSWER_TURN', 'ABANDON_SESSION'] } })
     .sort({ updatedAt: -1 })
-    .limit(SAMPLE_SIZE)
+    // Moi phien co 2 thao tac goi AI (sinh cau, cham diem) -> lay du cho SAMPLE_SIZE phien.
+    .limit(SAMPLE_SIZE * 2)
     .lean();
 
   const rows: TokenBaselineRow[] = [];
@@ -44,8 +45,10 @@ async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
   return rows;
 }
 
-async function collectLegacyRows(): Promise<TokenBaselineRow[]> {
-  const sessions = await InterviewSessionModel.find({ 'metadata.totalTokens': { $gt: 0 } })
+// F-17: metadata.totalTokens la TONG ca phien (sinh cau + hoi noi tiep + cham diem), khong phai mot lan goi.
+// Chi lay phien COMPLETED de tong da du (phien dang do / bo do thieu phan cham diem).
+async function collectSessionTotalRows(): Promise<TokenBaselineRow[]> {
+  const sessions = await InterviewSessionModel.find({ status: 'COMPLETED', 'metadata.totalTokens': { $gt: 0 } })
     .sort({ updatedAt: -1 })
     .limit(SAMPLE_SIZE)
     .lean();
@@ -53,7 +56,7 @@ async function collectLegacyRows(): Promise<TokenBaselineRow[]> {
   return sessions.map((session) => ({
     sessionId: session._id.toString(),
     flow: 'LEGACY' as const,
-    action: session.status === 'IN_PROGRESS' ? 'GENERATE_QUESTIONS' as const : 'EVALUATE_ANSWERS' as const,
+    action: 'SESSION_TOTAL' as const,
     promptTokens: session.metadata?.promptTokens ?? 0,
     candidatesTokens: session.metadata?.candidatesTokens ?? 0,
     totalTokens: session.metadata?.totalTokens ?? 0,
@@ -67,9 +70,9 @@ async function run() {
     await mongoose.connect(getEnv().MONGODB_URI);
     console.log('Đã kết nối Database');
 
-    const rows = [...(await collectOutboxRows()), ...(await collectLegacyRows())]
-      .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
-      .slice(0, SAMPLE_SIZE);
+    // Khong cat chung 10 dong nua (F-17): 10 phien + cac lan goi AI cua chung, moi loai mot trung binh rieng.
+    const rows = [...(await collectOutboxRows()), ...(await collectSessionTotalRows())]
+      .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
 
     const table = formatTokenBaselineTable(rows);
     console.log(table);
