@@ -11,7 +11,9 @@
  *      (Bản cũ do LEXICAL tạo thì thử AI lại; AI vẫn lỗi thì giữ bản cũ đó vì có thể người dùng đã sửa tay.)
  *   4. extractCvSafely (AI). AI lỗi → lexicalExtractCv (dò tên kỹ năng bằng SkillNormalizer, 0 token).
  *   5. Kiểm tra sau trích xuất: AI khai sai documentType → 422; không có nội dung → CV_NO_CONTENT.
- *   6. Đổi mã kỹ năng → skillId, tính strength; mã lạ gom vào unmappedTerms (job 24h đề xuất kỹ năng mới).
+ *   6. Đổi mã kỹ năng → skillId, tính strength. (F-17.2) Mã lạ và tên AI để ở unmappedTerms được thử khớp đúng alias
+ *      trước (resolveSkillTerms; "Kafka" → MESSAGE_QUEUE), CV thêm kỹ năng đó theo mục chứa nó (skillsFromUnmappedTerms);
+ *      còn lại mới gom vào unmappedTerms (job 24h đề xuất kỹ năng mới).
  *   7. (H3) Nhánh AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (skill-text-verification.ts, 0 token);
  *      không thấy → textVerified false, hạ bằng chứng trước khi vào Fit.
  * → Đọc tiếp: services/ai/extraction-prompt.ts (prompt + schema zod), services/fit/FitAssessmentService.ts (bước sau).
@@ -37,7 +39,9 @@ import { CvSectionKind, EVIDENCE_SECTIONS, lexicalSkillSource, splitCvBySection 
 // Phien ban bo boc tach = phien ban prompt + phien ban hau kiem (H3). Doi mot trong hai thi cache CV cu (AI) duoc
 // boc tach lai lan tai sau, de ho so cu cung duoc hau kiem.
 export const SKILL_VERIFICATION_VERSION = 'SV1';
-export const EXTRACTOR_VERSION = `${EXTRACTION_PROMPT_VERSION}+${SKILL_VERIFICATION_VERSION}`;
+// F-17.2: phien ban buoc doi ten / ma AI tra ve sang skillId (khop alias cho ma la va unmappedTerms). Tang khi doi luat.
+export const SKILL_MAPPING_VERSION = 'SM2';
+export const EXTRACTOR_VERSION = `${EXTRACTION_PROMPT_VERSION}+${SKILL_VERIFICATION_VERSION}+${SKILL_MAPPING_VERSION}`;
 
 export type SourceFormat = 'PDF' | 'DOCX' | 'PASTED';
 
@@ -188,13 +192,28 @@ export class DocumentExtractionService {
     if (!hasCvContent(extraction)) throw rejectionError('CV_NO_CONTENT');
 
     const unmappedTerms = new Set(extraction.unmappedTerms);
+    // F-17.2: AI chỉ thấy MÃ kỹ năng, không thấy alias, nên "Kafka" (alias của MESSAGE_QUEUE) bị AI để ở unmappedTerms
+    // hoặc ghi thành mã lạ. Thử khớp đúng alias trước khi coi là kỹ năng mới.
+    const resolved = await this.resolveSkillTerms(
+      [
+        ...extraction.skills.map((s) => s.skillCode),
+        ...extraction.unmappedTerms,
+        ...[...extraction.experiences, ...extraction.projects, ...extraction.certifications].flatMap((x) => x.skillCodes),
+      ],
+      codeToId
+    );
+    const idFor = (code: string): string | undefined => codeToId.get(code) ?? resolved.get(code);
+    const seenSkillIds = new Set<string>();
     const skills = extraction.skills
       .map((skill) => {
-        const skillId = codeToId.get(skill.skillCode);
+        const skillId = idFor(skill.skillCode);
         if (!skillId) {
           unmappedTerms.add(skill.skillCode);
           return null;
         }
+        // Hai mục AI trả về cùng trỏ một kỹ năng (vd "KAFKA" và "MESSAGE_QUEUE"): giữ mục đầu.
+        if (seenSkillIds.has(skillId)) return null;
+        seenSkillIds.add(skillId);
         const strength = this.skillNormalizer.computeStrength({
           evidence: skill.evidence,
           mentions: skill.mentions,
@@ -214,6 +233,10 @@ export class DocumentExtractionService {
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
 
+    if (extractionMode === 'AI') {
+      skills.push(...(await this.skillsFromUnmappedTerms(text, extraction.unmappedTerms, resolved, seenSkillIds, unmappedTerms)));
+    }
+
     // H3: AI co the gan ky nang khong co trong CV. Nhanh LEXICAL do thang tu chu CV nen luon co that.
     const checkedSkills =
       extractionMode === 'AI'
@@ -227,7 +250,7 @@ export class DocumentExtractionService {
         : skills.map((skill) => ({ ...skill, textVerified: true }));
 
     const mapSkillCodes = (codes: string[]): string[] =>
-      codes.map((c) => codeToId.get(c)).filter((id): id is string => Boolean(id));
+      Array.from(new Set(codes.map(idFor).filter((id): id is string => Boolean(id))));
 
     const experiences = extraction.experiences.map((e) => ({
       title: e.title,
@@ -313,14 +336,23 @@ export class DocumentExtractionService {
     if (extraction.requirements.length === 0) throw rejectionError('JD_NO_REQUIREMENTS');
 
     const unmappedTerms = new Set(extraction.unmappedTerms);
+    // F-17.2: như bên CV, mã lạ / tên AI để ở unmappedTerms được thử khớp đúng alias trước.
+    const resolved = await this.resolveSkillTerms(
+      [...extraction.requirements.flatMap((r) => r.skillCodes), ...extraction.unmappedTerms],
+      codeToId
+    );
     const requirements = extraction.requirements.map((r, index) => {
-      const skillIds = r.skillCodes
-        .map((code) => {
-          const id = codeToId.get(code);
-          if (!id) unmappedTerms.add(code);
-          return id;
-        })
-        .filter((id): id is string => Boolean(id));
+      const skillIds = Array.from(
+        new Set(
+          r.skillCodes
+            .map((code) => {
+              const id = codeToId.get(code) ?? resolved.get(code);
+              if (!id) unmappedTerms.add(code);
+              return id;
+            })
+            .filter((id): id is string => Boolean(id))
+        )
+      );
 
       const defaultWeight = r.necessity === 'MUST' ? 1.0 : r.necessity === 'NICE' ? 0.5 : 0.25;
       return {
@@ -333,6 +365,18 @@ export class DocumentExtractionService {
         category: r.category,
       };
     });
+
+    // F-17.2: tên ở unmappedTerms khớp alias → gắn vào yêu cầu có nhắc tên đó ("Kinh nghiệm Kafka" mà AI để trống mã).
+    // Không có yêu cầu nào nhắc thì chỉ bỏ khỏi unmappedTerms (đã có trong cây kỹ năng, không cần đề xuất node mới).
+    for (const term of extraction.unmappedTerms) {
+      const id = resolved.get(term);
+      if (!id) continue;
+      unmappedTerms.delete(term);
+      for (const requirement of requirements) {
+        if (requirement.skillIds.includes(id)) continue;
+        if ((await this.skillNormalizer.findAllExact(requirement.rawLabel)).includes(id)) requirement.skillIds.push(id);
+      }
+    }
 
     const quality = guard.quality;
 
@@ -362,6 +406,80 @@ export class DocumentExtractionService {
       if (updated) return updated;
     }
     return this.jobRequirementProfileRepository.create(profileData);
+  }
+
+  /**
+   * F-17.2: mã / tên kỹ năng AI trả mà KHÔNG trùng mã trong cây → thử khớp đúng alias ("Kafka" → MESSAGE_QUEUE,
+   * "RabbitMQ" → MESSAGE_QUEUE). Chỉ nhận khớp EXACT cả cụm, không n-gram / fuzzy, để "Retry" hay "Dead-letter queue"
+   * không bị gán bừa. Trả map tên gốc → skillId cho các tên khớp được.
+   */
+  private async resolveSkillTerms(terms: string[], codeToId: Map<string, string>): Promise<Map<string, string>> {
+    const resolved = new Map<string, string>();
+    for (const term of new Set(terms)) {
+      if (!term || codeToId.has(term)) continue;
+      const match = await this.skillNormalizer.match(term);
+      if (match.skillId && match.matchVia === 'EXACT') resolved.set(term, match.skillId);
+    }
+    return resolved;
+  }
+
+  /**
+   * F-17.2: kỹ năng AI để ở unmappedTerms nhưng thực ra có trong cây (qua alias) → thêm vào hồ sơ CV.
+   * Nguồn (kinh nghiệm / dự án / mục Kỹ năng…) lấy theo mục CV chứa tên đó, cùng luật với bản LEXICAL (F-05), để kỹ năng
+   * chỉ được liệt kê vẫn bị tính giảm. Tên không xuất hiện trong chữ CV thì không thêm (giữ nguyên tắc H3).
+   * Mọi tên khớp được đều bị bỏ khỏi `unmapped` (đã có trong cây, job đề xuất kỹ năng không cần đề xuất lại).
+   */
+  private async skillsFromUnmappedTerms(
+    text: string,
+    terms: string[],
+    resolved: Map<string, string>,
+    seenSkillIds: Set<string>,
+    unmapped: Set<string>
+  ) {
+    const added: Array<{
+      skillId: string;
+      evidence: 'EXPLICIT';
+      source: ReturnType<typeof lexicalSkillSource>;
+      yearsUsed: number | null;
+      lastUsedYear: number | null;
+      strength: number;
+      mentions: number;
+      listedInSkillsSection: boolean;
+    }> = [];
+    let lineSkills: Array<{ section: CvSectionKind; ids: string[] }> | null = null;
+    let hasHeadings = false;
+
+    for (const term of terms) {
+      const skillId = resolved.get(term);
+      if (!skillId) continue;
+      unmapped.delete(term);
+      if (seenSkillIds.has(skillId)) continue;
+
+      if (!lineSkills) {
+        const sections = splitCvBySection(text);
+        hasHeadings = sections.hasHeadings;
+        lineSkills = [];
+        for (const line of sections.lines) {
+          lineSkills.push({ section: line.section, ids: await this.skillNormalizer.findAllExact(line.text) });
+        }
+      }
+      const found = lineSkills.filter((l) => l.ids.includes(skillId));
+      if (found.length === 0) continue;
+
+      seenSkillIds.add(skillId);
+      const sections = new Set(found.map((l) => l.section));
+      added.push({
+        skillId,
+        evidence: 'EXPLICIT',
+        source: lexicalSkillSource(sections, hasHeadings),
+        yearsUsed: null,
+        lastUsedYear: null,
+        strength: this.skillNormalizer.computeStrength({ evidence: 'EXPLICIT', mentions: found.length, yearsUsed: null }),
+        mentions: found.length,
+        listedInSkillsSection: sections.has('SKILLS'),
+      });
+    }
+    return added;
   }
 
   private async lexicalExtractCv(text: string, idToCode: Map<string, string>) {
