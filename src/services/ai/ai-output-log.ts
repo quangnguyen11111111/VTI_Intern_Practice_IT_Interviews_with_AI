@@ -17,6 +17,11 @@ export function firstSchemaPath(error: z.ZodError): string {
   return error.issues[0]?.path.map(String).join('.').slice(0, 120) || 'root';
 }
 
+// F-20.4: output co loi cu phap JSON nho da duoc sua tai cho; ghi ma de do tan suat, khong ghi noi dung.
+export function logRepairedOutput(reasonCode: string, length: number): void {
+  logger.warn('ai.output_repaired', { reasonCode, textLength: length });
+}
+
 export function logRejectedOutput(
   reasonCode: string,
   detail: { error?: z.ZodError; length?: number } = {}

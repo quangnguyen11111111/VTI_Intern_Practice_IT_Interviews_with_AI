@@ -13,6 +13,8 @@ export const events = [
   'ai.generating', 'ai.generated', 'ai.evaluating', 'ai.provider_failed', 'ai.prompt_debug',
   // Output AI bi tu choi (sai khuon / khong parse duoc): chi ma ly do + duong dan truong, xem services/ai/ai-output-log.ts.
   'ai.output_rejected',
+  // F-20.4: output AI loi cu phap JSON nho da duoc sua tai cho (van qua zod) — chi ma + do dai.
+  'ai.output_repaired',
   'interview.generating', 'interview.submitting', 'interview.saving',
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',

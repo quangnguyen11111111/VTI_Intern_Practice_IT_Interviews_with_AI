@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { AnswerPayload, IAiProvider, InterviewSetupPayload } from '../../domain/interview/types';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
-import { logRejectedOutput } from './ai-output-log';
+import { logRejectedOutput, logRepairedOutput } from './ai-output-log';
 import { computeOverallScore } from '../../domain/interview/scoring';
 
 // SEC03-v4 (25/11/2026, H2): prompt cham diem noi ro cong thuc diem tong theo giai doan + rang buoc 4 chieu.
@@ -207,11 +207,30 @@ export function parseProviderJson(value: string): unknown {
     cleanedValue = cleanedValue.replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   }
 
-  try { return JSON.parse(cleanedValue); } catch (e) {
+  try { return JSON.parse(cleanedValue); } catch {
+    const repaired = repairUnquotedKeyStart(cleanedValue);
+    if (repaired !== cleanedValue) {
+      try {
+        const parsed = JSON.parse(repaired);
+        // Ghi ma de do tan suat; ket qua van phai qua zod nhu output binh thuong.
+        logRepairedOutput('OUTPUT_JSON_KEY_QUOTE_REPAIRED', cleanedValue.length);
+        return parsed;
+      } catch { /* van hong -> tu choi nhu cu */ }
+    }
     // Khong in cleanedValue: day la nguyen van output AI (co the chua noi dung CV/cau tra loi).
     logRejectedOutput('OUTPUT_JSON_PARSE_FAILED', { length: cleanedValue.length });
     throw outputError();
   }
+}
+
+/**
+ * F-20.4 (03/12/2026): gemini-3.8-flash (Vertex) doi khi bo dau " mo cua ten khoa ngay sau dau ngoac,
+ * vd `...],benefits":[]` thay vi `...],"benefits":[]` (do duoc 2/6 lan boc tach JD, luon dung cho do).
+ * Chi them lai dau " cho mau `<, { [ ] }> ten_khoa":`; trong chuoi JSON hop le dau " luon co `\` dung truoc
+ * nen mau nay khong khop nham vao noi dung. Chi goi khi JSON.parse da that bai.
+ */
+export function repairUnquotedKeyStart(value: string): string {
+  return value.replace(/([,{[\]}]\s*)([A-Za-z_][A-Za-z0-9_]*)"(\s*:)/g, '$1"$2"$3');
 }
 export function validateGeneration(value: unknown) {
   const result = generationSchema.safeParse(value);
