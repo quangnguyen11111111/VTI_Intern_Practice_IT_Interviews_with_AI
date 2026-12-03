@@ -87,15 +87,16 @@ export const flow: FeatureFlowSpec = {
                   note: 'Phải đọc lại qua `findOwned` vì khi trúng cache, service trả bản ghi thô chưa có tên kỹ năng.',
                   children: [
                     service('Điều phối chấm Fit', 'services/fit/FitAssessmentService.ts', {
-                      symbols: ['assess', 'loadInputs', 'buildContext', 'ENGINE_VERSION'],
+                      symbols: ['assess', 'loadInputs', 'buildContext', 'ENGINE_VERSION', 'listedOnlySkillIds'],
                       does: 'Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.',
                       how: [
                         '`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.',
                         'Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`); đã có đánh giá cùng hash → trả luôn.',
                         '`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.',
+                        '`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.',
                         'Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.'
                       ],
-                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.2`), nếu không người dùng vẫn thấy kết quả cũ.',
+                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.4`), nếu không người dùng vẫn thấy kết quả cũ.',
                       children: [
                         repository('Bộ trọng số đang công bố', 'repositories/fit-policy.repository.ts', {
                           symbols: ['findPublished'],
@@ -111,8 +112,9 @@ export const flow: FeatureFlowSpec = {
                           how: [
                             'Mỗi yêu cầu kỹ năng: tìm kỹ năng CV khớp tốt nhất — EXACT (đúng kỹ năng), HIERARCHY (cha / con trong cây), RELATED (liên quan).',
                             'Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.',
-                            'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100.',
-                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký thì hạ band một bậc.',
+                            'F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.',
+                            'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), không tính là phủ đủ.',
+                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.',
                             'Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET.'
                           ],
                           children: [

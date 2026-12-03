@@ -75,52 +75,65 @@ export const flow: FeatureFlowSpec = {
                         'Trả lời rỗng / bấm bỏ qua → `SKIPPED`, độ phủ 0.',
                         'Câu ngắn (< 25 từ) chứa cụm kiểu "không biết", "chưa làm" → đánh dấu `dontKnow`.',
                         'So từ khoá của từng ý chính với câu trả lời, cộng theo trọng số → `coverage` 0–1, kèm danh sách ý còn thiếu.',
-                        'Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không "trúng" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài.'
+                        'So theo từng mệnh đề: một ý chỉ "trúng" khi từ khoá đứng cạnh một dấu hiệu khác hoặc nằm trong một câu nói thật; liệt kê từ khoá rời rạc không được tính.',
+                        'Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không "trúng" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài; câu dưới 12 từ không được STRONG.',
+                        'Câu nói thật (không phải danh sách từ khoá) chỉ cần ≥ 2 từ khoá của nhãn ý chính và ≥ 1/3 số từ đó, để câu đúng diễn đạt khác vẫn được tính.',
+                        'Mỗi ý chính có danh sách "phát biểu sai hay gặp" (`misconceptions`, cụm "a + b" cùng mệnh đề, có phủ định thì bỏ qua). Trúng → ý đó không tính, độ phủ chặn ở 0,45 (vùng xám, được hỏi nối tiếp).'
                       ],
-                      note: 'Số liệu và "tôi/mình/I/we" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY).'
+                      note: 'Chỉ bắt được những phát biểu sai đã soạn sẵn cho 45 câu C2 (`seeds/question-bank-misconceptions.data.ts`); câu sai kiểu khác vẫn có thể lọt. Số liệu và "tôi/mình/I/we" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY).'
                     }),
                     service('2. Quyết định bước tiếp', 'services/conversation/TurnDecider.ts', {
-                      symbols: ['decideTurn', 'isGreyZone'],
+                      symbols: ['decideTurn', 'isGreyZone', 'isAiProbePriority'],
                       does: 'Chọn một trong 4 hướng: FOLLOW_UP (hỏi nối tiếp), NEXT (sang câu chính kế), CLOSING (hỏi câu kết), FINISH (kết thúc).',
                       how: [
                         'Vừa trả lời câu kết → FINISH.',
-                        'Hỏi nối tiếp khi: đang ở câu chính, câu này chưa được hỏi nối tiếp, còn lượt (< 3), và câu trả lời ở "vùng xám" (độ phủ 20%–60%, không rỗng, không "không biết").',
-                        'Nguồn câu nối tiếp theo thứ tự ưu tiên: soạn sẵn trong ngân hàng → AI (nếu AI sống và còn < 2 lần) → câu mẫu.',
+                        'Chỉ hỏi nối tiếp ở câu chính chưa được hỏi nối tiếp, khi còn lượt (< 3).',
+                        'Câu trả lời ở "vùng xám" (độ phủ 20%–60%) → hỏi vào ý còn thiếu. Câu kỹ thuật: AI viết câu hỏi từ câu trả lời trước (nếu AI sống, còn < 2 lần), không được thì câu ngân hàng nhắm đúng ý còn thiếu, rồi mới tới câu mẫu. Câu mở đầu: câu ngân hàng trước.',
+                        'Trả lời tốt (STRONG) → hỏi một câu đào sâu soạn sẵn (nếu câu đó có), không gọi AI.',
                         'Không hỏi nối tiếp: còn câu chính → NEXT, hết → CLOSING.'
                       ],
-                      note: 'Trả lời quá tốt (≥ 60%) hoặc quá kém (< 20%) đều không hỏi nối tiếp: tốt thì không cần, kém thì hỏi thêm cũng không giúp gì.'
+                      note: 'Trả lời quá kém (< 20%) hoặc "không biết" thì không hỏi nối tiếp: hỏi thêm cũng không giúp gì. Từ F-06 (30/11) trả lời tốt được hỏi đào sâu, giống người phỏng vấn thật tìm giới hạn của người giỏi.'
                     }),
                     group(
                       'FOLLOW_UP: hỏi nối tiếp',
                       [
                         service('Dựng câu nối tiếp', 'services/conversation/ConversationService.ts', {
                           symbols: ['buildFollowUp'],
-                          does: 'Tạo câu hỏi nối tiếp theo nguồn đã chọn (ngân hàng / AI / mẫu), kèm lời dẫn tự nhiên của người phỏng vấn; tăng bộ đếm câu nối tiếp.',
-                          note: 'AI lỗi thì không báo lỗi cho người dùng mà chuyển sang câu mẫu.',
+                          does: 'Tạo câu hỏi nối tiếp theo nguồn đã chọn (AI / ngân hàng / mẫu), kèm lời dẫn đúng với nguồn thật; tăng bộ đếm câu nối tiếp.',
+                          how: [
+                            'AI lỗi / quá giờ → dùng câu ngân hàng nhắm ý còn thiếu (nếu có), rồi mới tới câu mẫu; không báo lỗi cho người dùng.',
+                            'Ý chính dùng để đo câu trả lời tiếp theo: hỏi lại ý thiếu → mọi ý còn thiếu; đào sâu → không có ý chính (đo độ cụ thể).'
+                          ],
+                          note: 'Chỉ câu do AI viết mới được dẫn bằng "Mình hỏi thêm về điểm bạn vừa nêu"; câu soạn sẵn dẫn bằng "một khía cạnh khác của chủ đề này" / "đi sâu thêm một bước".',
                           children: [
                             service('Câu nối tiếp có sẵn trong ngân hàng', 'services/conversation/TurnDecider.ts', {
-                              symbols: ['pickBankFollowUp'],
-                              does: 'Mỗi câu ngân hàng có vài câu nối tiếp kèm ngưỡng "dùng khi độ phủ dưới X". Chọn câu có ngưỡng nhỏ nhất mà vẫn lớn hơn độ phủ hiện tại.',
-                              note: 'Không câu nào khớp ngưỡng thì vẫn lấy câu có ngưỡng cao nhất: ưu tiên câu soạn sẵn hơn gọi AI.'
+                              symbols: ['pickGapFollowUp', 'pickBankFollowUp'],
+                              does: 'Mỗi câu nối tiếp soạn sẵn ghi rõ nhắm vào ý chính nào (GAP) hoặc là câu đào sâu (DEEPEN). Chọn câu nhắm đúng ý còn thiếu nặng nhất.',
+                              how: [
+                                'Không câu nào nhắm ý còn thiếu → không dùng câu ngân hàng (tránh hỏi lại ý đã trả lời), chuyển sang AI / câu mẫu.',
+                                'Dữ liệu cũ chưa gắn ý → chọn theo ngưỡng "dùng khi độ phủ dưới X" như trước.'
+                              ],
+                              note: 'Gắn ý nằm ở dữ liệu C2 (`question-bank-curated.data.ts`, tham số thứ 3 của `fu(...)`), lưu vào `purpose` + `targetKeyPointId`.'
                             }),
                             ai('AI probe (≤ 2 / phiên)', 'services/ai/interview-probe-prompt.ts', {
                               symbols: ['probeQuestionSafely', 'INTERVIEW_PROBE_PROMPT_VERSION'],
                               does: 'Nhờ AI viết MỘT câu hỏi nối tiếp ngắn dựa trên câu hỏi, câu trả lời và các ý còn thiếu; kiểm tra JSON trước khi dùng.',
-                              note: 'Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`).'
+                              note: 'Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí; từ F-06 được ưu tiên trước câu soạn sẵn ở câu kỹ thuật. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`).'
                             })
                           ]
                         })
                       ],
-                      { does: 'Câu trả lời còn thiếu ý: hỏi thêm một câu ngắn về đúng chỗ thiếu.' }
+                      { does: 'Câu trả lời còn thiếu ý: hỏi thêm về đúng chỗ thiếu. Trả lời tốt: hỏi một câu đào sâu.' }
                     ),
                     group(
                       'NEXT: sang câu chính kế tiếp',
                       [
                         service('Chọn câu kế tiếp', 'services/conversation/ConversationService.ts', {
-                          symbols: ['resolveNextMain', 'replan'],
+                          symbols: ['resolveNextMain', 'replan', 'realDifficultyChange'],
                           does: 'Lấy ô kế tiếp trong kế hoạch 5 chủ đề, điều chỉnh độ khó theo phong độ gần đây, rồi chọn câu thật cho ô đó.',
                           how: [
-                            '`replan`: lấy trung bình độ phủ 2 câu gần nhất (quy ra thang 10). ≥ 8 → các câu còn lại khó hơn 1 bậc; ≤ 4 → dễ hơn 1 bậc. Tối đa 2 lần mỗi phiên, lệch tối đa ±2 bậc.',
+                            '`replan`: lấy trung bình độ phủ 2 câu gần nhất (quy ra thang 10). ≥ 8 → các câu còn lại khó hơn 1 bậc; ≤ 4 → dễ hơn 1 bậc. Tối đa 2 lần mỗi phiên, lệch tối đa ±2 bậc. Chủ đề mở đầu (giới thiệu bản thân) không được tính (F-07).',
+                            '`realDifficultyChange`: lời dẫn chỉ báo "khó hơn / dễ hơn" khi câu kế tiếp thật sự khó / dễ hơn câu chính trước, cùng chiều với lần đổi độ khó.',
                             '`resolveNextMain`: ô kiểu BANK → chọn trễ một câu trong ngân hàng (không lặp câu đã dùng); ô kiểu PERSONALIZED → dùng bản nháp AI đã viết sẵn lúc sinh câu hỏi.',
                             'Không chọn được câu nào → dùng câu dự phòng dựng từ CV.'
                           ],
@@ -156,9 +169,9 @@ export const flow: FeatureFlowSpec = {
                         }),
                         service('Lời dẫn chuyển chủ đề en/vi', 'services/conversation/interviewer-lines.ts', {
                           symbols: ['transitionLead', 'followUpLead'],
-                          does: 'Câu nói của "người phỏng vấn" trước câu hỏi mới: ghi nhận câu trả lời trước, giới thiệu chủ đề tiếp, báo khi câu khó hơn / dễ hơn.',
+                          does: 'Câu nói của "người phỏng vấn" trước câu hỏi mới: ghi nhận trung tính câu trước, giới thiệu chủ đề tiếp, báo khi câu khó hơn / dễ hơn.',
                           how: [
-                            'Chọn câu ghi nhận theo chất lượng câu trả lời trước (tốt / tạm / bỏ qua…).',
+                            'Câu ghi nhận trung tính, không khen chê giữa buổi (F-08); chỉ câu trả lời yếu / bỏ qua có lời nhẹ nhàng "Không sao, mình chuyển chủ đề khác".',
                             'Thêm câu giới thiệu theo giai đoạn kế (kỹ thuật, tình huống, câu kết…) và gợi ý độ khó nếu vừa đổi.',
                             'Xoay vòng nhiều mẫu câu theo `seed` để đỡ lặp; có cả bản tiếng Anh và tiếng Việt.'
                           ]
@@ -166,13 +179,24 @@ export const flow: FeatureFlowSpec = {
                       ],
                       { does: 'Câu trả lời đủ (hoặc đã hỏi nối tiếp rồi): chuyển sang chủ đề chính tiếp theo trong kế hoạch.' }
                     ),
-                    service('Phát hiện kỹ năng thể hiện', 'services/discovery/DemonstratedSkillDetector.ts', {
+                    service('Dò kỹ năng được nhắc', 'services/discovery/DemonstratedSkillDetector.ts', {
                       symbols: ['detect'],
-                      does: 'Đọc câu trả lời để biết kỹ năng nào trong CV được thể hiện thật (CONFIRMED), kỹ năng nào CV ghi mà không thấy (INFLATED), kỹ năng nào lộ ra ngoài CV (HIDDEN).',
+                      does: 'Dò kỹ năng (của câu hỏi và của CV) được nhắc trong câu trả lời, kèm số lần nhắc và độ sâu. Chỉ đo, chưa kết luận.',
                       how: [
-                        'Dò tên kỹ năng trong câu trả lời bằng `SkillNormalizer` (không gọi AI).',
-                        'Mỗi kỹ năng có tín hiệu = số lần nhắc × độ sâu; tín hiệu này giúp bộ chọn câu ở lượt sau.'
-                      ]
+                        'Dò bằng `SkillNormalizer` (không gọi AI). Đoạn ngắn dùng khớp exact / n-gram / fuzzy; đoạn dài hơn 80 ký tự chỉ khớp alias chính xác.',
+                        'Độ sâu theo câu chứa kỹ năng: chỉ nêu tên 0,3, mô tả cách dùng 0,7, nói về sự cố / đánh đổi 1,0. Từ chỉ cách dùng so theo nguyên từ, bỏ qua "người dùng", "nội dung", "áp dụng", "ứng dụng".'
+                      ],
+                      note: 'Chỉ nhắc tên KHÔNG đủ để xác nhận kỹ năng; việc phân loại làm ở bước sau, khi đã biết chất lượng câu trả lời.'
+                    }),
+                    service('Phân loại kỹ năng theo câu trả lời', 'services/discovery/skill-evidence.ts', {
+                      symbols: ['turnSkillEvidence', 'mergeSkillEvidence'],
+                      does: 'Trả lời đạt + nhắc kỹ năng → CONFIRMED (HIDDEN nếu CV không ghi). Trả lời yếu / bỏ qua / có phát biểu sai → kỹ năng của câu hỏi INFLATED, dù có nhắc tên.',
+                      how: [
+                        'Kỹ năng CV lấy từ `conversation.cvSkillIds`, chụp lúc tạo phiên JD+CV. Phiên không có CV thì không có HIDDEN.',
+                        'Kỹ năng ngoài câu hỏi chỉ được ghi khi câu có mô tả cách dùng (độ sâu ≥ 0,7), để bớt khớp nhầm từ thường.',
+                        'Gộp cả phiên: một câu đạt (CONFIRMED / HIDDEN) thắng INFLATED; tín hiệu dùng cho bộ chọn câu ở lượt sau.'
+                      ],
+                      note: 'Vẫn là so từ khoá 0 token: câu nói sai kiểu chưa có trong danh sách "phát biểu sai hay gặp" vẫn có thể được tính là đạt.'
                     }),
                     group(
                       'FINISH: kết thúc',

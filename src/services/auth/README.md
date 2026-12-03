@@ -16,5 +16,5 @@
 | [`GoogleIdentityService.ts`](GoogleIdentityService.ts) | Xác minh Google ID token (Google Identity Services) và ánh xạ sang user. |
 | [`password-reset.ts`](password-reset.ts) | Quên mật khẩu bằng OTP qua email: băm HMAC email/OTP, giữ chỗ chống spam, gửi OTP, đặt lại mật khẩu. |
 | [`ProfileService.ts`](ProfileService.ts) | Nghiệp vụ hồ sơ người dùng & đồng ý CV. |
-| [`refresh-logout.ts`](refresh-logout.ts) | Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả "token family") và đăng xuất idempotent. |
+| [`refresh-logout.ts`](refresh-logout.ts) | Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả "token family", 10 giây ân hạn khi trình duyệt chưa nhận token mới) và đăng xuất idempotent. |
 | [`register-login.ts`](register-login.ts) | Đăng ký tài khoản và đăng nhập bằng email + mật khẩu (bcrypt, so sánh thời gian cố định, cấp cặp JWT, lưu hash refresh token). |

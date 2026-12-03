@@ -9,6 +9,6 @@
 | File | Tác dụng |
 |---|---|
 | [`DisabledSpeechToTextProvider.ts`](DisabledSpeechToTextProvider.ts) | STT bị tắt (báo lỗi khi gọi). |
-| [`GeminiSpeechToTextProvider.ts`](GeminiSpeechToTextProvider.ts) | STT bằng Gemini (audio inline). |
+| [`GeminiSpeechToTextProvider.ts`](GeminiSpeechToTextProvider.ts) | STT bằng Gemini (audio inline), qua AI Studio hoặc Vertex AI theo `GEMINI_BACKEND` (`gemini-client.ts`). |
 | [`ISpeechToTextProvider.ts`](ISpeechToTextProvider.ts) | Hợp đồng STT provider. |
 | [`MockSpeechToTextProvider.ts`](MockSpeechToTextProvider.ts) | STT giả cho test. |

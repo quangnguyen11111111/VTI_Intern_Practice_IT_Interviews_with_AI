@@ -71,8 +71,10 @@ export const flow: FeatureFlowSpec = {
                             'Báo cáo phải thuộc người dùng, không thì 404.',
                             'Vị trí: dùng `roleId` của JD nếu có; không thì `guessRoleCode` dò từ khoá trong tên vị trí, nhãn JD, lĩnh vực / chức danh trong CV.',
                             'Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.',
-                            'Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).'
-                          ]
+                            'Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).',
+                            'Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có). Tối đa 10.'
+                          ],
+                          note: 'F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút "Bắt đầu" bị khoá.'
                         })
                       ]
                     })

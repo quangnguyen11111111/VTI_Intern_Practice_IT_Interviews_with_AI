@@ -90,7 +90,7 @@ export const flow: FeatureFlowSpec = {
         service('Bộ chuẩn hoá dùng cây này', 'services/taxonomy/SkillNormalizer.ts', {
           symbols: ['invalidateCache'],
           does: 'Xoá bảng tra bí danh đang giữ trong bộ nhớ; lần khớp kỹ năng tiếp theo sẽ nạp lại cây từ DB, nên chỉnh sửa có hiệu lực ngay.',
-          note: 'Bảng tra này được dùng khi bóc tách JD / CV, chấm Fit, dò kỹ năng trong câu trả lời phỏng vấn.'
+          note: 'Bảng tra này được dùng khi bóc tách JD / CV, chấm Fit, dò kỹ năng trong câu trả lời phỏng vấn. Danh sách bí danh "mơ hồ" cần từ ngữ cảnh nằm trong code (`taxonomy/ambiguous-aliases.ts`), admin chưa sửa được trên màn này.'
         })
       ]
     }),

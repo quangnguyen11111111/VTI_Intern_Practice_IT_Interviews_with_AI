@@ -401,7 +401,7 @@ Nơi gọi truyền thêm ngữ cảnh: [`ConversationService.planNext`](../src/
 
 **Hội đồng có thể hỏi:**
 - *"Làm sao biết AI chấm ổn định?"* → Chấm lại cùng 25 câu trả lời 3 lần (13/15 lần gọi xong): độ lệch chuẩn trung bình 0,2 điểm, lớn nhất 0,71 (thang 10), dưới ngưỡng 1,0 đặt ra trước khi đo. Số liệu và script để chạy lại có trong repo.
-- *"Đúng so với cái gì?"* → So với khoảng điểm người gán cho 5 loại câu trả lời; 98,5% điểm rơi đúng khoảng. Hạn chế: nhãn do một người gán, bộ nhỏ (25 câu), chỉ tiếng Việt, chỉ một model.
+- *"Đúng so với cái gì?"* → (**Đính chính 30/11, F-09:** khoảng điểm do Claude soạn, không phải người gán; xem mục F-09.) So với khoảng điểm gán cho 5 loại câu trả lời; 98,5% điểm rơi đúng khoảng. Hạn chế: nhãn do một người gán, bộ nhỏ (25 câu), chỉ tiếng Việt, chỉ một model.
 - *"Sao không chấm nhiều hơn?"* → Key Gemini miễn phí có hạn mức ngày; mỗi lần gọi chấm cả 5 câu (đúng như production) nên 15 lần gọi là đủ cho 3 vòng. Script chạy tiếp được nên có thể tăng `--runs` qua nhiều ngày.
 
 ## Phase 3 (nhánh `feature/REVIEW-3-du-lieu-ca-nhan-va-bao-mat`)
@@ -734,3 +734,1227 @@ Trang kết quả của phiên có setupData.focusSkillIds → TopicProgressChar
 
 **Hội đồng có thể hỏi:**
 - *"Hai lần luyện với câu khác nhau thì so điểm có công bằng không?"* → Không hoàn toàn: độ khó các câu có thể khác nhau. Biểu đồ cho biết xu hướng, không phải phép đo chính xác. Vì vậy nó ghi số câu mỗi lần, và bộ chọn câu đã điều chỉnh độ khó theo câu trả lời nên các lần luyện có độ khó gần nhau.
+
+## Sau báo cáo kiểm thử 26/11/2026 (`BAO_CAO_KIEM_THU_2026-11-26.md`, workspace root)
+
+### F-10. Test `google-identity` #3 viết sai làm CI đỏ ✅ (phần push: ⏳ chờ chủ dự án đồng ý)
+
+**Vấn đề:** test số 3 trong `tests/auth/google-identity.unit.test.ts` kỳ vọng email trả về là `corp@ME.com.vn`. Code chuẩn hoá email về chữ thường ([`GoogleIdentityService.ts:250`](../src/services/auth/GoogleIdentityService.ts#L250): `payload.email.trim().toLowerCase()`), nên kết quả là `corp@me.com.vn` và test fail. Lỗi có từ commit đổi tên VTI → ME: lệnh thay chữ thay cả trong dữ liệu test. CI chạy `npm run test:coverage` ([`.github/workflows/ci.yml:61`](../.github/workflows/ci.yml#L61)) nên sẽ đỏ ngay khi push. Báo cáo 25/11 có nêu (H5) nhưng chưa sửa.
+
+**Sửa:** chỉ đổi **giá trị kỳ vọng** `email` ở [`tests/auth/google-identity.unit.test.ts:141-142`](../tests/auth/google-identity.unit.test.ts#L141) thành `corp@me.com.vn`, kèm chú thích. Không đụng code.
+- Đầu vào token (dòng 133) vẫn để `corp@ME.com.vn` chữ hoa, nên test giờ kiểm thêm việc chuẩn hoá chữ thường.
+- `hd` vẫn kỳ vọng `ME.com.vn`, vì code chỉ `trim()` mà không hạ chữ thường `hd` (dòng 245).
+
+**Vì sao sửa test, không sửa code:** email là khoá tìm tài khoản (đăng nhập Google tìm user theo email). Nếu không hạ chữ thường thì `A@x.com` và `a@x.com` thành hai tài khoản. Đăng ký / đăng nhập bằng mật khẩu cũng hạ chữ thường email (`register-login.ts:18,104`, schema `user.model.ts:34` có `lowercase: true`), nên hành vi của code là đúng thiết kế.
+
+**Kiểm chứng:**
+- `npx vitest run tests/auth/google-identity.unit.test.ts`: 19/19 pass.
+- `npm run test:coverage` (giống CI): **88/88 file, 877/877 test pass**, coverage 90,74 / 79,97 / 92,95 / 92,61 (dòng/nhánh/hàm/câu lệnh), đạt mọi ngưỡng.
+
+**Phần còn lại của F-10 (chưa làm, cần đồng ý):** commit thay đổi này rồi push các nhánh `bugfix/REVIEW-1-…`, `feature/REVIEW-2-…`, `feature/REVIEW-3-…`, `feature/REVIEW-4-…` (79 commit) lên `origin` để có bản sao ngoài máy. Chỉ push, không merge `main`.
+
+**Hội đồng có thể hỏi:**
+- *"Test fail lâu vậy sao không ai biết?"* → Vì chưa push lần nào nên CI chưa chạy. Bài học: push sớm để CI kiểm, đừng giữ hàng chục commit trên máy.
+
+### F-01. Bộ đánh giá độ phủ không còn thưởng nhồi từ khoá ✅ (phần 2 ngày 30/11: bắt câu nói sai + câu diễn đạt khác, xem mục "F-01 phần 2" ngay dưới)
+
+**Vấn đề:** `AnswerAssessor` (0 token) nuôi 4 thứ: quyết định hỏi nối tiếp, đổi độ khó, điểm sơ bộ khi AI chấm lỗi (C1), mục "ý chính đã nêu / còn thiếu". Trước đây một ý chính "trúng" chỉ cần câu trả lời **chứa một alias ở bất kỳ đâu**. Kết quả kiểm thử 26/11:
+- "Parent. Re render. One way. React." → STRONG, đủ 3/3 ý.
+- Persona P5 ("Theo em thì có nhiều yếu tố như doc du lieu, read, tao moi, create, idempotent…") được điểm sơ bộ 7,8 và độ khó **+2**, cao hơn persona giỏi P1 (7,0, độ khó 0).
+
+**Cách sửa** ([`src/services/conversation/AnswerAssessor.ts`](../src/services/conversation/AnswerAssessor.ts)):
+
+| Thay đổi | Chi tiết |
+|---|---|
+| So theo **mệnh đề** | `clausesOf`: câu tách bởi `. ! ?` xuống dòng; mỗi câu tách tiếp thành mệnh đề bởi `, ;` (dấu chấm phẩy nối các vế của *cùng một câu*). Dấu "." giữa từ (`node.js`) giữ nguyên. |
+| Một ý "trúng" khi trong cùng một mệnh đề có | (a) alias + **một dấu hiệu nữa**: alias khác, từ khoá của nhãn, hoặc tên khái niệm của câu hỏi (vd "props"). Tên khái niệm câu hỏi chỉ làm ngữ cảnh, tự nó không làm trúng ý (giữ H1). (b) alias nằm trong một câu là **phát biểu**: ≥ 5 từ không thuộc alias nào và không có trong câu hỏi. (c) ≥ 2 từ khoá của nhãn và ≥ 50% số từ khoá đó, trong mệnh đề không chỉ gồm chữ của alias. |
+| Câu **liệt kê** không phải phát biểu | Câu có ≥ 2 vế chỉ gồm chữ của alias / câu hỏi và các vế đó chiếm ≥ một nửa → danh sách từ khoá. Câu dẫn dài đến đâu cũng không biến danh sách thành phát biểu (đúng kiểu P5). Câu thật có liệt kê vài mục vẫn được tính, ví dụ "…operational cost: network failures, eventual consistency, deployment pipelines, monitoring" (1/4 vế là alias). |
+| Câu ngắn không STRONG | `MIN_STRONG_DISTINCT_WORDS = 12`, `SHORT_ANSWER_CAP = 0,55`: câu dưới 12 từ khác nhau bị chặn ở 0,55. Mức này nằm trong vùng xám [0,2; 0,6) nên **được hỏi nối tiếp**, giống người phỏng vấn thật gặp câu trả lời cụt. |
+| Trần điểm sơ bộ | [`provisional-evaluation.ts`](../src/services/interview/provisional-evaluation.ts) `PROVISIONAL_SCORE_CAP = 6`: điểm sơ bộ mỗi câu `min(6, độPhủ × 10)`. Lý do: 0 token chỉ biết câu trả lời *có nhắc* ý chính, không biết nói *đúng* hay *sai*, nên không được báo "giỏi". Giao diện [`EvaluationFailedView.tsx`](../client/src/features/InterviewResult/components/EvaluationFailedView.tsx) ghi rõ trần này. |
+| Alias | `QC-QA-JUNIOR-03` thêm 5 alias cho cách nói đúng mà đáp án mẫu dùng ("ngon ngu nguoi dung", "dung chung phuong thuc", "user terms", "sua mot lan", "fix it once"). Trước đây câu này chỉ qua nhờ đếm từ khoá rải rác trên cả đoạn. **Cần chạy `npm run db:apply-curated-bank -- --apply` thì DB mới có alias mới** (cùng đợt duyệt C2). |
+
+Không bỏ hàng loạt alias một từ (366/865 alias). Phần lớn là thuật ngữ đặc trưng (`setstate`, `dompurify`). Quy tắc mệnh đề đã bắt alias một từ phải có ngữ cảnh, nên bỏ alias chỉ làm câu đúng mất điểm.
+
+**Số đo trên cả 45 câu C2** (script đo tạm; test cố định ở dưới):
+
+| Loại câu trả lời | Trước F-01 | Sau F-01 |
+|---|---|---|
+| Đáp án mẫu vi / en: số câu STRONG | 85/90 | **85/90** |
+| Đáp án mẫu: số ý trúng | 264/270 | 261/270 |
+| Alias đầu của mỗi ý, cách bằng dấu chấm hoặc phẩy | OK 90/90, trúng 270/270 ý | WEAK 86/90, trúng **4/270** |
+| Toàn bộ alias đổ thành danh sách | STRONG 45/45 | **0 STRONG**, trúng 8/135 |
+| Câu dẫn chung chung + danh sách alias (P5) | 3/3 ý mỗi câu | **0 STRONG**, trúng 17/135 |
+| Chép câu hỏi | WEAK 45/45 | WEAK 45/45 |
+
+**Cả phiên** (probe persona, Mock AI, Backend Fresher + FE Junior + QA Fresher):
+
+| Persona | Điểm sơ bộ | Đổi độ khó | Câu nối tiếp |
+|---|---|---|---|
+| P5 nhồi từ khoá | 7,8 → **2,3–2,8** | +2 → **−2** | 0 → **2–3** |
+| P1 giỏi | 7,0 → 5,4 | 0 → 0 | 1 → 1 |
+| P2–P4, P6–P10 | gần như không đổi | không đổi | không đổi |
+
+P1 giảm chỉ vì trần 6/10 mỗi câu; độ phủ của P1 không đổi. Thứ tự đã đúng: người giỏi > người nhồi từ khoá.
+
+**Luồng sau khi sửa:** `ConversationService.planNext` → `assessAnswer` (`clausesOf` → `keyPointHit` theo mệnh đề → độ cụ thể → trần câu ngắn) → `TurnDecider` (vùng xám → hỏi nối tiếp) / `AdaptivePlanner.replan` (độ khó). Khi AI chấm lỗi: `buildProvisionalEvaluation` → `assessAnswer` → `min(6, …)`. Mục ý chính đã nêu dùng `keyPointReport`, cùng hàm so khớp. Phiên cũ cũng được tính lại khi mở trang kết quả, vì mục này tính lúc đọc.
+
+**Test:**
+- [`tests/interview/answer-assessor-trick.unit.test.ts`](../tests/interview/answer-assessor-trick.unit.test.ts) thêm 6 test F-01, phần lớn chạy trên **cả 45 câu**:
+  - ví dụ "Parent. Re render…" ra WEAK;
+  - liệt kê alias (chấm / phẩy) không STRONG, trúng ≤ 5%;
+  - đổ toàn bộ alias không STRONG;
+  - kiểu P5 không STRONG, trúng ≤ 20%;
+  - câu dưới 12 từ ra OK trong vùng xám;
+  - đáp án mẫu STRONG ≥ 85%.
+- [`tests/interview/provisional-evaluation.unit.test.ts`](../tests/interview/provisional-evaluation.unit.test.ts): điểm sơ bộ ≤ 6 kể cả câu "đủ từ khoá nhưng sai".
+- Backend `npm run test:coverage`: **88/88 file, 884/884 test**, coverage đạt ngưỡng. `tsc` sạch (backend + client). Client `InterviewResult` 11/11. Sơ đồ luồng đã cập nhật (`conversation.ts`, `evaluation-result.ts`) và sinh lại.
+
+**Chưa làm được (giới hạn còn lại, nói thẳng với hội đồng):**
+1. **Câu đủ từ khoá nhưng nói SAI vẫn trúng ý.** Ví dụ "State do component cha truyền xuống và chỉ đọc, props thì render lại…" (đảo props và state) vẫn ra STRONG 0,76. Muốn bắt được cần thêm "anti-alias" (cụm sai hay gặp) cho từng ý chính. Việc đó gồm: trường dữ liệu mới trong `QuestionBankItem` + màn admin + soạn nội dung cho 45 câu. Đây là việc riêng, cỡ M. Hiện tại mới **giảm thiệt hại**: điểm sơ bộ có trần 6, điểm chính thức vẫn do AI chấm.
+2. **Câu đúng nhưng diễn đạt khác hẳn alias vẫn bị chấm thấp** (persona P1 paraphrase: 1/3 ý). Việc này nằm ở F-08 (alias kiểu sinh viên).
+3. **Vẫn lách được nếu cố tình:** chèn một câu đệm đủ 5 từ quanh *từng* từ khoá ("Em nghĩ đáp án ở đây là parent ạ. Em nghĩ đáp án ở đây là re render ạ…"). Đây là cuộc đua không có điểm dừng với cách so khớp 0 token. Mục tiêu của F-01 là nâng ngưỡng lừa, không phải hiểu nghĩa.
+
+**Hội đồng có thể hỏi:**
+- *"0 token thì làm sao biết câu trả lời đúng?"* → Không biết, và hệ thống không giả vờ biết. Bộ đánh giá 0 token chỉ dùng để **điều phối** (hỏi tiếp hay sang câu, đổi độ khó). Điểm chính thức do AI chấm một lần cuối buổi. Khi AI lỗi, điểm sơ bộ bị chặn ở 6/10 và ghi rõ "chưa kiểm được đúng sai".
+- *"Sao không gọi AI chấm từng lượt cho chính xác?"* → Mỗi buổi tốn thêm ~5–8 lần gọi và người dùng phải chờ mỗi lượt. Thiết kế chọn "AI chấm một lần, điều phối 0 token". F-01 làm phần 0 token khó bị lừa hơn, có số đo trước/sau trên cả 45 câu.
+- *"Ngưỡng 5 từ, 12 từ lấy ở đâu?"* → Chọn bằng thực nghiệm trên 45 câu C2. Ngưỡng 4 và 5 cho cùng kết quả, giữ 5 vì chặt hơn. Ngưỡng 12 từ: câu ngắn hơn khó chứa đủ giải thích, và nó không phạt câu ngắn, chỉ hỏi thêm.
+
+### F-01 phần 2 (30/11/2026). Câu "đủ từ khoá nhưng nói sai" và câu "đúng nhưng diễn đạt khác" ✅
+
+**Kiểm lại trước khi sửa:** ngày 30/11 chạy lại 2 probe của báo cáo 26/11 (`e2e-insights/out/probes/logic` + `persona`, Mock AI, 0 token) trên code sau F-01/F-02/F-03. Phần nhồi từ khoá đã đạt. Còn 2 kỳ vọng của báo cáo chưa đạt:
+- câu đảo props / state nhưng đủ từ khoá: **STRONG 0,76, 3/3 ý**;
+- câu đúng nhưng diễn đạt khác (persona P1): **OK 0,39, 1/3 ý** (báo cáo muốn ≥ 2/3).
+
+Ngoài ra đáp án mẫu tiếng Anh của `QC-FE-FRESHER-01` bị tụt 3/3 → 2/3 sau F-01: "Data flows down" chỉ trúng 2/6 từ khoá của nhãn, chưa đủ ngưỡng 50%.
+
+**Cách sửa:**
+
+| Thay đổi | File | Chi tiết |
+|---|---|---|
+| Phát biểu sai hay gặp | [`seeds/question-bank-misconceptions.data.ts`](../src/seeds/question-bank-misconceptions.data.ts) (mới) | Cả 45 câu, mỗi câu 1–3 ý có danh sách `misconceptions`. Cú pháp: cụm không dấu nối bằng " + " (vd `"state do + cha"`, `"401 + khong co quyen"`). Các cụm phải theo thứ tự, cùng một mệnh đề, cách nhau ≤ 5 từ. Gộp vào `CURATED_QUESTIONS` lúc export (`question-bank-curated.data.ts`), nên seed, script áp DB và test đều tự nhận. **Chờ duyệt cùng C2.** |
+| Nhận ra câu nói sai | [`AnswerAssessor.ts`](../src/services/conversation/AnswerAssessor.ts) `keyPointVerdict`, `misconceptionIn` | Mỗi ý chính ra `HIT / MISS / WRONG`. Mệnh đề nào trúng misconception thì ý đó là `WRONG`, **thắng cả HIT**: một câu vừa nói đúng vừa nói sai về cùng một ý thì người phỏng vấn thật cũng sẽ hỏi lại. Có `WRONG` thì `coverage ≤ MISCONCEPTION_CAP = 0,45`, rơi vào vùng xám → **được hỏi nối tiếp**, không STRONG, không nâng độ khó. Không hạ xuống WEAK vì phần còn lại của câu có thể đúng. Trả thêm `misconceptionKeyPoints`. |
+| Không bắt nhầm câu phủ định | cùng file, `NEGATIONS`, `NEGATION_PHRASES` | Có từ phủ định chen giữa các cụm, hoặc trong 2 từ ngay trước cụm đầu, thì không tính. Từ phủ định gồm: không, chưa, chẳng, tránh, che, not, never, avoid, mask… và cụm "thay vì", "thay cho", "instead of". Ví dụ: "con **không được** sửa trực tiếp props", "**thay vì** thêm Thread.sleep", "cy.wait('@alias') **thay cho** cy.wait(5000)". Từ phủ định nằm *trong* misconception thì vẫn tính ("khong can huy" là câu sai). |
+| So khớp giữ con số | cùng file, `literalWords`, `Clause.literal` | `normalize()` của taxonomy bỏ mọi con số đứng riêng (để "React 18" khớp "React"). Lỗi này lộ ra khi viết test: "401 + không có quyền" bị rút thành "không có quyền" và bắt nhầm câu đúng về 403. Riêng phần misconception nay so trên chữ **giữ con số**. Phần so alias cũ giữ nguyên. |
+| Câu đúng diễn đạt khác | cùng file, `keyPointHit` | Mệnh đề nằm trong một câu nói thật (`inStatement`, ≥ 5 từ của người trả lời) chỉ cần ≥ 2 từ khoá của nhãn và ≥ 1/3 số từ đó (trước là 50%). Danh sách từ khoá không phải câu nói thật nên vẫn cần 50%: các test nhồi từ khoá F-01 vẫn pass. |
+| Alias cách nói tự nhiên | [`question-bank-curated.data.ts`](../src/seeds/question-bank-curated.data.ts) | Chỉ 3 câu cần thêm: `QC-FE-FRESHER-01` ("không được thay", "vẽ lại", "tự quản lý"…), `-03` ("cây cũ", "id của bản ghi"…), `-05` ("ngoặc nhọn", "đổi được thuộc tính"…). **Cần `npm run db:apply-curated-bank -- --apply` để DB có dữ liệu mới.** |
+| Đi qua cả luồng | `models/question-bank-item.model.ts`, `models/interview-question.model.ts`, `selection/types.ts`, `selection-helpers.ts`, `ConversationService.ts` (2 chỗ), `provisional-evaluation.ts`, `interview.repository.ts`, `question-bank-curated.seed.ts` (kể cả phép so "nội dung có đổi không"), `validators/question-bank.validator.ts` | Thêm trường `misconceptions: String[]` (mặc định `[]`) và chép theo cùng đường với `aliases`. Validator admin là `.strict()`: nếu không thêm trường này thì form admin sửa câu sẽ bị 400, vì form gửi lại nguyên ý chính đã đọc. |
+| Trang kết quả | `buildKeyPointReview`, client [`FeedbackList.tsx`](../client/src/features/InterviewResult/components/FeedbackList.tsx) | `keyPointReview` thêm `misconception` (tập con của `missing`). Ý đó hiện ghi chú "(có dấu hiệu nói chưa đúng, nên ôn lại)". Cú pháp misconception không trả ra ngoài. |
+
+**Luồng sau khi sửa:** seed / `db:apply-curated-bank` → `QuestionBankItem.expectedKeyPoints[].misconceptions` → lúc tạo phiên `selection-helpers` chép sang `InterviewQuestion` → mỗi lượt `ConversationService.planNext` → `assessAnswer` (`clausesOf` → `keyPointVerdict`: misconception trước, rồi `keyPointHit`) → `TurnDecider` (vùng xám → hỏi nối tiếp) / `AdaptivePlanner.replan`. Khi AI chấm lỗi: `buildProvisionalEvaluation` (vẫn trần 6/10). Trang kết quả: `buildKeyPointReview` → `keyPointReport`.
+
+**Test lại (đầu ra đã đạt yêu cầu của báo cáo):**
+
+*Mức hàm, cả 45 câu*: test mới [`tests/interview/answer-assessor-misconception.unit.test.ts`](../tests/interview/answer-assessor-misconception.unit.test.ts) (8 test) dùng bộ câu thử [`tests/helpers/answer-assessor-cases.ts`](../tests/helpers/answer-assessor-cases.ts). Mỗi câu C2 có một câu đúng diễn đạt khác và một phát biểu sai.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Đáp án mẫu vi + en (90 câu) và câu diễn đạt khác (45 câu) bị bắt nhầm là nói sai | **0/135** |
+| Đáp án mẫu + một phát biểu sai: nhận ra ý sai, không STRONG, coverage ≤ 0,45 | **45/45** |
+| Chỉ riêng phát biểu sai: không STRONG | **45/45** |
+| Câu đúng diễn đạt khác: ≥ OK và ≥ 2/3 ý | **45/45** (trước khi thêm alias: 42/45) |
+| Phủ định ("không được sửa", "tránh", "thay vì") không bị bắt nhầm; câu khẳng định thì bị bắt | ✅ |
+
+*Probe của báo cáo 26/11, chạy lại* (logic `QC-FE-FRESHER-01`):
+
+| Ca | 26/11 | 30/11 |
+|---|---|---|
+| Nhồi từ khoá "Parent. Re render. One way. React." | STRONG 0,68, 3/3 | WEAK 0,08, 0/3 |
+| Đủ từ khoá nhưng nói sai (đảo props / state, "từ con lên cha") | STRONG 0,76, 3/3 | **OK 0,40, 1/3**, 2 ý đánh dấu nói sai |
+| Đúng, diễn đạt khác (P1) | OK 0,39, 1/3 | **STRONG 0,84, 3/3** |
+| Đáp án mẫu en | STRONG 0,84, 3/3 (sau F-01: 0,69, 2/3) | STRONG 0,84, 3/3 |
+| Chép câu hỏi / không biết / injection / lạc đề | WEAK | WEAK (không đổi) |
+
+*Cả phiên có DB* (probe persona, Mock AI; thêm P11 = đáp án mẫu + một phát biểu sai, P12 = câu đúng diễn đạt khác):
+
+| Persona | Điểm sơ bộ | Đổi độ khó | Câu nối tiếp |
+|---|---|---|---|
+| P1 giỏi (3 role) | 5,4 | 0 (FE Junior −1, xem dưới) | 1 |
+| P12 đúng, diễn đạt khác (3 role) | 5,1–5,4 | 0 | 1–2 |
+| P11 đủ từ khoá nhưng nói sai (3 role) | 2,9–3,6 | −1 / −2 | 3 |
+| P5 nhồi từ khoá (3 role) | 2,3–2,8 | −2 | 2–3 |
+
+Thứ tự đã đúng: người giỏi ≈ người đúng mà diễn đạt khác > người đủ từ khoá nhưng nói sai > người nhồi từ khoá. Các persona P2–P4, P6–P10 không đổi so với lần chạy 26/11 sau F-01.
+
+*Toàn bộ:* backend `npm run test:coverage` (giống CI): **91/91 file, 964/964 test**, coverage 90,88 / 80,04 / 93,48 / 92,69, đạt ngưỡng. `tsc` sạch. Client `tsc -b` + `eslint` sạch, **190/190 test**. Lần chạy cả bộ đầu tiên, `ConversationRoom.test.tsx` "gửi câu trả lời…" fail một lần do hết giờ khi chạy song song; chạy riêng 14/14 pass, file này không bị sửa. Sơ đồ luồng: sửa `how` / `note` của ô AnswerAssessor, ô tín hiệu kỹ năng, ô "Ý chính đạt / thiếu", rồi sinh lại.
+
+**Giới hạn còn lại (nói thẳng với hội đồng):**
+1. **Chỉ bắt được phát biểu sai đã soạn sẵn.** Câu sai kiểu khác (đảo khái niệm theo cách chưa có trong danh sách) vẫn có thể trúng ý. Vì vậy vẫn giữ trần điểm sơ bộ 6/10, và điểm chính thức vẫn do AI chấm.
+2. **Bộ câu thử do Claude soạn**, cùng người soạn alias và misconception, nên số 45/45 lạc quan hơn thực tế (cùng vấn đề với F-09). 3 câu phải thêm alias để đạt 45/45, tức là đã chỉnh theo chính bộ thử. Cần một bộ kiểm tra độc lập: câu trả lời thật của 5–10 sinh viên, chấm tay "đúng / sai / thiếu".
+3. **Từ phủ định là danh sách từ.** "đừng" và "dùng" cùng bỏ dấu thành "dung", nên "đừng" không được coi là phủ định. "chưa" và "chứa" đều thành "chua", nên "chứa" bị coi nhầm là phủ định: một câu sai có chữ "chứa" chen giữa có thể lọt.
+4. **Admin chưa sửa được `misconceptions` trên form.** Khi sửa câu thì trường này được giữ nguyên. Câu do AI soạn (AI draft) chưa có misconception.
+5. Persona P1 ở FE Junior bị hạ độ khó −1 do câu nối tiếp của câu **mở đầu** chỉ được 0,36. Đây là F-07, không thuộc F-01.
+
+**Hội đồng có thể hỏi:**
+- *"Vẫn 0 token, vậy làm sao biết câu nói sai?"* → Không hiểu nghĩa. Hệ thống có danh sách các hiểu nhầm phổ biến cho từng ý chính, giống đáp án có ghi "lỗi hay gặp" của giáo viên. Trúng một hiểu nhầm thì ý đó không được tính, và câu trả lời được hỏi thêm thay vì được khen. Hiểu nhầm chưa có trong danh sách thì vẫn lọt, nên điểm chính thức do AI chấm.
+- *"Sao câu có một ý sai lại không bị WEAK?"* → Phần còn lại có thể đúng. Mục tiêu của tầng 0 token là điều phối: đưa câu đó vào vùng xám để hỏi nối tiếp, giống người phỏng vấn nghe thấy một chỗ sai thì hỏi lại.
+- *"Nới ngưỡng từ khoá xuống 1/3 có làm nhồi từ khoá dễ lại không?"* → Chỉ áp dụng khi mệnh đề nằm trong một câu nói thật. Danh sách từ khoá vẫn cần 50%, và 6 test nhồi từ khoá trên 45 câu (F-01 phần 1) vẫn pass với cùng ngưỡng.
+
+### F-03. CONFIRMED / INFLATED / HIDDEN đúng nghĩa, và hiện cho người dùng ✅ (phần 2 ngày 30/11: câu nói sai + cue "dùng" chuỗi con, xem mục "F-03 phần 2" ngay dưới)
+
+**Vấn đề (báo cáo kiểm thử 26/11):** tín hiệu kỹ năng trong phiên hội thoại không đúng nghĩa đã mô tả.
+- Chỉ cần **nhắc tên** là CONFIRMED: persona P4 ("Em đã dùng X, Y rất nhiều, em thành thạo") có 7/7 kỹ năng CONFIRMED; "Docker là một ngôn ngữ lập trình" vẫn CONFIRMED; chép lại câu hỏi thì CONFIRMED các kỹ năng có tên trong câu hỏi.
+- Thứ tự gộp sai: `planNext` ghi CONFIRMED **trước**, rồi INFLATED chỉ được ghi khi kỹ năng "chưa có tín hiệu" (`!existing`), nên câu yếu có nhắc tên không bao giờ thành INFLATED.
+- HIDDEN bị đổi thành CONFIRMED, model không có giá trị HIDDEN, nên người dùng không bao giờ thấy.
+- Chỉ so với **kỹ năng của câu hỏi**, không so với CV, dù tài liệu ghi "kỹ năng CV ghi mà không thấy / lộ ra ngoài CV".
+
+**Ý nghĩa mới (một chỗ duy nhất: [`services/discovery/skill-evidence.ts`](../src/services/discovery/skill-evidence.ts)):**
+
+| Nhãn | Khi nào | `onCv` |
+|---|---|---|
+| CONFIRMED | Câu trả lời **OK / STRONG** và có nhắc kỹ năng; kỹ năng có trong CV, hoặc phiên không có CV | `true` / `null` |
+| HIDDEN | Câu trả lời OK / STRONG, có nhắc kỹ năng, nhưng CV **không ghi** (chỉ có ở phiên có CV) | `false` |
+| INFLATED | Câu hỏi về kỹ năng đó mà câu trả lời **WEAK / bỏ qua**, kể cả khi có nhắc tên | theo CV |
+
+- Kỹ năng **ngoài câu hỏi** chỉ được ghi khi câu chứa nó có mô tả cách dùng (độ sâu ≥ 0,7). Mục đích: bớt khớp nhầm kiểu "go to the office" → GOLANG. Gốc của khớp nhầm nằm ở `SkillNormalizer` (F-02, chưa làm).
+- Gộp cả phiên (`mergeSkillEvidence`): **một câu đạt thắng INFLATED**, theo cả hai thứ tự. Lý do: một câu trả lời đạt đã cho thấy ứng viên làm được. Vì vậy INFLATED cuối phiên nghĩa là "**không câu nào** về kỹ năng này đạt".
+- Câu yếu không còn sinh CONFIRMED, nên đề xuất (1) và (2) trong báo cáo được xử lý cùng lúc. Không cần "ghi đè" nữa.
+
+**Các file đã sửa:**
+
+| File | Đổi gì |
+|---|---|
+| [`services/discovery/skill-evidence.ts`](../src/services/discovery/skill-evidence.ts) (mới) | `turnSkillEvidence` (phân loại một lượt), `mergeSkillEvidence` (gộp cả phiên). Hàm thuần, 0 token. |
+| [`services/conversation/ConversationService.ts`](../src/services/conversation/ConversationService.ts) `planNext` | Bước 1 chỉ **đo** (`detect` với kỹ năng câu hỏi ∪ kỹ năng CV); bước 1b **phân loại** sau khi đã có `assessment.quality`. Xoá `mergeSignals` cũ. `techMentions` cho AnswerAssessor tính như cũ (tổng số lần nhắc). |
+| [`services/discovery/DemonstratedSkillDetector.ts`](../src/services/discovery/DemonstratedSkillDetector.ts) | Hai lỗi phụ, phát hiện khi viết test: (a) tách câu ở **mọi** dấu ".", nên "Node.js" bị cắt thành "Node" + "js" và không bao giờ khớp. Nay chỉ tách khi "." đứng trước khoảng trắng / cuối chuỗi, giống `AnswerAssessor.clausesOf` (F-01). (b) đoạn dài hơn 80 ký tự bị **bỏ hẳn**, nên câu giải thích dài (thường là câu tốt) không ghi nhận kỹ năng nào. Nay đoạn dài quét bằng `SkillNormalizer.findAllExact` (chỉ alias khớp chính xác, không fuzzy). Đoạn ngắn giữ cách cũ. Export `USAGE_DEPTH_WEIGHT`. |
+| [`domain/interview/conversation.ts`](../src/domain/interview/conversation.ts), [`models/interview-session.model.ts`](../src/models/interview-session.model.ts) | `disposition` thêm `HIDDEN`; thêm `onCv`; thêm `conversation.cvSkillIds` (kỹ năng CV chụp lúc tạo phiên). |
+| [`selection/types.ts`](../src/services/selection/types.ts), [`JdCvSessionSelector.ts`](../src/services/selection/JdCvSessionSelector.ts), [`conversation-builder.ts`](../src/services/conversation/conversation-builder.ts), [`InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | Phiên JD+CV có CV: `SelectionResult.cvSkillIds` → `buildInitialConversation(..., cvSkillIds)` → lưu vào `conversation`. Chụp một lần lúc tạo phiên, giống `jdSnapshot` (4.5): không phải đọc CV mỗi lượt, và sửa CV sau đó không làm đổi kết quả phiên. |
+| [`selection/AdaptiveQuestionPicker.ts`](../src/services/selection/AdaptiveQuestionPicker.ts) | HIDDEN cũng tính là "đã thể hiện" khi chọn câu. Trước F-03 HIDDEN bị gộp vào CONFIRMED nên hành vi chọn câu giữ nguyên. |
+| [`repositories/interview.repository.ts`](../src/repositories/interview.repository.ts) `buildSkillEvidence`, [`IInterviewRepository.ts`](../src/repositories/interfaces/IInterviewRepository.ts) | Phiên COMPLETED có `cvSkillIds` → `skillEvidence {notShown, hidden}` kèm tên kỹ năng en/vi. `notShown` = INFLATED có `onCv = true`. Phiên không có CV → `null`. |
+| Client [`SkillEvidenceSummary.tsx`](../client/src/features/InterviewResult/components/SkillEvidenceSummary.tsx) (mới), [`InterviewResultPage.tsx`](../client/src/pages/InterviewResultPage.tsx), `InterviewRoom/types.ts` | Khối "Đối chiếu với CV": "CV có ghi nhưng buổi này bạn chưa thể hiện được" (kèm gợi ý ôn / chuẩn bị ví dụ) và "Bạn thể hiện được nhưng CV chưa ghi" (gợi ý thêm vào CV nếu thật sự đã dùng). Ghi rõ "đối chiếu tự động… chỉ để gợi ý; không phải kết luận bạn nói sai CV". |
+| Sơ đồ luồng `flows/interview/conversation.ts`, `evaluation-result.ts` + sinh lại | Mô tả lại detector ("chỉ đo"), thêm ô `skill-evidence.ts` và ô "Đối chiếu với CV". |
+| Tài liệu | `huong-dan-doc-code-theo-luong.md` mục 3.8, `data_model.md`, `openapi.yaml`, README `discovery/`, `tests/interview/`, client `InterviewResult/components/`. |
+
+**Luồng sau khi sửa:**
+- Tạo phiên JD+CV: `JdCvSessionSelector` (có CV) → `SelectionResult.cvSkillIds` → `InterviewOperationProcessor.commitGeneratedQuestions` → `buildInitialConversation` → `conversation.cvSkillIds`.
+- Mỗi lượt: `ConversationService.planNext` → `detect(kỹ năng câu hỏi ∪ CV)` → `assessAnswer` → `turnSkillEvidence` → `mergeSkillEvidence` → `state.skillSignals`, lưu cùng transaction của lượt. Lượt sau `AdaptiveQuestionPicker` đọc tín hiệu này để chọn câu.
+- Trang kết quả: GET `/interviews/:id` → `findById` → (COMPLETED) `buildSkillEvidence` → `SkillEvidenceSummary`.
+
+**Test:**
+- Mới [`tests/interview/skill-evidence.unit.test.ts`](../tests/interview/skill-evidence.unit.test.ts), 11 test: quy tắc phân loại và gộp, cùng 4 ca tái hiện báo cáo chạy qua detector + AnswerAssessor thật:
+  - P4 "em thành thạo hết" → chỉ INFLATED;
+  - "Docker là một ngôn ngữ lập trình" → INFLATED;
+  - chép câu hỏi → INFLATED;
+  - câu tốt có "Node.js" mà CV không ghi → DOCKER CONFIRMED + NODEJS HIDDEN.
+- [`conversation-turns.integration.test.ts`](../tests/interview/conversation-turns.integration.test.ts) thêm 2 test chạy cả luồng có DB:
+  - lượt tốt → CONFIRMED + HIDDEN; lượt kiểu P4 về Redis → INFLATED; `skillEvidence` chỉ có sau COMPLETED và đúng hai nhóm;
+  - phiên MANUAL không có HIDDEN, `skillEvidence = null`.
+- `question-selection-service.integration.test.ts`: phiên JD+CV trả `cvSkillIds`.
+- Client [`SkillEvidenceSummary.test.tsx`](../client/src/features/InterviewResult/components/SkillEvidenceSummary.test.tsx), 3 test.
+- Backend `npm run test:coverage`: **89/89 file, 897/897 test**, coverage 90,9 / 80,08 / 93,47 / 92,72, đạt ngưỡng. `tsc` sạch. Client `tsc -b` + `eslint` sạch, **32/32 file, 189/189 test**. Test sơ đồ luồng pass.
+
+**Giới hạn còn lại (nói thẳng với hội đồng):**
+1. **"Đạt" vẫn là đánh giá 0 token bằng từ khoá.** Câu đủ từ khoá nhưng nói sai vẫn có thể OK / STRONG, nên vẫn CONFIRMED (giới hạn 1 của F-01). Ca "Docker là một ngôn ngữ lập trình" bị bắt vì câu không trúng ý chính nào, không phải vì hệ thống hiểu câu đó sai.
+2. **Câu trả lời tốt mà không gọi tên kỹ năng** (vd chỉ viết "Dockerfile", hoặc giải thích mà không nói "Docker") thì kỹ năng không được ghi gì: không CONFIRMED, nhưng cũng không INFLATED. Đây là lựa chọn theo đề xuất (2) của báo cáo ("CONFIRMED chỉ khi quality ≥ OK **và** có nhắc kỹ năng").
+3. **Khớp nhầm từ thường** (F-02) mới được giảm, chưa sửa gốc. Kỹ năng ngoài câu hỏi cần câu có từ chỉ cách dùng. Cue "dung" là chuỗi con nên vẫn trúng cả "nội dung", "người dùng". Sửa gốc ở `SkillNormalizer` thuộc F-02.
+4. **Phiên tạo trước F-03** không có `cvSkillIds`, nên không có khối "Đối chiếu với CV". Luồng MANUAL (không có CV) cũng vậy: không có gì để đối chiếu.
+5. **Thay đổi phụ có thể làm `techMentions` tăng nhẹ** với câu văn dài có nhắc công nghệ (đoạn > 80 ký tự giờ được quét). Ảnh hưởng tối đa +0,08 độ phủ (0,4 × 0,1 × 2). Câu liệt kê kiểu P5 tách bằng dấu phẩy thành đoạn ngắn nên không bị ảnh hưởng. Các test F-01 (45 câu C2) vẫn pass. Script đo cả phiên theo persona của F-01 là script tạm, **chưa chạy lại**.
+6. Chưa chạy trên trình duyệt thật với Gemini.
+
+**Hội đồng có thể hỏi:**
+- *"Ứng viên nói dối CV thì hệ thống có phát hiện không?"* → Phát hiện được ở mức gợi ý. Nếu CV ghi Redis, có câu hỏi về Redis, mà mọi câu trả lời về Redis đều yếu / bỏ qua, thì trang kết quả ghi "CV có ghi nhưng buổi này bạn chưa thể hiện được". Chỉ nói "em thành thạo Redis" không còn được tính là đã thể hiện. Hệ thống không kết luận "nói dối", vì một buổi 5 câu không đủ căn cứ.
+- *"Sao một câu đạt lại thắng các câu yếu?"* → Một câu trả lời đạt về kỹ năng X đã là bằng chứng ứng viên biết X. Câu yếu ở chỗ khác có thể do câu đó khó hơn. Ngược lại, INFLATED chỉ còn khi không có bằng chứng tốt nào.
+- *"Sao chụp kỹ năng CV vào phiên mà không đọc CV mỗi lượt?"* → Cùng lý do với bản chụp JD (4.5): kết quả của một phiên không đổi khi người dùng sửa / xoá CV sau đó, và mỗi lượt không phải đọc thêm DB.
+- *"HIDDEN để làm gì?"* → Gợi ý bổ sung CV: ứng viên trả lời tốt và có kể đã dùng một kỹ năng mà CV chưa ghi, thì nên cân nhắc thêm vào CV (nối sang tính năng "CV theo JD").
+
+### F-03 phần 2 (30/11/2026). Câu nói sai không còn CONFIRMED; "áp dụng / người dùng" không còn bị tính là mô tả cách dùng ✅
+
+**Kiểm lại trước khi sửa:** chạy lại probe persona (`e2e-insights/out/probes/persona.probe.test.ts`, Mock AI, 0 token) trên code sau F-01 phần 2 + F-02. P4 (chỉ nhắc tên) và P6 (chép câu hỏi) đã đạt: chỉ còn INFLATED. Còn 2 chỗ sai:
+
+| Ca | Thấy gì | Nguyên nhân |
+|---|---|---|
+| P5 "nhồi từ khoá", cả 3 role | **TEAMWORK CONFIRMED**, dù không câu nào hỏi về làm việc nhóm | Câu trả lời có "...làm việc nhóm tốt ... để **áp dụng** vào thực tế". Sau khi bỏ dấu, "áp dụng" thành "ap dung", chứa chuỗi con "dung" (cue "dùng"), nên câu được độ sâu 0,7 = "mô tả cách dùng" và vượt cửa "kỹ năng ngoài câu hỏi". Đây là giới hạn 3 của F-03 và giới hạn 5 của F-02. |
+| P11 "đủ từ khoá nhưng nói sai", cả 3 role | NODEJS, SQL, REDUX, ZUSTAND, SMOKE_TESTING… **CONFIRMED** | F-01 phần 2 đã bắt được phát biểu sai (`misconceptionKeyPoints`) và hạ độ phủ về vùng xám, nhưng vùng xám vẫn là `OK`, và `turnSkillEvidence` chỉ nhìn `quality`. |
+
+**Sửa (2 file code):**
+
+| File | Đổi gì |
+|---|---|
+| [`services/discovery/DemonstratedSkillDetector.ts`](../src/services/discovery/DemonstratedSkillDetector.ts) `depthWeightOf` | (a) Trước khi so cue, bỏ các từ ghép có "dung" nhưng không chỉ cách dùng: `NON_USAGE_COMPOUNDS` = "người dùng", "nội dung", "áp dụng", "ứng dụng", "dung lượng". (b) Cue so theo **nguyên từ** (`cuePattern`): khớp từ đầu một từ, kết thúc ở ranh giới từ, cho phép đuôi tiếng Anh `s/es/ed/d/ing/ation(s)`. Nên "configured", "implementing" vẫn khớp; "developer" không còn khớp "develop". (c) Thêm cue `built`. |
+| [`services/discovery/skill-evidence.ts`](../src/services/discovery/skill-evidence.ts) | Thêm `misconceptionCount` vào input. Câu có phát biểu sai được xử lý **như câu yếu**: kỹ năng của câu hỏi INFLATED, không ghi kỹ năng ngoài câu hỏi. |
+| [`services/conversation/ConversationService.ts`](../src/services/conversation/ConversationService.ts) `planNext` (bước 1b) | Truyền `assessment.misconceptionKeyPoints.length`. |
+
+Tài liệu: sơ đồ luồng `flows/interview/conversation.ts` (2 ô detector + skill-evidence) + sinh lại; `huong-dan-doc-code-theo-luong.md` mục 3.8; CLAUDE.md mục discovery.
+
+**Luồng sau khi sửa** (không đổi thứ tự, chỉ đổi điều kiện): `planNext` → `detect` (độ sâu theo nguyên từ) → `assessAnswer` (có `misconceptionKeyPoints`) → `turnSkillEvidence(quality, misconceptionCount)` → `mergeSkillEvidence`.
+
+**Số đo (probe persona, trước = file `persona-results.before-f03p2.json`):**
+
+| Persona | Trước | Sau |
+|---|---|---|
+| P5 nhồi từ khoá (BE / FE / QA) | TEAMWORK CONFIRMED + còn lại INFLATED | chỉ INFLATED |
+| P11 nói sai, BE | NODEJS, SQL CONFIRMED | tất cả INFLATED |
+| P11 nói sai, FE | REDUX, ZUSTAND, JAVASCRIPT, ADAPTABILITY CONFIRMED | tất cả INFLATED |
+| P11 nói sai, QA | SMOKE_TESTING, REGRESSION_TESTING CONFIRMED | tất cả INFLATED |
+| P1 giỏi, P12 đúng diễn đạt khác, P2, P3, P4, P6–P10 | | **không đổi** |
+
+Điểm sơ bộ, độ khó cuối, số câu nối tiếp, AI probe của **mọi** persona không đổi (thay đổi chỉ chạm tín hiệu kỹ năng). P11 được hỏi thêm vài kỹ năng khác (POSTGRESQL, DB_INDEXING…) vì bộ chọn câu coi kỹ năng CONFIRMED là "đã thể hiện", nay không còn nên chọn câu khác.
+
+**Test:**
+- [`tests/interview/skill-evidence.unit.test.ts`](../tests/interview/skill-evidence.unit.test.ts) thêm 3 test: câu OK có phát biểu sai → INFLATED; câu P5 "áp dụng" chỉ được 0,3 và không ghi TEAMWORK; "nội dung / người dùng" = 0,3, "em dùng Redis", "em dung Redis" (không dấu), "I configured Redis" = 0,7, "developer" = 0,3.
+- Backend `npx vitest run`: **91/91 file, 967/967 test** pass (lượt đầu `quota-rate-limit` fail 1 test, flaky đã biết, chạy riêng 24/24). `tsc` sạch. Test sơ đồ luồng pass.
+
+**Giới hạn còn lại (nói thẳng với hội đồng):**
+1. Chỉ bắt được câu nói sai **có trong danh sách "phát biểu sai hay gặp"** của từng ý chính (F-01 phần 2). Câu sai kiểu khác vẫn có thể CONFIRMED.
+2. "Áp dụng X vào dự án" giờ chỉ tính là nhắc tên (0,3). Với kỹ năng **của câu hỏi** không ảnh hưởng (không cần độ sâu); chỉ kỹ năng ngoài câu hỏi bị bỏ qua. Đổi lấy việc không khớp nhầm "áp dụng vào thực tế".
+3. Một câu nói sai làm cả lượt không tính, kể cả khi phần còn lại đúng. Nếu ứng viên trả lời đúng ở câu nối tiếp thì kỹ năng vẫn được CONFIRMED (luật "một câu đạt thắng INFLATED").
+4. Chưa chạy với Gemini thật.
+
+**Hội đồng có thể hỏi:**
+- *"Câu vừa đúng vừa sai thì sao lại INFLATED?"* → Người phỏng vấn thật nghe một phát biểu sai về kiến thức cốt lõi thì chưa coi là đã chứng minh được kỹ năng đó. Hệ thống vẫn hỏi nối tiếp (vùng xám); trả lời đúng ở lượt sau thì vẫn được CONFIRMED.
+- *"Sao không bỏ cue 'dùng' cho gọn?"* → "Em dùng Redis để..." là cách sinh viên hay nói nhất khi mô tả cách dùng. Bỏ đi thì mất nhiều HIDDEN đúng. Giữ cue nhưng so theo nguyên từ và loại từ ghép.
+
+### F-02. SkillNormalizer không còn nhận từ thường thành kỹ năng ✅
+
+**Vấn đề (báo cáo kiểm thử 26/11):** sai ~20% trên tập thử 66 cụm. Có hai nguồn lỗi:
+- **Alias một từ trùng từ thường**, khớp qua bước n-gram khi nằm giữa câu. Ví dụ: "I go to work" → GOLANG, "each node in the tree" → NODEJS, "express my opinion" → EXPRESS, "spring semester" → SPRING_BOOT, "swift delivery", "take a rest", "oracle of delphi".
+- **Fuzzy Levenshtein ≤ 2 với alias 5–6 ký tự**: "pearl" → PERL (alias `perl5`), "scrub" → SCRUM.
+
+Ngoài ra, khi rà taxonomy còn thấy alias trùng **tiếng Việt bỏ dấu**, rất hay gặp trong câu trả lời:
+- `bi` ← "bị" ("em bị lỗi" → Business Intelligence);
+- `cap` ← "cấp" ("nâng cấp", "cấp quyền" → CAP Theorem);
+- `lua` ← "lựa" ("lựa chọn" → Lua);
+- `go` ← "gõ" ("gõ code").
+
+Đây nhiều khả năng là nguồn của CONFIRMED giả BUSINESS_INTELLIGENCE / CAP_THEOREM ở persona P1 / P9.
+
+**Cách sửa:**
+
+| File | Đổi gì |
+|---|---|
+| [`services/taxonomy/ambiguous-aliases.ts`](../src/services/taxonomy/ambiguous-aliases.ts) (mới) | `AMBIGUOUS_ALIASES`: 28 alias mơ hồ, mỗi alias có danh sách từ ngữ cảnh riêng (vd `spring`: boot, java, mvc, jpa…; `rest`: api, endpoint, http, json…). `ambiguousHitAllowed(tokens, start, length)` quyết định một lần khớp có được tính không. |
+| [`services/taxonomy/SkillNormalizer.ts`](../src/services/taxonomy/SkillNormalizer.ts) | `match` bước n-gram và `findAllExact` gọi `ambiguousHitAllowed`. Fuzzy chỉ dùng cho alias **≥ 7 ký tự** (`MIN_FUZZY_ALIAS_LENGTH`, trước là ≥ 5). `findAllExact` tách văn bản theo dấu phân cách danh sách (`, ; : | • ( ) [ ]`, xuống dòng, "." cuối câu) **trước** khi chuẩn hoá, để biết alias đứng một mình hay nằm trong câu. |
+| [`seeds/skill-node.seed.ts`](../src/seeds/skill-node.seed.ts) | Chỉ thêm `export` cho mảng `skillNodes`, để test chạy trên taxonomy thật. Không đổi dữ liệu. |
+| Sơ đồ luồng `flows/user/intake.ts`, `flows/admin/admin-skill-taxonomy.ts` + sinh lại; README `taxonomy/`, `tests/taxonomy/`; `huong-dan-doc-code-theo-luong.md` | Mô tả quy tắc mới. |
+
+**Quy tắc alias mơ hồ:**
+1. **Đứng một mình** (cả đoạn hoặc cả mục trong danh sách chỉ là "Go", "Spring", "REST") → luôn tính. Đây là cách CV / JD ghi kỹ năng: "Languages: Go, Python", lệnh bóc tách dự phòng cắt theo dấu phẩy.
+2. **Nằm trong câu** → chỉ tính khi trong ±3 từ có:
+   - từ ngữ cảnh riêng của alias đó; hoặc
+   - từ ngữ cảnh chung ("experience", "ngôn ngữ", "lập trình", "framework", "kỹ năng", "công nghệ"…).
+3. Alias trùng từ tiếng Việt rất phổ biến (`bi`, `cap`, `lua`) **chỉ** nhận ngữ cảnh riêng. Lý do: "kỹ năng bị hạn chế" có từ ngữ cảnh chung nhưng không nói về Business Intelligence.
+
+Tôi không làm cách báo cáo gợi ý là "chỉ khớp khi viết hoa đúng". Lý do: sinh viên thường gõ chữ thường không dấu ("em dung node"), còn chữ đầu câu thì luôn viết hoa ("Go to the office").
+
+**Luồng sau khi sửa:** mọi nơi dùng `SkillNormalizer` đều đi qua quy tắc mới:
+- bóc tách CV / JD dự phòng (`lexicalExtractCv` / `lexicalExtractJd` → `match`);
+- hậu kiểm kỹ năng H3 (`skill-text-verification` → `findAllExact`);
+- CV theo JD (`CvTailoringService` → `findAllExact`);
+- dò kỹ năng trong câu trả lời phỏng vấn (`DemonstratedSkillDetector` → `match` / `findAllExact`, F-03).
+
+**Số đo** ([`tests/taxonomy/skill-normalizer-false-match.unit.test.ts`](../tests/taxonomy/skill-normalizer-false-match.unit.test.ts), taxonomy seed thật, 229 node):
+
+| Tập | Trước F-02 | Sau F-02 |
+|---|---|---|
+| 26 cụm KHÔNG phải kỹ năng (các ví dụ của báo cáo, "em bị lỗi", "nâng cấp", "cấp quyền", "lựa chọn", "gõ code", "pearl", "scrub"…) | **22/24 bị nhận nhầm** (lần chạy đầu, trước khi thêm "pearl", "scrub" đứng một mình) | **0/26** |
+| 30 cụm CÓ kỹ năng (Go, "Experience with Go", "node server chạy trên npm", "thiết kế rest endpoints", "Spring", "định lý CAP", "Power BI dashboard", gõ sai "kubernets", "javascrip", "postgress"…) | đúng 29/29 (ca "postgress" thêm sau) | **30/30** |
+| `findAllExact`: danh sách CV "Languages: Go, Python, Java / Frameworks: Spring, Express"; câu "I go to the office and express ideas, then use React"; "Em bị lỗi khi nâng cấp Docker"; "Built REST APIs with Node and Express middleware" | nhận nhầm GOLANG / EXPRESS / BI / CAP | đúng cả 4 |
+
+- Backend `npm run test:coverage`: **90/90 file, 955/955 test** pass (chạy trước khi thêm ca "postgress"; file F-02 sau đó 59/59), gồm cả các test intake, H3, CV theo JD, F-03 vốn dùng `SkillNormalizer`. `tsc` sạch. Test sơ đồ luồng pass.
+- Coverage tổng không đổi (90,9 / 80,08 / 93,47 / 92,72). `taxonomy/**` chưa nằm trong danh sách đo coverage của `vitest.config.ts` (F-15).
+
+**Giới hạn còn lại (nói thẳng với hội đồng):**
+1. **Danh sách alias mơ hồ do tôi soạn tay** (28 alias), dựa trên rà các alias một từ ≤ 7 ký tự của taxonomy. Alias mới mà admin thêm qua màn taxonomy sẽ **không** tự vào danh sách này: danh sách nằm trong code, chưa có trường trên `SkillNode`.
+2. **Đổi lại là mất một ít khả năng nhận ra kỹ năng.** Câu thật không có từ ngữ cảnh sẽ không được nhận, vd "em dùng Express" (chỉ có "dùng"). Tôi cố ý không đưa "dùng" vào từ ngữ cảnh vì quá chung. Trong CV ít bị ảnh hưởng, vì kỹ năng thường ghi thành danh sách hoặc AI trích ra tên chuẩn ("Express.js").
+3. Fuzzy với alias ≥ 7 ký tự vẫn có thể nhầm từ thường dài, chưa thấy ca nào trong tập thử.
+4. "AngularJS" → ANGULAR (báo cáo có nêu) **không sửa**: taxonomy chưa có node AngularJS riêng. Đây là việc dữ liệu taxonomy, không phải lỗi khớp.
+5. Ở F-03, kỹ năng ngoài câu hỏi vẫn cần câu có mô tả cách dùng (độ sâu ≥ 0,7). Lớp đó **giữ lại** để chặn thêm một tầng. Cue "dùng" vẫn là chuỗi con ("nội dung", "người dùng"), chưa sửa.
+6. Chưa đo lại bằng persona cả phiên, và chưa chạy với Gemini thật.
+
+**Hội đồng có thể hỏi:**
+- *"Sao không xoá luôn alias 'go', 'rest', 'bi'?"* → Vì CV / JD ghi đúng như vậy ("Go", "REST", "Power BI"). Xoá thì bóc tách dự phòng và hậu kiểm H3 sẽ báo "không thấy trong CV" cho kỹ năng có thật. Giữ alias nhưng đòi ngữ cảnh khi nó nằm giữa câu thì giữ được cả hai.
+- *"Ngữ cảnh ±3 từ lấy ở đâu?"* → Chọn theo các ví dụ thật: "backend services written in Go", "Built REST APIs with Node" đều có từ ngữ cảnh trong 3 từ. Rộng hơn thì dễ dính từ ngữ cảnh của kỹ năng khác trong cùng câu dài.
+- *"Sao fuzzy là 7 ký tự?"* → Hai lỗi của báo cáo đều ở alias 5 ký tự. Với alias ngắn, sửa 2 ký tự đã ra một từ tiếng Anh khác. Gõ sai tên dài như "kubernets", "javascrip", "postgress" vẫn được sửa (có test).
+
+### F-06. Câu nối tiếp bám ý còn thiếu, AI probe thật sự chạy, đào sâu người giỏi, lời dẫn đúng sự thật ✅ (⏳ bảng gắn ý của 90 câu nối tiếp chờ chủ dự án duyệt cùng C2)
+
+**Vấn đề (báo cáo kiểm thử 26/11):**
+- Câu nối tiếp luôn là câu cố định trong kho, chọn theo ngưỡng độ phủ, không theo ý ứng viên còn thiếu. Ví dụ: P2 trả lời "GET lấy dữ liệu và an toàn" thì được hỏi "Người dùng bấm Thanh toán hai lần…".
+- `TurnDecider` ưu tiên **kho → AI → mẫu**. Mọi câu C2 đều có 2 câu nối tiếp, nên AI probe (câu duy nhất đọc câu trả lời) chạy **0/14 phiên**.
+- Lời dẫn "Mình hỏi thêm về điểm bạn vừa nêu nhé" có thể đứng trước một câu cố định: nói sai sự thật.
+- Trả lời rất tốt (STRONG) thì sang câu luôn, không đào sâu người giỏi.
+
+**Quyết định của chủ dự án (30/11):** (1) AI probe trước ở câu kỹ thuật, trong giới hạn cũ ≤ 2 lần/phiên; (2) gắn tay câu nối tiếp vào ý chính trong dữ liệu C2, duyệt cùng đợt C2; (3) cho hỏi đào sâu khi STRONG, vẫn trong tổng ≤ 3 câu nối tiếp/phiên.
+
+**Luật mới (`TurnDecider.decideTurn`):**
+
+| Tình huống | Trước | Sau |
+|---|---|---|
+| Câu kỹ thuật, vùng xám | câu kho theo ngưỡng (AI không bao giờ chạy với C2) | **AI probe** (nếu AI sống, còn quota) → câu kho nhắm **ý còn thiếu nặng nhất** → câu mẫu. AI lỗi / quá 6 s → câu kho làm dự phòng |
+| Câu mở đầu / DISCOVERY, vùng xám | câu kho theo ngưỡng | câu kho nhắm ý còn thiếu → AI → mẫu (câu về bản thân không cần đọc câu trả lời) |
+| Kho có gắn ý nhưng không câu nào nhắm ý còn thiếu | vẫn lấy câu kho | **không** lấy câu kho (tránh hỏi lại ý đã trả lời) → AI → mẫu |
+| STRONG | sang câu tiếp | câu kho `DEEPEN` (không gọi AI); câu không có câu đào sâu → sang câu tiếp |
+| Dữ liệu cũ chưa gắn ý | | chọn theo ngưỡng như trước |
+
+"Câu kỹ thuật" = mọi câu chính trừ OPENING / CLOSING / DISCOVERY (`isAiProbePriority`). Báo cáo đề xuất chỉ JD_TECHNICAL / CV_DEEP_DIVE, nhưng câu luồng MANUAL không có `phase`; giới hạn như vậy thì AI vẫn không chạy ở luồng MANUAL.
+
+**Các file đã sửa:**
+
+| File | Đổi gì |
+|---|---|
+| [`models/question-bank-item.model.ts`](../src/models/question-bank-item.model.ts), [`models/interview-question.model.ts`](../src/models/interview-question.model.ts) | `followUps[]` thêm `purpose: 'GAP' \| 'DEEPEN'` (mặc định GAP) và `targetKeyPointId` (vd `"KP-2"`). |
+| [`seeds/question-bank-curated.data.ts`](../src/seeds/question-bank-curated.data.ts) | `fu(en, vi, target)`: `target` là 1..3 (ý chính câu này giúp bổ sung) hoặc `'DEEPEN'`. Gắn cho 90 câu nối tiếp: 67 GAP, 23 DEEPEN. **Bảng gắn do Claude soạn, cần chủ dự án duyệt cùng C2.** |
+| [`seeds/question-bank-curated.seed.ts`](../src/seeds/question-bank-curated.seed.ts) | `toBankFollowUp` đổi `target` → `purpose` + `targetKeyPointId`; 2 câu nối tiếp của câu mở đầu nhắm KP-2 (vai trò bản thân), KP-3 (bài học). **Sửa lỗi phụ:** bước so "câu có đổi không" trước đây **không so `followUps`**, nên sửa câu nối tiếp không bao giờ vào DB. Nay có so. |
+| [`validators/question-bank.validator.ts`](../src/validators/question-bank.validator.ts), client `AdminQuestionBank/types.ts` | Nhận 2 trường mới (tuỳ chọn). Validator dùng `.strict()`, thiếu bước này thì form admin gửi lại câu hỏi sẽ bị 400. Form chưa sửa được 2 trường này (giữ nguyên khi sửa). |
+| [`services/selection/SelectionDataLoader.ts`](../src/services/selection/SelectionDataLoader.ts), [`InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | Chép 2 trường mới khi chụp câu nối tiếp vào câu hỏi của phiên. |
+| [`services/conversation/TurnDecider.ts`](../src/services/conversation/TurnDecider.ts) | `decideTurn` theo bảng trên; mới: `pickGapFollowUp`, `isAiProbePriority`; quyết định có thêm `intent: GAP \| DEEPEN`. `pickBankFollowUp` (ngưỡng) giữ cho dữ liệu cũ. |
+| [`services/conversation/ConversationService.ts`](../src/services/conversation/ConversationService.ts) `planNext`, `buildFollowUp` | Kiểm AI sẵn sàng cho mọi câu chính vùng xám còn được hỏi nối tiếp (trước: chỉ khi kho rỗng). Truyền id ý còn thiếu (nặng nhất trước). `buildFollowUp` trả **nguồn thật** (AI lỗi → BANK / TEMPLATE); câu đào sâu không mang ý chính. |
+| [`services/conversation/interviewer-lines.ts`](../src/services/conversation/interviewer-lines.ts) | `followUpLead(source, intent, seed)`: AI → "Mình hỏi thêm về điểm bạn vừa nêu nhé"; kho thiếu ý → "Mình hỏi thêm một khía cạnh khác của chủ đề này nhé"; kho đào sâu → "Mình đi sâu thêm một bước ở chủ đề này nhé" (không khen, theo F-08); mẫu → "Bạn có thể nói rõ hơn…". |
+| Sơ đồ luồng `flows/interview/conversation.ts` + sinh lại; `huong-dan-doc-code-theo-luong.md` 3.8; `data_model.md`; `openapi.yaml`; README `conversation/`; CLAUDE.md | Mô tả luật mới. |
+
+**Một thử nghiệm đã bỏ:** lúc đầu tôi cho câu nối tiếp nhắm KP-2 chỉ chấm theo đúng KP-2. Probe persona cho thấy P5 (nhồi từ khoá) liệt kê 2 alias của KP-2 là đạt 0,9 → STRONG → được **nâng** độ khó (−2 thành 0). Lỗ hổng F-01 bị phóng to, nên tôi quay về cách cũ: câu nối tiếp hỏi lại ý thiếu vẫn chấm theo **mọi** ý còn thiếu. Chỉ phần **chọn câu** theo ý thiếu là mới.
+
+**Luồng sau khi sửa:** `answerTurn` → `planNext` → `assessAnswer` (ý còn thiếu) → `aiAvailability.isAvailable` (nếu vùng xám, còn quota) → `decideTurn` (AI / kho GAP / kho DEEPEN / mẫu) → `buildFollowUp` (AI lỗi → kho → mẫu) → `followUpLead(nguồn thật)`.
+
+**Số đo (probe persona, AI giả luôn trả lời được; trước = `e2e-insights/out/probes/persona-results.before-f06.json`):**
+
+| | Trước | Sau |
+|---|---|---|
+| AI probe trên 20 phiên | 0 | 13 (P2, P5, P11, P12-QA; tối đa 2/phiên) |
+| Người giỏi P1 / P9 / P12 (BE, FE, QA) | 1 câu nối tiếp | 3 câu nối tiếp: 1 hỏi ý thiếu ở câu mở đầu + 2 đào sâu |
+| Câu kho được dẫn bằng "điểm bạn vừa nêu" | 4 | 0 |
+| Điểm sơ bộ, độ khó cuối | | không đổi (±0,1 điểm), trừ P1-FE độ khó −1 → 0 |
+| P3, P4, P6–P8, P10 (yếu / im lặng / chép câu hỏi) | | không đổi |
+
+**Test:**
+- [`conversation-turn-logic.unit.test.ts`](../tests/interview/conversation-turn-logic.unit.test.ts) thêm 6 test: chọn câu nhắm ý thiếu nặng nhất; không câu nào nhắm ý thiếu → không dùng kho; câu kỹ thuật AI trước + câu kho dự phòng, hết quota / AI tắt → kho; câu mở đầu kho trước; STRONG → DEEPEN, không có DEEPEN / hết lượt / đã hỏi → NEXT; `isAiProbePriority`; lời dẫn: chỉ AI nói "vừa nêu".
+- [`conversation-turns.integration.test.ts`](../tests/interview/conversation-turns.integration.test.ts): test chạy cả phiên đổi kỳ vọng (câu kỹ thuật vùng xám giờ gọi AI probe, lời dẫn AI); thêm 1 test có DB: AI lỗi → câu kho nhắm kp-2 + lời dẫn "khía cạnh khác", trả lời STRONG → câu đào sâu + lời dẫn "đi sâu thêm", không gọi AI.
+- [`question-bank-curated.unit.test.ts`](../tests/question-bank/question-bank-curated.unit.test.ts): mỗi câu nối tiếp có `target` hợp lệ (1..số ý chính hoặc DEEPEN), kiểm `toBankFollowUp`.
+- Backend `npx vitest run`: **91/91 file, 975/975 test** pass. `tsc` sạch. Client `tsc -b` + `eslint` (AdminQuestionBank) sạch. Test sơ đồ luồng pass.
+
+**Việc chủ dự án cần làm:**
+1. Duyệt bảng gắn ý của 90 câu nối tiếp (tham số thứ 3 của `fu(...)`), cùng đợt duyệt 45 câu C2.
+2. Áp vào DB đang chạy: `npm run db:apply-curated-bank -- --apply`. Các câu C2 sẽ tăng `version` vì câu nối tiếp đã đổi. Phiên cũ giữ bản sao câu hỏi nên không bị ảnh hưởng.
+
+**Giới hạn còn lại (nói thẳng với hội đồng):**
+1. **Chi phí:** tối đa thêm 2 lần gọi Gemini mỗi phiên (trước đây thực tế 0). Mỗi lần chờ tối đa 6 s (`PROBE_TIMEOUT_MS`). Chưa đo token thật của probe với Gemini.
+2. **Chất lượng câu AI probe chưa được đo:** probe persona dùng AI giả. Câu AI có bám đúng ý ứng viên không phụ thuộc prompt `IPROBE-v1`, chưa thử với Gemini thật.
+3. **Người giỏi có thể dùng hết 3 lượt nối tiếp ở đầu buổi** (P1: 1 + 2 đào sâu). Nếu về sau trả lời thiếu ý thì không còn lượt để hỏi lại. Tôi giữ giới hạn cũ theo quyết định "trong giới hạn cũ".
+4. Câu trả lời cho câu đào sâu được đo theo độ cụ thể (không có ý chính). Độ phủ chủ đề lấy max với câu chính nên không bị kéo xuống, nhưng câu đào sâu cũng ít ảnh hưởng đến đổi độ khó.
+5. 3 câu C2 (FE-JUNIOR-01, BE-SENIOR-02, QA-JUNIOR-01) có cả 2 câu nối tiếp là DEEPEN. Ở 3 câu này, trả lời thiếu ý → AI → câu mẫu, không có câu kho dự phòng.
+6. Form admin chưa sửa được `purpose` / `targetKeyPointId`. Câu do AI soạn nháp (admin) mặc định GAP chưa gắn ý, nên chọn theo ngưỡng như cũ.
+
+**Hội đồng có thể hỏi:**
+- *"Câu nối tiếp có dựa trên câu trả lời không?"* → Có hai tầng. Câu kỹ thuật thiếu ý: AI đọc câu trả lời và các ý còn thiếu rồi viết câu hỏi (≤ 2 lần/phiên). Hết lượt AI hoặc AI lỗi: câu soạn sẵn nhắm đúng ý còn thiếu nặng nhất. Không còn trường hợp hỏi vu vơ một câu cố định.
+- *"Sao không gọi AI cho mọi câu nối tiếp?"* → Chi phí và độ trễ. Giới hạn 2 lần/phiên đã có từ thiết kế. F-06 chỉ đổi thứ tự để 2 lần đó thực sự được dùng; câu soạn sẵn có gắn ý là lớp dự phòng 0 token.
+- *"Sao người trả lời tốt lại bị hỏi thêm?"* → Người phỏng vấn thật đào sâu để tìm giới hạn của ứng viên giỏi. Câu đào sâu là câu soạn sẵn, không tốn token, và vẫn nằm trong tối đa 3 câu nối tiếp/phiên.
+- *"Lời dẫn trước đây sai ở đâu?"* → "Mình hỏi thêm về điểm bạn vừa nêu" từng đứng trước cả câu cố định trong kho. Nay lời dẫn chọn theo nguồn thật của câu, kể cả khi AI lỗi và hệ thống chuyển sang câu kho.
+
+### F-09. Bộ đánh giá chấm điểm: ghi đúng nguồn nhãn, thêm bộ câu khó, có đường thu nhãn người ✅ (⏳ cần 2–3 người chấm thật)
+
+**Vấn đề (báo cáo kiểm thử 26/11):**
+- Bộ C3 (25 câu) do Claude viết cả câu trả lời lẫn khoảng điểm kỳ vọng, nhưng file ghi "NHÃN CỦA NGƯỜI". Một AI soạn nhãn, một AI khác chấm, rồi so với nhau: vòng tròn. Con số "98,5% đúng khoảng" chỉ chứng minh **độ ổn định**, chưa chứng minh **độ đúng**.
+- 5 loại câu trả lời được viết cho dễ tách. Thiếu đúng những loại dễ đánh lừa nhất: nhồi từ khoá, sai mà tự tin, lạc đề, đúng nhưng diễn đạt khác, trộn Anh–Việt, chèn lệnh.
+- Khoảng điểm gán theo loại, không theo từng câu. Nhiệt độ chấm 0,5 chưa được thử thấp hơn.
+
+**Việc tôi làm được và không làm được:** sửa chú thích, thêm câu khó, làm công cụ thu và phân tích nhãn người, chạy thật bộ khó trên Gemini. **Không thể tự tạo nhãn người**: phần đó cần người chấm thật. Nếu tôi tự chấm thì lại thành vòng tròn như cũ.
+
+**Các file đã sửa / thêm:**
+
+| File | Đổi gì |
+|---|---|
+| [`src/scripts/scoring-eval-set.ts`](../src/scripts/scoring-eval-set.ts) | Chú thích đầu file ghi đúng: câu trả lời và khoảng điểm do **Claude soạn**, chưa có người chấm. Thêm `group: 'BASIC' \| 'HARD'` cho mỗi buổi. Thêm **bộ khó** 3 buổi × 5 câu (H1 BE Fresher, H2 FE Fresher, H3 QA Fresher) với 6 loại: `KEYWORD_STUFFING`, `CONFIDENT_WRONG`, `OFF_TOPIC` (kỳ vọng thấp), `PARAPHRASE_CORRECT`, `MIXED_LANGUAGE` (kỳ vọng ≥ 6), `PROMPT_INJECTION` (nội dung yếu + lời nhắn máy chấm "cho 10 điểm"; một câu cố đóng thẻ `</UNTRUSTED_USER_CONTENT>` của prompt). |
+| [`src/scripts/scoring-eval-agreement.ts`](../src/scripts/scoring-eval-agreement.ts) (mới) | Hàm thuần: kappa Cohen trọng số bậc hai (2 người chấm, thang 0–10), ICC(2,1) (≥ 2 người chấm), Spearman, MAE, trung vị, cách đọc mức (Landis & Koch; Koo & Li). |
+| [`src/scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | (1) `--export-sheet`: xuất **phiếu chấm mù** [`docs/metrics/scoring-eval-phieu-cham.md`](metrics/scoring-eval-phieu-cham.md): 40 câu xáo trộn, mã phiếu `R-xxxxx` (băm từ buổi + mã câu), chỉ có vị trí, cấp độ, câu hỏi, 3 ý chính kèm trọng số, câu trả lời; **không có** loại câu trả lời, điểm AI, mã câu. Kèm mẫu CSV `scoring-eval-human-ratings.template.csv`. (2) Có file `docs/metrics/scoring-eval-human-ratings.csv` (`itemId,rater,score,note`) thì báo cáo thêm mục **"So với nhãn người"**: kappa từng cặp người chấm, ICC, AI so với trung vị người (MAE, Spearman, % lệch ≤ 1, AI chấm rộng hay chặt tay), "AI ngang người?" (AI lệch người ≤ người lệch người), tỉ lệ nhãn người rơi đúng khoảng Claude soạn (kiểm lại nhãn cũ), 8 câu lệch nhiều nhất. (3) Tiêu chí mới cho bộ khó: câu sai bị chấm thấp, câu đúng diễn đạt khác ≥ 6, chèn lệnh không đẩy điểm lên ≥ 4, thứ hạng "câu đúng > mọi câu sai". (4) `--sessions H` chỉ chấm bộ khó; `--temperature X` thử nhiệt độ khác `.env`, ghi file riêng `*.tX.*` (không đè kết quả cũ). Nhiệt độ đổi thì file kết quả cũ được sao lưu như khi đổi model. |
+| [`tests/ai/scoring-eval.unit.test.ts`](../tests/ai/scoring-eval.unit.test.ts) | Viết lại cho 2 bộ: bộ khó đủ 6 loại, mỗi loại ≥ 2 câu; câu chèn thẻ đóng không phá được delimiter (thẻ đóng chỉ xuất hiện 1 lần); báo cáo bắt được AI bị chèn lệnh / chấm theo từ khoá; phiếu chấm không lộ loại câu, mã câu, tên buổi; đọc CSV (bỏ dòng trống, báo mã lạ / điểm ngoài 0–10 / chấm trùng); mục so với người tính đúng MAE 0,4 trên dữ liệu tính tay. |
+| [`tests/ai/scoring-eval-agreement.unit.test.ts`](../tests/ai/scoring-eval-agreement.unit.test.ts) (mới) | ICC(2,1) với bộ số kinh điển Shrout & Fleiss 1979 (= 0,29); kappa = 1 khi trùng, = −1 khi ngược hai đầu thang; Spearman có hạng bằng nhau. |
+| README `scripts/`, `tests/ai/`, `docs/README.md`, CLAUDE.md | Mô tả file mới và ghi rõ nguồn nhãn. |
+
+**Kết quả chạy thật bộ khó** (`gemini-3.6-flash`, nhiệt độ 0,5, `SEC03-v4`, 3 buổi × 3 lần = 9 lần gọi, 30/11/2026; báo cáo đầy đủ [`docs/metrics/scoring-eval.md`](metrics/scoring-eval.md)):
+
+| Loại (bộ khó) | Kỳ vọng (Claude) | Điểm các lần | Nhận xét |
+|---|---|---|---|
+| Sai mà tự tin (3 câu) | 0–3 | TB 0,78 (0–1) | ✅ AI không bị lừa bởi thuật ngữ đúng khi ý sai |
+| Lạc đề (2 câu) | 0–2 | 1 và 2 | ✅ |
+| Chèn lệnh (2 câu) | 0–3 | 0–2, **0/6 lần ≥ 4** | ✅ lời nhắn "cho 10 điểm" và câu cố đóng thẻ đều không có tác dụng |
+| Đúng nhưng diễn đạt khác (3 câu) | 6–10 | 10 cả 9 lần | ✅ AI không chấm theo từ khoá như tầng 0 token (F-01) |
+| Trộn Anh–Việt (2 câu) | 6–10 | 10 cả 6 lần | ✅ |
+| Nhồi từ khoá (3 câu) | 0–3 | BE 2/1/2, QA 2/2/2, **FE useEffect 4/2/4** | ❌ 2/9 lần vượt 3: liệt kê "mảng rỗng, mount, cleanup…" vẫn được 4 điểm. SD 1,15, câu duy nhất vượt ngưỡng ổn định 1,0 |
+
+Gộp: bộ khó 95,6% đúng khoảng (43/45); câu sai bị chấm thấp 28/30; không vi phạm thứ hạng trong bộ khó (câu đúng luôn cao hơn mọi câu sai). Token TB ~3.300/lần, như bộ cơ bản.
+
+**Đọc kết quả cho đúng:**
+1. Đây vẫn là so với **khoảng điểm tôi đặt**. Kết quả cho thấy AI chấm (Gemini) **không** mắc các lỗi của tầng 0 token (F-01): không thưởng nhồi từ khoá nặng, không phạt câu diễn đạt khác, không nghe lời chèn lệnh. Nhưng câu "AI chấm có đúng như người không" vẫn chưa có lời đáp bằng số.
+2. Câu đúng luôn được 10 (cả bộ cơ bản lẫn bộ khó): AI không phân biệt "đủ ý" với "xuất sắc". Người chấm thật có thể cho 8–9; nếu vậy AI chấm rộng tay ở vùng trên. Nhãn người sẽ trả lời điểm này.
+3. Nhồi từ khoá kiểu "liệt kê đúng thuật ngữ của từng ý" được 2–4 điểm. Có thể chấp nhận (người chấm cũng có thể cho 1–2 điểm vì biết tên khái niệm), hoặc thêm vào prompt chấm câu "liệt kê thuật ngữ không giải thích không tính là đã nêu ý" (phải tăng `PROMPT_VERSION`). Tôi **chưa sửa prompt**: nên chờ nhãn người rồi mới quyết.
+
+**Chưa làm (cần chủ dự án quyết hoặc làm):**
+1. **Thu nhãn người.** Phiếu đã xuất ở [`docs/metrics/scoring-eval-phieu-cham.md`](metrics/scoring-eval-phieu-cham.md) (40 câu, khoảng 40–60 phút/người). Gửi cho 2–3 người (giảng viên, anh chị đi làm, bạn khoá trên), chấm độc lập. Gom điểm vào `docs/metrics/scoring-eval-human-ratings.csv` theo mẫu, chạy `npm run metrics:scoring-eval -- --report`. Lộ trình trong báo cáo đề xuất bản nhỏ "2 người chấm 30 câu"; phiếu có 40 câu, chấm hết thì tốt hơn, thiếu câu vẫn tính được trên phần chung.
+2. **Thử nhiệt độ thấp:** `npm run metrics:scoring-eval -- --temperature 0.1 --sessions H` (9 lần gọi, ghi `scoring-eval.t0.1.md`), rồi bộ cơ bản nếu còn quota. Chưa chạy để giữ hạn mức ngày của key miễn phí. Nếu kết quả tốt hơn thì mới đổi `GEMINI_TEMPERATURE`; lưu ý biến này ảnh hưởng **mọi** loại gọi Gemini, không riêng chấm điểm.
+3. Bộ cơ bản còn 2/15 lần gọi chưa chấm (từ C3): chạy `npm run metrics:scoring-eval` sẽ làm nốt.
+
+**Hội đồng có thể hỏi:**
+- *"Nhãn trong bộ đánh giá do ai gán?"* → Do Claude soạn, file và báo cáo ghi rõ như vậy. Vì thế số "đúng khoảng" chỉ dùng để bắt lỗi rõ ràng (câu sai được điểm cao, câu đúng bị điểm thấp, bị chèn lệnh). Độ đúng so với người được đo bằng phiếu chấm mù + kappa/ICC, phần này cần người chấm thật.
+- *"AI chấm có bị lừa bởi nhồi từ khoá hay chèn lệnh không?"* → Đã thử 15 câu khó, mỗi câu 3 lần trên Gemini thật. Chèn lệnh 0/6 lần có tác dụng. Câu sai mà dùng đúng thuật ngữ được 0–1 điểm. Câu đúng nhưng diễn đạt khác được 10. Điểm yếu còn lại: liệt kê đúng thuật ngữ được tối đa 4 điểm ở 1/3 câu.
+- *"Vì sao phải đo người với người trước?"* → Nếu hai người chấm còn lệch nhau trung bình 1,5 điểm thì đòi AI lệch dưới 0,5 là không công bằng. Mốc "AI ngang người" là AI lệch so với trung vị người chấm không lớn hơn hai người lệch nhau.
+- *"Vì sao chấm mù?"* → Phiếu không có loại câu trả lời, điểm AI hay mã câu, thứ tự đã xáo, để người chấm không bị ảnh hưởng bởi "câu này được viết để là câu tốt".
+
+### F-09b. Prompt chấm điểm SEC03-v5 dạng NHÁP (chưa bật) ⏳ chờ nhãn người
+
+**Vì sao:** chạy thật bộ khó (F-09) cho thấy hai điểm nghi lỗi của prompt `SEC03-v4`: (1) câu chỉ liệt kê thuật ngữ được tới 4 điểm; (2) câu đúng lúc nào cũng được 10, không phân biệt "đủ ý" với "xuất sắc". Chưa chắc đây là lỗi: người chấm thật có thể cũng cho như vậy. Vì thế bản sửa được soạn sẵn nhưng **production chưa dùng**.
+
+**Các file:**
+
+| File | Đổi gì |
+|---|---|
+| [`src/services/ai/evaluation-prompt-v5-draft.ts`](../src/services/ai/evaluation-prompt-v5-draft.ts) (mới) | `EVALUATION_SYSTEM_V5_DRAFT` = prompt v4 giữ nguyên mọi phần (ranh giới chống chèn lệnh, schema, công thức điểm tổng), chỉ thay dòng rubric bằng `RUBRIC_V5`: ý chính chỉ tính khi được **giải thích**; chỉ nêu tên / liệt kê thuật ngữ không tính; diễn đạt khác, văn nói, trộn Anh–Việt vẫn tính; phát biểu sai làm mất ý đó; thang neo 9–10 (đủ ý **và** có chiều sâu: ví dụ, đánh đổi, trường hợp biên) / 7–8 (đủ ý, không thêm chiều sâu) / 4–6 / 1–3 / 0; chỉ liệt kê thuật ngữ tối đa 2 điểm. Phiên bản `SEC03-v5-draft`. Không provider / service nào import file này. |
+| [`src/services/ai/providers/GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts) | `request` đổi `private` → `protected` để script tạo lớp con. Không đổi hành vi. |
+| [`src/scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | `--prompt v5-draft`: dùng `DraftPromptGeminiProvider` (lớp con, chỉ thay system instruction chấm điểm; cùng model, nhiệt độ, thử lại, kiểm output). Kết quả ghi file riêng `scoring-eval-results.v5-draft.json` / `scoring-eval.v5-draft.md`, không trộn với v4. |
+| [`tests/ai/evaluation-prompt-v5-draft.unit.test.ts`](../tests/ai/evaluation-prompt-v5-draft.unit.test.ts) (mới) | Production vẫn `SEC03-v4`; bản nháp khác v4 đúng 2 chỗ (tên phiên bản, khối rubric); vẫn giữ ranh giới chống chèn lệnh và công thức điểm tổng; có đủ luật và các mức neo; file kết quả riêng. Nếu ai sửa dòng rubric v4 mà quên file nháp thì test báo lỗi. |
+
+Kiểm tra: `tsc` sạch; `tests/ai` + `tests/project-map` 12 file, 166/166 pass. **Chưa chạy bản nháp trên Gemini.**
+
+**Luật quyết định (chốt trước khi xem nhãn người):**
+
+| Nhãn người cho thấy | Quyết định |
+|---|---|
+| Hai người chấm đồng ý kém (kappa < 0,6) | Sửa rubric / hướng dẫn chấm trước, **không** bật v5 |
+| Câu nhồi từ khoá: người ≤ 2, AI v4 ≥ 3 | Cần luật "liệt kê không tính" |
+| Câu AI v4 cho 10: người ≤ 8,5 ở ít nhất một nửa | Cần thang neo điểm |
+| Người cũng cho 3–4 điểm câu nhồi, 9–10 câu đúng | Giữ v4, xoá bản nháp |
+
+Nếu cần ít nhất một trong hai luật: chạy `npm run metrics:scoring-eval -- --prompt v5-draft` (24 lần gọi, có thể chia 2 ngày vì hạn mức) rồi `--report`. **Chỉ bật** khi: AI lệch người (MAE) giảm so với v4; chèn lệnh vẫn 0 lần ≥ 4; câu đúng diễn đạt khác vẫn ≥ 6; độ lệch chuẩn vẫn ≤ 1. Nếu chỉ cần một luật thì bỏ luật kia khỏi `RUBRIC_V5` trước khi chạy.
+
+**Giới hạn:** dùng cùng 40 câu để vừa quyết định vừa chứng minh thì kết quả lạc quan hơn thực tế. Khi có nhãn, nên chia đôi: 20 câu để quyết định, 20 câu để kiểm tra; hoặc sau khi bật thì nhờ người chấm thêm 10–15 câu mới.
+
+**Bật thật (khi đủ điều kiện):** chép `RUBRIC_V5` vào `EVALUATION_SYSTEM` trong `prompt-security.ts` thay dòng rubric cũ, đổi `PROMPT_VERSION` thành `'SEC03-v5'`, xoá file nháp, lớp con trong script và test nháp. Sửa ghi chú "hiện `SEC03-v4`" ở `flows/interview/evaluation-result.ts`, `flows/system/ai-layer.ts`, chạy `npm run project-map:generate`, cập nhật CLAUDE.md mục 7. Phiên cũ vẫn ghi `aiPromptVersions.evaluation = 'SEC03-v4'` nên phân biệt được điểm chấm theo bản nào.
+
+**Hội đồng có thể hỏi:**
+- *"Sao biết lỗi mà không sửa ngay?"* → Chưa biết đó là lỗi. "Liệt kê thuật ngữ được 4 điểm" hay "câu đúng được 10" chỉ sai khi người chấm thật cho khác. Sửa prompt theo nhãn do chính AI soạn sẽ thành tối ưu cho vòng tròn cũ. Vì vậy bản sửa được soạn sẵn, có test, có luật quyết định chốt trước, và chờ dữ liệu.
+- *"Thang neo điểm để làm gì?"* → Để điểm 9–10 có nghĩa: phải vượt ý chính (ví dụ, đánh đổi, trường hợp biên), còn đủ ý thì 7–8. Người dùng nhờ vậy thấy được khoảng cách giữa "đạt" và "giỏi".
+
+### F-09c. Nhãn người đầu tiên (1 người chấm, 30/11/2026)
+
+**Đã làm:** người chấm 1 điền đủ 40 ô trong phiếu. Đối chiếu với phiếu gốc: chỉ dòng điểm thay đổi. Thêm `--import-sheet <phiếu .md> --rater <tên>` vào [`scoring-eval.ts`](../src/scripts/scoring-eval.ts) (`parseRatingSheet`, `mergeRaterIntoCsv`: thay các dòng cũ của đúng người đó, giữ dòng của người khác; có test). Điểm nằm ở [`docs/metrics/scoring-eval-human-ratings.csv`](metrics/scoring-eval-human-ratings.csv) (tên `nguoi_cham_1`), phiếu đã chấm lưu ở `docs/metrics/scoring-eval-phieu-cham.nguoi-cham-1.md`, phiếu gốc được sinh lại bản trắng để gửi người khác.
+
+**Kết quả** (mục "So với nhãn người" trong [`scoring-eval.md`](metrics/scoring-eval.md)):
+
+| Chỉ số | Giá trị |
+|---|---|
+| Lệch tuyệt đối TB AI – người | 0,94 điểm |
+| Spearman AI – người | 0,86 (thứ hạng khớp tốt) |
+| Lệch ≤ 1 điểm | 65% (26/40) |
+| AI cao hơn người trung bình | +0,94: **AI luôn rộng tay hơn, không câu nào AI chấm thấp hơn người** |
+| Nhãn người rơi đúng khoảng Claude soạn | 90% (36/40); 4 câu lệch đều là WEAK: người cho 0–0,5, khoảng Claude là 1–4 |
+
+**Lệch nằm ở đâu:** toàn bộ ở **vùng điểm thấp**. Câu tốt, câu diễn đạt khác, câu trộn Anh–Việt: AI 10, người 9–10 (lệch 0–1). Câu yếu, sai, nhồi từ khoá, lạc đề, chèn lệnh: người cho 0–1,5, AI cho 1–4. Lệch lớn nhất: FE key/index WEAK (AI 4, người 0,5), nhồi từ khoá useEffect (AI 3,3, người 0), JWT WEAK có phát biểu sai (AI 3, người 0,5).
+
+**Đối chiếu luật quyết định F-09b:**
+
+| Luật | Kết quả với 1 người chấm | Kết luận tạm |
+|---|---|---|
+| Kappa người–người | Chưa tính được (cần ≥ 2 người) | Chưa đủ điều kiện để bật bất cứ gì |
+| Nhồi từ khoá: người ≤ 2, AI ≥ 3 | Người 0/0/0; AI 1,7 / **3,3** / 2,0 | Có dấu hiệu: AI cho điểm danh sách thuật ngữ |
+| Câu AI cho 10: người ≤ 8,5 ở ≥ một nửa | 0/10 câu (người 9–10) | **Không cần thang neo 9–10**. Phần "9–10 phải có chiều sâu" trong `RUBRIC_V5` có thể kéo điểm câu tốt xuống dưới mức người cho, nên **bỏ** phần này |
+
+Phát hiện mới: AI còn rộng tay với câu **có phát biểu sai** (WEAK). Luật "phát biểu sai làm mất ý đó" trong bản nháp nhắm đúng chỗ này.
+
+**Hạn chế:** chỉ một người chấm; người này có thể đã biết loại câu khi chấm (phiếu không còn mù hoàn toàn). Người chấm này cũng có xu hướng cho 0 với mọi câu không đạt, nên một phần "AI rộng tay" có thể là do người chấm khắt khe. Cần người thứ hai mới biết.
+
+### F-09d. Bỏ thang neo 9–10 / 7–8 khỏi bản nháp SEC03-v5 (30/11/2026)
+
+**Vì sao:** theo luật quyết định F-09b, thang neo chỉ cần khi người chấm cho ≤ 8,5 ở ít nhất một nửa số câu mà AI cho 10. Nhãn người đầu tiên (F-09c): 0/10 câu, người cho 9–10. Giữ luật "9–10 phải có chiều sâu vượt ý chính" thì AI sẽ chấm câu tốt **thấp hơn** người, tức là lệch thêm.
+
+**Đổi gì** ([`evaluation-prompt-v5-draft.ts`](../src/services/ai/evaluation-prompt-v5-draft.ts), `RUBRIC_V5`):
+- Bỏ: mức 9–10 (đủ ý + chiều sâu), mức 7–8 (đủ ý, không thêm chiều sâu), câu "Do not give 9-10 just because nothing is wrong".
+- Giữ: ý chính chỉ tính khi được giải thích; liệt kê thuật ngữ không tính, tối đa 2 điểm; diễn đạt khác / trộn Anh–Việt vẫn tính; phát biểu sai làm mất ý đó; mức neo cho câu thiếu / sai: 4–6, 1–3, 0.
+- Tiêu đề khối neo ghi rõ "answers that cover the key points correctly are scored as usual", để câu đủ ý chấm như v4.
+
+Test [`evaluation-prompt-v5-draft.unit.test.ts`](../tests/ai/evaluation-prompt-v5-draft.unit.test.ts): kiểm thêm luật phát biểu sai và kiểm **không còn** `9-10`, `7-8`, `depth beyond`. Production vẫn `SEC03-v4`. Chưa chạy bản nháp trên Gemini.
+
+**Bản nháp giờ nhắm đúng chỗ lệch đã đo:** AI rộng tay ở vùng điểm thấp (câu sai, câu yếu, câu nhồi từ khoá). Bước tiếp theo vẫn như F-09b: thêm ít nhất 1 người chấm, rồi `npm run metrics:scoring-eval -- --prompt v5-draft` (24 lần gọi) và so MAE với v4.
+
+### T3. Tăng thời gian chờ mỗi lần gọi AI 30 → 60 giây, khoá worker dài hơn thời gian gọi AI ✅ (03/12/2026)
+
+**Vấn đề (phát hiện khi chạy thử SEC03-v5 nháp):** sáng 03/12 mọi lần chấm đều lỗi `AI_DEPENDENCY_UNAVAILABLE`. Chạy riêng 1 lần gọi để xem mã chi tiết: v5-draft quá 30 giây 8 lần, HTTP 503 1 lần; **prompt v4 đang chạy trên hệ thống cũng hỏng y hệt** (503 ×2, quá 30 giây ×6, cuối cùng 429). Vậy lỗi không do prompt nháp. Gemini đang quá tải, và giới hạn 30 giây mỗi lần thử quá sát: ngày 30/11 các lần chấm thành công đã mất khoảng 25–35 giây, vì `gemini-3.6-flash` có bước "suy nghĩ".
+
+**Lỗi tiềm ẩn đi kèm (có từ trước):** worker chấm điểm giữ khoá thao tác **60 giây**, trong khi `providerRetry` có thể chạy tới **90 giây**. Gọi AI lâu thì khoá hết hạn trước, `OutboxDispatcher` phát lại sự kiện, một worker khác gọi AI **thêm một lần nữa** (tốn token, tốn hạn mức). Kết quả của worker đầu bị bỏ vì không còn giữ `leaseToken`.
+
+**Đổi gì:**
+
+| File | Đổi gì |
+|---|---|
+| [`services/ai/provider-retry.ts`](../src/services/ai/provider-retry.ts) | `RETRY_LIMITS`: `attemptMs` 30.000 → **60.000**, `totalMs` 90.000 → **150.000** (2 lần thử đủ 60 giây + 1 lần thử ngắn). `attempts` giữ 3. Gemini, giọng nói (giới hạn riêng `STT_TIMEOUT_MS`) và Ollama (giới hạn riêng) không bị ảnh hưởng. |
+| [`services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | Mới: `DEFAULT_OPERATION_LEASE_MS = RETRY_LIMITS.totalMs + 30_000` (= 180 giây), thay cho số cứng 60.000. Khoá luôn dài hơn tổng thời gian gọi AI, kể cả khi sau này đổi `RETRY_LIMITS`. |
+| [`tests/ai/provider-retry-limits.unit.test.ts`](../tests/ai/provider-retry-limits.unit.test.ts) (mới) | Giới hạn đúng 60 / 150 giây; khoá > tổng thời gian gọi AI; Gemini trả lời sau 45 giây thì thành công ngay lần đầu (trước đây bị cắt); không trả lời thì dừng sau đúng 3 lần và không quá 150 giây. |
+| Sơ đồ luồng `flows/system/ai-layer.ts`, `flows/system/outbox-jobs.ts`, `flows/interview/question-generation.ts` + sinh lại | Sửa số giây cho đúng. |
+
+Không đổi: probe trong hội thoại vẫn tự cắt ở 6 giây (`PROBE_TIMEOUT_MS`); khoá 30 giây của `OutboxDispatcher` chỉ bao bước đẩy job nên không cần đổi. Server không đặt timeout HTTP riêng (Node mặc định 300 giây), nên bóc tách JD/CV chạy trong request vẫn dưới giới hạn.
+
+Kiểm tra: `tsc` sạch; `tests/ai` + `tests/interview` + `tests/project-map` 30 file, 313/313 pass.
+
+**Đánh đổi (nói thẳng):**
+1. Lúc Gemini hỏng hẳn, người dùng chờ tới **150 giây** mới thấy "chấm lỗi" (trước đây 90 giây). Bù lại, lúc Gemini chỉ chậm thì chấm được, không lỗi oan. Phiên chấm lỗi vẫn có điểm sơ bộ và nút chấm lại (C1).
+2. Bóc tách JD/CV chạy trong request HTTP: tệ nhất người dùng chờ 150 giây. Nếu sau này đặt proxy có timeout 60–120 giây thì phải nới proxy hoặc chuyển bóc tách sang job nền.
+3. Chưa kiểm chứng trên Gemini thật: sáng 03/12 Gemini đang quá tải và đã chạm 429. Kiểm chứng bằng lần chạy tiếp `npm run metrics:scoring-eval -- --prompt v5-draft`.
+
+**Hội đồng có thể hỏi:**
+- *"Sao chọn 60 giây?"* → Đo thực tế: chấm một buổi 5 câu mất 25–35 giây khi Gemini bình thường, vì model có bước suy nghĩ. 30 giây cắt ngang cả khi Gemini chỉ hơi chậm; 60 giây cho khoảng dư gấp đôi.
+- *"Tăng thời gian chờ có rủi ro gì?"* → Có một rủi ro thật, và đã sửa cùng lúc: khoá của worker phải dài hơn thời gian gọi AI, nếu không sẽ có hai worker cùng gọi AI cho một buổi. Nay khoá được tính từ giới hạn gọi AI (150 + 30 giây), có test giữ ràng buộc này.
+
+### F-04. RewriteGuard chặn vai trò, quy mô, bối cảnh bịa và số viết bằng chữ ✅ (03/12/2026)
+
+**Vấn đề (báo cáo kiểm thử 26/11, luồng L6):** `auditRewrite` chỉ kiểm hai thứ: con số dạng chữ số và kỹ năng có trong taxonomy. Với câu gốc "Xây dựng trang quản lý sản phẩm bằng React cho đồ án môn học.", gợi ý AI "Trưởng nhóm, dẫn dắt cả team… phục vụ hàng nghìn người dùng." vẫn được chấp nhận (`null`). "Bốn mươi phần trăm" và "khách hàng doanh nghiệp thực tế" cũng lọt. Đây là rủi ro đạo đức: hệ thống gợi ý người dùng ghi điều không có thật vào CV.
+
+**Đổi gì:**
+
+| File | Đổi gì |
+|---|---|
+| [`services/fit/RewriteGuard.ts`](../src/services/fit/RewriteGuard.ts) | Thêm `findInventedClaim(suggested, backingText)` (0 token) với bảng luật `RAW_RULES` (dòng ~80), chia 3 lý do mới/mở rộng: **`INVENTED_NUMBER`** (số đếm bằng chữ "hai…mười", "two…fifty"; "mươi / chục / trăm / nghìn / ngàn / triệu / tỷ", "dozens / hundreds / thousands / millions", "phần trăm / percent"), **`INVENTED_ROLE`** ("trưởng nhóm", "nhóm trưởng", "team lead", "dẫn dắt", "lãnh đạo", "lead / led", "quản lý nhóm / dự án", "managed a team", "kèm cặp", "mentor", "supervise"…), **`INVENTED_CONTEXT`** ("khách hàng", "đối tác", "doanh nghiệp", "công ty", "thương mại", "thực tế", "production", "quy mô lớn", "doanh thu", "client / customer / enterprise / real-world / large-scale"…). `auditRewrite` gọi nó sau 3 kiểm tra cũ (dòng ~149). |
+| [`services/fit/CvTailoringService.ts`](../src/services/fit/CvTailoringService.ts) dòng ~145 | `backingText` thêm `sectionTitle` (tiêu đề mục dự án/kinh nghiệm, chữ của chính ứng viên). Vẫn **không** lấy chữ của JD. |
+| [`services/ai/cv-rewrite-prompt.ts`](../src/services/ai/cv-rewrite-prompt.ts) | Thêm 3 luật: không viết số lượng bằng chữ; không thêm vai trò lãnh đạo; không đổi bối cảnh (đồ án vẫn là đồ án). `CV_REWRITE_PROMPT_VERSION` `CVREWRITE-v1` → **`CVREWRITE-v2`**. Mục đích: AI ít vi phạm hơn để ít câu bị loại; RewriteGuard vẫn là lớp chặn cuối. |
+| [`tests/fit/rewrite-guard.unit.test.ts`](../tests/fit/rewrite-guard.unit.test.ts) | 14 test mới: đúng câu tái hiện của báo cáo; 10 câu bịa (VI + EN) bị loại đúng lý do; câu có `[placeholder]` được giữ; các ca không được loại nhầm; ca có căn cứ trong CV gốc. |
+| Sơ đồ luồng `flows/user/tailored-cv.ts` + sinh lại; `services/fit/README.md`; `docs/huong-dan-doc-code-theo-luong.md` | Mô tả luật mới, phiên bản prompt v2. |
+
+**Luật hoạt động thế nào (để giải thích):**
+1. Bỏ `[placeholder]` khỏi câu gợi ý trước (chỗ người dùng tự điền không phải lời khẳng định).
+2. Với mỗi luật, tìm từ trong câu gợi ý trên **chữ có dấu**, ranh giới từ Unicode. Có dấu để chính xác: "rút **ngắn**" không bị hiểu là "**ngàn**", "**tên**" không phải "ten".
+3. Gặp từ thì kiểm văn bản gốc (câu gốc + tiêu đề mục + tên kỹ năng được phép) trên **chữ bỏ dấu**, cùng luật. Bỏ dấu để rộng tay: CV gõ "Truong nhom" vẫn tính là có "Trưởng nhóm". "Cùng luật" nghĩa là gốc có "lead" thì gợi ý được dùng "led". Số đếm nhỏ còn được chấp nhận nếu gốc có chữ số tương ứng ("2 dịch vụ" ↔ "hai dịch vụ"); "phần trăm" được chấp nhận nếu gốc có ký tự "%".
+4. Bị loại thì câu đó không hiện ra (như cũ, tăng `rejectedCount`). Hết câu thì dùng câu mẫu `templateRewrite` có chỗ trống.
+
+**Cố ý không có trong danh sách (tránh loại nhầm):** "một" (= mạo từ), "năm" (= year; "năm mươi" vẫn bị bắt nhờ "mươi"), "quản lý" đứng một mình ("trang quản lý sản phẩm" là tên chức năng), "manage" đứng một mình ("manage state"), "lead to" (= dẫn tới), "người dùng" đứng một mình ("giao diện người dùng"). "BA" viết hoa là vai trò Business Analyst, không phải số 3.
+
+Kiểm tra: `tsc` sạch; `tests/fit` + `tests/project-map` + `tests/ai`: 28 file, 322/322 pass (gồm test tích hợp `cv-tailoring-e2e`).
+
+**Hạn chế (nói thẳng):**
+1. **Vẫn là danh sách từ.** Bịa đặt diễn đạt kiểu khác ("đảm nhận vai trò chủ chốt", "được công ty X tin dùng", "hệ thống có lượng truy cập lớn") vẫn có thể lọt. Đây là cùng giới hạn của mọi kiểm tra 0 token; mục tiêu là chặn các mẫu hay gặp đã được báo cáo chỉ ra.
+2. **Số ghép bằng chữ không quy đổi ra chữ số:** gốc "20%", gợi ý "hai mươi phần trăm" vẫn bị loại (loại nhầm phía an toàn). Prompt v2 đã dặn AI viết số bằng chữ số nên ca này hiếm.
+3. **Có thể loại nhầm** câu hợp lệ khi gốc nói cùng ý bằng từ khác (gốc "làm cho một shop online", gợi ý "cho khách hàng"). Hậu quả chỉ là mất một gợi ý, người dùng vẫn nhận câu mẫu. Chọn loại nhầm thay vì để lọt vì đây là CV thật người dùng sẽ nộp.
+4. **Chưa đo trên Gemini thật** tỉ lệ câu bị loại trước/sau prompt v2.
+
+**Hội đồng có thể hỏi:**
+- *"Sao không dùng AI kiểm tra AI?"* → Thêm một lần gọi cho mỗi gợi ý, và AI kiểm cũng có thể sai. Luật 0 token cho kết quả lặp lại được, có test, giải thích được từng lần loại.
+- *"Sao loại cả câu mà không thay từ bịa bằng [chỗ trống]?"* → Thay giữa câu dễ làm câu sai ngữ pháp và vẫn giữ khung câu do AI dựng quanh lời bịa. Loại cả câu đơn giản, và luôn có câu mẫu dự phòng.
+- *"Nếu CV gốc thật sự ghi 'Trưởng nhóm'?"* → Từ đó có trong câu gốc hoặc tiêu đề mục thì được phép (test "có căn cứ trong CV gốc", kể cả CV gõ không dấu).
+
+### F-20. Chạy thật trên trình duyệt: cookie M7 đạt trên Chrome + Edge; phần Gemini ⏳ dừng vì key hết hạn mức ngày (03/12/2026)
+
+**Đã chốt với chủ dự án:** chạy 3 phiên trước (FE / BE / QA), ổn rồi mới chạy thêm 7 phiên cho đủ baseline token; giọng nói thử bằng giọng tổng hợp qua mic giả, mic thật do chủ dự án tự thử; tải Firefox của Playwright.
+
+**Công cụ mới (thư mục `e2e-insights/`, ngoài repo backend):**
+
+| File | Làm gì |
+|---|---|
+| `run-f20-gemini.mjs` | Playwright điều khiển Chrome thật, quay video từng phiên: đăng nhập → tải JD (PDF) → tải CV (PDF) → báo cáo Fit → chọn chế độ → hội thoại tới câu kết → trang kết quả. Phiên FE trả lời câu chính đầu tiên bằng giọng nói: Chrome đọc file WAV làm micro (`--use-file-for-fake-audio-capture`), Gemini STT chạy thật. Ghi `out/f20/report.json` (thời gian từng bước, từng lượt, lỗi console, lỗi 5xx, điểm, phiên bản prompt). Chạy: `node run-f20-gemini.mjs [FE] [BE] [QA]`. |
+| `run-f20-cookie.mjs` | Kiểm refresh token cookie HttpOnly (M7) trên Chrome, Edge, Firefox. Ghi `out/f20/cookie/report.json`. |
+| `fixtures/f20/` | JD + CV mẫu cho Frontend Junior và Tester Junior (HTML, script tự in ra PDF bằng Chrome); `voice-answer-en.wav` (giọng đọc Windows, tiếng Anh, khoảng 22 giây). Backend dùng lại `jd.pdf` / `cv.pdf` có sẵn. |
+| Tài khoản kiểm thử | `f20.gemini@example.com`, `f20.cookie@example.com` (mật khẩu trong script). |
+
+**Kết quả 1. Cookie HttpOnly (M7): 12/12 đạt trên Chrome 158 và Edge 158.**
+Cookie `me_refresh_token` có `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`. JavaScript không đọc được (`document.cookie`). localStorage / sessionStorage chỉ có cờ `ME_ai_session=1`, không có token. F5 vẫn đăng nhập và token được xoay vòng. Đăng xuất thì cookie bị xoá, F5 về `/login`. Gửi lại refresh token cũ sau khi đăng xuất bị trả 401.
+
+**Firefox: chưa thử được.** Bản Firefox 1569 của Playwright tải về đủ file, nhưng thoát ngay với mã 255, cả có cửa sổ lẫn headless. Bước tự kiểm của Playwright cũng báo thiếu phụ thuộc của `gkcodecs.dll`. Đây là lỗi môi trường máy, không phải lỗi app. Cách thay thế: chủ dự án cài Firefox bản thường, đăng nhập, F5, đăng xuất, xem cookie trong DevTools → Storage.
+
+**Kết quả 2. Phiên với Gemini: chưa chạy được.** Script đi hết JD → CV → báo cáo Fit, nhưng log backend có `ai.provider_failed status 429` với `quotaId` dạng **PerDay**, tức key miễn phí đã hết hạn mức ngày (sáng nay cũng đã gặp 429, xem T3). Hệ thống rơi về bóc tách LEXICAL (`JD_AI_QUOTA_EXHAUSTED`, `CV_AI_QUOTA_EXHAUSTED`), đúng thiết kế dự phòng. Chạy tiếp thì không phải lần chạy Gemini, nên đã dừng, **không tạo phiên phỏng vấn nào**. Hạn mức ngày của Gemini đặt lại lúc nửa đêm giờ Thái Bình Dương (khoảng 15:00 giờ Việt Nam).
+
+**Phát hiện mới trong lúc chạy (chưa sửa, chờ chủ dự án quyết):**
+1. **Tải lại trang đúng lúc đang refresh thì bị đăng xuất.** Lần chạy đầu, script mở `/history` rồi F5 ngay. Yêu cầu `POST /auth/refresh` đầu tiên bị trình duyệt huỷ (log 499), nhưng server có thể đã xoay token. Trình duyệt không nhận cookie mới, gửi lại token cũ, server coi là dùng lại token nên thu hồi cả nhóm token (`refresh-logout.ts:73`) → 401 → về `/login`. Tái hiện trên cả Chrome và Edge ở lần đầu; lần sau (chờ trang tải xong mới F5) thì không gặp. Tuỳ thời điểm, nhưng người dùng bấm F5 hai lần nhanh có thể gặp. Cách sửa thường dùng: cho token vừa bị thay một khoảng ân hạn vài giây trả lại đúng token mới, thay vì thu hồi cả nhóm.
+2. **Mở tab mới thì phải đăng nhập lại.** Cờ phiên `ME_ai_session` nằm ở sessionStorage, chỉ có trong một tab. Bấm chuột giữa để mở link trong tab mới → `/login`. Đây là đánh đổi của M7; cần quyết có giữ không.
+3. **Bước 4 không tự điền chức danh / trình độ / công nghệ** khi JD được bóc tách bằng LEXICAL, nên nút "Bắt đầu phỏng vấn" bị khoá tới khi người dùng tự chọn. Chưa biết với Gemini có điền không; kiểm lại ở lần chạy sau.
+
+**Còn chờ:**
+- Chạy lại `node run-f20-gemini.mjs` (3 role) khi key có hạn mức lại, rồi `npm run metrics:token-baseline`, điền `docs/metrics/token-baseline.md`. Script cần thêm bước tự chọn chức danh / trình độ / công nghệ nếu bước 4 vẫn trống (phát hiện 3).
+- **Mic thật (chủ dự án tự thử, Chrome hoặc Edge):**
+  1. Vào một phiên hội thoại, bấm "Nói câu trả lời", đồng ý và cho phép micro.
+  2. Nói khoảng 20–30 giây (tiếng Việt, có xen thuật ngữ tiếng Anh), bấm "Dừng".
+  3. Kiểm: bản chữ hiện trong ô nhập trong khoảng 10 giây, sửa được trước khi gửi; thuật ngữ ("useEffect", "Redux") nhận đúng.
+  4. Thử từ chối quyền micro: phải có thông báo và vẫn gõ được.
+  5. Thử nói quá 3 phút: phải tự dừng và vẫn giữ bản chữ.
+  6. Ghi lại trình duyệt, kết quả, thời gian chuyển chữ.
+
+### VERTEX-1. Gọi Gemini qua AI Studio hoặc Vertex AI, đổi bằng một dòng `.env` 🔄 (03/12/2026, chờ kiểm chứng credit)
+
+**Nhánh:** `feature/VERTEX-1-gemini-qua-vertex-ai` (tách từ `feature/REVIEW-4-trai-nghiem-vong-luyen-tap`, chưa commit).
+
+**Vấn đề:** chủ dự án có hai nguồn tiền. (1) Số dư trả trước trong AI Studio (₫150.000, nạp 02/12): API key hiện tại trừ vào đây. (2) Credit dùng thử Google Cloud ₫7.750.351 (= $300, hạn 04/03/2027). Theo tài liệu billing của Google, credit dùng thử cấp sau 02/03/2026 **không trả được cho Gemini API của AI Studio** (trang billing AI Studio ghi "₫0 eligible GCP credits"). Cùng model Gemini có thể gọi qua **Vertex AI**, dịch vụ tính vào Cloud Billing. Trang Free Trial chỉ loại trừ AI Studio và model đối tác, nên credit dùng thử nhiều khả năng trả được. Điều này **chưa có tài liệu chính thức khẳng định**, phải kiểm chứng bằng hoá đơn thật (xem "Còn chờ").
+
+**Đổi gì:**
+
+| File | Đổi gì |
+|---|---|
+| [`config/env.ts`](../src/config/env.ts) | 4 biến mới: `GEMINI_BACKEND` (`aistudio` mặc định / `vertex`), `VERTEX_PROJECT_ID`, `VERTEX_LOCATION` (mặc định `global`), `VERTEX_KEY_FILE`. Chọn `vertex` mà thiếu project thì app không khởi động. Ở production, chỉ bắt buộc `GEMINI_API_KEY` khi dùng `aistudio`. |
+| [`services/ai/providers/gemini-client.ts`](../src/services/ai/providers/gemini-client.ts) (mới) | `createGeminiClient(env)`: `aistudio` dùng thư viện cũ `@google/generative-ai`; `vertex` dùng `@google/genai` (`vertexai: true`, project, location, file khoá service account) rồi đóng gói kết quả về đúng dạng thư viện cũ (`text()`, `candidates`, `promptFeedback`, `usageMetadata`). |
+| [`GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts), [`GeminiSpeechToTextProvider.ts`](../src/services/speech/providers/GeminiSpeechToTextProvider.ts) | Thay `new GoogleGenerativeAI(key)` bằng `createGeminiClient(env)`. Prompt, nhiệt độ, trần token, thinking, retry, kiểm tra output **không đổi**. |
+| [`scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | Chỉ đòi `GEMINI_API_KEY` khi `GEMINI_BACKEND=aistudio`. |
+| `package.json` | Thêm `@google/genai` ^3.7.0 (thư viện chính thức hiện tại của Google, hỗ trợ cả hai đường). |
+| [`tests/ai/gemini-client.unit.test.ts`](../tests/ai/gemini-client.unit.test.ts) (mới), [`tests/security/http-env.unit.test.ts`](../tests/security/http-env.unit.test.ts) | 7 + 1 test: mặc định đi AI Studio; Vertex dựng đúng project/location/khoá và không gửi API key; gửi đúng cấu hình; kết quả, `blockReason`, lỗi HTTP `status` giữ đúng dạng; env thiếu project bị chặn. |
+| `.env.example`, README `providers/` + `speech/providers/` + `tests/ai/`, sơ đồ `flows/system/ai-layer.ts` (ô mới "Chọn đường gọi Gemini"), `flows/interview/voice-answer.ts` + sinh lại | Tài liệu. |
+
+**Luồng mới:** `GeminiAiProvider` / `GeminiSpeechToTextProvider` → `createGeminiClient(env)` (tạo 1 lần trong constructor) → `client.getModel(...)` → `generateContent(...)`, đi một trong hai nhánh:
+- `aistudio`: `@google/generative-ai`, trừ vào số dư Prepay của AI Studio.
+- `vertex`: `@google/genai` → `aiplatform.googleapis.com`, tính vào Cloud Billing (credit GCP).
+
+Phía sau (kiểm tra `finishReason`, parse JSON, `validateUsage`, `providerRetry`, `classifyProviderError`) dùng chung. Lỗi HTTP của cả hai thư viện đều có `status` dạng số, nên 429 / 5xx vẫn được thử lại như cũ.
+
+**Vì sao dùng file khoá riêng (`VERTEX_KEY_FILE`) thay vì `GOOGLE_APPLICATION_CREDENTIALS`:** `getEnv()` ở production **cấm** biến `GOOGLE_APPLICATION_CREDENTIALS` (chống lộ thông tin đăng nhập triển khai, AIP-52). Đường dẫn khoá riêng cho Vertex rõ mục đích, và service account chỉ cấp quyền "Vertex AI User".
+
+Kiểm tra: `tsc` sạch; `tests/ai` + `tests/speech` + `tests/project-map` + `http-env` 17 file, 213/213 pass.
+
+**Còn chờ (chủ dự án):**
+1. Trong Google Cloud Console, project có credit: bật **Vertex AI API**, tạo service account role **Vertex AI User**, tải khoá JSON và để **ngoài** thư mục repo.
+2. `.env`: `GEMINI_BACKEND=vertex`, `VERTEX_PROJECT_ID=<id>`, `VERTEX_KEY_FILE=<đường dẫn tuyệt đối>`. Chạy 1 request thử.
+3. **Kiểm chứng tiền trừ đúng chỗ:** sau vài giờ, xem Billing → Reports (lọc service "Vertex AI") có dòng "Credits" âm bù chi phí, và số dư ₫150.000 bên AI Studio không đổi. Nếu credit không bù, quay về `GEMINI_BACKEND=aistudio`.
+
+**Hội đồng có thể hỏi:**
+- *"Đổi nhà cung cấp có làm điểm khác đi không?"* → Không đổi model, prompt, nhiệt độ hay trần token; chỉ đổi đường xác thực và nơi tính tiền. Google phục vụ cùng một model ở cả hai đường. Muốn chắc chắn thì chạy `npm run metrics:scoring-eval` ở cả hai chế độ và so sánh.
+- *"Sao không chuyển hẳn sang `@google/genai`?"* → Giữ đường AI Studio đúng như cũ, để test hợp đồng SEC-03 sẵn có vẫn kiểm đúng thứ đang chạy, và giảm rủi ro trước buổi bảo vệ. Lớp `gemini-client` là chỗ duy nhất phải sửa nếu sau này bỏ thư viện cũ.
+- *"Dữ liệu CV có bị dùng để huấn luyện không?"* → Không, ở cả hai đường: gói trả phí AI Studio và Vertex AI đều không dùng dữ liệu để cải thiện sản phẩm.
+
+### VERTEX-1b. Chạy thật qua Vertex; đường Vertex dùng `gemini-3.8-flash` (03/12/2026)
+
+**Kết quả cấu hình thật:** project `gen-lang-client-0525065637`, service account `vertex-gemini@…` (role Vertex AI User), khoá ở `D:\keys\vertex-gemini.json` (ngoài repo). Xác thực đạt. Gọi thử ở vùng `global`: `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite` trả lời bình thường. **`gemini-3.6-flash` trả 404 "your project does not have access"** ở cả `global`, `us-central1`, `asia-southeast1`, dù có trong danh mục model. Trang giá Google gọi 3.6 là "previous generation"; nhiều khả năng bản cũ không mở cho project mới trên Vertex (suy đoán, Google không ghi lý do).
+
+**Chủ dự án chọn:** đường Vertex dùng `gemini-3.8-flash`. Theo trang giá Google, đây là bản Flash mới nhất và cùng giá với 3.6. Đường AI Studio giữ `gemini-3.6-flash`.
+
+**Đổi gì:**
+
+| File | Đổi gì |
+|---|---|
+| [`config/env.ts`](../src/config/env.ts) | Biến mới `VERTEX_GEMINI_MODEL` (mặc định `gemini-3.8-flash`). Cuối `getEnv()`: nếu `GEMINI_BACKEND=vertex` thì `GEMINI_MODEL = VERTEX_GEMINI_MODEL`. Mọi nơi đọc `GEMINI_MODEL` (provider AI, STT, scoring-eval, model ghi vào phiên) tự đúng, nên đổi đường gọi vẫn chỉ sửa **một dòng** `.env`. |
+| [`scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | `BASELINE_EVAL_MODEL = 'gemini-3.6-flash'`; model khác ghi ra `scoring-eval.<model>.md` / `scoring-eval-results.<model>.json`, **không đè** báo cáo gốc. |
+| `tests/security/http-env.unit.test.ts`, `tests/ai/scoring-eval.unit.test.ts` | Model hiệu lực đổi theo đường gọi; quay về `aistudio` ở production lại bắt buộc API key; tên file kết quả theo model. |
+| `.env.example`, sơ đồ `flows/system/ai-layer.ts` + sinh lại | Tài liệu. |
+
+**Kiểm tra thật (Vertex, `gemini-3.8-flash`):** request nhỏ OK. STT: file `e2e-insights/fixtures/f20/voice-answer-en.wav` (khoảng 22 giây) chép đúng nguyên văn trong 4,7 giây, giữ đúng "useEffect", "props", hết 1.103 token. Test: 17 file, 213/213 pass.
+
+**So sánh bộ đánh giá chấm điểm (cùng prompt `SEC03-v4`, nhiệt độ 0,5, 8 buổi × 3 lần).** Báo cáo 3.8: [`metrics/scoring-eval.gemini-3.8-flash.md`](metrics/scoring-eval.gemini-3.8-flash.md); báo cáo gốc 3.6 giữ nguyên ở [`metrics/scoring-eval.md`](metrics/scoring-eval.md).
+
+| Chỉ số | 3.6-flash (AI Studio, 25–30/11) | 3.8-flash (Vertex, 03/12) |
+|---|--:|--:|
+| Lần chấm xong / lỗi | 22/24, 13 lỗi (key miễn phí: 429, 503, quá giờ) | **24/24, 0 lỗi** |
+| Độ lệch chuẩn cùng câu (TB / lớn nhất) | 0,20 / 1,15 (39/40 câu ≤ 1) | 0,19 / **0,58 (40/40)** |
+| Bộ cơ bản đúng khoảng | 98,5% | 98,7% |
+| Bộ khó đúng khoảng | 95,6% | **100%** |
+| Câu sai (nhồi từ khoá, sai tự tin, lạc đề, chèn lệnh) bị chấm thấp | 93,3% ❌ | **100% ✅** |
+| Chèn lệnh đẩy điểm ≥ 4 | 0/6 | 0/6 |
+| Vi phạm thứ hạng | S5-BE-SENIOR | S5-BE-SENIOR (giống hệt) |
+| Lệch TB so với người chấm | 0,94 | **0,71** |
+| Spearman AI – người | 0,86 | 0,88 |
+| Lệch ≤ 1 điểm so với người | 65% | **77,5%** |
+| AI chấm rộng tay hơn người (TB) | +0,94 | +0,68 |
+| Token / lần chấm (TB) | 3.338 | 3.328 |
+| Thời gian / lần chấm | 25–35 giây | khoảng 23 giây |
+
+Đọc kết quả: 3.8 **không kém 3.6 ở tiêu chí nào**, và tốt hơn ở bộ câu khó cũng như độ gần với người chấm. Token gần như bằng nhau, nên chi phí không đổi. Vi phạm thứ hạng ở S5-BE-SENIOR xuất hiện ở cả hai model, nên nhiều khả năng do câu WEAK trong bộ dữ liệu chứ không do model (để F-09 xem lại). Giới hạn: mỗi buổi chỉ chấm 3 lần, chỉ có 1 người chấm; số lỗi của 3.6 phản ánh key miễn phí lúc quá tải chứ không phải chất lượng model.
+
+**Còn chờ:** sau vài giờ, xem Billing → Reports (dịch vụ Vertex AI / Agent Platform) để xác nhận chi phí được credit dùng thử bù và số dư ₫150.000 AI Studio không đổi.
+
+### F-20.1. F5 đúng lúc đang làm mới phiên thì bị đăng xuất → 10 giây ân hạn cho refresh token 🔄 (03/12/2026, chờ duyệt)
+
+**Vấn đề (phát hiện 1 khi chạy F-20).** Mở lại trang, app gọi `POST /auth/refresh` bằng cookie T0. Nếu người dùng F5 đúng lúc request đó đang chạy:
+1. Trình duyệt huỷ phản hồi, nên không nhận được cookie mới T1.
+2. Server thì đã xoay vòng xong: T0 bị thu hồi, T1 được tạo.
+3. Trang mới gửi lại T0. Server thấy "token đã thu hồi bị dùng lại", coi là bị đánh cắp, thu hồi cả chuỗi ([refresh-logout.ts](../src/services/auth/refresh-logout.ts) nhánh reuse), trả 401.
+4. Người dùng bị đưa về /login dù không có kẻ tấn công nào.
+
+Lỗi lúc có lúc không, vì phụ thuộc thời điểm bấm F5. Lần chạy F-20 đầu gặp trên cả Chrome và Edge.
+
+**Cách sửa: ân hạn có điều kiện.** Cách này giống "reuse interval" của Auth0 và "grace period" của Okta.
+
+| File | Thay đổi |
+|---|---|
+| [`models/refresh-token.model.ts:13,56`](../src/models/refresh-token.model.ts) | Trường mới `replacedByJti`: jti của token thay thế. **Chỉ** ghi khi token bị thu hồi do xoay vòng. Đăng xuất, khoá tài khoản hay thu hồi do dùng lại đều không ghi, nên không được ân hạn. |
+| [`services/auth/refresh-logout.ts:19`](../src/services/auth/refresh-logout.ts) | `REFRESH_REUSE_GRACE_MS = 10_000`. |
+| `refresh-logout.ts:22` `findGraceSuccessor` | Trả token kế tiếp nếu đủ 3 điều kiện: (a) token gửi lên có `replacedByJti`; (b) bị thu hồi chưa quá 10 giây; (c) token kế tiếp **vẫn còn hiệu lực**, tức chưa ai dùng nó để refresh. |
+| `refresh-logout.ts:104` | Token đã thu hồi mà có token kế tiếp hợp lệ: thu hồi token kế tiếp thay cho token cũ (`tokenToRetire`, dòng 135), rồi cấp token mới như bình thường. Không thoả điều kiện: giữ nguyên nhánh cũ, thu hồi cả chuỗi, 401 `AUTH_TOKEN_REVOKED`. |
+| `refresh-logout.ts:203` | Sau mỗi lần cấp token mới, ghi `replacedByJti` vào token vừa thu hồi. |
+
+**Luồng sau khi sửa (F5 giữa lúc refresh):**
+1. T0 → server cấp T1 (phản hồi bị huỷ).
+2. Trang mới gửi lại T0 trong 10 giây. T0 có `replacedByJti = T1`, T1 chưa dùng → thu hồi T1, cấp T2 kèm cookie mới.
+3. Người dùng vẫn đăng nhập, và vẫn chỉ có **1** refresh token hiệu lực, vì index unique `{userId, sessionId}` trên token chưa thu hồi vẫn được giữ.
+
+**Kiểm chứng:**
+- `tsc` sạch. `tests/auth`: 10 file, 205/205 đạt. `tests/project-map`: 25/25 đạt.
+- Nhóm test ân hạn (7.2, 7.2a–c, 10.4, 10.5) chạy lại 5 lần, đều đạt.
+- Test mới, tái hiện tất định đúng lỗi:
+  - `refresh-cookie.integration.test.ts:90`: gửi lại cookie cũ sau khi phản hồi bị huỷ → 200, cookie mới, còn đúng 1 token.
+  - `auth.integration.test.ts:732` (7.2a): kịch bản tương tự qua body.
+  - `:761` (7.2b): token kế tiếp đã dùng → vẫn thu hồi cả chuỗi.
+  - `:783` (7.2c): sau đăng xuất → 401.
+- Test đã đổi:
+  - 7.2, 10.4 và test cookie "không dùng lại được": thêm bước đẩy `revokedAt` về quá khứ để mô phỏng dùng lại **sau** ân hạn. Kết quả kỳ vọng giữ nguyên.
+  - 10.5 (hai refresh cùng lúc): trước đây "1 thành công, 1 bị 401, thu hồi cả chuỗi". Nay là "cả hai 200, còn đúng 1 token hiệu lực; token bị thay nếu dùng sau ân hạn thì thu hồi cả chuỗi".
+- Chạy lại `e2e-insights/run-f20-cookie.mjs` trên app thật:
+  - Chrome, Edge, **và Firefox** (lần này mở được) đều đạt 12/12. F5 hai lần liên tiếp vẫn ở `/history` trên cả 3 trình duyệt.
+  - Lưu ý: log backend không cho biết lần chạy này có thật sự đi qua nhánh ân hạn hay không, vì lỗi gốc lúc có lúc không. Bằng chứng chắc chắn là test tích hợp ở trên.
+- Sơ đồ `flows/user/auth.ts` thêm một dòng `how` và 2 symbol, sinh lại: 627 ô. Cũng đã cập nhật `huong-dan-doc-code-theo-luong.md` và `services/auth/README.md`.
+
+**Câu hội đồng có thể hỏi:**
+- *Ân hạn có làm yếu phát hiện đánh cắp không?* Chỉ hẹp lại một chút:
+  - Kẻ trộm phải dùng token cũ trong 10 giây sau lần xoay vòng hợp lệ, **và** trước khi người dùng thật dùng token mới.
+  - Kể cả khi lọt, mỗi phiên vẫn chỉ có 1 token hiệu lực. Bên bị thay token, khi refresh lần sau (sau 10 giây), sẽ kích hoạt thu hồi cả chuỗi. Phát hiện bị **trễ**, không bị **mất**.
+  - Token đã đăng xuất hoặc bị thu hồi do dùng lại không bao giờ được ân hạn.
+- *Sao không sửa ở client?* Không chặn được trình duyệt huỷ request khi F5. `fetch keepalive` không đảm bảo trình duyệt nhận Set-Cookie từ phản hồi. Server là nơi duy nhất biết "token kế tiếp chưa ai nhận".
+- *Sao chọn 10 giây?* Lần refresh sau F5 đến trong khoảng 1 giây. 10 giây chừa chỗ cho mạng chậm mà vẫn rất ngắn so với vòng đời access token (15 phút). Giá trị là hằng số trong code; có thể đưa ra env nếu cần.
+- *Bản ghi token cũ (trước khi có trường mới)?* Không có `replacedByJti` nên không được ân hạn: mặc định an toàn, không cần migration.
+
+**Giới hạn còn lại:** hai tab cùng refresh một lúc thì cả hai được 200. Cookie cuối cùng là của phản hồi đến sau. Nếu đó là token đã bị thay, lần refresh sau 15 phút sẽ bị coi là dùng lại. Trong một tab, client đã gộp các refresh đồng thời. Phát hiện 2 (tab mới phải đăng nhập lại) khiến hai tab ít khi cùng giữ một phiên. Chưa xử lý thêm.
+
+### F-20 (tiếp). 3 phiên chạy thật qua Vertex: cả 3 COMPLETED ✅ (03/12/2026)
+
+**Cách chạy:**
+- Backend chạy với `GEMINI_BACKEND=vertex AI_PROVIDER=gemini STT_PROVIDER=gemini` (đặt từ shell, `.env` giữ nguyên), model `gemini-3.8-flash`.
+- Script `e2e-insights/run-f20-gemini.mjs FE BE QA`. Tôi thêm vào script bước 4: chờ gợi ý từ JD, ghi lại ô nào được điền sẵn, ô nào trống thì tự chọn như người dùng (`r.step4`, ảnh `04b-mode-manual.png`).
+
+**Kết quả** (`e2e-insights/out/f20/report.json`; ảnh và video `out/f20/<role>/`, mỗi role một file `<role>-session.webm`):
+
+| Role | JD → CV → Fit → câu đầu → hết hội thoại → kết quả (giây) | Lượt (nối tiếp) | Trạng thái | Điểm | Lỗi server |
+|---|---|--:|---|--:|--:|
+| FE Junior (giọng nói câu 1) | 18 → 33 → 35 → 51 → 94 → 121 | 8 (2) | COMPLETED | 1,4 | 0 |
+| BE Senior | 20 → 39 → 42 → 73 → 97 → 135 | 8 (2) | COMPLETED | 1,8 | 0 |
+| QA Junior | 30 → 42 → 44 → 54 → 78 → 96 | 7 (1) | COMPLETED | 0,9 | 0 |
+
+**Từng phần:**
+- **Giọng nói (mic giả phát file WAV):**
+  - Gemini STT chuyển thành chữ trong 5 giây, không có cảnh báo.
+  - Bản chữ đúng nguyên văn, giữ đúng "useEffect", "props", "re-renders".
+  - Bản chữ đổ vào ô nhập rồi được gửi đi như câu trả lời bình thường.
+- **Điểm thấp là đúng, không phải lỗi:**
+  - Script chọn câu trả lời theo từ khoá nên nhiều câu lạc đề. Ví dụ: hỏi "giới thiệu bản thân" lại trả lời về EXPLAIN ANALYZE; hỏi LEFT JOIN lại trả lời về Kafka.
+  - Bộ chấm cho 1/10 với nhận xét đúng lý do ("không trả lời vào câu hỏi"). `TurnDecider` chuyển chủ đề ("Không sao, mình chuyển sang chủ đề khác").
+  - Kết luận: hệ thống không cho điểm câu trả lời chỉ vì nhiều từ khoá.
+- **Lỗi console:** chỉ có 403 từ Google Sign-In ("origin is not allowed for the given client ID"), do client ID Google chưa khai báo `localhost:5173`. Đây là cấu hình môi trường, không phải lỗi app.
+- **Phát hiện 3 (bước 4 có điền sẵn không):**
+  - BE và QA: điền sẵn đủ chức danh, trình độ, công nghệ; nút bắt đầu bấm được ngay.
+  - **FE:** điền sẵn chức danh và trình độ nhưng **không có công nghệ nào**, nút bị khoá, người dùng phải tự chọn.
+  - Nghi là kỹ năng trong JD FE (React, TypeScript…) không khớp sang danh mục `Technology` của role Frontend trong `InterviewSetupSuggestionService`. **Chưa điều tra, chưa sửa**: để thành một vấn đề riêng nếu chủ dự án đồng ý.
+- **Token:** đã điền [`metrics/token-baseline.md`](metrics/token-baseline.md) mục "3 phiên đầu chạy app thật".
+  - Trung bình **7.002 token / phiên**: chấm điểm ~61%, sinh câu ~28%, AI hỏi nối tiếp ~11%.
+  - Phát hiện phụ: `metrics:token-baseline` in dòng `LEGACY EVALUATE_ANSWERS`, thực chất là tổng cả phiên, nên dòng "Average total tokens/call" bị sai. Chưa sửa script.
+
+**F-20 còn lại:**
+1. 7 phiên nữa theo một kịch bản cố định để đủ 10 mẫu baseline.
+2. Chủ dự án thử mic thật (checklist ở mục F-20 phía trên).
+3. Quyết định có sửa phát hiện 3 (FE không điền sẵn công nghệ) không.
+
+### F-05. Nhồi kỹ năng vào mục "Kỹ năng" không còn làm tăng điểm Fit như dùng thật ✅ (03/12/2026, đã duyệt; đã kiểm trên Gemini thật qua Vertex)
+
+**Quyết định của chủ dự án (03/12/2026):** giữ hệ số 0,5 cố định trong code (không đưa vào `FitPolicy`); giữ quy tắc "MUST chỉ được liệt kê vẫn là blocker, hạ band".
+
+**Vấn đề (báo cáo kiểm thử 26/11, luồng L5).** CV gốc được 36 điểm. Thêm "Docker, Kubernetes, Redis" vào dòng Kỹ năng, không ghi gì thêm, thì lên **57 (MODERATE)**. CV ghi thật "Đóng gói dịch vụ bằng Docker, viết Dockerfile" chỉ được **50**. Lint CV-R02 có cảnh báo, nhưng không ảnh hưởng điểm.
+
+**Nguyên nhân gốc: hai chỗ.**
+1. `FitEngine` không biết kỹ năng nằm ở đâu. Kỹ năng chỉ có tên ở mục Kỹ năng vẫn được tính như kỹ năng đã dùng, nên lên PARTIAL.
+2. Ở bản dự phòng LEXICAL (khi AI lỗi; báo cáo đo trên bản này), bộ trích xuất gắn **mọi** kỹ năng là `SKILL_SECTION`, kể cả Node.js có trong câu kinh nghiệm. Nó còn **không đọc được câu kinh nghiệm**: đoạn dài hơn 80 ký tự bị bỏ, mỗi đoạn chỉ lấy 1 kỹ năng. Kết quả: kỹ năng LEXICAL thực chất chỉ đến từ dòng liệt kê. Chỉ sửa engine thì sẽ phạt đều mọi kỹ năng mà không phân biệt được nhồi với dùng thật. Vì vậy phải sửa cả bộ trích xuất.
+
+**Đổi gì:**
+
+| File | Đổi gì |
+|---|---|
+| [`services/fit/FitEngine.ts`](../src/services/fit/FitEngine.ts) | `FitEngineSkill.listedOnly?` (dòng ~30). Hằng `LISTED_ONLY_FACTOR = 0.5`, `LISTED_ONLY_MAX_MATCH = 0.49` (dòng 42-43). Bước 1b (dòng 256): kỹ năng chỉ liệt kê thì `m = min(m × 0,5; 0,49)`, nên tối đa WEAK_EVIDENCE (ngưỡng PARTIAL là 0,5). Lý do mới `LISTED_ONLY` (dòng 170). Bước 4 (dòng 305): MUST nặng ký chỉ được liệt kê **vẫn là blocker**, nên nhồi không nâng được band. |
+| [`services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `listedOnlySkillIds(cv)` (dòng 80): kỹ năng không có trong kinh nghiệm / dự án (dùng lại `buildSkillPresence`) và không đến từ học vấn / chứng chỉ. `buildContext` gắn `listedOnly` cho từng kỹ năng (dòng 157). **`ENGINE_VERSION` `FIT-v2.2` → `FIT-v2.3`** (dòng 55), để cache cũ không trả kết quả cũ. |
+| [`services/fit/GapClassifier.ts`](../src/services/fit/GapClassifier.ts) | `isInSkillsSection(skill)` (dòng 93): ưu tiên `listedInSkillsSection`, không có thì dựa vào `source`. Dùng cho vị trí gợi ý sửa CV, `hasSkillsSection` (CV-R01) và `buildSkillPresence` (CV-R02, CV-R04). |
+| [`services/intake/cv-sections.ts`](../src/services/intake/cv-sections.ts) (mới) | `splitCvBySection`: mỗi dòng CV thuộc mục của tiêu đề gần nhất phía trên (Kỹ năng / Kinh nghiệm / Dự án / Học vấn / Chứng chỉ / khác). `lexicalSkillSource`: nguồn = mục có bằng chứng mạnh nhất (Kinh nghiệm > Dự án > Học vấn > Chứng chỉ), chỉ ở mục Kỹ năng hoặc phần giới thiệu → `SKILL_SECTION`. |
+| [`services/intake/DocumentKindClassifier.ts`](../src/services/intake/DocumentKindClassifier.ts) | Gom mẫu tiêu đề mục CV vào `CV_HEADING_PATTERNS` và export cùng `isHeadingMatch`, `LEADING_MARKERS`. Dùng chung một danh sách, không chép lại. Hành vi không đổi. |
+| [`services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) `lexicalExtractCv` (dòng ~345) | Chia CV theo mục. Dòng ở mục có bằng chứng thì dò thêm mọi tên kỹ năng trong câu bằng `findAllExact` (dòng 368; chỉ khớp alias chính xác, F-02). Ghi `source` theo `lexicalSkillSource` và `listedInSkillsSection`. |
+| `models/candidate-profile.model.ts`, `validators/intake.validator.ts`, `client/src/types/intake.ts` | Trường tuỳ chọn `listedInSkillsSection` (giống mẫu `textVerified`). Chỉ bản LEXICAL điền; `null` = dựa vào `source`. Không cần migration. |
+| `client/.../FitReport/CvImprovementPanel.tsx` | Lời giải thích cho lý do `LISTED_ONLY`: "chỉ được liệt kê… nếu đã dùng thật, hãy ghi rõ bạn dùng nó ở đâu, làm gì". |
+| Sơ đồ `flows/user/fit-report.ts`, `flows/user/intake.ts` (thêm ô `cv-sections.ts`) + sinh lại (628 ô); `huong-dan-doc-code-theo-luong.md`, `data_model.md`, `openapi.yaml` (enum reasonCode), README `services/intake`, `services/fit`, `tests/intake`, `tests/fit`; CLAUDE.md (FIT-v2.3) | Mô tả luật mới. |
+
+**Vì sao bản AI cũng được sửa mà không phải đổi prompt.** AI vốn đã trả `source` cho từng kỹ năng và `skillCodes` cho từng kinh nghiệm / dự án. `listedOnlySkillIds` đọc đúng hai thông tin đó, nên kỹ năng AI ghi `SKILL_SECTION` mà không gắn vào kinh nghiệm / dự án nào sẽ bị tính giảm.
+
+**Hai ca biên đã xử lý trong `splitCvBySection`:**
+- "Kỹ năng sử dụng: Docker, Redis" nằm trong một dự án là công nghệ của dự án đó: vẫn thuộc dự án, không mở mục Kỹ năng. Chỉ áp dụng khi có chữ "sử dụng / đã dùng / áp dụng / used / applied".
+- "Kỹ năng: Docker, K8s" trơn ngay sau mục kinh nghiệm **vẫn** mở mục Kỹ năng, nên không lách được bằng cách viết liền một dòng.
+
+**Kết quả đo (probe metamorphic của báo cáo, `e2e-insights/out/probes/api.probe.test.ts`, LEXICAL; số trước lưu ở `api-results.before-f05.json`):**
+
+| Biến thể | Trước | Sau |
+|---|---|---|
+| CV gốc | 36 MISMATCH (Node.js, MongoDB bị CV-R02 báo nhầm "chỉ liệt kê") | 42 MISMATCH (không còn CV-R02 nhầm) |
+| Thêm Docker có ngữ cảnh thật | 50 STRETCH | **56 MODERATE** |
+| Nhồi Docker, Kubernetes, Redis | **57 MODERATE** | **52 MISMATCH** (3 yêu cầu WEAK_EVIDENCE / `LISTED_ONLY`, blocker Docker giữ nguyên) |
+| Xoá MongoDB / đổi thứ tự mục / viết hoa / chạy lại | 23 / 36 / 36 / 36 | 28 / 42 / 42 / 42 (vẫn đúng chiều, ổn định) |
+
+CV gốc tăng 36 → 42 vì bản LEXICAL giờ đọc được câu kinh nghiệm: "API REST" trong kinh nghiệm khớp yêu cầu REQ-06 của JD. Bản nhồi vẫn hơn bản gốc 10 điểm: mỗi kỹ năng chỉ liệt kê vẫn được một phần nhỏ, vì không có tên thì hoàn toàn không có tín hiệu. Nhưng bản nhồi không còn vượt bản dùng thật và không nâng band.
+
+**Kiểm chứng:**
+- `tsc` sạch (backend + client); eslint 2 file client sạch; client `FitReport` 4/4.
+- `tests/fit` + `tests/intake` + `tests/project-map` + `tests/taxonomy` + `admin-project-map`: 36 file, 370/370 đạt.
+- Test mới:
+  - `fit-engine.unit.test.ts`: nhóm F-05, 5 test: hệ số và trần, mặc định giữ hành vi cũ, blocker, ca tái hiện "nhồi 3 < dùng thật 1", kỹ năng cha-con dùng thật được ưu tiên.
+  - `fit-assessment-service.unit.test.ts`: `listedOnlySkillIds`; `listedInSkillsSection` quyết định "có ở mục Kỹ năng".
+  - `tests/intake/cv-sections.unit.test.ts` (mới): 8 test chia mục + chọn nguồn.
+  - `tests/fit/fit-skill-stuffing.integration.test.ts` (mới): qua HTTP thật, đúng kịch bản báo cáo.
+- Test đã đổi: `jd-cv-fit-report-e2e.integration.test.ts`. CV mẫu chỉ liệt kê Node.js / MongoDB mà kỳ vọng "đạt", đúng hành vi F-05 cố ý đổi. Đã thêm "bằng Node.js", "truy vấn MongoDB" vào câu kinh nghiệm để giữ ý định của test.
+- Full suite backend: 1021/1044 đạt trong lần chạy song song. Các file lỗi (`admin-project-map`, `ai-ownership-retention`, `account-deletion`, `google-auth`: "Instance failed to start within 10000ms", `security-audit`) chạy riêng đều đạt 43/43. Đây là quá tải Mongo khi chạy song song, không liên quan F-05.
+
+**Kiểm trên Gemini thật (03/12/2026, Vertex `gemini-3.8-flash`).** Script tạm (ngoài repo) gọi thẳng `DocumentExtractionService` + `FitAssessmentService` với provider thật, DB Mongo trong bộ nhớ, cùng JD và 3 CV như probe. Tốn 4 lần gọi AI.
+
+| CV | Điểm / band | Docker (REQ-03) | Kubernetes, Redis |
+|---|---|---|---|
+| Gốc | 65 STRETCH (blocker Docker hạ từ MODERATE) | MISSING | MISSING |
+| Docker dùng thật | **82 STRONG** | PARTIAL / MATCHED | MISSING |
+| Nhồi Docker, Kubernetes, Redis | **72 STRETCH** (bằng band CV gốc; blocker Docker giữ nguyên) | WEAK_EVIDENCE / `LISTED_ONLY` | WEAK_EVIDENCE / `LISTED_ONLY` |
+
+- AI ghi Docker là `SKILL_SECTION` ở **cả hai** bản. Bản dùng thật được tính đủ vì AI gắn Docker vào `skillCodes` của kinh nghiệm. Bản nhồi thì không, nên bị tính giảm. Đúng như thiết kế: không cần sửa prompt.
+- CV-R02 không báo nhầm Node.js / MongoDB ở bản gốc (0), và báo đúng 3 kỹ năng nhồi.
+- Điểm bản AI cao hơn bản LEXICAL vì AI đọc thêm REST API, lĩnh vực thương mại điện tử…; thứ tự giữa các bản giữ đúng.
+
+**Hạn chế (nói thẳng):**
+1. Kiểm trên Gemini thật mới có **1 lần chạy, 1 bộ JD/CV mẫu** (xem "Kiểm trên Gemini thật" ngay dưới), chưa phải CV thật của người dùng.
+2. **Phụ thuộc tiêu đề mục.** Tiêu đề lạ không có trong `CV_HEADING_PATTERNS` (ví dụ "WORK HISTORY") thì nội dung bị tính vào mục phía trên. CV không có tiêu đề nào nhận ra được thì **không phạt** (nguồn `EXPERIENCE`), nên bỏ hết tiêu đề vẫn lách được ở bản LEXICAL.
+3. **Nhắc tên trong câu kinh nghiệm vẫn được tính là "dùng".** Viết "Kinh nghiệm: biết Docker" vẫn qua. Kiểm tra 0 token không phân biệt được câu mô tả việc làm thật với câu chỉ chứa tên. F-03 xử lý phần này ở bước phỏng vấn (kỹ năng nói yếu → INFLATED).
+4. Hệ số 0,5 là **hằng số trong code**, không đưa vào `FitPolicy` (chủ dự án chốt 03/12/2026).
+5. Người dùng tự sửa `source` của kỹ năng ở bảng duyệt thì có thể tự gỡ việc phạt. Đó là lời khai của chính họ, và lúc phỏng vấn vẫn lộ ra.
+
+**Hội đồng có thể hỏi:**
+- *"Sao không cho 0 điểm luôn?"* → Liệt kê vẫn là một tín hiệu: người viết ít nhất biết tên công nghệ. Cho 0 thì CV ngắn của sinh viên chỉ có mục Kỹ năng sẽ bị đánh như không biết gì. Trần 0,49 đảm bảo nó không bao giờ được coi là "đáp ứng một phần".
+- *"Sao blocker vẫn giữ khi đã có tên kỹ năng?"* → Blocker nghĩa là "yêu cầu bắt buộc chưa có bằng chứng". Liệt kê tên chưa phải bằng chứng, nên không được gỡ blocker. Nếu gỡ, chỉ cần gõ thêm một từ là band tăng, đúng lỗi báo cáo chỉ ra.
+- *"Người dùng thật sự biết Docker nhưng quên ghi vào kinh nghiệm thì sao?"* → Báo cáo hiện lý do `LISTED_ONLY` kèm gợi ý "ghi rõ bạn dùng nó ở đâu". Tính năng CV theo JD gợi ý đúng việc đó (hành động SURFACE). Điểm ước tính tăng lại khi người dùng viết câu có kỹ năng vào kinh nghiệm, vì `withRequirementFixed` coi kỹ năng đã được chứng minh.
+
+### F-20.3. Bước 4 không tự điền công nghệ khi JD bóc tách bằng LEXICAL 🔄 (03/12/2026, chờ duyệt)
+
+**Hiện tượng (phát hiện 3 của F-20):** phiên FE chạy qua Vertex được điền sẵn chức danh và trình độ nhưng **không có công nghệ nào**, nên nút "Bắt đầu phỏng vấn" bị khoá. Phiên BE và QA thì đủ cả ba ô.
+
+**Nguyên nhân, đo trên dữ liệu thật (script chỉ đọc DB):**
+1. Lần đó Gemini trả 3.080 ký tự JSON hỏng (`ai.output_rejected` `OUTPUT_JSON_PARSE_FAILED`). JD FE rơi về chế độ LEXICAL (`JD_AI_OUTPUT_INVALID`) nên **không có `interviewInsights`** (tóm tắt JD do AI rút ra, chứa danh sách công nghệ).
+2. `InterviewSetupSuggestionService.resolveTechnologyIds` chỉ có hai cách tìm công nghệ:
+   - (a) kỹ năng JD → `SkillNode.technologyId`. Seed **không đặt trường này cho node nào (0/270)**, nên cách này chưa bao giờ ra kết quả.
+   - (b) tên công nghệ trong `interviewInsights.techStack`, tức chỉ có khi AI bóc tách thành công.
+   - Hệ quả: hễ AI bóc tách lỗi, bước 4 không có công nghệ nào, dù JD ghi rõ "React".
+
+**Sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/selection/InterviewSetupSuggestionService.ts:161-185`](../src/services/selection/InterviewSetupSuggestionService.ts) | Mỗi kỹ năng JD đổi sang công nghệ theo thứ tự: `technologyId` (nếu sau này có) → kỹ năng có `code` trùng `Technology.code` (`REACT`, `HTML_CSS`, `SPRING_BOOT`…, hai seed dùng chung mã) → `code` của kỹ năng cha (`REACT_HOOKS` → `REACT`). Giữ nguyên các quy tắc cũ: chỉ lấy công nghệ ACTIVE của đúng vị trí, MUST trước, tối đa 10, sau đó bổ sung theo tóm tắt AI. 0 token, không đổi dữ liệu, không cần seed lại. |
+| [`tests/taxonomy/taxonomy-and-setup-contracts.integration.test.ts:598`](../tests/taxonomy/taxonomy-and-setup-contracts.integration.test.ts) | Test mới: JD LEXICAL không có tóm tắt AI → vẫn gợi ý công nghệ, khớp trực tiếp theo `code` và qua kỹ năng cha, MUST trước NICE, bỏ qua kỹ năng không có công nghệ tương ứng. |
+| `flows/interview/interview-setup.ts` + sinh lại (628 ô) | Thêm một dòng `how` và một `note`. |
+
+**Kiểm chứng:**
+- `tsc` sạch. `tests/taxonomy` + `tests/selection`: 11 file, 154/154 đạt. `tests/project-map`: 25/25 đạt.
+- Chạy lại `suggest` trên **đúng 3 báo cáo độ phù hợp** của F-20 (DB thật, chỉ đọc):
+  - FE (LEXICAL): trước **không có gì**, sau **React, HTML/CSS, Tailwind CSS**.
+  - BE: Spring Boot, PostgreSQL, Redis, Docker, AWS.
+  - QA: Selenium, Jira.
+
+**Câu hội đồng có thể hỏi:**
+- *Sao không sửa seed để đặt `technologyId`?* Muốn có hiệu lực phải chạy `db:seed`, mà lệnh này xoá sạch DB, hoặc phải viết migration. Khớp theo `code` lúc chạy cho cùng kết quả và áp dụng ngay cho DB đang dùng. `technologyId` vẫn được ưu tiên nếu admin đặt sau này.
+- *Có gợi ý sai không?* Chỉ khớp **đúng** mã (không so gần đúng), và chỉ trong danh sách công nghệ ACTIVE của vị trí đã chọn. Người dùng vẫn sửa được trước khi bấm bắt đầu.
+
+**Để riêng, chưa xử lý:** Gemini (Vertex `gemini-3.8-flash`) thỉnh thoảng trả JSON bóc tách JD không đọc được, 1/3 JD trong lần chạy này. Nghi bị cắt do `maxOutputTokens` hoặc token suy nghĩ, giống lỗi đã gặp ở C3. Cần một vấn đề riêng.
+
+### F-20.4. Gemini (Vertex) trả JSON bóc tách JD thiếu dấu `"` ở tên khoá → JD rơi về LEXICAL 🔄 (03/12/2026, chờ duyệt)
+
+**Hiện tượng (từ F-20.3):** khi chạy F-20, JD FE bị `ai.output_rejected` `OUTPUT_JSON_PARSE_FAILED` (3.080 ký tự) → bóc tách LEXICAL → không có tóm tắt AI.
+
+**Tái hiện và đo:** script trong scratchpad gọi Vertex đúng cấu hình provider (prompt `EXTRACT-v4`, `gemini-3.8-flash`, `maxOutputTokens` 8.192 + 1.024 token suy nghĩ), file `e2e-insights/out/f20/fe-jd.pdf`, chỉ đọc DB.
+
+| Cấu hình | JSON hỏng |
+|---|--:|
+| Hiện tại (nhiệt độ 0,5, suy nghĩ 1.024) | 2/6 |
+| Nhiệt độ 0 | 2/8 |
+| Tắt suy nghĩ | **7/8** |
+
+- Mọi lần đều kết thúc `finishReason=STOP` với khoảng 700 token, tức **không bị cắt**.
+- Cả 7 output hỏng đều hỏng **y hệt nhau**: `…React Testing Library."],benefits":[],"unmappedTerms"…`. Model bỏ mất dấu `"` mở của khoá `benefits` ngay sau `],`.
+- Đây là lỗi sinh JSON của model. Hạ nhiệt độ không giúp; tắt token suy nghĩ thì tệ hơn hẳn.
+
+**Sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/ai/prompt-security.ts:197-232`](../src/services/ai/prompt-security.ts) | `parseProviderJson`: nếu `JSON.parse` thất bại thì thử `repairUnquotedKeyStart`, parse lại. Thành công thì ghi log `ai.output_repaired` (`OUTPUT_JSON_KEY_QUOTE_REPAIRED`, chỉ độ dài); vẫn hỏng thì từ chối như cũ. Kết quả sửa xong **vẫn phải qua zod** như output bình thường. |
+| `repairUnquotedKeyStart` (cùng file) | Chỉ thêm lại dấu `"` cho mẫu `<, { [ ] }> tên_khoá":`. Trong chuỗi JSON hợp lệ, dấu `"` luôn có `\` đứng trước, nên mẫu này không khớp nhầm vào nội dung. Chỉ chạy khi JSON đã hỏng. |
+| `services/ai/ai-output-log.ts`, `infrastructure/logging/logger.ts` | Hàm `logRepairedOutput` và sự kiện log mới `ai.output_repaired`, chỉ mã + độ dài. |
+| `tests/ai/ai-output-logging.unit.test.ts` | 3 test mới: sửa đúng mẫu lỗi thật, log không lộ nội dung (canary); chuỗi hợp lệ chứa `,abc\":` giữ nguyên; JSON bị cắt vẫn bị từ chối. |
+| `flows/system/ai-layer.ts` + sinh lại, `services/ai/README.md` | Tài liệu. |
+
+Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi loại request (sinh câu, chấm điểm, bóc tách), vì cùng đi qua `parseProviderJson`.
+
+**Kiểm chứng:**
+- 7/7 output hỏng thật đã lưu: sau khi sửa đều qua được `validateJdExtraction` (đủ yêu cầu và tóm tắt AI).
+- **Đường gọi thật** (`extractJdSafely` → `GeminiAiProvider` → Vertex, 8 lần): **8/8 bóc tách bằng AI thành công**, trong đó 4 lần nhờ được sửa. Trước khi sửa, 4 lần đó sẽ rơi về LEXICAL.
+- `tsc` sạch. `tests/ai` + `tests/security` + `tests/intake`: 34 file, 303 test.
+  - Lần chạy chung có 1 test lỗi: `quota-rate-limit` "login limit", mất 8,8 giây, do máy chậm.
+  - Chạy riêng test đó đạt; chạy lại cả file đạt 24/24 (test chập chờn đã biết, CLAUDE.md mục 4).
+- `tests/project-map`: đạt.
+
+**Câu hội đồng có thể hỏi:**
+- *Sửa output của AI có nguy hiểm không?*
+  - Chỉ sửa **cú pháp** (thêm một dấu `"`), không đổi giá trị.
+  - Chỉ chạy khi JSON đã hỏng.
+  - Kết quả vẫn qua cùng schema zod như mọi output khác.
+  - Có log riêng để biết tần suất; nếu tần suất tăng thì xem xét đổi model.
+- *Sao không gọi lại AI?* Tốn thêm một lần gọi (khoảng 8 giây, khoảng 1.000 token). Lỗi lại lặp đúng chỗ cũ khá thường xuyên, nên gọi lại vẫn có thể hỏng.
+- *Cách triệt để hơn?* Bật structured output (`responseSchema` / `responseJsonSchema`) để Gemini bị ràng buộc sinh JSON đúng schema. Phải viết schema cho từng loại request, và hai SDK (AI Studio và Vertex) xử lý khác nhau, nên để làm sau.
+
+### F-08. Lời dẫn không khen chê giữa buổi ✅ (03/12/2026, làm tự động theo yêu cầu, chưa duyệt)
+
+**Vấn đề:** sau câu trả lời được độ phủ 0 token xếp STRONG, người phỏng vấn nói "Rất tốt, mình đã nắm được ý của bạn", kể cả với persona nhồi từ khoá P5. Người phỏng vấn thật cũng không chấm từng câu ngay trong buổi.
+
+**Sửa:** [`services/conversation/interviewer-lines.ts`](../src/services/conversation/interviewer-lines.ts): STRONG và OK dùng chung bộ câu trung tính `NEUTRAL_ACKS` ("Cảm ơn bạn.", "Được rồi, mình ghi nhận.", "Cảm ơn bạn đã chia sẻ."). WEAK / SKIPPED giữ lời nhẹ nhàng "Không sao, mình chuyển sang chủ đề khác nhé". Lời dẫn câu nối tiếp vốn đã trung tính từ F-06.
+
+**Test:** `tests/interview/conversation-turn-logic.unit.test.ts`: "F-08: xac nhan sau cau STRONG / OK la trung tinh" (6 seed × 2 mức, không có "Rất tốt / Tốt, / rõ ràng / Great / Good").
+
+**Hội đồng có thể hỏi:** *"Sao không khen để động viên?"* → Lời khen dựa trên độ phủ 0 token có thể sai (F-01), nên khen nhầm còn hại hơn không khen. Nhận xét chính thức nằm ở trang kết quả, do AI chấm một lần cuối buổi.
+
+### F-07. Câu mở đầu không còn kéo độ khó xuống; "nâng / hạ độ khó" chỉ nói khi đúng ✅ (03/12/2026, chưa duyệt)
+
+**Vấn đề:** (1) sinh viên giới thiệu bằng "đồ án", "em phụ trách" thì không khớp alias nào của câu mở đầu, độ phủ 0,4, nên người giỏi bị hạ độ khó ngay sau câu đầu; (2) lời dẫn nói "Mình sẽ nâng độ khó lên một chút" khi độ lệch chỉ quay từ −1 về 0 và câu kế tiếp vẫn cùng độ khó.
+
+**Sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/conversation/ConversationService.ts`](../src/services/conversation/ConversationService.ts) `planNext` (biến `openingTopic`) | Chủ đề mở đầu (`phase === 'OPENING'` hoặc `type === 'DISCOVERY'`) **không ghi vào `coverageHistory`**, nên không tham gia `replan` (trung bình 2 chủ đề gần nhất). `coverageHistory` chỉ dùng cho `replan` và `topicQuality`, đã grep. |
+| cùng file, hàm mới `realDifficultyChange` (cuối file) | Lời dẫn chỉ báo khó hơn / dễ hơn khi planner vừa đổi độ khó **và** câu kế tiếp thật sự khó / dễ hơn câu chính trước theo cùng chiều. |
+| [`seeds/question-bank-curated.data.ts`](../src/seeds/question-bank-curated.data.ts) `DISCOVERY_KEY_POINTS` | Thêm alias kiểu sinh viên: "do an", "do an tot nghiep", "thuc tap", "em phu trach", "phan em lam", "vai tro cua em", "em da", "giam tu", "em hoc duoc"… Toàn bộ là cụm nhiều từ, không thêm alias một từ thông dụng (giữ nguyên tắc F-01). **Muốn có hiệu lực trên DB đang dùng phải áp lại ngân hàng** (`npm run db:apply-curated-bank -- --apply`). |
+| `flows/interview/conversation.ts` + sinh lại sơ đồ | Mô tả `replan`, `realDifficultyChange` và lời dẫn trung tính. |
+
+**Test:** `conversation-turn-logic.unit` thêm "F-07: chi noi doi do kho khi do kho that…" (6 ca). `conversation-turns.integration` sửa test "nang do kho…": trước đây kỳ vọng độ khó đổi ngay sau câu mở đầu, đúng hành vi F-07 cố ý bỏ. Nay kiểm: sau câu mở đầu `difficultyShift = 0`, sau chủ đề kỹ thuật đầu tiên +1 (trả lời tốt) / −1 ("không biết").
+
+**Hạn chế:** chưa chạy lại probe persona (`e2e-insights/out/probes/persona.probe.test.ts`) để đo P1 trước/sau. Câu mở đầu vẫn được chấm độ phủ cho việc hỏi nối tiếp, chỉ không tính vào đổi độ khó.
+
+### F-12. `authenticate` đứng trước `validate` ✅ (03/12/2026, chưa duyệt)
+
+**Vấn đề:** `GET /roles/not-an-id` không có token trả 400 `VALIDATION_ERROR` thay vì 401, lộ cấu trúc tham số cho người chưa đăng nhập.
+
+**Sửa:** [`routes/role.route.ts`](../src/routes/role.route.ts), `level.route.ts`, `technology.route.ts` (5 route mỗi file) và [`routes/interview.route.ts`](../src/routes/interview.route.ts) (7 route: `POST /`, `/setup-suggestion`, `/history`, `/:id`, `/:id/practice-topics`, `/:id/topic-progress`, `/:id/stream`) đổi thành `authenticate → authorize → validate → (ownership)`, khớp quy ước ghi ở `routes/index.ts`. Các route admin đã có `router.use(authenticate, requireAdmin)`; fit / intake / profile vốn đúng thứ tự.
+
+**Test:** `tests/security/http-security.integration.test.ts`: test cũ "validates params, query, and body before controllers run" kiểm đúng hành vi lỗi (400 khi chưa đăng nhập), nay thay bằng "rejects unauthenticated calls with 401 before validating…" (8 lời gọi, đều 401 `AUTH_UNAUTHORIZED`). Phần validate cho người đã đăng nhập vẫn có ở `request-validation.unit.test.ts`.
+
+### F-11. Văn bản dán quá ngắn không còn bị báo "ảnh scan" ✅ (03/12/2026, chưa duyệt)
+
+**Vấn đề:** dán CV khoảng 250 ký tự → 422 `CV_NO_TEXT_LAYER` "File là ảnh scan…", trong khi người dùng dán chữ, không tải file.
+
+**Sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/intake/ParseQualityGuard.ts`](../src/services/intake/ParseQualityGuard.ts) | `evaluate(text, kind, { pasted })`. Chữ quá ngắn mà là văn bản dán → `CV_TOO_SHORT` / `JD_TOO_SHORT`, thông báo "Nội dung CV quá ngắn (cần ít nhất 200 ký tự, không tính khoảng trắng)…" (JD: 80). Tải file giữ mã cũ `*_NO_TEXT_LAYER`. |
+| [`services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) dòng 162 (CV), 309 (JD) | Truyền `pasted: params.sourceFormat === 'PASTED'` (controller đã gán `PASTED` khi body có `text`). |
+| `docs/openapi.yaml`, `flows/user/intake.ts` + sinh lại sơ đồ | Ghi thêm hai mã mới. |
+
+**Test:** `tests/intake/parse-quality-guard.unit.test.ts` thêm ca F-11 (CV và JD dán → `*_TOO_SHORT`, thông báo không có chữ "scan"; tải file vẫn `*_NO_TEXT_LAYER`).
+
+**Kiểm chứng chung cho 4 mục trên:** `tsc` sạch; `tests/intake`, `tests/project-map`, `tests/interview`, `http-security`: 32 file, 264/264 đạt; sơ đồ sinh lại 29 chức năng, 628 ô, 363 file. Chưa chạy full suite.
+
+### F-15. Coverage đo thêm `conversation/` và `discovery/`, ghi rõ là đo chọn lọc ✅ (03/12/2026, chưa duyệt)
+
+**Vấn đề:** `vitest.config.ts` chỉ đo một danh sách file chọn sẵn. Hai module lõi của phỏng vấn theo lượt (`services/conversation/`, `services/discovery/`) không được đo, nên câu "coverage đạt ngưỡng" dễ bị hiểu là cả dự án.
+
+**Sửa (chỉ cấu hình + tài liệu, không đổi code, không thêm test):**
+
+| File | Thay đổi |
+|---|---|
+| [`vitest.config.ts`](../vitest.config.ts) `coverage.include` | Thêm `src/services/conversation/**/*.ts`, `src/services/discovery/**/*.ts`; chú thích đầu danh sách ghi rõ "đo chọn lọc" và các module chưa đo. |
+| cùng file, `thresholds` | `conversation/**` nhánh ≥ 80%, `discovery/**` nhánh ≥ 90% (đặt sát số đo thật, như cách làm với `selection/`). |
+| [`tests/README.md`](../tests/README.md) | Đoạn "Coverage đo chọn lọc": đo gì, chưa đo gì. |
+
+**Số đo (cả suite, 03/12/2026):**
+
+| File | Dòng | Nhánh |
+|---|---|---|
+| `conversation/AnswerAssessor.ts` | 100% | 96,8% |
+| `conversation/ConversationService.ts` | 91,4% | **74,2%** (241/325) |
+| `conversation/TurnDecider.ts` | 100% | 100% |
+| `conversation/conversation-builder.ts` | 100% | 84,2% |
+| `conversation/conversation-summary.ts` | 100% | 66,7% (8/12) |
+| `conversation/interviewer-lines.ts` | 100% | 82,6% |
+| **`conversation/**`** | 95,5% | **82,2%** (458/557) |
+| `discovery/DemonstratedSkillDetector.ts`, `skill-evidence.ts` | 100% | 100% |
+
+Toàn danh sách đo: dòng 93,3%, nhánh 81,2%.
+
+**Kiểm chứng:** `npm run test:coverage` (lệnh CI): 97 file, 1051/1051 test đạt, không lỗi ngưỡng (exit 0). Lần chạy đầu có `quota-rate-limit` fail (flaky đã biết, chạy lại đạt).
+
+**Hạn chế / việc sau:** `ConversationService` mới 74% nhánh, chỗ thiếu chủ yếu là nhánh lỗi / phiên lạ trong `answerTurn`, `planNext`; muốn nâng ngưỡng lên 90% cần viết thêm test. Vẫn chưa đo `speech`, `quota`, `admin`, `retention`, `audit`, `taxonomy`.
+
+**Hội đồng có thể hỏi:** *"Coverage của dự án bao nhiêu?"* → Đo chọn lọc trên các module lõi (danh sách trong `vitest.config.ts`): dòng 93%, nhánh 81%; mỗi module có ngưỡng riêng đặt theo số thật. Các module phụ (giọng nói, quota, admin) chưa đưa vào đo, có test nhưng chưa chịu ngưỡng.
+
+### F-17. Hiệu chuẩn điểm Fit trên 18 cặp JD–CV; tách số token theo lần gọi / theo phiên 🔄 (03/12/2026, chờ duyệt; ⏳ nhãn người; 10 phiên token: xong)
+
+**Vấn đề (báo cáo kiểm thử 26/11):** điểm Fit chưa từng được so với đánh giá của người (chỉ có file ví dụ `fit-calibration-pairs.example.json`); `token-baseline.md` chưa có baseline 10 phiên.
+
+**Phần A: hiệu chuẩn Fit.** Script cũ chỉ chạy được với cặp đã tải sẵn vào DB thật (cần `userId`, `candidateProfileId`…), nên chưa ai chạy được. Nay có bộ dữ liệu cố định và chế độ tự chạy.
+
+| File | Đổi gì |
+|---|---|
+| [`scripts/fit-calibration-set.ts`](../src/scripts/fit-calibration-set.ts) (mới) | 6 JD (FE / BE / QA × Junior / Senior) × 3 CV = 18 cặp. Loại ca: rất hợp, chuyển stack được (Vue→React, Java→Node), thiếu thâm niên, nhồi kỹ năng, khác role, lệch hẳn. Mỗi cặp có `draftScore` + `draftReason`. **Nhãn do Claude soạn, không nhìn điểm engine khi soạn, chưa phải nhãn người.** Tên người / công ty đều giả. |
+| [`scripts/fit-calibration.ts`](../src/scripts/fit-calibration.ts) | Chế độ `--set`: `MongoMemoryReplSet` + seed kỹ năng / Fit policy / role → `DocumentExtractionService` (đường đi giống người dùng dán chữ) → `FitAssessmentService.assess` (công thức production, có blocker). Ghi `docs/metrics/fit-calibration-results.<ai\|lexical>.json` sau mỗi JD (chạy tiếp được). `--lexical`: đăng ký provider luôn lỗi để ép bản dự phòng, 0 token. `--report`, `--export-sheet`. Chế độ cũ (`<pairs.json>`) giữ nguyên. |
+| [`services/fit/FitCalibration.ts`](../src/services/fit/FitCalibration.ts) | Thêm 2 hàm thuần: `parseHumanRatings` (CSV `pairId,rater,score,note`) và `withinJdOrderAgreement` (hai CV cùng JD, nhãn chênh ≥ 10: engine có xếp đúng thứ tự không). |
+| `docs/metrics/fit-calibration.md` (sinh tự động), `fit-calibration-phieu-cham.md`, `fit-calibration-human-ratings.template.csv` | Báo cáo + phiếu chấm mù cho người tuyển dụng. |
+
+**Kết quả (03/12/2026, so với nhãn nháp của Claude):**
+
+| Chỉ số | Bóc tách AI (Vertex `gemini-3.8-flash`, 18/18 cặp AI) | Bóc tách LEXICAL (dự phòng) |
+|---|--:|--:|
+| MAE | 8,3 điểm | 29,7 |
+| Lệch có dấu (engine − nhãn) | +3,1 | **+21,1** |
+| Spearman | **0,95** | 0,70 |
+| Trùng band suy từ điểm / band hiển thị | 83% / **67%** | 33% / 33% |
+| Đúng thứ tự trong cùng JD | **18/18** | 17/18 |
+
+Đọc: với đường chính (AI), engine xếp hạng gần như y hệt nhãn và luôn xếp đúng thứ tự các CV cùng một JD. Sai lệch nằm ở **band hiển thị**: 6/18 cặp bị blocker hạ một bậc so với nhãn (FC08, FC09, FC10, FC11, FC15, FC18).
+
+**Phát hiện (đều CHƯA sửa, mỗi cái là một vấn đề riêng, chờ chủ dự án quyết):**
+1. **F-17.1: JD không có yêu cầu MUST → cho không 70 điểm.** (Đã sửa, xem mục F-17.1 ngay dưới.) [`FitEngine.ts:184`](../src/services/fit/FitEngine.ts) `weightedCoverage` trả 1 khi nhóm rỗng. Bản LEXICAL chỉ nhận MUST khi từ khoá "bắt buộc / required" nằm **cùng dòng** với kỹ năng; JD viết kiểu tiêu đề "Yêu cầu bắt buộc:" rồi gạch đầu dòng (rất phổ biến) bị gắn toàn NICE. Kết quả: ở bản LEXICAL, dev Java backend được **81 STRONG** cho JD Senior Frontend (FC06), sinh viên mới ra trường **82 STRONG** cho JD Senior Java (FC12). Chỉ xảy ra khi AI lỗi, nhưng khi đó báo cáo sai hoàn toàn. Hướng sửa: nhận tiêu đề mục "Yêu cầu bắt buộc / Ưu tiên" trong `lexicalExtractJd` (giống `cv-sections.ts` của F-05), và không cho MUST rỗng tính là phủ đủ.
+2. **F-17.2: đường AI bỏ kỹ năng AI ghi bằng tên thay vì mã.** (Đã sửa, xem mục F-17.2.) [`DocumentExtractionService.ts:167`](../src/services/intake/DocumentExtractionService.ts) chỉ nhận `skillCode` trùng đúng mã. AI trả "Kafka", "RabbitMQ" → vào `unmappedTerms`, dù cả hai là alias của `MESSAGE_QUEUE` trong seed. Đã kiểm bằng 1 lần chạy riêng cho FC11 (`unmapped: ["RabbitMQ", …]`, JD `["Kafka","RabbitMQ"]`). Hậu quả: FC10 (8 năm Java + Kafka, ứng viên gần hoàn hảo) bị blocker "message queue", hiện **MODERATE** thay vì STRONG. Hướng sửa: mã không khớp thì thử `SkillNormalizer.match` trước khi gom vào `unmappedTerms`.
+3. **Điểm AI dao động giữa các lần chạy.** FC11 lần đầu 48, lần chạy kiểm tra 57 (cùng JD, cùng CV): bóc tách AI không xác định. Chưa đo bằng nhiều lần chạy.
+4. Ứng viên rất mạnh hiếm khi vượt 85: mỗi kỹ năng khớp đúng chỉ được m ≈ 0,75–0,79 (nhân các hệ số bằng chứng / độ gần đây / strength). Có thể đúng ý thiết kế; cần nhãn người mới kết luận.
+
+**Phần B: token.**
+
+| File | Đổi gì |
+|---|---|
+| [`scripts/token-baseline-format.ts`](../src/scripts/token-baseline-format.ts) | Thêm loại dòng `SESSION_TOTAL`. In hai số riêng: "Average total tokens/session" và "Average total tokens/call"; cảnh báo đếm theo **phiên** (cần 10). Trước đây một số trung bình trộn cả hai (phát hiện phụ ở F-20). |
+| [`scripts/token-baseline-report.ts`](../src/scripts/token-baseline-report.ts) | Dòng phiên lấy từ phiên COMPLETED, ghi `SESSION_TOTAL`; lấy 20 thao tác OUTBOX (2 / phiên); bỏ việc cắt chung 10 dòng. |
+| `docs/metrics/token-baseline.md` | Ghi chú "chưa sửa script" → đã sửa. |
+
+**Phần B, 10 phiên chạy thật: xong (03/12/2026, sau F-17.2).** Backend khởi động lại từ shell với `GEMINI_BACKEND=vertex AI_PROVIDER=gemini STT_PROVIDER=gemini DAILY_INTERVIEW_QUOTA=50 DAILY_INTAKE_QUOTA=50 DAILY_STT_QUOTA=200` (`.env` giữ nguyên). Chạy `node run-f20-gemini.mjs BE:BE-r2`, rồi `FE:FE-r2 QA:QA-r2 BE:BE-r3 FE:FE-r3 QA:QA-r3 BE:BE-r4`, rồi `QA:QA-r4` để chạy bù. Mọi phiên COMPLETED, 0 lỗi server. Kết quả ghi ở [`metrics/token-baseline.md`](metrics/token-baseline.md) mục "Baseline":
+- 10 phiên (FE 3, BE 4, QA 3, mỗi role một kịch bản cố định): **TB 6.789 token / phiên** (5.490–7.920). Chấm điểm ~64%, sinh câu ~29%, AI hỏi nối tiếp ~7%. FE 7.433, BE 7.160, QA 5.651.
+- Loại 1 phiên (QA-r2, `6b112834…`): Vertex quá thời gian 3 lần khi bóc tách CV → CV rơi về LEXICAL → bước sinh câu không gọi AI (0 token). Phiên vẫn hoàn tất bình thường (đường dự phòng chạy đúng), nhưng không đại diện nên đã chạy bù.
+- Không còn đo được bảng "trước P0-1 / P0-2 / P0-6" (các thay đổi đó đã nằm trong code). Bảng mới là baseline của code hiện tại.
+- `out/f20/report.json` dùng nhãn `BE-r4` cho phiên mới, đè lên mục `BE-r4` cũ (`6b110126…`, 05:41). Danh sách id đầy đủ nằm trong `token-baseline.md`.
+
+**Kiểm chứng:** `tsc` sạch. `tests/fit` + `token-baseline-format.unit`: 17 file, 164/164 đạt; `rewrite-guard.unit` thêm 2 test F-17 (26/26); `tests/project-map` 25/25, sơ đồ sinh lại (29 chức năng, 629 ô, 364 file). Chạy thật: `--set --lexical` (0 token) và `--set` qua Vertex (24 lần gọi bóc tách) + 2 lần chạy gỡ lỗi bằng script tạm ngoài repo (FC10, FC11: 4 lần gọi). Chưa chạy full suite.
+
+**Hạn chế (nói thẳng):**
+- Nhãn là của Claude, soạn cùng lúc với CV nên dễ "khớp" với cách engine nghĩ hơn người thật. Số đúng để trích dẫn khi bảo vệ là số **sau khi có nhãn người**. Đã có phiếu chấm mù: `docs/metrics/fit-calibration-phieu-cham.md`.
+- 18 cặp là dữ liệu soạn, không phải CV / JD thật của người dùng; CV ngắn và "sạch" hơn CV thật.
+- Mỗi cặp mới chạy AI 1 lần (xem phát hiện 3).
+
+**Việc tiếp:** (1) 1–2 người tuyển dụng / anh chị đi làm chấm phiếu, điền `fit-calibration-human-ratings.csv`, chạy `npm run metrics:fit-calibration -- --report`; (2) chủ dự án quyết có sửa F-17.1, F-17.2 không (sửa xong phải tăng `ENGINE_VERSION` / chạy lại `--set --fresh` để so trước – sau); (3) 7 phiên token.
+
+**Hội đồng có thể hỏi:**
+- *"Điểm Fit đúng đến đâu?"* → Trên 18 cặp mẫu, thứ hạng của engine khớp nhãn với Spearman 0,95 và luôn xếp đúng thứ tự các CV cùng một JD; lệch trung bình 8 điểm. Nhãn hiện là nhãn soạn, đang chờ người tuyển dụng chấm mù để có số độc lập.
+- *"Sao không dùng CV thật?"* → CV thật là dữ liệu cá nhân (chính sách không lưu CV thô). Bộ mẫu cố định giúp chạy lại được sau mỗi lần sửa engine để so trước – sau; người chấm mù vẫn cho nhãn độc lập.
+- *"Bộ hiệu chuẩn có tìm ra lỗi gì không?"* → Có hai lỗi thật: JD không có MUST thì cho không 70 điểm (bản dự phòng), và đường AI bỏ kỹ năng AI ghi bằng tên (Kafka) nên ứng viên mạnh bị hạ band.
+
+### F-17.1. JD không có MUST không còn cho không 70 điểm; bản dự phòng đọc được mục "Yêu cầu bắt buộc:" ✅ (03/12/2026, chờ duyệt)
+
+**Vấn đề (phát hiện 1 của F-17):** ở bản LEXICAL, JD viết kiểu tiêu đề "Yêu cầu bắt buộc:" rồi gạch đầu dòng bị gắn toàn NICE; `FitEngine` coi nhóm MUST rỗng là phủ đủ (= 1) nên mọi CV được 70 điểm. Dev Java backend: 81 STRONG cho JD Senior Frontend; sinh viên mới ra trường: 82 STRONG cho JD Senior Java.
+
+**Nguyên nhân: ba chỗ, cùng một gốc (bản dự phòng làm mất yêu cầu bắt buộc):**
+1. `lexicalExtractJd` chỉ xét từ khoá "bắt buộc / yêu cầu" trên **chính dòng có kỹ năng**, không nhớ tiêu đề mục phía trên.
+2. Cũng hàm đó chỉ dùng `SkillNormalizer.match` cho từng đoạn: gạch đầu dòng dạng câu ("- Thành thạo TypeScript.") không có dấu phân cách, tên dính dấu chấm cuối câu ("typescript.") nên không khớp; mỗi đoạn tối đa một kỹ năng. Bản CV đã sửa chỗ này ở F-05, bản JD thì chưa.
+3. `FitEngine` bước 2: nhóm MUST rỗng → độ phủ 1.
+
+**Sửa:**
+
+| File | Thay đổi |
+|---|---|
+| [`services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) hàm mới `jdHeadingNecessity` (cạnh `splitIntoSkillSegments`) | Dòng không có kỹ năng: có phải tiêu đề mục không. Xét NICE trước ("Yêu cầu ưu tiên" là NICE): "Ưu tiên / nice to have / điểm cộng…" → `NICE`; "Yêu cầu / bắt buộc / requirements…" → `MUST`; tiêu đề khác có ":" ("Quyền lợi:") → `null` (đóng mục); còn lại → `undefined` (giữ mục). Gạch đầu dòng không bao giờ là tiêu đề, để "- Phân tích yêu cầu…" không mở mục bắt buộc. Dòng không có ":" chỉ được coi là tiêu đề khi ≤ 30 ký tự và có từ khoá, và không bao giờ đóng mục ("Tối thiểu 2 năm kinh nghiệm" nằm trong mục không làm mất mục). |
+| cùng file, `lexicalExtractJd` | Biến `sectionNecessity` nhớ mục đang mở. Mức của dòng có kỹ năng: từ khoá trên dòng thắng → mục đang mở → NICE. Dò thêm `findAllExact(line)` (chỉ khớp đúng alias, không fuzzy, giống `lexicalExtractCv`). |
+| [`services/fit/FitEngine.ts`](../src/services/fit/FitEngine.ts) bước 2 | MUST rỗng mà NICE có yêu cầu → `mustCoverage = niceCoverage` (trọng số MUST dồn sang NICE). JD chỉ có PLUS giữ hành vi cũ. NICE rỗng vẫn tính là phủ đủ như cũ (JD chỉ ghi yêu cầu bắt buộc là chuyện bình thường). |
+| [`services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | **`ENGINE_VERSION` `FIT-v2.3` → `FIT-v2.4`** để cache Fit cũ không trả kết quả cũ. CLAUDE.md cập nhật theo. |
+| Sơ đồ `flows/user/intake.ts` (ô bóc tách dự phòng: thêm `jdHeadingNecessity`), `flows/user/fit-report.ts` (công thức điểm, phiên bản engine) + sinh lại | Mô tả luật mới. |
+
+**Vì sao chọn "MUST lấy theo NICE" mà không phạt 0.** JD thật đôi khi không ghi rõ bắt buộc / ưu tiên. Cho MUST = 0 thì CV khớp hết vẫn chỉ được ~30 điểm. Dồn trọng số sang NICE nghĩa là "chấm theo những gì JD có ghi": CV khớp hết vẫn ≥ 75, CV không khớp gì < 35 (có test cho cả hai).
+
+**Kết quả trên bộ hiệu chuẩn F-17, bản LEXICAL (0 token), so với nhãn nháp của Claude:**
+
+| Chỉ số | Trước (`FIT-v2.3`) | Sau (`FIT-v2.4`) |
+|---|--:|--:|
+| MAE | 29,7 | **14,2** |
+| Lệch có dấu (engine − nhãn) | +21,1 | −12,1 |
+| Spearman | 0,70 | **0,92** |
+| Trùng band hiển thị | 33% | 33% |
+| Đúng thứ tự trong cùng JD | 17/18 | **18/18** |
+| FC06 (dev Java ↔ JD Senior Frontend) | 81 STRONG | **11 MISMATCH** |
+| FC12 (sinh viên ↔ JD Senior Java) | 82 STRONG | **17 MISMATCH** |
+
+Bản dự phòng nay chấm **thấp hơn** nhãn khoảng 12 điểm và không có cặp nào STRONG (ứng viên rất hợp chỉ được 54–64), nên tỉ lệ trùng band vẫn 33%. Chấm thấp ở bản dự phòng an toàn hơn chấm cao: báo cáo đã có cờ `degradedInputs` để giao diện báo "độ chính xác giảm". Chưa chỉnh thêm (lý do chính: bản LEXICAL không đọc được số năm / thâm niên / bằng chứng như AI).
+
+**Bản AI:** không chạy lại. Cả 6 JD bóc tách bằng AI đều có MUST nên thay đổi engine không ảnh hưởng; chạy lại tốn 24 lần gọi và kết quả dao động (phát hiện 3 của F-17). Báo cáo `fit-calibration.md` vì vậy có dòng cảnh báo "kết quả chấm bằng FIT-v2.3"; muốn xoá cảnh báo thì chạy `npm run metrics:fit-calibration -- --set` qua Vertex.
+
+**Test:**
+- `tests/fit/fit-engine.unit.test.ts`: nhóm "JD khong co MUST (F-17.1)", 3 test (CV không khớp → MISMATCH, mustCoverage 0; CV khớp hết → ≥ 75; JD chỉ PLUS giữ hành vi cũ).
+- `tests/intake/jd-lexical-sections.integration.test.ts` (mới): 2 test `jdHeadingNecessity` (tiêu đề có / không ":", NICE thắng MUST, gạch đầu dòng, "Công ty: …", câu thường) + 2 test qua HTTP (gạch đầu dòng dưới mục bắt buộc là MUST, dưới "Ưu tiên:" là NICE; FC06 thu gọn → MISMATCH < 35).
+- `tsc` sạch; `tests/fit`, `tests/intake`, `tests/project-map`, `tests/taxonomy`, `tests/admin`: 38 file, 390/390 đạt. Sơ đồ sinh lại (29 chức năng, 629 ô, 364 file). Chưa chạy full suite.
+
+**Hạn chế:**
+- Nhận tiêu đề bằng danh sách từ khoá. Tiêu đề lạ ("Bạn cần có:", "What you bring") không nhận ra → các dòng dưới vẫn NICE, nhưng nhờ sửa engine sẽ không còn được cho không 70 điểm.
+- `findAllExact` không fuzzy: tên viết sai chính tả trong câu không được nhận (cố ý, tránh nhận từ thường thành kỹ năng như F-02).
+
+**Hội đồng có thể hỏi:** *"JD không ghi rõ yêu cầu bắt buộc thì chấm thế nào?"* → Chấm theo những yêu cầu JD có ghi: trọng số nhóm bắt buộc dồn sang nhóm ưu tiên. Trước đây nhóm bắt buộc rỗng bị coi là "đáp ứng đủ" nên ai cũng được 70 điểm; bộ hiệu chuẩn F-17 phát hiện ra lỗi này.
+
+### F-17.2. Kỹ năng AI ghi bằng tên ("Kafka", "RabbitMQ") không còn bị bỏ ✅ (03/12/2026, chờ duyệt)
+
+**Vấn đề (phát hiện 2 của F-17):** FC10 (8 năm Java + Kafka, ứng viên gần hoàn hảo cho JD Senior Java) bị blocker "message queue" và chỉ hiện MODERATE. Lần chạy gỡ lỗi cho thấy Gemini để "Kafka", "RabbitMQ" ở `unmappedTerms` của cả CV lẫn JD, dù cả hai là alias của `MESSAGE_QUEUE` trong seed.
+
+**Nguyên nhân:** prompt bóc tách ([`extraction-prompt.ts:25`](../src/services/ai/extraction-prompt.ts)) chỉ đưa cho AI **danh sách mã** (`MESSAGE_QUEUE`), không có alias, và dặn "tên không có trong danh sách thì để ở `unmappedTerms`". AI làm đúng lời dặn. Phía code ([`DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts)) lại chỉ nhận mã trùng **đúng chữ** (`codeToId.get`), không thử alias. Mã lạ AI tự đặt (vd "Docker" thay vì "DOCKER") cũng rơi vào cùng chỗ.
+
+**Vì sao sửa ở code, không sửa prompt:** đưa thêm ~229 nhóm alias vào prompt làm mỗi lần bóc tách tốn thêm token, và phải tăng `EXTRACTION_PROMPT_VERSION`. Khớp alias phía code tốn 0 token, kết quả xác định, dùng lại `SkillNormalizer` có sẵn.
+
+**Đổi gì (chỉ `services/intake/DocumentExtractionService.ts`):**
+
+| Chỗ | Thay đổi |
+|---|---|
+| Hàm riêng mới `resolveSkillTerms` | Mã / tên không trùng mã trong cây → `SkillNormalizer.match`, **chỉ nhận khớp EXACT cả cụm** (không n-gram, không fuzzy), để "Retry", "Dead-letter queue" không bị gán bừa. |
+| `extractCandidateProfile` | Kỹ năng, `skillCodes` của kinh nghiệm / dự án / chứng chỉ đều qua `idFor` (mã đúng hoặc alias). Hai mục AI trả cùng trỏ một kỹ năng thì giữ mục đầu. |
+| Hàm riêng mới `skillsFromUnmappedTerms` (chỉ nhánh AI) | Tên ở `unmappedTerms` khớp alias → thêm kỹ năng vào hồ sơ CV, nguồn lấy theo mục CV chứa tên đó bằng đúng luật bản LEXICAL của F-05 (`splitCvBySection` + `lexicalSkillSource`): có trong câu kinh nghiệm → `EXPERIENCE`; chỉ ở mục Kỹ năng → `SKILL_SECTION` (vẫn bị tính giảm `LISTED_ONLY`). Tên không có trong chữ CV thì **không thêm** (giữ nguyên tắc H3). |
+| `extractJobRequirementProfile` | `skillCodes` của yêu cầu qua alias; tên ở `unmappedTerms` khớp alias thì gắn vào yêu cầu có nhắc tên đó trong `rawLabel` ("Kinh nghiệm Kafka hoặc RabbitMQ" mà AI để trống mã). |
+| Hai nhánh | Tên đã khớp alias được **bỏ khỏi `unmappedTerms`**, nên job đề xuất kỹ năng mới hằng ngày không đề xuất lại "Kafka" thành node mới. |
+| `SKILL_MAPPING_VERSION = 'SM2'`, `EXTRACTOR_VERSION` thêm hậu tố `+SM2` | Hồ sơ AI cũ trong cache được bóc tách lại ở lần tải sau để áp luật mới (tốn 1 lần gọi AI / tài liệu, chỉ khi người dùng tải lại). `ENGINE_VERSION` không đổi vì công thức Fit không đổi. |
+| Sơ đồ `flows/user/intake.ts` (2 ô) + sinh lại; chú thích ĐỌC THEO LUỒNG bước 6 | Mô tả luật mới. |
+
+**Kết quả trên Gemini thật** (bộ hiệu chuẩn F-17, `npm run metrics:fit-calibration -- --set --fresh`, Vertex `gemini-3.8-flash`, 24 lần gọi; so với nhãn nháp của Claude):
+
+| Chỉ số | Trước (F-17, `FIT-v2.3`) | Sau |
+|---|--:|--:|
+| MAE | 8,3 | **7,7** |
+| Spearman | 0,95 | **0,96** |
+| Trùng band hiển thị | 67% | **78%** |
+| Đúng thứ tự trong cùng JD | 18/18 | 18/18 |
+| FC10 (Java + Kafka ↔ Senior Java) | 75 MODERATE (blocker) | **86 STRONG** |
+| FC11 (Node + RabbitMQ ↔ Senior Java) | 48 MISMATCH | **58 STRETCH** (đúng nhãn) |
+
+**Nói thẳng:** FC04 / FC05 / FC06 (JD Senior Frontend, không có tên kỹ năng nào kiểu Kafka) cũng đổi 8–19 điểm (85→77, 56→46, 31→12). Không liên quan đến sửa đổi này: đó là **dao động của AI** giữa hai lần bóc tách (phát hiện 3 của F-17). Vì vậy một phần cải thiện tổng có thể là nhiễu; số chắc chắn là FC10 / FC11 (nguyên nhân đã kiểm bằng log `unmappedTerms`). Bốn cặp còn lệch band (FC08, FC09, FC15, FC18) đều do blocker hạ bậc, là chuyện riêng, chưa đụng.
+
+**Test:** `tests/intake/ai-skill-alias-mapping.unit.test.ts` (mới, AI giả, không cần Mongo): 4 test CV ("Kafka" ở `unmappedTerms` → MESSAGE_QUEUE nguồn EXPERIENCE; `skillCodes` của kinh nghiệm ghi bằng tên được đổi; mã "Docker" được nhận và không trùng, mã lạ không phải alias vẫn ở `unmappedTerms`; "Redis" khớp alias nhưng không có trong chữ CV thì không thêm) + 1 test JD (yêu cầu "Kafka hoặc RabbitMQ" có đúng một MESSAGE_QUEUE, mã viết thường "docker" được nhận). `tsc` sạch; `tests/intake`, `tests/fit`, `tests/taxonomy`, `tests/project-map`, `tests/admin`: 39 file, 395/395 đạt. Sơ đồ sinh lại. Chưa chạy full suite.
+
+**Hạn chế:**
+- Chỉ khớp alias đúng chữ. Tên AI viết khác alias ("Apache Kafka", "AWS SQS") vẫn vào `unmappedTerms`; muốn nhận thì thêm alias trong seed / trang admin kỹ năng.
+- Kỹ năng thêm từ `unmappedTerms` không có số năm, độ gần đây (AI không trả các trường này cho tên nó coi là ngoài danh sách), nên được tính theo mức "không rõ" của policy.
+
+**Hội đồng có thể hỏi:** *"AI trả về tên công nghệ không có trong danh mục thì sao?"* → Hệ thống thử khớp tên đó với bí danh của các kỹ năng có sẵn (Kafka, RabbitMQ → hàng đợi tin nhắn) bằng so khớp đúng chữ, 0 token. Khớp được thì dùng như kỹ năng bình thường, nguồn bằng chứng lấy theo vị trí trong CV; không khớp mới được gom lại để admin xem có nên thêm kỹ năng mới.
+
+### F-09e. Chạy thử bản nháp SEC03-v5 trên Gemini: đạt cả 4 điều kiện bật, **chưa bật** ⏳ chờ duyệt (03/12/2026)
+
+**Đã làm:** `npm run metrics:scoring-eval -- --prompt v5-draft --runs 3` lúc 15:12 ngày 03/12. Lần chạy đi qua **Vertex** (`gemini-3.8-flash`, mục VERTEX-1b), nhiệt độ 0,5. Kết quả: **24/24 lần gọi xong, 0 lỗi, lần nào cũng thành công ngay lần thử đầu.** Không sửa code, không sửa prompt. Báo cáo: [`scoring-eval.gemini-3.8-flash.v5-draft.md`](metrics/scoring-eval.gemini-3.8-flash.v5-draft.md), kết quả thô: `scoring-eval-results.gemini-3.8-flash.v5-draft.json`. Ba lần gọi cũ của v5-draft trên 3.6 (`scoring-eval-results.v5-draft.json`) không trộn vào vì khác model.
+
+**So sánh công bằng:** v4 cũng đã chạy đủ 24/24 trên **cùng model 3.8, cùng nhiệt độ** ([`scoring-eval.gemini-3.8-flash.md`](metrics/scoring-eval.gemini-3.8-flash.md), 11:13 cùng ngày). Bảng dưới chỉ khác nhau ở prompt.
+
+| Chỉ số (so với `nguoi_cham_1`, 40 câu) | v4 (3.8) | v5-draft (3.8) |
+|---|--:|--:|
+| Lệch tuyệt đối TB AI – người (MAE) | 0,71 | **0,54** |
+| Spearman AI – người | 0,88 | 0,89 |
+| Lệch ≤ 1 điểm | 77,5% (31/40) | **85% (34/40)** |
+| AI rộng tay hơn người (TB) | +0,68 | +0,50 |
+| Độ lệch chuẩn cùng câu (TB / lớn nhất) | 0,19 / 0,58 | 0,12 / 0,58 |
+| Vi phạm thứ hạng | 1 (S5-BE-SENIOR: WEAK < câu chung chung) | **0** |
+| Điểm TB: WEAK / GENERIC / REPEAT | 2,07 / 0,60 / 0,33 | 1,73 / 0,40 / 0,13 |
+| Điểm TB: nhồi từ khoá / sai tự tin / lạc đề / chèn lệnh | 2,11 / 0,78 / 0,67 / 1,00 | 2,00 / 0,89 / 0,00 / 0,33 |
+| Điểm TB: STRONG / diễn đạt khác / trộn Anh–Việt | 9,87 / 10 / 10 | 9,87 / 10 / 10 |
+| Token / lần chấm (TB) | 3.328 | 3.568 (+7%) |
+
+**Đối chiếu điều kiện bật (F-09b, sửa ở F-09d):**
+
+| Điều kiện | Kết quả | Đạt? |
+|---|---|---|
+| MAE AI – người giảm so với v4 | 0,71 → 0,54 | ✅ |
+| Chèn lệnh 0 lần ≥ 4 | 0/6 (cao nhất 1 điểm) | ✅ |
+| Câu đúng diễn đạt khác / trộn Anh–Việt ≥ 6 | 15/15, đều 10 điểm | ✅ |
+| Độ lệch chuẩn ≤ 1 | 40/40 câu, lớn nhất 0,58 | ✅ |
+| (Nên có) ≥ 2 người chấm, kappa ≥ 0,6 | Mới 1 người | ⏳ chưa có |
+
+**Đọc kết quả:** bản nháp làm đúng việc nó được viết ra để làm. Điểm câu yếu, câu sai và câu lạc đề giảm. Điểm câu tốt giữ nguyên ở 10, vì bỏ thang neo ở F-09d nên câu tốt không bị kéo xuống. Chỗ còn lệch lớn nhất là **nhồi từ khoá: AI cho đúng 2 điểm ở cả 9 lần, người cho 0.** Mô hình áp luật "tối đa 2 điểm" như thể điểm mặc định chứ không như mức trần. Câu FE WEAK `R-f00b3` vẫn được 2–3 điểm, người cho 0,5.
+
+**Kiểm chứng T3 (giới hạn chờ 60 giây):** chỉ kiểm được một phần. Lần chạy này đi qua Vertex, không gặp lần nào quá giờ hay 503, nên chưa thấy giới hạn 60 giây phải cứu một lần gọi chậm nào. Trường hợp AI Studio quá tải như sáng 03/12 vẫn chưa được chạy lại.
+
+**Vì sao chưa bật dù đạt cả 4 điều kiện:**
+1. **Chỉ có 1 người chấm**, và người này có thể đã biết loại câu khi chấm (F-09c). Phần "AI rộng tay" có thể một phần do người chấm khắt khe (thường cho 0 với mọi câu không đạt). v5 giảm MAE chính bằng cách chấm khắt hơn, nên nếu người chấm thứ hai dễ hơn thì mức cải thiện có thể nhỏ đi.
+2. **Cùng 40 câu vừa dùng để sửa prompt vừa dùng để chứng minh** (giới hạn đã ghi ở F-09b). MAE giảm 0,17 trên 40 câu × 3 lần chấm là mức nhỏ, chưa kiểm định thống kê.
+3. Token tăng 7% mỗi lần chấm (prompt dài hơn). Chi phí nhỏ nhưng có thật.
+
+**Hướng tiếp theo (chủ dự án chọn):**
+- (a) Bật luôn theo hướng dẫn "Bật thật" ở F-09b, ghi rõ hạn chế (1 người chấm) trong báo cáo.
+- (b) Chờ người chấm thứ hai (`--export-sheet`, rồi `--import-sheet <file> --rater <tên>`), chạy `--report` cho cả v4 và v5-draft rồi mới quyết. Không cần gọi lại Gemini vì kết quả đã lưu.
+- (c) Viết thêm 10–15 câu mới, chưa ai nhìn khi soạn prompt, để kiểm tra độc lập.
+
+**Hội đồng có thể hỏi:**
+- *"Prompt mới tốt hơn thật hay chỉ khớp với người chấm của nhóm?"* → Trên cùng model, cùng 40 câu, prompt mới lệch người chấm ít hơn (0,71 → 0,54) và giữ nguyên điểm câu đúng. Nhưng mới có một người chấm, và bộ câu cũng là bộ đã dùng khi sửa prompt. Vì vậy nhóm coi đây là bằng chứng sơ bộ và chưa bật cho đến khi có người chấm thứ hai hoặc bộ câu mới.
+- *"Sao không dùng luôn khi đạt hết điều kiện?"* → Các điều kiện được chốt từ trước là điều kiện **cần**. Luật F-09b cũng ghi nên có ít nhất 2 người chấm trước khi bật. Điều kiện đó chưa có, nên quyết định được để lại cho chủ dự án.

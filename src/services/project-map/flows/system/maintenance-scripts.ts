@@ -19,20 +19,30 @@ export const flow: FeatureFlowSpec = {
       note: 'TUYỆT ĐỐI không chạy trên production hay DB có dữ liệu thật: mọi dữ liệu sẽ mất.'
     }),
     script('npm run metrics:token-baseline', 'scripts/token-baseline-report.ts', {
-      does: 'Đọc bảng `ProviderUsageAttempt` và in báo cáo token AI đã dùng theo từng loại thao tác (để ước tính chi phí).',
+      does: 'Đọc bảng `ProviderUsageAttempt` và tổng token của các phiên đã xong, in báo cáo token AI (để ước tính chi phí).',
       children: [
         script('Định dạng bảng báo cáo', 'scripts/token-baseline-format.ts', {
           symbols: ['formatTokenBaselineTable'],
-          does: 'Hàm thuần biến số liệu đã gom thành bảng chữ dễ đọc trên terminal.'
+          does: 'Hàm thuần biến số liệu đã gom thành bảng chữ, với hai số trung bình riêng: token mỗi lần gọi AI và token cả phiên.',
+          note: 'F-17: trước đây một số trung bình trộn cả hai loại nên vô nghĩa.'
         })
       ]
     }),
     script('npm run metrics:fit-calibration', 'scripts/fit-calibration.ts', {
-      does: 'Chấm Fit cho các cặp CV – JD đã được người gán điểm sẵn, rồi so điểm máy với điểm người để biết bộ chấm lệch bao nhiêu.',
+      does: 'Đo độ chính xác điểm Fit: chấm 18 cặp CV – JD mẫu trên DB tạm (AI thật hoặc LEXICAL) rồi so với nhãn, xuất báo cáo và phiếu chấm mù.',
+      how: [
+        '`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD.',
+        '`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù cho người tuyển dụng.'
+      ],
+      note: 'Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv`.',
       children: [
+        script('Bộ 18 cặp JD – CV mẫu', 'scripts/fit-calibration-set.ts', {
+          symbols: ['CALIBRATION_JDS', 'CALIBRATION_PAIRS'],
+          does: '6 JD (Frontend / Backend / Tester × Junior / Senior), mỗi JD 3 CV từ rất hợp đến lệch hẳn, kèm nhãn nháp và lý do.'
+        }),
         service('Tính sai số engine vs người chấm', 'services/fit/FitCalibration.ts', {
-          symbols: ['calibrationReport', 'spearman'],
-          does: 'Tính sai số giữa điểm máy và điểm người, và hệ số tương quan thứ hạng Spearman (máy có xếp hạng các cặp giống người không).',
+          symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement'],
+          does: 'Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.',
           note: 'Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`.'
         })
       ]

@@ -68,8 +68,11 @@
 | File | Nội dung |
 |---|---|
 | [metrics/token-baseline.md](metrics/token-baseline.md) | Báo cáo token AI (`npm run metrics:token-baseline`). |
-| [metrics/scoring-eval.md](metrics/scoring-eval.md) | Đánh giá độ ổn định và độ đúng của AI chấm điểm trên 25 câu trả lời có nhãn (`npm run metrics:scoring-eval`, C3); kết quả thô ở `scoring-eval-results.json`. |
-| [metrics/fit-calibration-pairs.example.json](metrics/fit-calibration-pairs.example.json) | Mẫu cặp CV-JD đã gán nhãn để hiệu chỉnh điểm Fit. |
+| [metrics/scoring-eval.md](metrics/scoring-eval.md) | Đánh giá độ ổn định và độ đúng của AI chấm điểm trên 40 câu trả lời mẫu, gồm bộ khó (`npm run metrics:scoring-eval`, C3 + F-09); kết quả thô ở `scoring-eval-results.json`. Nhãn mẫu do Claude soạn; nhãn người đưa vào `scoring-eval-human-ratings.csv`. |
+| [metrics/scoring-eval-phieu-cham.md](metrics/scoring-eval-phieu-cham.md) | Phiếu chấm mù gửi người chấm (sinh bằng `--export-sheet`), kèm mẫu CSV `scoring-eval-human-ratings.template.csv` (F-09). |
+| [metrics/fit-calibration.md](metrics/fit-calibration.md) | Hiệu chuẩn điểm Fit trên 18 cặp JD–CV mẫu, bóc tách bằng AI và LEXICAL (`npm run metrics:fit-calibration -- --set`, F-17); kết quả thô ở `fit-calibration-results.ai.json` / `.lexical.json`. Nhãn nháp do Claude soạn; nhãn người đưa vào `fit-calibration-human-ratings.csv`. |
+| [metrics/fit-calibration-phieu-cham.md](metrics/fit-calibration-phieu-cham.md) | Phiếu chấm mù 18 cặp gửi người tuyển dụng (sinh bằng `--export-sheet`), kèm mẫu CSV `fit-calibration-human-ratings.template.csv` (F-17). |
+| [metrics/fit-calibration-pairs.example.json](metrics/fit-calibration-pairs.example.json) | Mẫu file cặp CV-JD cho chế độ cũ của script (cặp đã tải vào DB thật). |
 
 ### Lưu trữ (`archive/`)
 | File | Nội dung |

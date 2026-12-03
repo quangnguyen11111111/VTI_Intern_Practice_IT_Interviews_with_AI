@@ -13,6 +13,8 @@
 | [`FeedbackList.tsx`](FeedbackList.tsx) | Danh sách nhận xét chi tiết cho từng câu trả lời, kèm ý chính đã nêu / còn thiếu (Phase 4) khi phiên đã chấm xong. |
 | [`FeedbackList.test.tsx`](FeedbackList.test.tsx) | Kiểm thử danh sách nhận xét (Phase 4): hiện ý chính đã nêu / còn thiếu khi server trả `keyPointReview`; không có thì không hiện. |
 | [`JdCoverageSummary.tsx`](JdCoverageSummary.tsx) | Khối "Theo yêu cầu JD": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa. |
+| [`SkillEvidenceSummary.tsx`](SkillEvidenceSummary.tsx) | Khối "Đối chiếu với CV" trên trang kết quả (F-03): kỹ năng CV ghi nhưng buổi này chưa thể hiện được, và kỹ năng bạn thể hiện nhưng CV chưa ghi. Server tính 0 token; không có dữ liệu thì ẩn. |
+| [`SkillEvidenceSummary.test.tsx`](SkillEvidenceSummary.test.tsx) | Kiểm thử khối "Đối chiếu với CV" (F-03): hiện hai nhóm kỹ năng theo ngôn ngữ, có ghi chú "chỉ để gợi ý"; không có dữ liệu / cả hai nhóm rỗng thì ẩn. |
 | [`LearningPathView.tsx`](LearningPathView.tsx) | Hiển thị lộ trình học gợi ý sau buổi phỏng vấn. |
 | [`RadarScoreChart.tsx`](RadarScoreChart.tsx) | Biểu đồ radar điểm theo từng tiêu chí. |
 | [`PracticeTopics.tsx`](PracticeTopics.tsx) | Mục "Luyện chủ đề yếu" trên trang kết quả (4.4): tải các kỹ năng làm kém của phiên, nút "Luyện chủ đề này" tạo phiên mới tập trung vào kỹ năng đó; chủ đề chưa đủ câu thì gợi ý chủ đề gần. |

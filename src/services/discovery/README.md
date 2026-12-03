@@ -9,3 +9,4 @@
 | File | Tác dụng |
 |---|---|
 | [`DemonstratedSkillDetector.ts`](DemonstratedSkillDetector.ts) | Phân loại kỹ năng CONFIRMED/INFLATED/HIDDEN từ câu trả lời (0 token). |
+| [`skill-evidence.ts`](skill-evidence.ts) | Quy tắc thuần (0 token) biến kết quả DemonstratedSkillDetector + chất lượng câu trả lời thành tín hiệu kỹ năng CONFIRMED / INFLATED / HIDDEN của một lượt, và gộp vào tín hiệu cả phiên (F-03). |

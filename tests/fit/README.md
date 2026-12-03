@@ -15,10 +15,11 @@
 | [`fit-assessment-service.unit.test.ts`](fit-assessment-service.unit.test.ts) | Kiểm thử service tạo / lấy đánh giá độ phù hợp. |
 | [`fit-comparison.unit.test.ts`](fit-comparison.unit.test.ts) | Kiểm thử FitComparison (so sánh 2 lần đánh giá trước / sau): cải thiện, giảm, không đổi theo độ khớp hoặc theo bậc trạng thái, yêu cầu chỉ có ở một phía, sắp xếp và đếm. |
 | [`fit-degraded.unit.test.ts`](fit-degraded.unit.test.ts) | Kiểm thử đánh giá độ phù hợp khi AI lỗi hoặc trả dữ liệu xấu. |
-| [`fit-engine.unit.test.ts`](fit-engine.unit.test.ts) | Kiểm thử công thức chấm điểm độ phù hợp CV ↔ JD. |
+| [`fit-engine.unit.test.ts`](fit-engine.unit.test.ts) | Kiểm thử công thức chấm điểm độ phù hợp CV ↔ JD (có nhóm F-05: kỹ năng chỉ được liệt kê × 0,5, trần WEAK_EVIDENCE, vẫn là blocker). |
 | [`fit-gate.unit.test.ts`](fit-gate.unit.test.ts) | Kiểm thử cổng chặn: phải có đánh giá Fit trước khi phỏng vấn theo JD/CV. |
 | [`gap-classifier.unit.test.ts`](gap-classifier.unit.test.ts) | Kiểm thử phân loại lỗ hổng kỹ năng. |
 | [`jd-cv-fit-report-e2e.integration.test.ts`](jd-cv-fit-report-e2e.integration.test.ts) | Kiểm thử trọn luồng tải JD + CV → báo cáo độ phù hợp. |
+| [`fit-skill-stuffing.integration.test.ts`](fit-skill-stuffing.integration.test.ts) | Kiểm thử F-05 qua HTTP (LEXICAL): nhồi Docker/Kubernetes/Redis vào mục Kỹ năng được điểm thấp hơn CV có kinh nghiệm Docker thật, band không tăng, lý do LISTED_ONLY; Node.js dùng trong kinh nghiệm không bị CV-R02 báo nhầm. |
 | [`requirement-evidence-matcher.unit.test.ts`](requirement-evidence-matcher.unit.test.ts) | Kiểm thử ghép yêu cầu JD với bằng chứng trong CV. |
 | [`rewrite-guard.unit.test.ts`](rewrite-guard.unit.test.ts) | Kiểm thử chống bịa đặt khi AI viết lại CV. |
 | [`tailored-cv-branches.unit.test.ts`](tailored-cv-branches.unit.test.ts) | Kiểm thử các nhánh còn thiếu của TailoredCvService (Phase 3, nâng coverage services/fit/**): dựng bản nháp khi thiếu / có insights, đổi tên kỹ năng theo JD, chọn vị trí chèn bullet, gợi ý AI, làm sạch bản nháp, và get / save / list qua repository giả. |

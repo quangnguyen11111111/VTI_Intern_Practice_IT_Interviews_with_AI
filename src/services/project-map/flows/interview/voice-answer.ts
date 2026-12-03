@@ -114,7 +114,7 @@ export const flow: FeatureFlowSpec = {
                             service('Provider STT Gemini', 'services/speech/providers/GeminiSpeechToTextProvider.ts', {
                               symbols: ['GeminiSpeechToTextProvider'],
                               does: 'Gửi audio (nhúng trực tiếp) cùng prompt chép lời cho Gemini, nhiệt độ 0, có thời gian chờ tối đa và thử lại khi lỗi tạm thời.',
-                              note: 'Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`.',
+                              note: 'Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`. Gọi qua AI Studio hay Vertex AI theo `GEMINI_BACKEND`, dùng chung `gemini-client.ts` với AI.',
                               children: [
                                 ai('Prompt chép lời', 'services/speech/transcribe-prompt.ts', {
                                   symbols: ['transcribePrompt', 'TRANSCRIBE_PROMPT_VERSION'],

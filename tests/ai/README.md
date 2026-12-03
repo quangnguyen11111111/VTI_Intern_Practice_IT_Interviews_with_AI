@@ -13,6 +13,10 @@
 | [`ai-output-logging.unit.test.ts`](ai-output-logging.unit.test.ts) | Kiểm thử nhánh output AI bị từ chối / gọi AI lỗi không in nội dung ra log (cài chuỗi canary, bắt mọi dòng log). |
 | [`ai-ownership-retention.integration.test.ts`](ai-ownership-retention.integration.test.ts) | Kiểm thử quyền sở hữu dữ liệu AI và việc dọn dữ liệu cũ. |
 | [`ai-provider.contract.test.ts`](ai-provider.contract.test.ts) | Kiểm thử hợp đồng của AI provider (đầu vào/đầu ra đúng định dạng). |
-| [`scoring-eval.unit.test.ts`](scoring-eval.unit.test.ts) | Kiểm thử bộ đánh giá chấm điểm C3 (không gọi AI): dữ liệu hợp lệ (câu có thật trong ngân hàng, mỗi buổi đủ 5 loại câu trả lời) và báo cáo tính đúng độ lệch chuẩn, tỉ lệ đúng khoảng, vi phạm thứ hạng. |
+| [`gemini-client.unit.test.ts`](gemini-client.unit.test.ts) | Kiểm thử chọn đường gọi Gemini (VERTEX-1): mặc định AI Studio; `GEMINI_BACKEND=vertex` dựng client Vertex đúng project/location/khoá, gửi đúng cấu hình và đóng gói kết quả giống SDK cũ; env thiếu project bị chặn. |
+| [`evaluation-prompt-v5-draft.unit.test.ts`](evaluation-prompt-v5-draft.unit.test.ts) | Kiểm thử bản nháp prompt SEC03-v5: production chưa đổi, bản nháp chỉ khác v4 ở tên phiên bản và khối rubric, giữ ranh giới chống chèn lệnh. |
+| [`provider-retry-limits.unit.test.ts`](provider-retry-limits.unit.test.ts) | Kiểm thử giới hạn thời gian gọi AI (T3): 60 giây mỗi lần, tổng 150 giây, khoá worker dài hơn tổng thời gian gọi AI. |
+| [`scoring-eval-agreement.unit.test.ts`](scoring-eval-agreement.unit.test.ts) | Kiểm thử hàm đo đồng thuận (F-09): kappa trọng số, ICC(2,1) với ví dụ Shrout & Fleiss, Spearman có hạng bằng nhau, MAE, trung vị. |
+| [`scoring-eval.unit.test.ts`](scoring-eval.unit.test.ts) | Kiểm thử bộ đánh giá chấm điểm C3 + F-09 (không gọi AI): dữ liệu hợp lệ (bộ cơ bản, bộ khó), báo cáo tính đúng độ lệch chuẩn / đúng khoảng / thứ hạng / chèn lệnh, phiếu chấm mù không lộ nhãn, đọc CSV điểm người chấm, so AI với người. |
 | [`system-prompt.integration.test.ts`](system-prompt.integration.test.ts) | Kiểm thử API quản lý system prompt. |
-| [`token-baseline-format.unit.test.ts`](token-baseline-format.unit.test.ts) | Kiểm thử định dạng báo cáo token. |
+| [`token-baseline-format.unit.test.ts`](token-baseline-format.unit.test.ts) | Kiểm thử định dạng báo cáo token: tách trung bình theo lần gọi và theo phiên (F-17). |

@@ -125,12 +125,22 @@ export const flow: FeatureFlowSpec = {
                         }),
                         repository('Ý chính đạt / thiếu', 'repositories/interview.repository.ts', {
                           symbols: ['findById', 'buildKeyPointReview'],
-                          does: 'Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing} (nhãn en/vi), tính lại 0 token khi đọc.',
+                          does: 'Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} (nhãn en/vi), tính lại 0 token khi đọc.',
                           how: [
-                            'Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (alias hoặc ≥ 50% từ khoá nhãn; từ có sẵn trong câu hỏi không tính).',
-                            'Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số.'
+                            'Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (so theo từng mệnh đề, liệt kê từ khoá rời rạc không tính; từ có sẵn trong câu hỏi không tính).',
+                            '`misconception`: các ý còn thiếu mà câu trả lời trúng "phát biểu sai hay gặp"; giao diện ghi chú "có dấu hiệu nói chưa đúng".',
+                            'Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số / phát biểu sai.'
                           ],
                           note: 'Trước khi chấm xong KHÔNG trả: ý chính là đáp án gợi ý, lộ sớm thì người dùng chép vào câu trả lời.'
+                        }),
+                        repository('Đối chiếu với CV', 'repositories/interview.repository.ts', {
+                          symbols: ['buildSkillEvidence'],
+                          does: 'Phiên COMPLETED có CV: trả `skillEvidence` {notShown: CV ghi mà chưa câu nào trả lời đạt, hidden: thể hiện được mà CV chưa ghi}, kèm tên kỹ năng.',
+                          how: [
+                            'Đọc `conversation.skillSignals` (INFLATED có `onCv = true` → notShown; HIDDEN → hidden), tra tên trong `SkillNode`.',
+                            'Phiên không có `conversation.cvSkillIds` (phiên MANUAL, phiên cũ) → null, trang kết quả ẩn khối này.'
+                          ],
+                          note: 'Giao diện ghi rõ là đối chiếu tự động, chỉ để gợi ý, không kết luận ứng viên nói sai CV.'
                         })
                       ]
                     })
@@ -144,7 +154,7 @@ export const flow: FeatureFlowSpec = {
           symbols: ['EvaluationFailedView'],
           does: 'Khi AI chấm lỗi hết lượt thử (phiên FAILED, failedStage EVALUATION): báo câu trả lời vẫn được lưu, hiện điểm sơ bộ từng câu và nút "Chấm lại bằng AI".',
           how: [
-            'Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, ghi rõ không phải điểm chính thức.',
+            'Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, tối đa 6/10 mỗi câu, ghi rõ không phải điểm chính thức.',
             'Bấm nút → `retryEvaluation`; trang chuyển sang "AI đang chấm…" và hỏi lại server mỗi 3 giây tới khi COMPLETED hoặc FAILED.'
           ],
           note: 'Lịch sử hiện "Xem & chấm lại" cho phiên này thay vì "Không khả dụng" (`isRetryableFailure`).',

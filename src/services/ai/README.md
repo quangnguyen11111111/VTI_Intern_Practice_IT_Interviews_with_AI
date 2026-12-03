@@ -16,9 +16,10 @@
 
 | File | Tác dụng |
 |---|---|
-| [`ai-output-log.ts`](ai-output-log.ts) | Ghi log an toàn khi output AI bị từ chối: chỉ mã lý do, đường dẫn trường lỗi, độ dài; không bao giờ in nội dung. |
+| [`ai-output-log.ts`](ai-output-log.ts) | Ghi log an toàn khi output AI bị từ chối hoặc được sửa lỗi cú pháp nhỏ (F-20.4): chỉ mã lý do, đường dẫn trường lỗi, độ dài; không bao giờ in nội dung. |
 | [`AiAvailabilityService.ts`](AiAvailabilityService.ts) | Circuit breaker nhẹ theo operation dựa trên `AiSettings.providerCircuitState`. |
 | [`cv-rewrite-prompt.ts`](cv-rewrite-prompt.ts) | Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder]. |
+| [`evaluation-prompt-v5-draft.ts`](evaluation-prompt-v5-draft.ts) | **Bản nháp, chưa bật** (F-09): prompt chấm điểm SEC03-v5 (ý chính phải được giải thích, liệt kê thuật ngữ tối đa 2 điểm, phát biểu sai mất ý, mức neo cho câu thiếu / sai). Chỉ `scripts/scoring-eval.ts --prompt v5-draft` dùng. |
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
 | [`interview-personalize-prompt.ts`](interview-personalize-prompt.ts) | Prompt cá nhân hoá câu hỏi theo JD+CV. |
 | [`interview-probe-prompt.ts`](interview-probe-prompt.ts) | Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên). |

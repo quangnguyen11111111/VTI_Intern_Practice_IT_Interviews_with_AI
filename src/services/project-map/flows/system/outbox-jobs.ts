@@ -70,7 +70,7 @@ export const flow: FeatureFlowSpec = {
       symbols: ['process', 'handleProviderFailure', 'finishAccounting'],
       does: 'Người làm việc thật: nhận khoá thao tác, làm (sinh câu / chấm điểm), ghi kết quả; lỗi thì quyết định thử lại hay dừng hẳn; luôn ghi lại token đã dùng.',
       how: [
-        'Nhận khoá thao tác 60 giây (`leaseToken`); chỉ người giữ khoá mới được ghi kết quả.',
+        'Nhận khoá thao tác 180 giây (`leaseToken`, luôn dài hơn tổng thời gian gọi AI 150 giây); chỉ người giữ khoá mới được ghi kết quả.',
         '`handleProviderFailure`: lỗi tạm thời (AI quá tải, timeout) và chưa quá 3 lần → hẹn lại sau thời gian tăng dần (2^n) + ngẫu nhiên; còn lại → FAILED, trả suất quota, phát `STATE_CHANGED`.',
         '`finishAccounting`: chốt sổ hạn mức của thao tác (RESERVED → SETTLED) kèm lượng token AI đã dùng.'
       ],

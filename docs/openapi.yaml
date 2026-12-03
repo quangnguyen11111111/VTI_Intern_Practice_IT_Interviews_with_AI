@@ -115,7 +115,11 @@ components:
               RELATED_ONLY,
               STALE_SKILL,
               ONLY_LISTED_NOT_USED,
+              LISTED_ONLY,
             ]
+          description: >-
+            LISTED_ONLY (FIT-v2.3, F-05): kỹ năng khớp chỉ được liệt kê ở mục Kỹ năng, không có trong kinh nghiệm /
+            dự án / học vấn / chứng chỉ; độ khớp × 0,5, tối đa 0,49 (WEAK_EVIDENCE).
 
     CvFinding:
       type: object
@@ -382,8 +386,11 @@ paths:
       summary: Lấy chi tiết phiên phỏng vấn
       description: |
         Phase 4: khi phiên `COMPLETED`, mỗi câu trong `questions` có thêm `keyPointReview`
-        (`{covered: [{en, vi}], missing: [{en, vi}]}`): ý chính đã nêu / còn thiếu, đối chiếu từ khoá 0 token,
-        chỉ để gợi ý ôn tập. Câu kết (CLOSING) và câu không có ý chính → `null`. Phiên chưa chấm xong không có trường này.
+        (`{covered: [{en, vi}], missing: [{en, vi}], misconception: [{en, vi}]}`): ý chính đã nêu / còn thiếu, đối chiếu từ khoá 0 token,
+        chỉ để gợi ý ôn tập. F-01: `misconception` là các ý còn thiếu mà câu trả lời trúng "phát biểu sai hay gặp" (tập con của `missing`). Câu kết (CLOSING) và câu không có ý chính → `null`. Phiên chưa chấm xong không có trường này.
+        F-03: phiên `COMPLETED` có thêm `skillEvidence` (`{notShown: [{skillId, name: {en, vi}}], hidden: [...]}`):
+        `notShown` = CV ghi, đã hỏi nhưng chưa câu trả lời nào đạt; `hidden` = thể hiện qua câu trả lời đạt mà CV chưa ghi.
+        Đối chiếu 0 token, chỉ để gợi ý. Phiên không có CV (hoặc tạo trước F-03) → `null`.
       tags:
         - Interview
       security:
@@ -645,7 +652,7 @@ paths:
       description: |
         Lưu câu trả lời cho câu hỏi hiện tại (`conversation.currentQuestionId`), đánh giá cục bộ 0 token
         rồi trả ngay bước tiếp theo:
-        - FOLLOW_UP: câu hỏi nối tiếp (ưu tiên câu soạn sẵn trong kho; AI tối đa 2 lần/phiên);
+        - FOLLOW_UP: câu hỏi nối tiếp (F-06: câu kỹ thuật thiếu ý ưu tiên AI probe, tối đa 2 lần/phiên, rồi câu soạn sẵn nhắm ý còn thiếu; trả lời tốt thì câu soạn sẵn đào sâu);
         - NEXT: chủ đề chính kế tiếp (câu kho được chọn theo các câu trả lời trước, độ khó tự điều chỉnh);
         - CLOSING: câu kết "Bạn có câu hỏi gì cho chúng tôi không?" (không chấm điểm);
         - FINISH: phiên chuyển sang EVALUATING, AI chấm toàn bộ một lần.
@@ -921,7 +928,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: >
-            JD không dùng được: JD_NO_TEXT_LAYER (quá ngắn / ảnh scan), JD_UNREADABLE, JD_NOT_A_JD (không phải JD),
+            JD không dùng được: JD_NO_TEXT_LAYER (file quá ngắn / ảnh scan), JD_TOO_SHORT (văn bản dán quá ngắn), JD_UNREADABLE, JD_NOT_A_JD (không phải JD),
             JD_LOOKS_LIKE_CV (tải CV vào ô JD) — chặn trước khi gọi AI; JD_NO_REQUIREMENTS (không trích được yêu cầu
             nào) hoặc AI khai documentType khác "JD" — chặn sau khi trích xuất, không lưu gì.
           content:
@@ -1000,7 +1007,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: >
-            CV không dùng được: CV_NO_TEXT_LAYER (ảnh scan), CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV
+            CV không dùng được: CV_NO_TEXT_LAYER (file ảnh scan), CV_TOO_SHORT (văn bản dán quá ngắn), CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV
             (không phải CV), CV_LOOKS_LIKE_JD (tải JD vào ô CV) — không có lệnh gọi AI provider nào xảy ra trong
             các trường hợp này. CV_NO_CONTENT (không trích được kỹ năng/kinh nghiệm/dự án/học vấn nào) hoặc AI
             khai documentType khác "CV" — chặn sau khi trích xuất, không lưu gì.

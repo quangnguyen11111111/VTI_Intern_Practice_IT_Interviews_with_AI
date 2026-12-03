@@ -147,7 +147,7 @@ export const flow: FeatureFlowSpec = {
                         'Đã có bản bóc tách bằng AI cùng hash và cùng phiên bản bộ bóc tách → trả luôn (0 token).',
                         'Gọi AI (`extractJdSafely`) với danh sách mã kỹ năng hợp lệ; AI lỗi → dùng bản cũ nếu có, không thì bóc tách dự phòng `lexicalExtractJd`.',
                         'Hậu kiểm: AI khai `documentType` khác "JD" → 422 `JD_LOOKS_LIKE_CV` / `JD_NOT_A_JD`; không ra yêu cầu nào → 422 `JD_NO_REQUIREMENTS`. Không lưu gì.',
-                        'Đổi mã kỹ năng thành id `SkillNode`; mã không có trong cây kỹ năng gom vào `unmappedTerms`. Trọng số mặc định: MUST 1.0, NICE 0.5, PLUS 0.25.',
+                        'Đổi mã kỹ năng thành id `SkillNode`. Mã lạ và tên AI để ở `unmappedTerms` được thử khớp đúng alias trước (`resolveSkillTerms`, F-17.2: \"Kafka\" → MESSAGE_QUEUE) rồi gắn vào yêu cầu có nhắc tên đó; còn lại mới vào `unmappedTerms`. Trọng số mặc định: MUST 1.0, NICE 0.5, PLUS 0.25.',
                         'Lưu kèm điểm chất lượng file của guard, cập nhật bản cũ hoặc tạo bản mới.'
                       ],
                       children: [
@@ -155,7 +155,7 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['evaluate', 'rejectionError'],
                           does: 'Với JD: chặn file không đọc được, không phải JD hoặc thực ra là CV; JD bố cục nhiều cột chỉ cảnh báo.',
                           how: [
-                            '< 80 ký tự → `JD_NO_TEXT_LAYER`; tỉ lệ chữ cái < 45% → `JD_UNREADABLE`.',
+                            '< 80 ký tự → `JD_NO_TEXT_LAYER` (dán chữ: `JD_TOO_SHORT`); tỉ lệ chữ cái < 45% → `JD_UNREADABLE`.',
                             'Điểm "giống CV" ≥ 3 và hơn điểm "giống JD" ≥ 2 → `JD_LOOKS_LIKE_CV`; điểm "giống JD" < 2 → `JD_NOT_A_JD`.',
                             'Vẫn chấm `confidence` + cảnh báo chất lượng để hiện cho người dùng.'
                           ],
@@ -187,11 +187,12 @@ export const flow: FeatureFlowSpec = {
                           note: 'AI phải khai `documentType` (CV / JD / OTHER) để bắt file tải nhầm. Sửa nội dung prompt thì phải tăng `EXTRACTION_PROMPT_VERSION` (hiện `EXTRACT-v4`).'
                         }),
                         service('Bóc tách dự phòng không dùng AI', 'services/intake/DocumentExtractionService.ts', {
-                          symbols: ['lexicalExtractJd'],
-                          does: 'Khi AI lỗi: đọc từng dòng JD, tìm tên kỹ năng bằng `SkillNormalizer`, đoán mức bắt buộc theo từ khoá. Không tốn token.',
+                          symbols: ['lexicalExtractJd', 'jdHeadingNecessity'],
+                          does: 'Khi AI lỗi: đọc từng dòng JD, tìm tên kỹ năng bằng `SkillNormalizer`, đoán mức bắt buộc theo từ khoá trên dòng hoặc tiêu đề mục. Không tốn token.',
                           how: [
                             'Tách mỗi dòng thành các đoạn có thể là tên kỹ năng, khớp với cây kỹ năng (độ tin cậy ≥ 0.5).',
-                            'Dòng có từ khoá như "bắt buộc", "yêu cầu", "required", "must have" → MUST; còn lại (kể cả "ưu tiên", "nice to have") → NICE. Dòng không có kỹ năng nào bị bỏ qua.',
+                            'Dòng không có kỹ năng: `jdHeadingNecessity` xem có phải tiêu đề mục không ("Yêu cầu bắt buộc:" mở mục MUST, "Ưu tiên:" mở mục NICE, tiêu đề khác như "Quyền lợi:" đóng mục). Gạch đầu dòng không bao giờ là tiêu đề.',
+                            'Dòng có kỹ năng: từ khoá ngay trên dòng ("bắt buộc", "yêu cầu", "required" → MUST; "ưu tiên", "nice to have" → NICE) thắng; không có thì theo mục đang mở; không có mục → NICE (F-17.1).',
                             'Kết quả lưu với `extractionMode = LEXICAL`, nên lần tải sau cùng nội dung sẽ thử AI lại.'
                           ]
                         }),
@@ -200,10 +201,10 @@ export const flow: FeatureFlowSpec = {
                           does: 'Đổi cách viết tự do ("ReactJS", "react.js") thành đúng một kỹ năng trong cây kỹ năng của hệ thống.',
                           how: [
                             'Khớp chính xác theo bảng bí danh (độ tin cậy 1.0).',
-                            'Không có thì trượt cụm 1–3 từ trong câu để tìm bí danh (0.9).',
-                            'Vẫn không có thì so gần đúng (Levenshtein ≤ 2) với bí danh dài ≥ 5 ký tự.'
+                            'Không có thì trượt cụm 1–3 từ trong câu để tìm bí danh (0.9). Bí danh "mơ hồ" (go, node, rest, express, spring, bi, cap…) nằm giữa câu chỉ tính khi có từ ngữ cảnh gần đó (`ambiguous-aliases.ts`).',
+                            'Vẫn không có thì so gần đúng (Levenshtein ≤ 2) với bí danh dài ≥ 7 ký tự.'
                           ],
-                          note: 'Từ không khớp được gom vào `unmappedTerms`; job hằng ngày dùng chúng để đề xuất kỹ năng mới cho admin duyệt.'
+                          note: 'Từ không khớp được gom vào `unmappedTerms`; job hằng ngày dùng chúng để đề xuất kỹ năng mới cho admin duyệt. "I go to work", "em bị lỗi", "nâng cấp" không còn bị nhận thành Go / BI / CAP (F-02).'
                         }),
                         model('Hồ sơ yêu cầu công việc', 'models/job-requirement-profile.model.ts', {
                           does: 'Collection `JobRequirementProfile`: danh sách yêu cầu (`REQ-01`…), nhiệm vụ, quyền lợi, chất lượng file, gợi ý phỏng vấn, `sourceHash`.'
@@ -262,7 +263,7 @@ export const flow: FeatureFlowSpec = {
                         '`CvSanitizer` che email, số điện thoại, khối thông tin liên hệ và cắt độ dài; tính `sourceHash` trên chữ đã làm sạch.',
                         'Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.',
                         'Hậu kiểm: AI khai `documentType` khác "CV" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.',
-                        'Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`; mã lạ vào `unmappedTerms`.',
+                        'Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.',
                         'Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.',
                         'Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa.'
                       ],
@@ -271,7 +272,7 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['evaluate'],
                           does: 'Chặn CV không dùng được hoặc không phải CV trước khi gọi AI, trả lỗi 422 kèm mã lý do để giao diện giải thích cho người dùng.',
                           how: [
-                            '< 200 ký tự (thường là PDF scan ảnh) → `CV_NO_TEXT_LAYER`.',
+                            '< 200 ký tự: tải file (thường là PDF scan ảnh) → `CV_NO_TEXT_LAYER`; dán chữ → `CV_TOO_SHORT` "CV quá ngắn" (F-11).',
                             'Tỉ lệ chữ cái < 45% (ký tự rác) → `CV_UNREADABLE`.',
                             'Bố cục nhiều cột bị đọc lẫn quá nặng → `CV_LAYOUT_COMPLEX`.',
                             'Điểm "giống JD" ≥ 3 và hơn điểm "giống CV" ≥ 2 → `CV_LOOKS_LIKE_JD` (tải JD vào ô CV).',
@@ -293,7 +294,7 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['supportedSkillIds', 'verifySkillsAgainstText'],
                           does: 'Kiểm từng kỹ năng AI trích ra có thật trong chữ của CV không, để AI không thổi phồng điểm phù hợp bằng kỹ năng ứng viên không ghi.',
                           how: [
-                            '`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng).',
+                            '`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng). Bí danh mơ hồ đứng một mình trong một mục ("Languages: Go, Python") vẫn được tính; nằm giữa câu thì cần từ ngữ cảnh.',
                             'Kỹ năng con có trong CV thì kỹ năng cha cũng tính là có (CV ghi React → JavaScript hợp lệ).',
                             'Không thấy → `INFERRED`, bỏ số năm, độ mạnh × 0,5, `textVerified: false`; bảng duyệt hiện nhãn "Không thấy trong CV".'
                           ],
@@ -310,8 +311,18 @@ export const flow: FeatureFlowSpec = {
                         }),
                         service('Bóc tách dự phòng không dùng AI', 'services/intake/DocumentExtractionService.ts', {
                           symbols: ['lexicalExtractCv'],
-                          does: 'Khi AI lỗi: quét cả CV tìm tên kỹ năng bằng `SkillNormalizer`, đếm số lần nhắc tới mỗi kỹ năng. Không tốn token.',
+                          does: 'Khi AI lỗi: quét cả CV tìm tên kỹ năng bằng `SkillNormalizer`, đếm số lần nhắc tới mỗi kỹ năng và ghi kỹ năng nằm ở mục nào. Không tốn token.',
+                          how: [
+                            'Chia CV theo tiêu đề mục (`splitCvBySection` trong `cv-sections.ts`): Kỹ năng / Kinh nghiệm / Dự án / Học vấn / Chứng chỉ / khác.',
+                            'Dòng ở mục kinh nghiệm, dự án, học vấn, chứng chỉ: tìm thêm mọi tên kỹ năng trong câu (`findAllExact`).',
+                            'Nguồn kỹ năng (`lexicalSkillSource`) = mục có bằng chứng mạnh nhất; chỉ ở mục Kỹ năng → `SKILL_SECTION` (F-05, Fit tính giảm). Ghi thêm `listedInSkillsSection`.'
+                          ],
                           note: 'Bản dự phòng không biết số năm dùng hay kinh nghiệm theo dự án, nên điểm Fit sẽ kém chính xác hơn.'
+                        }),
+                        service('Chia CV theo mục (bản dự phòng)', 'services/intake/cv-sections.ts', {
+                          symbols: ['splitCvBySection', 'lexicalSkillSource'],
+                          does: 'Gắn mỗi dòng CV với mục chứa nó theo tiêu đề gần nhất, rồi chọn nguồn của từng kỹ năng: có trong kinh nghiệm / dự án hay chỉ được liệt kê.',
+                          note: 'Dòng "Kỹ năng sử dụng: …" trong một dự án vẫn thuộc dự án. CV không có tiêu đề nào nhận ra được thì không phạt (nguồn EXPERIENCE).'
                         }),
                         service('Chuẩn hoá tên kỹ năng', 'services/taxonomy/SkillNormalizer.ts', {
                           symbols: ['match', 'computeStrength'],

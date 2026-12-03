@@ -19,13 +19,24 @@ export const flow: FeatureFlowSpec = {
       [
         ai('Gemini (mặc định)', 'services/ai/providers/GeminiAiProvider.ts', {
           symbols: ['generateQuestions', 'evaluateAnswers', 'extractDocument', 'maxOutputTokensFor'],
-          does: 'Gọi Google Gemini qua thư viện `@google/generative-ai`; mỗi loại request (sinh câu, chấm điểm, bóc tách…) có model, nhiệt độ, số token tối đa riêng lấy từ env.',
+          does: 'Gọi Google Gemini (AI Studio hoặc Vertex AI); mỗi loại request (sinh câu, chấm điểm, bóc tách…) có nhiệt độ, số token tối đa riêng lấy từ env.',
           how: [
-            'Dựng model với hướng dẫn hệ thống + yêu cầu trả JSON.',
+            'Dựng model qua `gemini-client` với hướng dẫn hệ thống + yêu cầu trả JSON.',
             'Gọi qua `providerRetry` (giới hạn thời gian, thử lại), đọc JSON, kèm thông tin token đã dùng (`audit`).',
             '`maxOutputTokensFor(loại)`: chọn trần token trả về theo loại request, cộng thêm `GEMINI_THINKING_BUDGET` (token "suy nghĩ" của model cũng bị tính vào trần; thiếu thì JSON bị cắt, C3).',
             'Kết quả bị chặn hoặc dừng không phải `STOP` (vd `MAX_TOKENS`) → log mã lý do `PROVIDER_FINISH_*` (không ghi nội dung) rồi báo output không hợp lệ.'
           ]
+        }),
+        ai('Chọn đường gọi Gemini', 'services/ai/providers/gemini-client.ts', {
+          symbols: ['createGeminiClient'],
+          does: 'Đổi dòng `GEMINI_BACKEND` trong `.env` để chọn nơi trả tiền: `aistudio` (số dư trả trước AI Studio) hoặc `vertex` (Google Cloud, dùng được credit GCP).',
+          how: [
+            '`aistudio`: dùng thư viện `@google/generative-ai` với `GEMINI_API_KEY`, như trước đây.',
+            '`vertex`: dùng thư viện `@google/genai` với `VERTEX_PROJECT_ID`, `VERTEX_LOCATION` (mặc định `global`) và file khoá service account `VERTEX_KEY_FILE`.',
+            'Model đổi theo đường gọi: `aistudio` dùng `GEMINI_MODEL` (gemini-3.6-flash), `vertex` dùng `VERTEX_GEMINI_MODEL` (gemini-3.8-flash; project mới trên Vertex không gọi được 3.6). `getEnv()` tự thay nên mọi nơi đọc `GEMINI_MODEL` đều đúng.',
+            'Kết quả Vertex được đóng gói lại đúng dạng của thư viện cũ, nên phần kiểm tra output, đếm token, thử lại phía sau không phải sửa.'
+          ],
+          note: 'Cùng model, cùng prompt; chỉ khác cách xác thực và nơi tính tiền. Provider giọng nói (STT) cũng đi qua file này.'
         }),
         ai('Ollama (local, thử nghiệm)', 'services/ai/providers/OllamaAiProvider.ts', {
           symbols: ['OllamaAiProvider'],
@@ -42,12 +53,13 @@ export const flow: FeatureFlowSpec = {
       'Bảo vệ & kiểm soát',
       [
         ai('Bảo vệ prompt', 'services/ai/prompt-security.ts', {
-          symbols: ['delimit', 'minimizeText', 'PROMPT_VERSION'],
+          symbols: ['delimit', 'minimizeText', 'PROMPT_VERSION', 'parseProviderJson', 'repairUnquotedKeyStart'],
           does: 'Chống "prompt injection" và lộ dữ liệu: làm sạch chữ người dùng, rồi bọc nó trong thẻ `UNTRUSTED_USER_CONTENT` để AI coi là dữ liệu chứ không phải lệnh.',
           how: [
             '`minimizeText`: chuẩn hoá Unicode (NFKC), bỏ ký tự ẩn / đảo chiều, thay dòng kiểu "Email: …", "Điện thoại: …" bằng `[REDACTED]`.',
             '`delimit`: mã hoá JSON dữ liệu, escape các ký tự `<`, `>`, `&` (người dùng không thể tự "đóng thẻ" để chèn lệnh), giới hạn 100.000 ký tự.',
-            'Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.'
+            'Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.',
+            '`parseProviderJson`: đọc JSON AI trả về (bỏ rào ```json). Không đọc được thì thử `repairUnquotedKeyStart` (F-20.4: thêm lại dấu " mở bị model bỏ ở tên khoá, vd `],benefits":`), parse lại, ghi log `ai.output_repaired`; vẫn hỏng thì từ chối. Kết quả nào cũng phải qua zod.'
           ],
           note: '`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó.'
         }),
@@ -57,7 +69,7 @@ export const flow: FeatureFlowSpec = {
         }),
         ai('Thử lại', 'services/ai/provider-retry.ts', {
           symbols: ['providerRetry', 'isDailyQuotaExhausted'],
-          does: 'Gọi provider tối đa 3 lần, mỗi lần tối đa 30 giây, tổng tối đa 90 giây, nghỉ ngắn tăng dần giữa các lần; quá hạn thì báo AI không khả dụng (503).',
+          does: 'Gọi provider tối đa 3 lần, mỗi lần tối đa 60 giây, tổng tối đa 150 giây, nghỉ ngắn tăng dần giữa các lần; quá hạn thì báo AI không khả dụng (503).',
           note: 'Lỗi 429 do hết hạn mức THEO NGÀY (VD free tier của Gemini) không thử lại vì vài giây sau vẫn hết; 429 theo phút thì vẫn thử lại.'
         }),
         ai('Phân loại lỗi provider', 'services/ai/provider-errors.ts', {

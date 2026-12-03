@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 29,
-    "nodes": 624,
-    "files": 360
+    "nodes": 629,
+    "files": 364
   },
   "features": [
     {
@@ -505,16 +505,19 @@
                           "children": [],
                           "file": "src/services/auth/refresh-logout.ts",
                           "symbols": [
-                            "refreshAuthTokens"
+                            "refreshAuthTokens",
+                            "findGraceSuccessor",
+                            "REFRESH_REUSE_GRACE_MS"
                           ],
                           "does": "Đổi refresh token cũ lấy cặp token mới; token cũ bị thu hồi ngay, nên mỗi refresh token chỉ dùng được một lần.",
                           "how": [
                             "Xác minh chữ ký và hạn của refresh token; sai → 401 `AUTH_INVALID_REFRESH_TOKEN`.",
                             "Trong transaction: kiểm tra user còn `ACTIVE` (bị khoá thì thu hồi mọi token, trả 403) và `credentialVersion` khớp (đã đổi mật khẩu thì token cũ vô hiệu).",
                             "Tìm bản ghi token theo đủ `jti` + bản băm + user + `sessionId`. Nếu token này ĐÃ bị thu hồi trước đó → có người dùng lại token cũ → thu hồi cả chuỗi token cùng `sessionId` (401 `AUTH_TOKEN_REVOKED`).",
-                            "Hợp lệ: đánh dấu token cũ đã thu hồi, cấp cặp token mới cùng `sessionId`, lưu bản băm token mới."
+                            "Ngoại lệ ân hạn (`findGraceSuccessor`, F-20.1): token cũ bị XOAY VÒNG chưa quá `REFRESH_REUSE_GRACE_MS` (10 giây) và token kế tiếp (`replacedByJti`) chưa ai dùng → coi là trình duyệt chưa nhận được token mới (F5 giữa lúc refresh): thu hồi token kế tiếp thay cho token cũ rồi cấp token mới như bình thường.",
+                            "Hợp lệ: đánh dấu token cũ đã thu hồi, cấp cặp token mới cùng `sessionId`, lưu bản băm token mới và ghi `replacedByJti` vào token vừa thu hồi."
                           ],
-                          "note": "\"Token family\" = mọi refresh token sinh ra từ cùng một lần đăng nhập (cùng `sessionId`). Phát hiện dùng lại token cũ là đăng xuất cả chuỗi để kẻ trộm token không dùng tiếp được."
+                          "note": "\"Token family\" = mọi refresh token sinh ra từ cùng một lần đăng nhập (cùng `sessionId`). Phát hiện dùng lại token cũ là đăng xuất cả chuỗi để kẻ trộm token không dùng tiếp được. Ân hạn không làm mất phát hiện: mỗi phiên vẫn chỉ có 1 token hiệu lực, bên giữ token bị thay dùng lại sau 10 giây vẫn kích hoạt thu hồi cả chuỗi."
                         }
                       ],
                       "file": "src/controllers/auth.controller.ts",
@@ -1097,7 +1100,7 @@
       "title": "Tải & bóc tách JD / CV",
       "group": "USER",
       "summary": "Bước 1–2 của trang /setup: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.",
-      "nodeCount": 55,
+      "nodeCount": 56,
       "children": [
         {
           "id": "intake.0",
@@ -1358,7 +1361,7 @@
                               ],
                               "does": "Với JD: chặn file không đọc được, không phải JD hoặc thực ra là CV; JD bố cục nhiều cột chỉ cảnh báo.",
                               "how": [
-                                "< 80 ký tự → `JD_NO_TEXT_LAYER`; tỉ lệ chữ cái < 45% → `JD_UNREADABLE`.",
+                                "< 80 ký tự → `JD_NO_TEXT_LAYER` (dán chữ: `JD_TOO_SHORT`); tỉ lệ chữ cái < 45% → `JD_UNREADABLE`.",
                                 "Điểm \"giống CV\" ≥ 3 và hơn điểm \"giống JD\" ≥ 2 → `JD_LOOKS_LIKE_CV`; điểm \"giống JD\" < 2 → `JD_NOT_A_JD`.",
                                 "Vẫn chấm `confidence` + cảnh báo chất lượng để hiện cho người dùng."
                               ]
@@ -1399,12 +1402,14 @@
                               "children": [],
                               "file": "src/services/intake/DocumentExtractionService.ts",
                               "symbols": [
-                                "lexicalExtractJd"
+                                "lexicalExtractJd",
+                                "jdHeadingNecessity"
                               ],
-                              "does": "Khi AI lỗi: đọc từng dòng JD, tìm tên kỹ năng bằng `SkillNormalizer`, đoán mức bắt buộc theo từ khoá. Không tốn token.",
+                              "does": "Khi AI lỗi: đọc từng dòng JD, tìm tên kỹ năng bằng `SkillNormalizer`, đoán mức bắt buộc theo từ khoá trên dòng hoặc tiêu đề mục. Không tốn token.",
                               "how": [
                                 "Tách mỗi dòng thành các đoạn có thể là tên kỹ năng, khớp với cây kỹ năng (độ tin cậy ≥ 0.5).",
-                                "Dòng có từ khoá như \"bắt buộc\", \"yêu cầu\", \"required\", \"must have\" → MUST; còn lại (kể cả \"ưu tiên\", \"nice to have\") → NICE. Dòng không có kỹ năng nào bị bỏ qua.",
+                                "Dòng không có kỹ năng: `jdHeadingNecessity` xem có phải tiêu đề mục không (\"Yêu cầu bắt buộc:\" mở mục MUST, \"Ưu tiên:\" mở mục NICE, tiêu đề khác như \"Quyền lợi:\" đóng mục). Gạch đầu dòng không bao giờ là tiêu đề.",
+                                "Dòng có kỹ năng: từ khoá ngay trên dòng (\"bắt buộc\", \"yêu cầu\", \"required\" → MUST; \"ưu tiên\", \"nice to have\" → NICE) thắng; không có thì theo mục đang mở; không có mục → NICE (F-17.1).",
                                 "Kết quả lưu với `extractionMode = LEXICAL`, nên lần tải sau cùng nội dung sẽ thử AI lại."
                               ]
                             },
@@ -1421,10 +1426,10 @@
                               "does": "Đổi cách viết tự do (\"ReactJS\", \"react.js\") thành đúng một kỹ năng trong cây kỹ năng của hệ thống.",
                               "how": [
                                 "Khớp chính xác theo bảng bí danh (độ tin cậy 1.0).",
-                                "Không có thì trượt cụm 1–3 từ trong câu để tìm bí danh (0.9).",
-                                "Vẫn không có thì so gần đúng (Levenshtein ≤ 2) với bí danh dài ≥ 5 ký tự."
+                                "Không có thì trượt cụm 1–3 từ trong câu để tìm bí danh (0.9). Bí danh \"mơ hồ\" (go, node, rest, express, spring, bi, cap…) nằm giữa câu chỉ tính khi có từ ngữ cảnh gần đó (`ambiguous-aliases.ts`).",
+                                "Vẫn không có thì so gần đúng (Levenshtein ≤ 2) với bí danh dài ≥ 7 ký tự."
                               ],
-                              "note": "Từ không khớp được gom vào `unmappedTerms`; job hằng ngày dùng chúng để đề xuất kỹ năng mới cho admin duyệt."
+                              "note": "Từ không khớp được gom vào `unmappedTerms`; job hằng ngày dùng chúng để đề xuất kỹ năng mới cho admin duyệt. \"I go to work\", \"em bị lỗi\", \"nâng cấp\" không còn bị nhận thành Go / BI / CAP (F-02)."
                             },
                             {
                               "id": "intake.1.0.0.4.1.5",
@@ -1446,7 +1451,7 @@
                             "Đã có bản bóc tách bằng AI cùng hash và cùng phiên bản bộ bóc tách → trả luôn (0 token).",
                             "Gọi AI (`extractJdSafely`) với danh sách mã kỹ năng hợp lệ; AI lỗi → dùng bản cũ nếu có, không thì bóc tách dự phòng `lexicalExtractJd`.",
                             "Hậu kiểm: AI khai `documentType` khác \"JD\" → 422 `JD_LOOKS_LIKE_CV` / `JD_NOT_A_JD`; không ra yêu cầu nào → 422 `JD_NO_REQUIREMENTS`. Không lưu gì.",
-                            "Đổi mã kỹ năng thành id `SkillNode`; mã không có trong cây kỹ năng gom vào `unmappedTerms`. Trọng số mặc định: MUST 1.0, NICE 0.5, PLUS 0.25.",
+                            "Đổi mã kỹ năng thành id `SkillNode`. Mã lạ và tên AI để ở `unmappedTerms` được thử khớp đúng alias trước (`resolveSkillTerms`, F-17.2: \"Kafka\" → MESSAGE_QUEUE) rồi gắn vào yêu cầu có nhắc tên đó; còn lại mới vào `unmappedTerms`. Trọng số mặc định: MUST 1.0, NICE 0.5, PLUS 0.25.",
                             "Lưu kèm điểm chất lượng file của guard, cập nhật bản cũ hoặc tạo bản mới."
                           ]
                         }
@@ -1561,7 +1566,7 @@
                               ],
                               "does": "Chặn CV không dùng được hoặc không phải CV trước khi gọi AI, trả lỗi 422 kèm mã lý do để giao diện giải thích cho người dùng.",
                               "how": [
-                                "< 200 ký tự (thường là PDF scan ảnh) → `CV_NO_TEXT_LAYER`.",
+                                "< 200 ký tự: tải file (thường là PDF scan ảnh) → `CV_NO_TEXT_LAYER`; dán chữ → `CV_TOO_SHORT` \"CV quá ngắn\" (F-11).",
                                 "Tỉ lệ chữ cái < 45% (ký tự rác) → `CV_UNREADABLE`.",
                                 "Bố cục nhiều cột bị đọc lẫn quá nặng → `CV_LAYOUT_COMPLEX`.",
                                 "Điểm \"giống JD\" ≥ 3 và hơn điểm \"giống CV\" ≥ 2 → `CV_LOOKS_LIKE_JD` (tải JD vào ô CV).",
@@ -1599,7 +1604,7 @@
                               ],
                               "does": "Kiểm từng kỹ năng AI trích ra có thật trong chữ của CV không, để AI không thổi phồng điểm phù hợp bằng kỹ năng ứng viên không ghi.",
                               "how": [
-                                "`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng).",
+                                "`SkillNormalizer.findAllExact` tìm mọi kỹ năng có tên / alias trong CV (khớp chính xác, không đoán gần đúng). Bí danh mơ hồ đứng một mình trong một mục (\"Languages: Go, Python\") vẫn được tính; nằm giữa câu thì cần từ ngữ cảnh.",
                                 "Kỹ năng con có trong CV thì kỹ năng cha cũng tính là có (CV ghi React → JavaScript hợp lệ).",
                                 "Không thấy → `INFERRED`, bỏ số năm, độ mạnh × 0,5, `textVerified: false`; bảng duyệt hiện nhãn \"Không thấy trong CV\"."
                               ],
@@ -1638,11 +1643,29 @@
                               "symbols": [
                                 "lexicalExtractCv"
                               ],
-                              "does": "Khi AI lỗi: quét cả CV tìm tên kỹ năng bằng `SkillNormalizer`, đếm số lần nhắc tới mỗi kỹ năng. Không tốn token.",
+                              "does": "Khi AI lỗi: quét cả CV tìm tên kỹ năng bằng `SkillNormalizer`, đếm số lần nhắc tới mỗi kỹ năng và ghi kỹ năng nằm ở mục nào. Không tốn token.",
+                              "how": [
+                                "Chia CV theo tiêu đề mục (`splitCvBySection` trong `cv-sections.ts`): Kỹ năng / Kinh nghiệm / Dự án / Học vấn / Chứng chỉ / khác.",
+                                "Dòng ở mục kinh nghiệm, dự án, học vấn, chứng chỉ: tìm thêm mọi tên kỹ năng trong câu (`findAllExact`).",
+                                "Nguồn kỹ năng (`lexicalSkillSource`) = mục có bằng chứng mạnh nhất; chỉ ở mục Kỹ năng → `SKILL_SECTION` (F-05, Fit tính giảm). Ghi thêm `listedInSkillsSection`."
+                              ],
                               "note": "Bản dự phòng không biết số năm dùng hay kinh nghiệm theo dự án, nên điểm Fit sẽ kém chính xác hơn."
                             },
                             {
                               "id": "intake.2.0.0.4.0.6",
+                              "title": "Chia CV theo mục (bản dự phòng)",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/intake/cv-sections.ts",
+                              "symbols": [
+                                "splitCvBySection",
+                                "lexicalSkillSource"
+                              ],
+                              "does": "Gắn mỗi dòng CV với mục chứa nó theo tiêu đề gần nhất, rồi chọn nguồn của từng kỹ năng: có trong kinh nghiệm / dự án hay chỉ được liệt kê.",
+                              "note": "Dòng \"Kỹ năng sử dụng: …\" trong một dự án vẫn thuộc dự án. CV không có tiêu đề nào nhận ra được thì không phạt (nguồn EXPERIENCE)."
+                            },
+                            {
+                              "id": "intake.2.0.0.4.0.7",
                               "title": "Chuẩn hoá tên kỹ năng",
                               "layer": "service",
                               "children": [],
@@ -1658,7 +1681,7 @@
                               ]
                             },
                             {
-                              "id": "intake.2.0.0.4.0.7",
+                              "id": "intake.2.0.0.4.0.8",
                               "title": "Hồ sơ ứng viên",
                               "layer": "model",
                               "children": [],
@@ -1676,7 +1699,7 @@
                             "`CvSanitizer` che email, số điện thoại, khối thông tin liên hệ và cắt độ dài; tính `sourceHash` trên chữ đã làm sạch.",
                             "Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.",
                             "Hậu kiểm: AI khai `documentType` khác \"CV\" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.",
-                            "Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`; mã lạ vào `unmappedTerms`.",
+                            "Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.",
                             "Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.",
                             "Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa."
                           ]
@@ -2069,8 +2092,9 @@
                               "how": [
                                 "Mỗi yêu cầu kỹ năng: tìm kỹ năng CV khớp tốt nhất — EXACT (đúng kỹ năng), HIERARCHY (cha / con trong cây), RELATED (liên quan).",
                                 "Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.",
-                                "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100.",
-                                "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký thì hạ band một bậc.",
+                                "F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.",
+                                "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), không tính là phủ đủ.",
+                                "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.",
                                 "Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET."
                               ]
                             },
@@ -2135,16 +2159,18 @@
                             "assess",
                             "loadInputs",
                             "buildContext",
-                            "ENGINE_VERSION"
+                            "ENGINE_VERSION",
+                            "listedOnlySkillIds"
                           ],
                           "does": "Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.",
                           "how": [
                             "`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.",
                             "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`); đã có đánh giá cùng hash → trả luôn.",
                             "`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.",
+                            "`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.",
                             "Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh."
                           ],
-                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.2`), nếu không người dùng vẫn thấy kết quả cũ."
+                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.4`), nếu không người dùng vẫn thấy kết quả cũ."
                         }
                       ],
                       "file": "src/controllers/fit.controller.ts",
@@ -2506,7 +2532,7 @@
                                     "Kiểm tra JSON bằng `validateCvRewrite`.",
                                     "Mọi lỗi (AI hỏng, sai khuôn) đều trả `null` để bên gọi chuyển sang mẫu, không làm hỏng trang."
                                   ],
-                                  "note": "Sửa prompt thì tăng `CV_REWRITE_PROMPT_VERSION` (hiện `CVREWRITE-v1`)."
+                                  "note": "Sửa prompt thì tăng `CV_REWRITE_PROMPT_VERSION` (hiện `CVREWRITE-v2`: cấm thêm vai trò, quy mô, bối cảnh khách hàng/doanh nghiệp)."
                                 },
                                 {
                                   "id": "tailored-cv.0.0.0.2.0.0.1",
@@ -2517,6 +2543,7 @@
                                   "symbols": [
                                     "auditRewrite",
                                     "hasInventedNumbers",
+                                    "findInventedClaim",
                                     "templateRewrite"
                                   ],
                                   "does": "Kiểm tra câu AI viết lại có trung thực không; nếu AI không dùng được thì tạo câu mẫu có chỗ trống cho người dùng tự điền.",
@@ -2524,6 +2551,7 @@
                                     "Loại `UNCHANGED` nếu câu giống hệt câu gốc.",
                                     "Loại `INVENTED_NUMBER` nếu có con số không xuất hiện trong CV gốc (trừ dạng `[placeholder]`).",
                                     "Loại `UNBACKED_SKILL` nếu nhắc tới kỹ năng mà CV không có.",
+                                    "`findInventedClaim` (0 token) loại tiếp `INVENTED_NUMBER` (số viết bằng chữ: \"hàng nghìn\", \"bốn mươi phần trăm\"), `INVENTED_ROLE` (\"trưởng nhóm\", \"dẫn dắt\", \"led\") và `INVENTED_CONTEXT` (\"khách hàng\", \"doanh nghiệp\", \"thực tế\", \"production\") khi câu gốc + tiêu đề mục không có từ cùng loại.",
                                     "`templateRewrite` tạo câu mẫu theo loại hành động, VD: \"Phát triển [tính năng/module] bằng <kỹ năng JD>…, giúp [kết quả đo được].\""
                                   ]
                                 }
@@ -2919,8 +2947,10 @@
                                 "Báo cáo phải thuộc người dùng, không thì 404.",
                                 "Vị trí: dùng `roleId` của JD nếu có; không thì `guessRoleCode` dò từ khoá trong tên vị trí, nhãn JD, lĩnh vực / chức danh trong CV.",
                                 "Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.",
-                                "Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước)."
-                              ]
+                                "Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).",
+                                "Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có). Tối đa 10."
+                              ],
+                              "note": "F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút \"Bắt đầu\" bị khoá."
                             }
                           ],
                           "file": "src/controllers/interview.controller.ts",
@@ -3590,7 +3620,7 @@
                       ],
                       "does": "Nhận khoá một thao tác GENERATE_QUESTIONS, chọn câu hỏi, lưu kết quả; lỗi tạm thời thì thử lại với thời gian chờ tăng dần.",
                       "how": [
-                        "Nhận khoá `OperationRecord` (PENDING, hoặc PROCESSING đã hết hạn khoá 60 giây), đặt PROCESSING, tăng `attempts`.",
+                        "Nhận khoá `OperationRecord` (PENDING, hoặc PROCESSING đã hết hạn khoá 180 giây = tổng thời gian gọi AI + 30 giây), đặt PROCESSING, tăng `attempts`.",
                         "Gọi `selectForSession`; với phiên ADAPTIVE yêu cầu có kế hoạch (`slots`) và lấy sẵn câu hỏi nối tiếp của câu 1 nếu câu đó từ ngân hàng.",
                         "Ghi lượng token AI đã dùng vào `ProviderUsageAttempt`, rồi `commitGeneratedQuestions`.",
                         "Lỗi có thể thử lại và chưa quá 3 lần → hẹn lại sau (lũy thừa 2 + ngẫu nhiên). Hết lượt / lỗi vĩnh viễn → thao tác và phiên thành FAILED, trả lại suất quota (sổ `UserQuotaLedger` và **hoàn lượt quota phỏng vấn ngày**: lượt → `REFUNDED`, `used − 1`, cùng transaction), phát `STATE_CHANGED`."
@@ -3697,7 +3727,7 @@
       "title": "Phỏng vấn hội thoại theo lượt",
       "group": "INTERVIEW",
       "summary": "Phiên mặc định (strategy ADAPTIVE) diễn ra như một cuộc chat: hệ thống hỏi một câu, người dùng trả lời, server chấm nhanh độ phủ ý chính (0 token) rồi quyết định hỏi nối tiếp, sang chủ đề kế tiếp (có thể tăng / giảm độ khó), hỏi câu kết hay kết thúc. Giới hạn: 5 câu chính, tối đa 3 câu nối tiếp, AI viết câu nối tiếp tối đa 2 lần / phiên. Điểm chính thức chỉ chấm MỘT lần ở cuối buổi.",
-      "nodeCount": 28,
+      "nodeCount": 29,
       "children": [
         {
           "id": "conversation.0",
@@ -3808,9 +3838,12 @@
                             "Trả lời rỗng / bấm bỏ qua → `SKIPPED`, độ phủ 0.",
                             "Câu ngắn (< 25 từ) chứa cụm kiểu \"không biết\", \"chưa làm\" → đánh dấu `dontKnow`.",
                             "So từ khoá của từng ý chính với câu trả lời, cộng theo trọng số → `coverage` 0–1, kèm danh sách ý còn thiếu.",
-                            "Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không \"trúng\" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài."
+                            "So theo từng mệnh đề: một ý chỉ \"trúng\" khi từ khoá đứng cạnh một dấu hiệu khác hoặc nằm trong một câu nói thật; liệt kê từ khoá rời rạc không được tính.",
+                            "Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không \"trúng\" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài; câu dưới 12 từ không được STRONG.",
+                            "Câu nói thật (không phải danh sách từ khoá) chỉ cần ≥ 2 từ khoá của nhãn ý chính và ≥ 1/3 số từ đó, để câu đúng diễn đạt khác vẫn được tính.",
+                            "Mỗi ý chính có danh sách \"phát biểu sai hay gặp\" (`misconceptions`, cụm \"a + b\" cùng mệnh đề, có phủ định thì bỏ qua). Trúng → ý đó không tính, độ phủ chặn ở 0,45 (vùng xám, được hỏi nối tiếp)."
                           ],
-                          "note": "Số liệu và \"tôi/mình/I/we\" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY)."
+                          "note": "Chỉ bắt được những phát biểu sai đã soạn sẵn cho 45 câu C2 (`seeds/question-bank-misconceptions.data.ts`); câu sai kiểu khác vẫn có thể lọt. Số liệu và \"tôi/mình/I/we\" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY)."
                         },
                         {
                           "id": "conversation.1.0.1.0.1",
@@ -3820,16 +3853,18 @@
                           "file": "src/services/conversation/TurnDecider.ts",
                           "symbols": [
                             "decideTurn",
-                            "isGreyZone"
+                            "isGreyZone",
+                            "isAiProbePriority"
                           ],
                           "does": "Chọn một trong 4 hướng: FOLLOW_UP (hỏi nối tiếp), NEXT (sang câu chính kế), CLOSING (hỏi câu kết), FINISH (kết thúc).",
                           "how": [
                             "Vừa trả lời câu kết → FINISH.",
-                            "Hỏi nối tiếp khi: đang ở câu chính, câu này chưa được hỏi nối tiếp, còn lượt (< 3), và câu trả lời ở \"vùng xám\" (độ phủ 20%–60%, không rỗng, không \"không biết\").",
-                            "Nguồn câu nối tiếp theo thứ tự ưu tiên: soạn sẵn trong ngân hàng → AI (nếu AI sống và còn < 2 lần) → câu mẫu.",
+                            "Chỉ hỏi nối tiếp ở câu chính chưa được hỏi nối tiếp, khi còn lượt (< 3).",
+                            "Câu trả lời ở \"vùng xám\" (độ phủ 20%–60%) → hỏi vào ý còn thiếu. Câu kỹ thuật: AI viết câu hỏi từ câu trả lời trước (nếu AI sống, còn < 2 lần), không được thì câu ngân hàng nhắm đúng ý còn thiếu, rồi mới tới câu mẫu. Câu mở đầu: câu ngân hàng trước.",
+                            "Trả lời tốt (STRONG) → hỏi một câu đào sâu soạn sẵn (nếu câu đó có), không gọi AI.",
                             "Không hỏi nối tiếp: còn câu chính → NEXT, hết → CLOSING."
                           ],
-                          "note": "Trả lời quá tốt (≥ 60%) hoặc quá kém (< 20%) đều không hỏi nối tiếp: tốt thì không cần, kém thì hỏi thêm cũng không giúp gì."
+                          "note": "Trả lời quá kém (< 20%) hoặc \"không biết\" thì không hỏi nối tiếp: hỏi thêm cũng không giúp gì. Từ F-06 (30/11) trả lời tốt được hỏi đào sâu, giống người phỏng vấn thật tìm giới hạn của người giỏi."
                         },
                         {
                           "id": "conversation.1.0.1.0.2",
@@ -3848,10 +3883,15 @@
                                   "children": [],
                                   "file": "src/services/conversation/TurnDecider.ts",
                                   "symbols": [
+                                    "pickGapFollowUp",
                                     "pickBankFollowUp"
                                   ],
-                                  "does": "Mỗi câu ngân hàng có vài câu nối tiếp kèm ngưỡng \"dùng khi độ phủ dưới X\". Chọn câu có ngưỡng nhỏ nhất mà vẫn lớn hơn độ phủ hiện tại.",
-                                  "note": "Không câu nào khớp ngưỡng thì vẫn lấy câu có ngưỡng cao nhất: ưu tiên câu soạn sẵn hơn gọi AI."
+                                  "does": "Mỗi câu nối tiếp soạn sẵn ghi rõ nhắm vào ý chính nào (GAP) hoặc là câu đào sâu (DEEPEN). Chọn câu nhắm đúng ý còn thiếu nặng nhất.",
+                                  "how": [
+                                    "Không câu nào nhắm ý còn thiếu → không dùng câu ngân hàng (tránh hỏi lại ý đã trả lời), chuyển sang AI / câu mẫu.",
+                                    "Dữ liệu cũ chưa gắn ý → chọn theo ngưỡng \"dùng khi độ phủ dưới X\" như trước."
+                                  ],
+                                  "note": "Gắn ý nằm ở dữ liệu C2 (`question-bank-curated.data.ts`, tham số thứ 3 của `fu(...)`), lưu vào `purpose` + `targetKeyPointId`."
                                 },
                                 {
                                   "id": "conversation.1.0.1.0.2.0.1",
@@ -3864,18 +3904,22 @@
                                     "INTERVIEW_PROBE_PROMPT_VERSION"
                                   ],
                                   "does": "Nhờ AI viết MỘT câu hỏi nối tiếp ngắn dựa trên câu hỏi, câu trả lời và các ý còn thiếu; kiểm tra JSON trước khi dùng.",
-                                  "note": "Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`)."
+                                  "note": "Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí; từ F-06 được ưu tiên trước câu soạn sẵn ở câu kỹ thuật. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`)."
                                 }
                               ],
                               "file": "src/services/conversation/ConversationService.ts",
                               "symbols": [
                                 "buildFollowUp"
                               ],
-                              "does": "Tạo câu hỏi nối tiếp theo nguồn đã chọn (ngân hàng / AI / mẫu), kèm lời dẫn tự nhiên của người phỏng vấn; tăng bộ đếm câu nối tiếp.",
-                              "note": "AI lỗi thì không báo lỗi cho người dùng mà chuyển sang câu mẫu."
+                              "does": "Tạo câu hỏi nối tiếp theo nguồn đã chọn (AI / ngân hàng / mẫu), kèm lời dẫn đúng với nguồn thật; tăng bộ đếm câu nối tiếp.",
+                              "how": [
+                                "AI lỗi / quá giờ → dùng câu ngân hàng nhắm ý còn thiếu (nếu có), rồi mới tới câu mẫu; không báo lỗi cho người dùng.",
+                                "Ý chính dùng để đo câu trả lời tiếp theo: hỏi lại ý thiếu → mọi ý còn thiếu; đào sâu → không có ý chính (đo độ cụ thể)."
+                              ],
+                              "note": "Chỉ câu do AI viết mới được dẫn bằng \"Mình hỏi thêm về điểm bạn vừa nêu\"; câu soạn sẵn dẫn bằng \"một khía cạnh khác của chủ đề này\" / \"đi sâu thêm một bước\"."
                             }
                           ],
-                          "does": "Câu trả lời còn thiếu ý: hỏi thêm một câu ngắn về đúng chỗ thiếu."
+                          "does": "Câu trả lời còn thiếu ý: hỏi thêm về đúng chỗ thiếu. Trả lời tốt: hỏi một câu đào sâu."
                         },
                         {
                           "id": "conversation.1.0.1.0.3",
@@ -3947,11 +3991,13 @@
                               "file": "src/services/conversation/ConversationService.ts",
                               "symbols": [
                                 "resolveNextMain",
-                                "replan"
+                                "replan",
+                                "realDifficultyChange"
                               ],
                               "does": "Lấy ô kế tiếp trong kế hoạch 5 chủ đề, điều chỉnh độ khó theo phong độ gần đây, rồi chọn câu thật cho ô đó.",
                               "how": [
-                                "`replan`: lấy trung bình độ phủ 2 câu gần nhất (quy ra thang 10). ≥ 8 → các câu còn lại khó hơn 1 bậc; ≤ 4 → dễ hơn 1 bậc. Tối đa 2 lần mỗi phiên, lệch tối đa ±2 bậc.",
+                                "`replan`: lấy trung bình độ phủ 2 câu gần nhất (quy ra thang 10). ≥ 8 → các câu còn lại khó hơn 1 bậc; ≤ 4 → dễ hơn 1 bậc. Tối đa 2 lần mỗi phiên, lệch tối đa ±2 bậc. Chủ đề mở đầu (giới thiệu bản thân) không được tính (F-07).",
+                                "`realDifficultyChange`: lời dẫn chỉ báo \"khó hơn / dễ hơn\" khi câu kế tiếp thật sự khó / dễ hơn câu chính trước, cùng chiều với lần đổi độ khó.",
                                 "`resolveNextMain`: ô kiểu BANK → chọn trễ một câu trong ngân hàng (không lặp câu đã dùng); ô kiểu PERSONALIZED → dùng bản nháp AI đã viết sẵn lúc sinh câu hỏi.",
                                 "Không chọn được câu nào → dùng câu dự phòng dựng từ CV."
                               ]
@@ -3966,9 +4012,9 @@
                                 "transitionLead",
                                 "followUpLead"
                               ],
-                              "does": "Câu nói của \"người phỏng vấn\" trước câu hỏi mới: ghi nhận câu trả lời trước, giới thiệu chủ đề tiếp, báo khi câu khó hơn / dễ hơn.",
+                              "does": "Câu nói của \"người phỏng vấn\" trước câu hỏi mới: ghi nhận trung tính câu trước, giới thiệu chủ đề tiếp, báo khi câu khó hơn / dễ hơn.",
                               "how": [
-                                "Chọn câu ghi nhận theo chất lượng câu trả lời trước (tốt / tạm / bỏ qua…).",
+                                "Câu ghi nhận trung tính, không khen chê giữa buổi (F-08); chỉ câu trả lời yếu / bỏ qua có lời nhẹ nhàng \"Không sao, mình chuyển chủ đề khác\".",
                                 "Thêm câu giới thiệu theo giai đoạn kế (kỹ thuật, tình huống, câu kết…) và gợi ý độ khó nếu vừa đổi.",
                                 "Xoay vòng nhiều mẫu câu theo `seed` để đỡ lặp; có cả bản tiếng Anh và tiếng Việt."
                               ]
@@ -3978,26 +4024,45 @@
                         },
                         {
                           "id": "conversation.1.0.1.0.4",
-                          "title": "Phát hiện kỹ năng thể hiện",
+                          "title": "Dò kỹ năng được nhắc",
                           "layer": "service",
                           "children": [],
                           "file": "src/services/discovery/DemonstratedSkillDetector.ts",
                           "symbols": [
                             "detect"
                           ],
-                          "does": "Đọc câu trả lời để biết kỹ năng nào trong CV được thể hiện thật (CONFIRMED), kỹ năng nào CV ghi mà không thấy (INFLATED), kỹ năng nào lộ ra ngoài CV (HIDDEN).",
+                          "does": "Dò kỹ năng (của câu hỏi và của CV) được nhắc trong câu trả lời, kèm số lần nhắc và độ sâu. Chỉ đo, chưa kết luận.",
                           "how": [
-                            "Dò tên kỹ năng trong câu trả lời bằng `SkillNormalizer` (không gọi AI).",
-                            "Mỗi kỹ năng có tín hiệu = số lần nhắc × độ sâu; tín hiệu này giúp bộ chọn câu ở lượt sau."
-                          ]
+                            "Dò bằng `SkillNormalizer` (không gọi AI). Đoạn ngắn dùng khớp exact / n-gram / fuzzy; đoạn dài hơn 80 ký tự chỉ khớp alias chính xác.",
+                            "Độ sâu theo câu chứa kỹ năng: chỉ nêu tên 0,3, mô tả cách dùng 0,7, nói về sự cố / đánh đổi 1,0. Từ chỉ cách dùng so theo nguyên từ, bỏ qua \"người dùng\", \"nội dung\", \"áp dụng\", \"ứng dụng\"."
+                          ],
+                          "note": "Chỉ nhắc tên KHÔNG đủ để xác nhận kỹ năng; việc phân loại làm ở bước sau, khi đã biết chất lượng câu trả lời."
                         },
                         {
                           "id": "conversation.1.0.1.0.5",
+                          "title": "Phân loại kỹ năng theo câu trả lời",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/discovery/skill-evidence.ts",
+                          "symbols": [
+                            "turnSkillEvidence",
+                            "mergeSkillEvidence"
+                          ],
+                          "does": "Trả lời đạt + nhắc kỹ năng → CONFIRMED (HIDDEN nếu CV không ghi). Trả lời yếu / bỏ qua / có phát biểu sai → kỹ năng của câu hỏi INFLATED, dù có nhắc tên.",
+                          "how": [
+                            "Kỹ năng CV lấy từ `conversation.cvSkillIds`, chụp lúc tạo phiên JD+CV. Phiên không có CV thì không có HIDDEN.",
+                            "Kỹ năng ngoài câu hỏi chỉ được ghi khi câu có mô tả cách dùng (độ sâu ≥ 0,7), để bớt khớp nhầm từ thường.",
+                            "Gộp cả phiên: một câu đạt (CONFIRMED / HIDDEN) thắng INFLATED; tín hiệu dùng cho bộ chọn câu ở lượt sau."
+                          ],
+                          "note": "Vẫn là so từ khoá 0 token: câu nói sai kiểu chưa có trong danh sách \"phát biểu sai hay gặp\" vẫn có thể được tính là đạt."
+                        },
+                        {
+                          "id": "conversation.1.0.1.0.6",
                           "title": "FINISH: kết thúc",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.5.0",
+                              "id": "conversation.1.0.1.0.6.0",
                               "title": "Đưa lệnh chấm điểm vào Outbox",
                               "layer": "service",
                               "children": [],
@@ -4016,7 +4081,7 @@
                           "does": "Trả lời xong câu kết: khoá phiên lại và gửi đi chấm điểm."
                         },
                         {
-                          "id": "conversation.1.0.1.0.6",
+                          "id": "conversation.1.0.1.0.7",
                           "title": "Bản tóm tắt an toàn trả client",
                           "layer": "service",
                           "children": [],
@@ -4028,7 +4093,7 @@
                           "note": "Cố ý KHÔNG gửi kế hoạch, bản nháp câu sau, ý chính mong đợi: người dùng không thể xem trước đáp án."
                         },
                         {
-                          "id": "conversation.1.0.1.0.7",
+                          "id": "conversation.1.0.1.0.8",
                           "title": "Kiểu trạng thái hội thoại",
                           "layer": "domain",
                           "children": [],
@@ -4267,7 +4332,7 @@
                                     "GeminiSpeechToTextProvider"
                                   ],
                                   "does": "Gửi audio (nhúng trực tiếp) cùng prompt chép lời cho Gemini, nhiệt độ 0, có thời gian chờ tối đa và thử lại khi lỗi tạm thời.",
-                                  "note": "Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`."
+                                  "note": "Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`. Gọi qua AI Studio hay Vertex AI theo `GEMINI_BACKEND`, dùng chung `gemini-client.ts` với AI."
                                 },
                                 {
                                   "id": "voice-answer.1.1.1.0.1.0.3",
@@ -4347,7 +4412,7 @@
       "title": "Chấm điểm & xem kết quả",
       "group": "INTERVIEW",
       "summary": "Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục \"Theo yêu cầu JD\".",
-      "nodeCount": 27,
+      "nodeCount": 28,
       "children": [
         {
           "id": "evaluation-result.0",
@@ -4547,12 +4612,29 @@
                                 "findById",
                                 "buildKeyPointReview"
                               ],
-                              "does": "Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing} (nhãn en/vi), tính lại 0 token khi đọc.",
+                              "does": "Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} (nhãn en/vi), tính lại 0 token khi đọc.",
                               "how": [
-                                "Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (alias hoặc ≥ 50% từ khoá nhãn; từ có sẵn trong câu hỏi không tính).",
-                                "Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số."
+                                "Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (so theo từng mệnh đề, liệt kê từ khoá rời rạc không tính; từ có sẵn trong câu hỏi không tính).",
+                                "`misconception`: các ý còn thiếu mà câu trả lời trúng \"phát biểu sai hay gặp\"; giao diện ghi chú \"có dấu hiệu nói chưa đúng\".",
+                                "Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số / phát biểu sai."
                               ],
                               "note": "Trước khi chấm xong KHÔNG trả: ý chính là đáp án gợi ý, lộ sớm thì người dùng chép vào câu trả lời."
+                            },
+                            {
+                              "id": "evaluation-result.1.0.0.0.0.2",
+                              "title": "Đối chiếu với CV",
+                              "layer": "repository",
+                              "children": [],
+                              "file": "src/repositories/interview.repository.ts",
+                              "symbols": [
+                                "buildSkillEvidence"
+                              ],
+                              "does": "Phiên COMPLETED có CV: trả `skillEvidence` {notShown: CV ghi mà chưa câu nào trả lời đạt, hidden: thể hiện được mà CV chưa ghi}, kèm tên kỹ năng.",
+                              "how": [
+                                "Đọc `conversation.skillSignals` (INFLATED có `onCv = true` → notShown; HIDDEN → hidden), tra tên trong `SkillNode`.",
+                                "Phiên không có `conversation.cvSkillIds` (phiên MANUAL, phiên cũ) → null, trang kết quả ẩn khối này."
+                              ],
+                              "note": "Giao diện ghi rõ là đối chiếu tự động, chỉ để gợi ý, không kết luận ứng viên nói sai CV."
                             }
                           ],
                           "file": "src/services/interview/InterviewService.ts",
@@ -4664,7 +4746,7 @@
               ],
               "does": "Khi AI chấm lỗi hết lượt thử (phiên FAILED, failedStage EVALUATION): báo câu trả lời vẫn được lưu, hiện điểm sơ bộ từng câu và nút \"Chấm lại bằng AI\".",
               "how": [
-                "Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, ghi rõ không phải điểm chính thức.",
+                "Điểm sơ bộ lấy từ `provisionalEvaluation` của phiên: ước tính 0 token từ độ phủ ý chính, tối đa 6/10 mỗi câu, ghi rõ không phải điểm chính thức.",
                 "Bấm nút → `retryEvaluation`; trang chuyển sang \"AI đang chấm…\" và hỏi lại server mỗi 3 giây tới khi COMPLETED hoặc FAILED."
               ],
               "note": "Lịch sử hiện \"Xem & chấm lại\" cho phiên này thay vì \"Không khả dụng\" (`isRetryableFailure`)."
@@ -6318,7 +6400,7 @@
                 "invalidateCache"
               ],
               "does": "Xoá bảng tra bí danh đang giữ trong bộ nhớ; lần khớp kỹ năng tiếp theo sẽ nạp lại cây từ DB, nên chỉnh sửa có hiệu lực ngay.",
-              "note": "Bảng tra này được dùng khi bóc tách JD / CV, chấm Fit, dò kỹ năng trong câu trả lời phỏng vấn."
+              "note": "Bảng tra này được dùng khi bóc tách JD / CV, chấm Fit, dò kỹ năng trong câu trả lời phỏng vấn. Danh sách bí danh \"mơ hồ\" cần từ ngữ cảnh nằm trong code (`taxonomy/ambiguous-aliases.ts`), admin chưa sửa được trên màn này."
             }
           ],
           "file": "src/services/taxonomy/SkillNodeService.ts",
@@ -8140,7 +8222,7 @@
           ],
           "does": "Người làm việc thật: nhận khoá thao tác, làm (sinh câu / chấm điểm), ghi kết quả; lỗi thì quyết định thử lại hay dừng hẳn; luôn ghi lại token đã dùng.",
           "how": [
-            "Nhận khoá thao tác 60 giây (`leaseToken`); chỉ người giữ khoá mới được ghi kết quả.",
+            "Nhận khoá thao tác 180 giây (`leaseToken`, luôn dài hơn tổng thời gian gọi AI 150 giây); chỉ người giữ khoá mới được ghi kết quả.",
             "`handleProviderFailure`: lỗi tạm thời (AI quá tải, timeout) và chưa quá 3 lần → hẹn lại sau thời gian tăng dần (2^n) + ngẫu nhiên; còn lại → FAILED, trả suất quota, phát `STATE_CHANGED`.",
             "`finishAccounting`: chốt sổ hạn mức của thao tác (RESERVED → SETTLED) kèm lượng token AI đã dùng."
           ]
@@ -8168,7 +8250,7 @@
       "title": "Lớp gọi AI",
       "group": "SYSTEM",
       "summary": "Mọi lời gọi AI trong dự án đi qua một giao diện chung `IAiProvider` (Gemini mặc định, Ollama để thử chạy local, Mock khi test). Xung quanh là các lớp bảo vệ: dữ liệu người dùng được bọc và làm sạch trước khi gửi, kết quả AI phải qua kiểm tra zod mới được dùng, lỗi tạm thời được thử lại có giới hạn, AI lỗi liên tục thì \"cầu dao\" ngắt để hệ thống chuyển sang phương án không cần AI, và mỗi lần gọi được ghi token để đo chi phí. Nguyên tắc chung: AI có thể sai hoặc không có mặt, hệ thống vẫn phải chạy.",
-      "nodeCount": 21,
+      "nodeCount": 22,
       "children": [
         {
           "id": "ai-layer.0",
@@ -8196,9 +8278,9 @@
                 "extractDocument",
                 "maxOutputTokensFor"
               ],
-              "does": "Gọi Google Gemini qua thư viện `@google/generative-ai`; mỗi loại request (sinh câu, chấm điểm, bóc tách…) có model, nhiệt độ, số token tối đa riêng lấy từ env.",
+              "does": "Gọi Google Gemini (AI Studio hoặc Vertex AI); mỗi loại request (sinh câu, chấm điểm, bóc tách…) có nhiệt độ, số token tối đa riêng lấy từ env.",
               "how": [
-                "Dựng model với hướng dẫn hệ thống + yêu cầu trả JSON.",
+                "Dựng model qua `gemini-client` với hướng dẫn hệ thống + yêu cầu trả JSON.",
                 "Gọi qua `providerRetry` (giới hạn thời gian, thử lại), đọc JSON, kèm thông tin token đã dùng (`audit`).",
                 "`maxOutputTokensFor(loại)`: chọn trần token trả về theo loại request, cộng thêm `GEMINI_THINKING_BUDGET` (token \"suy nghĩ\" của model cũng bị tính vào trần; thiếu thì JSON bị cắt, C3).",
                 "Kết quả bị chặn hoặc dừng không phải `STOP` (vd `MAX_TOKENS`) → log mã lý do `PROVIDER_FINISH_*` (không ghi nội dung) rồi báo output không hợp lệ."
@@ -8206,6 +8288,24 @@
             },
             {
               "id": "ai-layer.1.1",
+              "title": "Chọn đường gọi Gemini",
+              "layer": "ai",
+              "children": [],
+              "file": "src/services/ai/providers/gemini-client.ts",
+              "symbols": [
+                "createGeminiClient"
+              ],
+              "does": "Đổi dòng `GEMINI_BACKEND` trong `.env` để chọn nơi trả tiền: `aistudio` (số dư trả trước AI Studio) hoặc `vertex` (Google Cloud, dùng được credit GCP).",
+              "how": [
+                "`aistudio`: dùng thư viện `@google/generative-ai` với `GEMINI_API_KEY`, như trước đây.",
+                "`vertex`: dùng thư viện `@google/genai` với `VERTEX_PROJECT_ID`, `VERTEX_LOCATION` (mặc định `global`) và file khoá service account `VERTEX_KEY_FILE`.",
+                "Model đổi theo đường gọi: `aistudio` dùng `GEMINI_MODEL` (gemini-3.6-flash), `vertex` dùng `VERTEX_GEMINI_MODEL` (gemini-3.8-flash; project mới trên Vertex không gọi được 3.6). `getEnv()` tự thay nên mọi nơi đọc `GEMINI_MODEL` đều đúng.",
+                "Kết quả Vertex được đóng gói lại đúng dạng của thư viện cũ, nên phần kiểm tra output, đếm token, thử lại phía sau không phải sửa."
+              ],
+              "note": "Cùng model, cùng prompt; chỉ khác cách xác thực và nơi tính tiền. Provider giọng nói (STT) cũng đi qua file này."
+            },
+            {
+              "id": "ai-layer.1.2",
               "title": "Ollama (local, thử nghiệm)",
               "layer": "ai",
               "children": [],
@@ -8216,7 +8316,7 @@
               "does": "Cùng interface nhưng gọi model chạy trên máy (Ollama), thời gian chờ dài hơn; dùng khi muốn thử không cần API key."
             },
             {
-              "id": "ai-layer.1.2",
+              "id": "ai-layer.1.3",
               "title": "Mock (NODE_ENV=test)",
               "layer": "ai",
               "children": [],
@@ -8243,13 +8343,16 @@
               "symbols": [
                 "delimit",
                 "minimizeText",
-                "PROMPT_VERSION"
+                "PROMPT_VERSION",
+                "parseProviderJson",
+                "repairUnquotedKeyStart"
               ],
               "does": "Chống \"prompt injection\" và lộ dữ liệu: làm sạch chữ người dùng, rồi bọc nó trong thẻ `UNTRUSTED_USER_CONTENT` để AI coi là dữ liệu chứ không phải lệnh.",
               "how": [
                 "`minimizeText`: chuẩn hoá Unicode (NFKC), bỏ ký tự ẩn / đảo chiều, thay dòng kiểu \"Email: …\", \"Điện thoại: …\" bằng `[REDACTED]`.",
                 "`delimit`: mã hoá JSON dữ liệu, escape các ký tự `<`, `>`, `&` (người dùng không thể tự \"đóng thẻ\" để chèn lệnh), giới hạn 100.000 ký tự.",
-                "Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu."
+                "Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.",
+                "`parseProviderJson`: đọc JSON AI trả về (bỏ rào ```json). Không đọc được thì thử `repairUnquotedKeyStart` (F-20.4: thêm lại dấu \" mở bị model bỏ ở tên khoá, vd `],benefits\":`), parse lại, ghi log `ai.output_repaired`; vẫn hỏng thì từ chối. Kết quả nào cũng phải qua zod."
               ],
               "note": "`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó."
             },
@@ -8275,7 +8378,7 @@
                 "providerRetry",
                 "isDailyQuotaExhausted"
               ],
-              "does": "Gọi provider tối đa 3 lần, mỗi lần tối đa 30 giây, tổng tối đa 90 giây, nghỉ ngắn tăng dần giữa các lần; quá hạn thì báo AI không khả dụng (503).",
+              "does": "Gọi provider tối đa 3 lần, mỗi lần tối đa 60 giây, tổng tối đa 150 giây, nghỉ ngắn tăng dần giữa các lần; quá hạn thì báo AI không khả dụng (503).",
               "note": "Lỗi 429 do hết hạn mức THEO NGÀY (VD free tier của Gemini) không thử lại vì vài giây sau vẫn hết; 429 theo phút thì vẫn thử lại."
             },
             {
@@ -8430,7 +8533,7 @@
       "title": "Script bảo trì & đo lường",
       "group": "SYSTEM",
       "summary": "Các lệnh chạy tay trong thư mục `backend/` (không chạy trong lúc app phục vụ người dùng): tạo dữ liệu mẫu, đo token AI, đo độ chính xác của điểm Fit, sửa dữ liệu seed, gỡ lỗi lần gọi AI thất bại. Kèm phần dọn dữ liệu cũ đã viết nhưng chưa bật.",
-      "nodeCount": 9,
+      "nodeCount": 10,
       "children": [
         {
           "id": "maintenance-scripts.0",
@@ -8459,11 +8562,12 @@
               "symbols": [
                 "formatTokenBaselineTable"
               ],
-              "does": "Hàm thuần biến số liệu đã gom thành bảng chữ dễ đọc trên terminal."
+              "does": "Hàm thuần biến số liệu đã gom thành bảng chữ, với hai số trung bình riêng: token mỗi lần gọi AI và token cả phiên.",
+              "note": "F-17: trước đây một số trung bình trộn cả hai loại nên vô nghĩa."
             }
           ],
           "file": "src/scripts/token-baseline-report.ts",
-          "does": "Đọc bảng `ProviderUsageAttempt` và in báo cáo token AI đã dùng theo từng loại thao tác (để ước tính chi phí)."
+          "does": "Đọc bảng `ProviderUsageAttempt` và tổng token của các phiên đã xong, in báo cáo token AI (để ước tính chi phí)."
         },
         {
           "id": "maintenance-scripts.2",
@@ -8472,20 +8576,39 @@
           "children": [
             {
               "id": "maintenance-scripts.2.0",
+              "title": "Bộ 18 cặp JD – CV mẫu",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/fit-calibration-set.ts",
+              "symbols": [
+                "CALIBRATION_JDS",
+                "CALIBRATION_PAIRS"
+              ],
+              "does": "6 JD (Frontend / Backend / Tester × Junior / Senior), mỗi JD 3 CV từ rất hợp đến lệch hẳn, kèm nhãn nháp và lý do."
+            },
+            {
+              "id": "maintenance-scripts.2.1",
               "title": "Tính sai số engine vs người chấm",
               "layer": "service",
               "children": [],
               "file": "src/services/fit/FitCalibration.ts",
               "symbols": [
                 "calibrationReport",
-                "spearman"
+                "spearman",
+                "parseHumanRatings",
+                "withinJdOrderAgreement"
               ],
-              "does": "Tính sai số giữa điểm máy và điểm người, và hệ số tương quan thứ hạng Spearman (máy có xếp hạng các cặp giống người không).",
+              "does": "Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.",
               "note": "Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`."
             }
           ],
           "file": "src/scripts/fit-calibration.ts",
-          "does": "Chấm Fit cho các cặp CV – JD đã được người gán điểm sẵn, rồi so điểm máy với điểm người để biết bộ chấm lệch bao nhiêu."
+          "does": "Đo độ chính xác điểm Fit: chấm 18 cặp CV – JD mẫu trên DB tạm (AI thật hoặc LEXICAL) rồi so với nhãn, xuất báo cáo và phiếu chấm mù.",
+          "how": [
+            "`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD.",
+            "`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù cho người tuyển dụng."
+          ],
+          "note": "Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv`."
         },
         {
           "id": "maintenance-scripts.3",
@@ -8778,10 +8901,11 @@
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/technology.route.ts": "Khai báo API danh mục công nghệ (/api/v1/technologies). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/scripts/check-failed-ai-attempts.ts": "Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất.",
-    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn.",
+    "src/scripts/fit-calibration-set.ts": "Bộ dữ liệu hiệu chuẩn điểm Fit (F-17): 6 JD (FE / BE / QA × Junior / Senior) × 3 CV = 18 cặp, đủ dải từ rất hợp đến lệch hẳn, có ca nhồi kỹ năng, đổi stack, thiếu thâm niên. **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.",
+    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. Chế độ `--set` (F-17) tự dựng MongoDB tạm, bóc tách 18 cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được, xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm mù cho người tuyển dụng.",
     "src/scripts/fix-question-bank-wording.ts": "`npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).",
     "src/scripts/generate-project-map.ts": "`npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng \"Tác dụng\" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi).",
-    "src/scripts/token-baseline-format.ts": "Script phụ trợ (chạy tay).",
+    "src/scripts/token-baseline-format.ts": "Định dạng bảng token cho `npm run metrics:token-baseline` (hàm thuần, có test): tách số của TỪNG lần gọi AI (OUTBOX) với TỔNG cả phiên (SESSION_TOTAL, từ InterviewSession.metadata), mỗi loại một số trung bình riêng.",
     "src/scripts/token-baseline-report.ts": "`npm run metrics:token-baseline`: đọc ProviderUsageAttempt, ghi báo cáo token.",
     "src/seeds/index.ts": "`npm run db:seed`: xoá sạch và seed lại các collection.",
     "src/server.ts": "Điểm vào runtime: kết nối MongoDB, resolve AgendaJobScheduler, đăng ký 3 job handler (GENERATE_QUESTIONS, EVALUATE_ANSWERS, TAXONOMY_PROPOSAL_SCAN), lên lịch quét taxonomy 24h, khởi động OutboxDispatcher, listen PORT, graceful shutdown (SIGTERM/SIGINT).",
@@ -8797,7 +8921,8 @@
     "src/services/ai/prompt-security.ts": "Bảo vệ prompt: delimiter, NFKC, redact PII; dựng prompt sinh câu hỏi/chấm điểm; các hàm `generateSafely`, `evaluateSafely`…; hằng `PROMPT_VERSION`.",
     "src/services/ai/provider-errors.ts": "Phân loại lỗi provider.",
     "src/services/ai/provider-retry.ts": "Retry gọi provider; không retry 429 do hết hạn mức ngày.",
-    "src/services/ai/providers/GeminiAiProvider.ts": "IAiProvider dùng `@google/generative-ai`: sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu hình model/token theo loại request.",
+    "src/services/ai/providers/gemini-client.ts": "Chọn đường gọi Gemini theo env `GEMINI_BACKEND`: AI Studio (API key, `@google/generative-ai`) hoặc Vertex AI (service account, `@google/genai`, tính vào Cloud Billing nên dùng được credit GCP). Hai provider Gemini (AI + giọng nói) chỉ gọi file này, nhận cùng một kiểu kết quả.",
+    "src/services/ai/providers/GeminiAiProvider.ts": "IAiProvider gọi Gemini (AI Studio hoặc Vertex AI, chọn bằng `GEMINI_BACKEND` qua `gemini-client.ts`): sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu hình model/token theo loại request.",
     "src/services/ai/providers/MockAiProvider.ts": "IAiProvider giả dùng khi NODE_ENV=test.",
     "src/services/ai/providers/OllamaAiProvider.ts": "IAiProvider gọi Ollama local (thử nghiệm), timeout dài hơn.",
     "src/services/ai/question-draft-prompt.ts": "Prompt AI soạn nháp câu hỏi cho ngân hàng.",
@@ -8811,7 +8936,7 @@
     "src/services/auth/GoogleIdentityService.ts": "Xác minh Google ID token (Google Identity Services) và ánh xạ sang user.",
     "src/services/auth/password-reset.ts": "Quên mật khẩu bằng OTP qua email: băm HMAC email/OTP, giữ chỗ chống spam, gửi OTP, đặt lại mật khẩu.",
     "src/services/auth/ProfileService.ts": "Nghiệp vụ hồ sơ người dùng & đồng ý CV.",
-    "src/services/auth/refresh-logout.ts": "Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả \"token family\") và đăng xuất idempotent.",
+    "src/services/auth/refresh-logout.ts": "Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả \"token family\", có 10 giây ân hạn khi trình duyệt chưa nhận được token mới) và đăng xuất idempotent.",
     "src/services/auth/register-login.ts": "Đăng ký tài khoản và đăng nhập bằng email + mật khẩu (bcrypt, so sánh thời gian cố định, cấp cặp JWT, lưu hash refresh token).",
     "src/services/catalog/LevelService.ts": "Service nghiệp vụ level (getAllLevels, getLevelById, createLevel, updateLevel, deleteLevel).",
     "src/services/catalog/RoleService.ts": "Service nghiệp vụ role (getAllRoles, getRoleById, createRole, updateRole, deleteRole).",
@@ -8821,8 +8946,9 @@
     "src/services/conversation/conversation-summary.ts": "summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ plan/draft/expectedKeyPoints).",
     "src/services/conversation/ConversationService.ts": "`answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox.",
     "src/services/conversation/interviewer-lines.ts": "Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng.",
-    "src/services/conversation/TurnDecider.ts": "Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn follow-up theo ngưỡng coverage.",
+    "src/services/conversation/TurnDecider.ts": "Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06).",
     "src/services/discovery/DemonstratedSkillDetector.ts": "Phân loại kỹ năng CONFIRMED/INFLATED/HIDDEN từ câu trả lời (0 token).",
+    "src/services/discovery/skill-evidence.ts": "Quy tắc thuần (0 token) biến kết quả DemonstratedSkillDetector + chất lượng câu trả lời thành tín hiệu kỹ năng CONFIRMED / INFLATED / HIDDEN của một lượt, và gộp vào tín hiệu cả phiên (F-03).",
     "src/services/email/EmailService.ts": "Gửi email (nodemailer, provider thay được), gửi OTP đặt lại mật khẩu.",
     "src/services/fit/CvQualityLinter.ts": "Chạy 11 luật `rules/cv-r01..r11` trên CV.",
     "src/services/fit/CvTailoringService.ts": "Vòng \"tailor CV\": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau.",
@@ -8832,13 +8958,14 @@
     "src/services/fit/FitEngine.ts": "Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED.",
     "src/services/fit/GapClassifier.ts": "Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực.",
     "src/services/fit/RequirementEvidenceMatcher.ts": "Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain).",
-    "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu/công nghệ không có trong CV gốc.",
+    "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.",
     "src/services/fit/rules/index.ts": "Danh sách các luật lint CV.",
     "src/services/fit/TailoredCvService.ts": "\"CV theo JD\": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm (`projectedScore`) 0 token; get/save/list.",
+    "src/services/intake/cv-sections.ts": "Chia chữ CV thành từng dòng kèm mục chứa nó (Kỹ năng / Kinh nghiệm / Dự án / Học vấn / Chứng chỉ / khác) bằng tiêu đề mục, 0 token, và chọn nguồn kỹ năng cho bản LEXICAL (`lexicalSkillSource`): kỹ năng \"chỉ được liệt kê\" hay \"có dùng\" (F-05).",
     "src/services/intake/CvSanitizer.ts": "Xoá thông tin liên hệ/PII, cắt độ dài trước khi gửi AI.",
     "src/services/intake/DocumentExtractionService.ts": "Bóc tách CandidateProfile/JobRequirementProfile: parse file (worker cô lập) → ParseQualityGuard (CV và JD) → CvSanitizer → AI extraction (hoặc LEXICAL fallback) → kiểm loại tài liệu AI khai + nội dung tối thiểu → SkillNormalizer; cache theo `sourceHash`.",
     "src/services/intake/DocumentKindClassifier.ts": "Chấm điểm 0 token \"văn bản này giống CV hay giống JD\" bằng tiêu đề mục và cụm từ đặc trưng, để ParseQualityGuard từ chối file không phải CV/JD hoặc bị tải nhầm ô (CV ↔ JD) trước khi gọi AI.",
-    "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
+    "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV, CV_TOO_SHORT / JD_TOO_SHORT khi văn bản DÁN quá ngắn); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
     "src/services/intake/skill-text-verification.ts": "Hậu kiểm kỹ năng AI trích từ CV (H3, 0 token): kỹ năng mà tên/alias của nó (hoặc của một kỹ năng con) không xuất hiện trong chữ của CV bị đánh dấu `textVerified: false` và giảm bằng chứng trước khi vào Fit.",
     "src/services/interview/InterviewAbandonmentService.ts": "Bỏ dở / kết thúc sớm phiên phỏng vấn (M2): người dùng bấm \"Bỏ phiên\" → ABANDONED; phiên hội thoại đã trả lời ≥ 2 câu chính có thể \"Kết thúc sớm\" và chấm phần đã trả lời; job quét phiên quá lâu không hoạt động → ABANDONED.",
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
@@ -8870,12 +8997,12 @@
     "src/services/selection/SelectionEngine.ts": "Chấm/xếp hạng ứng viên câu hỏi, tham lam theo slot với 4 pha nới lỏng ràng buộc.",
     "src/services/selection/UserSkillProfileService.ts": "Bản đồ điểm yếu kỹ năng từ lịch sử phiên của user (ưu tiên hỏi lại).",
     "src/services/speech/audio-validation.ts": "Kiểm magic bytes khớp mimetype audio.",
-    "src/services/speech/providers/GeminiSpeechToTextProvider.ts": "STT bằng Gemini (audio inline).",
+    "src/services/speech/providers/GeminiSpeechToTextProvider.ts": "STT bằng Gemini (audio inline), qua AI Studio hoặc Vertex AI theo `GEMINI_BACKEND` (`gemini-client.ts`).",
     "src/services/speech/transcribe-prompt.ts": "Prompt chép lời (`TRANSCRIBE_PROMPT_VERSION`).",
     "src/services/speech/transcript.ts": "Hậu xử lý bản chữ (chuẩn hoá, chặn output bất thường).",
     "src/services/speech/TranscriptionService.ts": "Giọng nói → chữ cho câu hiện tại: kiểm magic bytes, kiểm câu hiện tại, circuit `transcribe`, hạn mức SttQuotaService; không lưu/log audio hay bản chữ.",
     "src/services/taxonomy/SkillNodeService.ts": "Service nghiệp vụ skill-node (getAllSkillNodes, getSkillNodeById, updateSkillNode, approveSkillNode).",
-    "src/services/taxonomy/SkillNormalizer.ts": "Chuẩn hoá kỹ năng: alias map, n-gram, Levenshtein ≤ 2; `match`, `findAllExact`, `computeStrength`; cache.",
+    "src/services/taxonomy/SkillNormalizer.ts": "Chuẩn hoá kỹ năng: alias map, n-gram (alias mơ hồ cần từ ngữ cảnh, F-02), Levenshtein ≤ 2 với alias ≥ 7 ký tự; `match`, `findAllExact`, `computeStrength`; cache.",
     "src/utils/AppError.ts": "Lớp lỗi ứng dụng (message, statusCode, code).",
     "src/utils/catch-async.ts": "Bọc handler async, chuyển lỗi sang `next`.",
     "src/utils/parsers/FileParserFactory.ts": "Chọn parser theo mimetype.",

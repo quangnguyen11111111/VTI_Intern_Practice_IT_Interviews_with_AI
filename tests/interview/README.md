@@ -8,10 +8,12 @@
 
 | File | Tác dụng |
 |---|---|
+| [`answer-assessor-misconception.unit.test.ts`](answer-assessor-misconception.unit.test.ts) | Kiểm thử F-01 phần 2 trên 45 câu C2: câu đủ từ khoá nhưng nói sai bị nhận ra và không STRONG; câu đúng diễn đạt khác ≥ OK và ≥ 2/3 ý; đáp án mẫu không bị bắt nhầm; phủ định không bị bắt nhầm. |
 | [`answer-assessor-trick.unit.test.ts`](answer-assessor-trick.unit.test.ts) | Kiểm thử H1: câu trả lời "lừa" (lặp câu hỏi, nói chung chung, nói lặp cho dài) phải ra WEAK; câu đúng ngắn gọn không bị phạt. Dùng câu thật của ngân hàng C2. |
 | [`conversation-turn-logic.unit.test.ts`](conversation-turn-logic.unit.test.ts) | Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo. |
 | [`conversation-turns.integration.test.ts`](conversation-turns.integration.test.ts) | Kiểm thử API phỏng vấn hội thoại theo lượt. |
 | [`demonstrated-skill-detector.unit.test.ts`](demonstrated-skill-detector.unit.test.ts) | Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời. |
+| [`skill-evidence.unit.test.ts`](skill-evidence.unit.test.ts) | Kiểm thử F-03: CONFIRMED / INFLATED / HIDDEN theo chất lượng câu trả lời và kỹ năng CV, gồm các ca tái hiện trong báo cáo kiểm thử 26/11 (P4, Docker sai, chép câu hỏi). |
 | [`jd-snapshot.integration.test.ts`](jd-snapshot.integration.test.ts) | Kiểm thử 4.5: tạo phiên JD+CV chụp yêu cầu JD vào setupData.jdSnapshot; chấm điểm dùng bản chụp nên xoá / sửa JD sau đó không mất ngữ cảnh; phiên cũ vẫn tra JD sống. |
 | [`key-point-review.integration.test.ts`](key-point-review.integration.test.ts) | Kiểm thử Phase 4 "ý chính đạt / thiếu": GET /interviews/:id trả `keyPointReview` cho từng câu CHỈ khi phiên COMPLETED; không lộ alias / nhãn trước khi chấm; cùng quy tắc so khớp với AnswerAssessor. |
 | [`interview-analytics.integration.test.ts`](interview-analytics.integration.test.ts) | Kiểm thử API thống kê phỏng vấn. |

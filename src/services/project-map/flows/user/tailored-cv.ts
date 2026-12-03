@@ -106,15 +106,16 @@ export const flow: FeatureFlowSpec = {
                                 'Kiểm tra JSON bằng `validateCvRewrite`.',
                                 'Mọi lỗi (AI hỏng, sai khuôn) đều trả `null` để bên gọi chuyển sang mẫu, không làm hỏng trang.'
                               ],
-                              note: 'Sửa prompt thì tăng `CV_REWRITE_PROMPT_VERSION` (hiện `CVREWRITE-v1`).'
+                              note: 'Sửa prompt thì tăng `CV_REWRITE_PROMPT_VERSION` (hiện `CVREWRITE-v2`: cấm thêm vai trò, quy mô, bối cảnh khách hàng/doanh nghiệp).'
                             }),
                             service('Chống bịa đặt', 'services/fit/RewriteGuard.ts', {
-                              symbols: ['auditRewrite', 'hasInventedNumbers', 'templateRewrite'],
+                              symbols: ['auditRewrite', 'hasInventedNumbers', 'findInventedClaim', 'templateRewrite'],
                               does: 'Kiểm tra câu AI viết lại có trung thực không; nếu AI không dùng được thì tạo câu mẫu có chỗ trống cho người dùng tự điền.',
                               how: [
                                 'Loại `UNCHANGED` nếu câu giống hệt câu gốc.',
                                 'Loại `INVENTED_NUMBER` nếu có con số không xuất hiện trong CV gốc (trừ dạng `[placeholder]`).',
                                 'Loại `UNBACKED_SKILL` nếu nhắc tới kỹ năng mà CV không có.',
+                                '`findInventedClaim` (0 token) loại tiếp `INVENTED_NUMBER` (số viết bằng chữ: "hàng nghìn", "bốn mươi phần trăm"), `INVENTED_ROLE` ("trưởng nhóm", "dẫn dắt", "led") và `INVENTED_CONTEXT` ("khách hàng", "doanh nghiệp", "thực tế", "production") khi câu gốc + tiêu đề mục không có từ cùng loại.',
                                 '`templateRewrite` tạo câu mẫu theo loại hành động, VD: "Phát triển [tính năng/module] bằng <kỹ năng JD>…, giúp [kết quả đo được]."'
                               ]
                             })

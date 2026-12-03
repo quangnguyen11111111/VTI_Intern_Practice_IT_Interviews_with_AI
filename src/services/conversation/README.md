@@ -11,6 +11,6 @@
 | [`AnswerAssessor.ts`](AnswerAssessor.ts) | Đánh giá cục bộ độ phủ ý chính của câu trả lời (0 token, không phải điểm chính thức). |
 | [`conversation-builder.ts`](conversation-builder.ts) | Chuyển SelectedQuestion thành document InterviewQuestion/bản nháp (toQuestionDoc, draftOf, questionFromDraft) và dựng ConversationState ban đầu (buildInitialConversation). |
 | [`conversation-summary.ts`](conversation-summary.ts) | summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ plan/draft/expectedKeyPoints). |
-| [`ConversationService.ts`](ConversationService.ts) | `answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox. |
+| [`ConversationService.ts`](ConversationService.ts) | `answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (AI probe ≤ 2 ưu tiên ở câu kỹ thuật / câu kho nhắm ý còn thiếu / câu kho đào sâu khi trả lời tốt / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox. |
 | [`interviewer-lines.ts`](interviewer-lines.ts) | Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng. |
-| [`TurnDecider.ts`](TurnDecider.ts) | Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn follow-up theo ngưỡng coverage. |
+| [`TurnDecider.ts`](TurnDecider.ts) | Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06). |

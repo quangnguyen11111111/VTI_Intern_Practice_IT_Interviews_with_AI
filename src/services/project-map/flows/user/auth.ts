@@ -289,15 +289,16 @@ export const flow: FeatureFlowSpec = {
                   does: 'Gọi `refreshAuthTokens(refreshToken)` và trả cặp token mới.',
                   children: [
                     service('Xoay vòng refresh token', 'services/auth/refresh-logout.ts', {
-                      symbols: ['refreshAuthTokens'],
+                      symbols: ['refreshAuthTokens', 'findGraceSuccessor', 'REFRESH_REUSE_GRACE_MS'],
                       does: 'Đổi refresh token cũ lấy cặp token mới; token cũ bị thu hồi ngay, nên mỗi refresh token chỉ dùng được một lần.',
                       how: [
                         'Xác minh chữ ký và hạn của refresh token; sai → 401 `AUTH_INVALID_REFRESH_TOKEN`.',
                         'Trong transaction: kiểm tra user còn `ACTIVE` (bị khoá thì thu hồi mọi token, trả 403) và `credentialVersion` khớp (đã đổi mật khẩu thì token cũ vô hiệu).',
                         'Tìm bản ghi token theo đủ `jti` + bản băm + user + `sessionId`. Nếu token này ĐÃ bị thu hồi trước đó → có người dùng lại token cũ → thu hồi cả chuỗi token cùng `sessionId` (401 `AUTH_TOKEN_REVOKED`).',
-                        'Hợp lệ: đánh dấu token cũ đã thu hồi, cấp cặp token mới cùng `sessionId`, lưu bản băm token mới.'
+                        'Ngoại lệ ân hạn (`findGraceSuccessor`, F-20.1): token cũ bị XOAY VÒNG chưa quá `REFRESH_REUSE_GRACE_MS` (10 giây) và token kế tiếp (`replacedByJti`) chưa ai dùng → coi là trình duyệt chưa nhận được token mới (F5 giữa lúc refresh): thu hồi token kế tiếp thay cho token cũ rồi cấp token mới như bình thường.',
+                        'Hợp lệ: đánh dấu token cũ đã thu hồi, cấp cặp token mới cùng `sessionId`, lưu bản băm token mới và ghi `replacedByJti` vào token vừa thu hồi.'
                       ],
-                      note: '"Token family" = mọi refresh token sinh ra từ cùng một lần đăng nhập (cùng `sessionId`). Phát hiện dùng lại token cũ là đăng xuất cả chuỗi để kẻ trộm token không dùng tiếp được.'
+                      note: '"Token family" = mọi refresh token sinh ra từ cùng một lần đăng nhập (cùng `sessionId`). Phát hiện dùng lại token cũ là đăng xuất cả chuỗi để kẻ trộm token không dùng tiếp được. Ân hạn không làm mất phát hiện: mỗi phiên vẫn chỉ có 1 token hiệu lực, bên giữ token bị thay dùng lại sau 10 giây vẫn kích hoạt thu hồi cả chuỗi.'
                     })
                   ]
                 })

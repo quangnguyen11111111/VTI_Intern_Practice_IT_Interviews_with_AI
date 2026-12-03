@@ -6,6 +6,8 @@
 
 **Quy ước đặt tên:** Hậu tố cho biết loại test: `.unit.test.ts` (một hàm/class), `.integration.test.ts` (có DB thật trong bộ nhớ + API), `.contract.test.ts` (kiểm hợp đồng/định dạng).
 
+**Coverage đo chọn lọc** (`npm run test:coverage`): chỉ các file/thư mục liệt kê trong `coverage.include` của [`vitest.config.ts`](../vitest.config.ts) được đo và chịu ngưỡng. "Đạt ngưỡng" nghĩa là đạt trên danh sách đó, không phải toàn bộ `src/`. Từ 03/12/2026 (F-15) danh sách có thêm `services/conversation/**` (ngưỡng nhánh 80%, đo được 82,23%) và `services/discovery/**` (90%, đo được 100%). Chưa đo: `services/speech`, `quota`, `admin`, `retention`, `audit`, `taxonomy`, `InterviewBlueprintService`, phần lớn controller/route/model.
+
 ## Thư mục con
 
 | Thư mục | Tác dụng |
