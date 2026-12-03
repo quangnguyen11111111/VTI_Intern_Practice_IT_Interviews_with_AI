@@ -74,6 +74,35 @@ describe('AIP-52 HTTP environment validation', () => {
     expect(() => getEnv()).toThrow(/different for every purpose/);
   });
 
+  it('VERTEX-1: GEMINI_BACKEND=vertex cần VERTEX_PROJECT_ID nhưng không cần API key AI Studio', () => {
+    try {
+      process.env.GEMINI_BACKEND = 'vertex';
+      delete process.env.VERTEX_PROJECT_ID;
+      expect(() => getEnv()).toThrow(/VERTEX_PROJECT_ID/);
+
+      process.env.VERTEX_PROJECT_ID = 'luyen-phong-van';
+      delete process.env.GEMINI_API_KEY;
+      const env = getEnv();
+      expect(env.GEMINI_BACKEND).toBe('vertex');
+      expect(env.VERTEX_LOCATION).toBe('global');
+      expect(env.VERTEX_KEY_FILE).toBe('');
+      // Model hieu luc doi theo duong goi; aistudio giu GEMINI_MODEL.
+      process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+      expect(env.GEMINI_MODEL).toBe('gemini-3.8-flash');
+      process.env.VERTEX_GEMINI_MODEL = 'gemini-3.7-flash';
+      expect(getEnv().GEMINI_MODEL).toBe('gemini-3.7-flash');
+      process.env.GEMINI_BACKEND = 'aistudio';
+      expect(() => getEnv()).toThrow(/GEMINI_API_KEY/); // ve aistudio thi lai bat buoc API key
+      process.env.GEMINI_API_KEY = validProductionEnv.GEMINI_API_KEY;
+      expect(getEnv().GEMINI_MODEL).toBe('gemini-3.6-flash');
+    } finally {
+      delete process.env.GEMINI_MODEL;
+      delete process.env.VERTEX_GEMINI_MODEL;
+      delete process.env.GEMINI_BACKEND;
+      delete process.env.VERTEX_PROJECT_ID;
+    }
+  });
+
   it('rejects deploy and migration credentials in the production application process', () => {
     process.env.DEPLOY_SSH_KEY = 'should-remain-in-the-deploy-step';
     expect(() => getEnv()).toThrow(/deploy\/migration credentials/);

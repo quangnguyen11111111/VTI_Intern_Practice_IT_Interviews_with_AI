@@ -148,6 +148,19 @@ const envSchema = z
       .min(1, "MONGODB_URI is required")
       .default("mongodb://127.0.0.1:27017/ai_interview_practice"),
     GEMINI_API_KEY: z.string().optional().default(""),
+    // VERTEX-1 (03/12/2026): goi Gemini qua dau nao. aistudio = API key AI Studio (GEMINI_API_KEY, tra truoc
+    // trong AI Studio); vertex = Vertex AI cua Google Cloud (service account, tinh vao Cloud Billing nen dung
+    // duoc credit GCP). Cung model, cung prompt; chi doi cach xac thuc va noi tinh tien.
+    GEMINI_BACKEND: z.enum(["aistudio", "vertex"]).default("aistudio"),
+    VERTEX_PROJECT_ID: z.string().trim().optional().default(""),
+    // Model Gemini 3.x tren Vertex chu yeu phuc vu o endpoint "global".
+    VERTEX_LOCATION: z.string().trim().min(1).default("global"),
+    // Duong dan file JSON khoa service account. De trong = Application Default Credentials (gcloud auth
+    // application-default login, hoac bien GOOGLE_APPLICATION_CREDENTIALS).
+    VERTEX_KEY_FILE: z.string().trim().optional().default(""),
+    // Model dung khi GEMINI_BACKEND=vertex (thay cho GEMINI_MODEL). 03/12/2026: project moi tren Vertex khong goi
+    // duoc gemini-3.6-flash (404 "does not have access"), 3.8-flash goi duoc va cung gia theo trang gia Google.
+    VERTEX_GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.8-flash"),
     GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.6-flash"),
     GEMINI_TEMPERATURE: z
       .string()
@@ -569,6 +582,13 @@ const envSchema = z
         message: "Approved Product/Legal policy reference required",
       });
     }
+    if (data.GEMINI_BACKEND === "vertex" && !data.VERTEX_PROJECT_ID) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["VERTEX_PROJECT_ID"],
+        message: "GEMINI_BACKEND=vertex requires VERTEX_PROJECT_ID",
+      });
+    }
     if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -624,7 +644,8 @@ const envSchema = z
         JWT_REFRESH_SECRET: data.JWT_REFRESH_SECRET,
         PASSWORD_RESET_SECRET: data.PASSWORD_RESET_SECRET,
         SMTP_PASS: data.SMTP_PASS,
-        GEMINI_API_KEY: data.GEMINI_API_KEY,
+        // VERTEX-1: chay qua Vertex thi xac thuc bang service account, khong can API key AI Studio.
+        ...(data.GEMINI_BACKEND === "aistudio" ? { GEMINI_API_KEY: data.GEMINI_API_KEY } : {}),
         MONGODB_URI: mongoPassword,
       };
       const used = new Set<string>();
@@ -785,6 +806,12 @@ export interface AppEnv {
   PORT: number;
   MONGODB_URI: string;
   GEMINI_API_KEY: string;
+  GEMINI_BACKEND: "aistudio" | "vertex";
+  VERTEX_PROJECT_ID: string;
+  VERTEX_LOCATION: string;
+  VERTEX_KEY_FILE: string;
+  VERTEX_GEMINI_MODEL: string;
+  /** Model THỰC SỰ được gọi: = VERTEX_GEMINI_MODEL khi GEMINI_BACKEND=vertex (getEnv tự thay), ngược lại giá trị trong .env. */
   GEMINI_MODEL: string;
   GEMINI_TEMPERATURE: number;
   GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
@@ -892,5 +919,9 @@ export const getEnv = (): AppEnv => {
       .join("; ");
     throw new Error(`Environment validation failed: ${errorMessages}`);
   }
-  return result.data as AppEnv;
+  const env = result.data as AppEnv;
+  // VERTEX-1: moi noi doc GEMINI_MODEL (provider AI, STT, scoring-eval, ghi model vao phien) tu dung dung model cua
+  // duong dang goi -> doi GEMINI_BACKEND la doi ca model, chi sua mot dong .env.
+  if (env.GEMINI_BACKEND === "vertex") env.GEMINI_MODEL = env.VERTEX_GEMINI_MODEL;
+  return env;
 };

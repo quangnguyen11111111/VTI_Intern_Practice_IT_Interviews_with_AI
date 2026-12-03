@@ -1,8 +1,7 @@
-// Tác dụng: IAiProvider dùng `@google/generative-ai`: sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu
-//   hình model/token theo loại request.
+// Tác dụng: IAiProvider gọi Gemini (AI Studio hoặc Vertex AI, chọn bằng `GEMINI_BACKEND` qua `gemini-client.ts`):
+//   sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu hình model/token theo loại request.
 import { createHash } from 'node:crypto';
 import { inject, injectable } from 'tsyringe';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';
 import { logger } from '../../../infrastructure/logging/logger';
 import { AiDocumentKind, IAiProvider, InterviewSetupPayload, AnswerPayload } from '../../../domain/interview/types';
@@ -19,6 +18,7 @@ import {
 } from '../prompt-security';
 import { providerRetry } from '../provider-retry';
 import { logRejectedOutput } from '../ai-output-log';
+import { createGeminiClient, GeminiClient } from './gemini-client';
 
 type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE';
 
@@ -28,10 +28,10 @@ const PROBE_MAX_OUTPUT_TOKENS = 256;
 
 @injectable()
 export class GeminiAiProvider implements IAiProvider {
-  private readonly genAI: GoogleGenerativeAI;
+  private readonly client: GeminiClient;
 
   constructor(@inject('AppEnv') private readonly env: AppEnv) {
-    this.genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+    this.client = createGeminiClient(env);
   }
 
   private maxOutputTokensFor(kind: RequestKind): number {
@@ -47,7 +47,8 @@ export class GeminiAiProvider implements IAiProvider {
     }
   }
 
-  private async request(systemInstruction: string, userContent: string, kind: RequestKind) {
+  // protected (F-09): scripts/scoring-eval.ts tao lop con de thu prompt cham diem nhap tren cung duong goi Gemini.
+  protected async request(systemInstruction: string, userContent: string, kind: RequestKind) {
     // Dev-only visibility into prompt size without ever writing prompt content to a log sink.
     if (this.env.NODE_ENV === 'development') {
       logger.debug('ai.prompt_debug', {
@@ -56,11 +57,11 @@ export class GeminiAiProvider implements IAiProvider {
       });
     }
     const thinkingBudget = this.env.GEMINI_THINKING_BUDGET ?? 0;
-    const model = this.genAI.getGenerativeModel({
+    const model = this.client.getModel({
       model: this.env.GEMINI_MODEL,
       systemInstruction,
-      // thinkingConfig chua co trong kieu cua SDK 0.24 nhung duoc gui nguyen len REST API. maxOutputTokens tinh
-      // ca token suy nghi, nen cong them ngan sach suy nghi de phan JSON giu du ngan sach cau hinh (C3).
+      // maxOutputTokens tinh ca token suy nghi, nen cong them ngan sach suy nghi de phan JSON giu du ngan sach
+      // cau hinh (C3).
       generationConfig: {
         temperature: this.env.GEMINI_TEMPERATURE,
         responseMimeType: 'application/json',
@@ -68,7 +69,7 @@ export class GeminiAiProvider implements IAiProvider {
         ...(thinkingBudget > 0
           ? { thinkingConfig: { thinkingBudget } }
           : {}),
-      } as Record<string, unknown>,
+      },
     });
     const result = await providerRetry(
       (signal) => model.generateContent({

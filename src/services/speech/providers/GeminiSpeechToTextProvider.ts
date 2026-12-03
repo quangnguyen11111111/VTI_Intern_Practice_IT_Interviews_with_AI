@@ -1,28 +1,28 @@
-// Tác dụng: STT bằng Gemini (audio inline).
+// Tác dụng: STT bằng Gemini (audio inline), qua AI Studio hoặc Vertex AI theo `GEMINI_BACKEND` (`gemini-client.ts`).
 import { inject, injectable } from 'tsyringe';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppEnv } from '../../../config/env';
 import { providerRetry } from '../../ai/provider-retry';
 import { outputError } from '../../ai/prompt-security';
 import { ISpeechToTextProvider, TranscribeInput, TranscribeResult } from './ISpeechToTextProvider';
 import { transcribePrompt } from '../transcribe-prompt';
+import { createGeminiClient, GeminiClient } from '../../ai/providers/gemini-client';
 
 const MAX_OUTPUT_TOKENS = 2048;
 
 // P4-21: chep loi bang Gemini (audio inline). Khong log prompt, audio hay ket qua.
-// Trien khai that phai dung goi tra phi (goi mien phi co the dung du lieu de huan luyen).
+// Trien khai that phai dung goi tra phi (goi mien phi co the dung du lieu de huan luyen); Vertex luon tinh phi.
 @injectable()
 export class GeminiSpeechToTextProvider implements ISpeechToTextProvider {
-  private readonly genAI: GoogleGenerativeAI;
+  private readonly client: GeminiClient;
 
   constructor(@inject('AppEnv') private readonly env: AppEnv) {
-    this.genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+    this.client = createGeminiClient(env);
   }
 
   async transcribe(input: TranscribeInput): Promise<TranscribeResult> {
     const modelName = this.env.STT_GEMINI_MODEL || this.env.GEMINI_MODEL;
     const prompt = transcribePrompt(input.language, input.hints);
-    const model = this.genAI.getGenerativeModel({
+    const model = this.client.getModel({
       model: modelName,
       systemInstruction: prompt.systemInstruction,
       generationConfig: { temperature: 0, maxOutputTokens: MAX_OUTPUT_TOKENS, responseMimeType: 'text/plain' },
