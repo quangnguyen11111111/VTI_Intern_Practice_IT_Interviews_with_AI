@@ -24,6 +24,7 @@ import { InterviewQuestionModel } from '../../src/models/interview-question.mode
 import { PdfParser } from '../../src/utils/parsers/PdfParser';
 import FitAssessment from '../../src/models/fit-assessment.model';
 import JobRequirementProfile from '../../src/models/job-requirement-profile.model';
+import SkillNodeModel from '../../src/models/skill-node.model';
 import {
   createTaxonomyFixture,
   createUserFixture,
@@ -558,5 +559,65 @@ describe('P1-20 fit gate enforced through the real HTTP API (not just the unit-s
       .expect(404);
     expect(denied.body.code).toBe('FIT_ASSESSMENT_NOT_FOUND');
     await JobRequirementProfile.deleteMany({});
+  });
+
+  // F-20.3: JD bóc tách LEXICAL (AI lỗi) không có interviewInsights; SkillNode chưa có technologyId.
+  it('JD LEXICAL không có tóm tắt AI: vẫn gợi ý công nghệ từ kỹ năng JD theo code (cả qua kỹ năng cha)', async () => {
+    const secondTech = await Technology.create({
+      code: `${taxonomy.technology.code}_B`,
+      name: `${taxonomy.technology.name} B`,
+      status: 'ACTIVE',
+      roles: [taxonomy.role._id],
+    });
+    const direct = await SkillNodeModel.create({
+      code: taxonomy.technology.code,
+      name: { en: 'Direct skill', vi: 'Direct skill' },
+      kind: 'FRAMEWORK',
+    });
+    const parent = await SkillNodeModel.create({
+      code: secondTech.code,
+      name: { en: 'Parent skill', vi: 'Parent skill' },
+      kind: 'FRAMEWORK',
+    });
+    const child = await SkillNodeModel.create({
+      code: `${secondTech.code}_HOOKS`,
+      name: { en: 'Child skill', vi: 'Child skill' },
+      kind: 'CONCEPT',
+      parentId: parent._id,
+    });
+    const orphan = await SkillNodeModel.create({
+      code: `${taxonomy.technology.code}_NO_TECH`,
+      name: { en: 'No tech', vi: 'No tech' },
+      kind: 'CONCEPT',
+    });
+    const requirement = (id: string, skillIds: mongoose.Types.ObjectId[], necessity: 'MUST' | 'NICE') => ({
+      id, rawLabel: id, skillIds, necessity, weight: 0.5, category: 'TECH' as const,
+    });
+    const jd = await JobRequirementProfile.create({
+      userId: candidate.user._id,
+      label: 'JD lexical',
+      sourceHash: `jd-${new mongoose.Types.ObjectId().toString()}`,
+      sourceFormat: 'PASTED',
+      parseQuality: { charCount: 100, hasTextLayer: true, interleavingScore: 0, languageDetected: 'EN', confidence: 1 },
+      roleId: taxonomy.role._id,
+      levelId: taxonomy.level._id,
+      requirements: [
+        requirement('REQ-1', [orphan._id], 'MUST'),
+        requirement('REQ-2', [child._id], 'NICE'),
+        requirement('REQ-3', [direct._id], 'MUST'),
+      ],
+      interviewInsights: null,
+      extractorVersion: 'test',
+      extractionMode: 'LEXICAL',
+    });
+    const assessment = await createFitAssessment({ jobProfileId: jd._id, acknowledgedAt: new Date() });
+
+    const response = await request(app)
+      .get(`/api/v1/interviews/setup-suggestion?fitAssessmentId=${assessment._id.toString()}`)
+      .set(bearer(candidate))
+      .expect(200);
+    // MUST trước NICE; kỹ năng không có công nghệ tương ứng bị bỏ qua.
+    expect(response.body.data.technologyIds).toEqual([taxonomy.technology._id.toString(), secondTech._id.toString()]);
+    await Promise.all([JobRequirementProfile.deleteMany({}), SkillNodeModel.deleteMany({})]);
   });
 });

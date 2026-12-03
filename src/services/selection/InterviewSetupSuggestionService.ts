@@ -158,12 +158,30 @@ export class InterviewSetupSuggestionService {
       if (id && allowed.has(id) && !result.includes(id) && result.length < MAX_TECHNOLOGIES) result.push(id);
     };
 
+    // Ky nang JD -> Technology. F-20.3 (03/12/2026): seed khong dat SkillNode.technologyId (0/270 node), nen
+    // truoc day nhanh nay khong bao gio ra ket qua; JD boc tach LEXICAL (khong co interviewInsights) thi buoc 4
+    // khong co cong nghe nao. Nay: technologyId (neu co) -> trung `code` voi Technology -> trung `code` cua
+    // ky nang cha (REACT_HOOKS -> REACT). 0 token, khong can AI.
     const validSkillIds = orderedSkillIds.filter((id) => mongoose.isValidObjectId(id));
     if (validSkillIds.length > 0) {
-      const nodes = await SkillNodeModel.find({ _id: { $in: validSkillIds }, technologyId: { $ne: null } })
-        .select('_id technologyId')
+      const techByCode = new Map(technologies.map((t) => [t.code, (t._id as mongoose.Types.ObjectId).toString()]));
+      const nodes = await SkillNodeModel.find({ _id: { $in: validSkillIds } })
+        .select('_id code technologyId parentId')
         .lean();
-      const techBySkill = new Map(nodes.map((n) => [n._id.toString(), n.technologyId?.toString() ?? null]));
+      const parentIds = nodes.map((n) => n.parentId).filter((id): id is mongoose.Types.ObjectId => Boolean(id));
+      const parents = parentIds.length
+        ? await SkillNodeModel.find({ _id: { $in: parentIds } }).select('_id code').lean()
+        : [];
+      const parentCode = new Map(parents.map((p) => [p._id.toString(), p.code]));
+      const techBySkill = new Map(
+        nodes.map((n) => [
+          n._id.toString(),
+          n.technologyId?.toString() ??
+            techByCode.get(n.code) ??
+            (n.parentId ? techByCode.get(parentCode.get(n.parentId.toString()) ?? '') : undefined) ??
+            null,
+        ])
+      );
       for (const skillId of orderedSkillIds) push(techBySkill.get(skillId));
     }
 
