@@ -389,3 +389,33 @@ describe('FitEngine.compute — F-05 kỹ năng chỉ được liệt kê (liste
     expect(result.breakdown[0].matchVia).toBe('HIERARCHY');
   });
 });
+
+describe('FitEngine.compute — JD khong co MUST (F-17.1)', () => {
+  const java = { skillId: 'java', evidence: 'EXPLICIT' as const, yearsUsed: 5, lastUsedYear: ASOF, strength: 1 };
+  const niceOnly = [
+    { id: 'REQ-01', skillIds: ['react'], necessity: 'NICE' as const, minYears: null, weight: 0.5 },
+    { id: 'REQ-02', skillIds: ['typescript'], necessity: 'NICE' as const, minYears: null, weight: 0.5 },
+  ];
+
+  it('CV khong khop gi voi JD chi co NICE thi khong con duoc 70 diem nhom MUST', () => {
+    const result = compute(baseInput({ cvSkills: [java], requirements: niceOnly }));
+    expect(result.mustCoverage).toBe(0);
+    expect(result.score).toBeLessThan(35);
+    expect(result.band).toBe('MISMATCH');
+  });
+
+  it('CV khop du JD chi co NICE van duoc diem cao (MUST lay theo do phu NICE)', () => {
+    const react = { ...java, skillId: 'react' };
+    const ts = { ...java, skillId: 'typescript' };
+    const result = compute(baseInput({ cvSkills: [react, ts], requirements: niceOnly }));
+    expect(result.mustCoverage).toBe(result.niceCoverage);
+    expect(result.score).toBeGreaterThanOrEqual(75);
+  });
+
+  it('JD chi co PLUS (khong MUST, khong NICE) giu hanh vi cu: nhom rong tinh la phu du', () => {
+    const result = compute(
+      baseInput({ requirements: [{ id: 'REQ-01', skillIds: ['aws'], necessity: 'PLUS', minYears: null, weight: 0.25 }] })
+    );
+    expect(result.mustCoverage).toBe(1);
+  });
+});

@@ -106,6 +106,32 @@ function stripDiacriticsLower(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+// F-17.1: tiêu đề mục của JD. Xét NICE trước ("Yêu cầu ưu tiên" là NICE dù có chữ "yêu cầu").
+const HEADING_NICE = /uu tien|nice to have|good to have|preferred|bonus|diem cong|loi the|khuyen khich|\bplus\b/;
+const HEADING_MUST = /bat buoc|yeu cau|requirements?|required|qualifications?|must have|can co|essential/;
+const BULLET_PREFIX = /^\s*(?:[-–•*+▪●]|\d+[.)])\s*/;
+
+/**
+ * Dòng KHÔNG chứa kỹ năng có phải tiêu đề mục JD không. 'MUST' / 'NICE': mở mục mới với mức đó; null: tiêu đề mục
+ * khác ("Mô tả công việc:", "Quyền lợi:") → các dòng sau không thừa hưởng mức nào; undefined: không phải tiêu đề
+ * (câu thường, gạch đầu dòng) → giữ nguyên mục đang mở. Gạch đầu dòng không bao giờ là tiêu đề, để
+ * "- Phân tích yêu cầu…" trong phần mô tả công việc không mở mục bắt buộc.
+ */
+export function jdHeadingNecessity(line: string): 'MUST' | 'NICE' | null | undefined {
+  if (BULLET_PREFIX.test(line)) return undefined;
+  const trimmed = line.trim();
+  const endsWithColon = /[:：]$/.test(trimmed);
+  const text = stripDiacriticsLower(trimmed.replace(/[:：]$/, '')).trim();
+  if (text.length === 0 || text.length > 60) return undefined;
+  if (!endsWithColon && /[.!?]$/.test(text)) return undefined;
+  // Chỉ coi là tiêu đề khi kết thúc bằng ":" hoặc ngắn như một tiêu đề (không phải câu "Công ty: ..." có nội dung sau dấu ":").
+  if (!endsWithColon && (text.includes(':') || text.length > 30)) return undefined;
+  if (HEADING_NICE.test(text)) return 'NICE';
+  if (HEADING_MUST.test(text)) return 'MUST';
+  // Dòng ngắn không có ":" và không có từ khoá ("Tối thiểu 2 năm kinh nghiệm") nằm trong mục: không đóng mục.
+  return endsWithColon ? null : undefined;
+}
+
 function splitIntoSkillSegments(text: string): string[] {
   return text
     .split(/\r?\n/)
@@ -403,6 +429,11 @@ export class DocumentExtractionService {
       category: 'TECH' | 'EXPERIENCE' | 'EDUCATION' | 'SOFT' | 'LANGUAGE' | 'OTHER';
     }> = [];
 
+    // F-17.1: mức bắt buộc của mục hiện tại, lấy từ dòng tiêu đề gần nhất phía trên ("Yêu cầu bắt buộc:", "Ưu tiên:").
+    // JD hay viết tiêu đề rồi gạch đầu dòng bên dưới; trước đây chỉ xét từ khoá trên CHÍNH dòng có kỹ năng nên mọi
+    // gạch đầu dòng thành NICE, JD không còn MUST nào.
+    let sectionNecessity: 'MUST' | 'NICE' | null = null;
+
     for (const line of lines) {
       const normalizedLine = stripDiacriticsLower(line);
       const segments = splitIntoSkillSegments(line);
@@ -412,13 +443,24 @@ export class DocumentExtractionService {
         const code = match.skillId ? idToCode.get(match.skillId) : undefined;
         if (code && match.confidence >= 0.5) skillCodes.add(code);
       }
-      if (skillCodes.size === 0) continue;
+      // F-17.1: gạch đầu dòng dạng câu ("- Thành thạo TypeScript.") không có dấu phân cách nên `match` chỉ thấy tối đa
+      // một kỹ năng và hụt khi tên dính dấu chấm cuối câu. Dò thêm mọi tên kỹ năng khớp đúng alias, như lexicalExtractCv.
+      for (const id of await this.skillNormalizer.findAllExact(line)) {
+        const code = idToCode.get(id);
+        if (code) skillCodes.add(code);
+      }
+      if (skillCodes.size === 0) {
+        const heading = jdHeadingNecessity(line);
+        if (heading !== undefined) sectionNecessity = heading;
+        continue;
+      }
 
+      // Từ khoá ngay trên dòng thắng mục ("Ưu tiên: Docker" nằm trong mục bắt buộc vẫn là NICE).
       const necessity: 'MUST' | 'NICE' | 'PLUS' = MUST_KEYWORDS.test(normalizedLine)
         ? 'MUST'
         : NICE_KEYWORDS.test(normalizedLine)
           ? 'NICE'
-          : 'NICE';
+          : (sectionNecessity ?? 'NICE');
       const yearsMatch = line.match(YEARS_PATTERN);
 
       requirements.push({

@@ -280,8 +280,11 @@ export function compute(input: FitEngineInput): FitEngineResult {
   }
 
   // Bước 2: độ phủ từng nhóm = trung bình có trọng số của m (nhóm rỗng tính là phủ đủ = 1).
-  const mustCoverage = weightedCoverage(mustItems);
+  //         F-17.1: riêng nhóm MUST rỗng mà NICE có yêu cầu thì MUST lấy theo độ phủ NICE (trọng số MUST dồn sang
+  //         NICE). Trước đây JD không có MUST tính được (thường do bóc tách không nhận ra mục "bắt buộc") cho MỌI CV
+  //         không 70 điểm: dev backend được 81 STRONG cho JD Senior Frontend.
   const niceCoverage = weightedCoverage(niceItems);
+  const mustCoverage = mustItems.length === 0 && niceItems.length > 0 ? niceCoverage : weightedCoverage(mustItems);
   const plusCoverage = plusItems.length > 0 ? weightedCoverage(plusItems) : null;
   const domainMatch = input.domainMatch ?? 1;
   const seniorityFactorValue = seniorityFactorFor(input.seniorityDelta, policy.seniorityFactor);

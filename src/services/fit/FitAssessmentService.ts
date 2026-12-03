@@ -52,7 +52,9 @@ import Role from '../../models/role.model';
 // when the extractor stored a skill once with source SKILL_SECTION).
 // v2.3 (F-05): a skill only listed (skills section / self-description), not used in any experience, project,
 // education or certificate, scores m × 0.5 capped below PARTIAL (reason LISTED_ONLY) and does not clear a MUST blocker.
-export const ENGINE_VERSION = 'FIT-v2.3';
+// v2.4 (F-17.1): a JD with no scorable MUST requirement takes the MUST group's coverage from the NICE group instead
+// of counting it as fully met (which gave every CV 70 free points).
+export const ENGINE_VERSION = 'FIT-v2.4';
 
 type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
 
