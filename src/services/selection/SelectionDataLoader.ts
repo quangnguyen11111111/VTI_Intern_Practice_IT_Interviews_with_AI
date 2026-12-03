@@ -30,7 +30,13 @@ export interface LoadedContext {
   jd: IJobRequirementProfile | null;
 }
 
-export type BankFollowUp = { whenCoverageBelow: number; text: { en: string; vi: string } };
+export type BankFollowUp = {
+  whenCoverageBelow: number;
+  text: { en: string; vi: string };
+  // F-06: muc dich + y chinh nham toi (xem IQuestionFollowUp).
+  purpose?: 'GAP' | 'DEEPEN';
+  targetKeyPointId?: string | null;
+};
 
 export class SelectionDataLoader {
   constructor(
@@ -51,7 +57,12 @@ export class SelectionDataLoader {
         String(item._id),
         (item.followUps ?? [])
           .filter((f) => f.text?.en && f.text?.vi)
-          .map((f) => ({ whenCoverageBelow: f.whenCoverageBelow, text: { en: f.text.en, vi: f.text.vi } }))
+          .map((f) => ({
+            whenCoverageBelow: f.whenCoverageBelow,
+            text: { en: f.text.en, vi: f.text.vi },
+            purpose: f.purpose ?? 'GAP',
+            targetKeyPointId: f.targetKeyPointId ?? null,
+          }))
       );
     }
     return result;
