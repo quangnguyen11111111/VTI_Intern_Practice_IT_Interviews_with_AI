@@ -20,6 +20,7 @@ import User from '../../src/models/user.model';
 import RefreshToken from '../../src/models/refresh-token.model';
 import { ApiRateLimitModel } from '../../src/models/api-rate-limit.model';
 import { REFRESH_COOKIE_NAME } from '../../src/utils/refresh-cookie';
+import { REFRESH_REUSE_GRACE_MS } from '../../src/services/auth/refresh-logout';
 
 let replSet: MongoMemoryReplSet;
 const COOKIE_MODE = { 'X-Refresh-Transport': 'cookie' };
@@ -77,8 +78,26 @@ describe('M7 refresh token qua cookie HttpOnly', () => {
     const second = cookiePair(setCookieOf(refreshed));
     expect(second).not.toBe(first);
 
+    // Sau khoảng ân hạn F-20.1 (10 giây) cookie cũ là dùng lại thật → 401.
+    await RefreshToken.updateMany(
+      { replacedByJti: { $exists: true } },
+      { revokedAt: new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1000) }
+    );
     const replay = await request(app).post('/api/v1/auth/refresh').set(COOKIE_MODE).set('Cookie', first).send({});
     expect(replay.status).toBe(401);
+  });
+
+  it('F-20.1: F5 giữa lúc refresh (trình duyệt không nhận cookie mới, gửi lại cookie cũ trong ân hạn) → vẫn đăng nhập, cookie mới', async () => {
+    const first = cookiePair(setCookieOf(await registerWithCookie()));
+    const aborted = await request(app).post('/api/v1/auth/refresh').set(COOKIE_MODE).set('Cookie', first).send({});
+    expect(aborted.status).toBe(200); // server đã xoay vòng, nhưng phản hồi coi như bị huỷ
+
+    const afterReload = await request(app).post('/api/v1/auth/refresh').set(COOKIE_MODE).set('Cookie', first).send({});
+    expect(afterReload.status).toBe(200);
+    const third = cookiePair(setCookieOf(afterReload));
+    expect(third).not.toBe(first);
+    expect(third).not.toBe(cookiePair(setCookieOf(aborted)));
+    expect(await RefreshToken.countDocuments({ isRevoked: false })).toBe(1);
   });
 
   it('không có header thì cookie bị bỏ qua (chống CSRF): refresh chỉ có cookie → 400 thiếu token', async () => {

@@ -1,12 +1,39 @@
 // Tác dụng: Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả
-//   "token family") và đăng xuất idempotent.
-import mongoose from 'mongoose';
+//   "token family", có 10 giây ân hạn khi trình duyệt chưa nhận được token mới) và đăng xuất idempotent.
+import mongoose, { ClientSession } from 'mongoose';
 import User from '../../models/user.model';
-import RefreshToken from '../../models/refresh-token.model';
+import RefreshToken, { IRefreshToken } from '../../models/refresh-token.model';
 import { generateAuthTokens, getRefreshTokenExpiry, hashToken, verifyRefreshToken } from '../../utils/token';
 import { AppError } from '../../utils/AppError';
 import { AuthResponseData, JwtTokenPayload } from '../../types/auth.type';
 import { hasValidRefreshIdentity, formatSafeUser } from './auth-shared';
+
+/**
+ * F-20.1 (phát hiện 1 khi chạy F-20, 03/12/2026): F5 đúng lúc trang đang gọi /auth/refresh thì trình duyệt
+ * huỷ phản hồi, nhưng server đã xoay vòng token. Trang mới gửi lại token cũ → trước đây bị coi là
+ * đánh cắp → thu hồi cả chuỗi → người dùng bị đăng xuất.
+ * Ân hạn: token cũ gửi lại trong REFRESH_REUSE_GRACE_MS kể từ lúc bị xoay vòng, VÀ token kế tiếp chưa
+ * từng được dùng → coi là "trình duyệt chưa nhận được token mới", cấp lại token mới (thu hồi token kế tiếp,
+ * nên mỗi phiên vẫn chỉ có đúng 1 refresh token còn hiệu lực).
+ */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
+
+/** Trả token kế tiếp (còn hiệu lực, chưa dùng) nếu token đã thu hồi này còn trong ân hạn; ngược lại null. */
+const findGraceSuccessor = async (
+  revokedToken: IRefreshToken,
+  session: ClientSession
+): Promise<IRefreshToken | null> => {
+  // Chỉ token bị thu hồi do xoay vòng mới có replacedByJti (đăng xuất / khoá / dùng lại thì không).
+  if (!revokedToken.replacedByJti || !revokedToken.revokedAt) return null;
+  if (Date.now() - revokedToken.revokedAt.getTime() > REFRESH_REUSE_GRACE_MS) return null;
+  // Token kế tiếp đã bị dùng (đã thu hồi) → có hai bên cùng giữ token → không ân hạn.
+  return RefreshToken.findOne({
+    jti: revokedToken.replacedByJti,
+    userId: revokedToken.userId,
+    sessionId: revokedToken.sessionId,
+    isRevoked: false,
+  }).session(session);
+};
 
 export const refreshAuthTokens = async (
   rawRefreshToken: string
@@ -69,7 +96,17 @@ export const refreshAuthTokens = async (
         throw new AppError('Refresh token không hợp lệ hoặc không tồn tại', 401, 'AUTH_INVALID_REFRESH_TOKEN');
       }
 
-      if (existingSession.isRevoked) {
+      // Token sẽ bị thu hồi khi cấp token mới: bình thường là token được gửi lên; trong khoảng ân hạn
+      // là token kế tiếp mà trình duyệt chưa nhận được (xem findGraceSuccessor).
+      let tokenToRetire: IRefreshToken = existingSession;
+
+      const graceSuccessor = existingSession.isRevoked
+        ? await findGraceSuccessor(existingSession, session)
+        : null;
+
+      if (graceSuccessor) {
+        tokenToRetire = graceSuccessor;
+      } else if (existingSession.isRevoked) {
         // Reuse detected! Thu hồi toàn bộ session trong cùng token family (userId + sessionId)
         await RefreshToken.updateMany(
           { userId: user._id, sessionId: payload.sessionId, isRevoked: false },
@@ -95,7 +132,7 @@ export const refreshAuthTokens = async (
 
       // Atomically thu hồi token cũ
       const updatedSession = await RefreshToken.findOneAndUpdate(
-        { _id: existingSession._id, isRevoked: false },
+        { _id: tokenToRetire._id, isRevoked: false },
         { isRevoked: true, revokedAt: new Date() },
         { session, returnDocument: 'after' }
       );
@@ -157,6 +194,13 @@ export const refreshAuthTokens = async (
             expiresAt,
           },
         ],
+        { session }
+      );
+
+      // Ghi lại "token này bị thay bằng token nào": chỉ token xoay vòng mới có, nên mới được hưởng ân hạn.
+      await RefreshToken.updateOne(
+        { _id: tokenToRetire._id },
+        { replacedByJti: tokenData.jti },
         { session }
       );
 

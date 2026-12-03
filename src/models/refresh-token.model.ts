@@ -9,6 +9,8 @@ export interface IRefreshToken extends Document {
   isRevoked: boolean;
   expiresAt: Date;
   revokedAt?: Date;
+  /** jti của token thay thế, chỉ có khi token này bị thu hồi do XOAY VÒNG (không có khi đăng xuất / khoá / dùng lại). */
+  replacedByJti?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -50,6 +52,9 @@ const refreshTokenSchema = new Schema<IRefreshToken>(
     },
     revokedAt: {
       type: Date,
+    },
+    replacedByJti: {
+      type: String,
     },
   },
   {

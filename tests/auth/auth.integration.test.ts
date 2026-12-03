@@ -38,6 +38,16 @@ import {
   hashToken,
 } from "../../src/utils/token";
 import { JwtTokenPayload } from "../../src/types/auth.type";
+import { REFRESH_REUSE_GRACE_MS } from "../../src/services/auth/refresh-logout";
+
+// F-20.1: đẩy thời điểm thu hồi về quá khứ để mô phỏng "dùng lại token cũ SAU khoảng ân hạn".
+const expireReuseGrace = async (rawRefreshToken: string) => {
+  const { jti } = verifyRefreshToken(rawRefreshToken);
+  await RefreshToken.updateOne(
+    { jti },
+    { revokedAt: new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1000) },
+  );
+};
 
 let mongoReplSet: MongoMemoryReplSet;
 
@@ -701,7 +711,8 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
       expect(firstRefresh.status).toBe(200);
       const rotatedRefreshToken = firstRefresh.body.data.tokens.refreshToken;
 
-      // Second refresh with initialRefreshToken (REUSE ATTACK!)
+      // Second refresh with initialRefreshToken (REUSE ATTACK!), sau khoảng ân hạn F-20.1
+      await expireReuseGrace(initialRefreshToken);
       const reuseRes = await request(app)
         .post("/api/v1/auth/refresh")
         .send({ refreshToken: initialRefreshToken });
@@ -715,6 +726,78 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
         .send({ refreshToken: rotatedRefreshToken });
 
       expect(nextRefreshWithRotated.status).toBe(401);
+    });
+
+    // F-20.1: F5 đúng lúc đang refresh → trình duyệt huỷ phản hồi (không nhận token T1) → gửi lại T0.
+    it("7.2a Ân hạn F-20.1: gửi lại token cũ trong ân hạn khi token kế tiếp chưa dùng → cấp token mới, vẫn chỉ 1 token còn hiệu lực", async () => {
+      const regRes = await request(app).post("/api/v1/auth/register").send({
+        email: "grace@example.com",
+        password: "StrongPassword123",
+        fullName: "Grace Tester",
+      });
+      const t0 = regRes.body.data.tokens.refreshToken;
+      const { sessionId } = verifyRefreshToken(t0);
+
+      const lost = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      expect(lost.status).toBe(200);
+      const t1 = lost.body.data.tokens.refreshToken; // phản hồi này coi như bị trình duyệt huỷ
+
+      const retry = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      expect(retry.status).toBe(200);
+      const t2 = retry.body.data.tokens.refreshToken;
+      expect(t2).not.toBe(t1);
+
+      // T1 (chưa ai nhận) bị thu hồi thay cho T0; chỉ còn T2.
+      const t1Doc = await RefreshToken.findOne({ jti: verifyRefreshToken(t1).jti });
+      expect(t1Doc?.isRevoked).toBe(true);
+      expect(t1Doc?.replacedByJti).toBe(verifyRefreshToken(t2).jti);
+      const active = await RefreshToken.find({ sessionId, isRevoked: false });
+      expect(active.map((t) => t.jti)).toEqual([verifyRefreshToken(t2).jti]);
+
+      const next = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t2 });
+      expect(next.status).toBe(200);
+    });
+
+    it("7.2b Không ân hạn khi token kế tiếp ĐÃ được dùng (hai bên cùng giữ token) → thu hồi cả chuỗi", async () => {
+      const regRes = await request(app).post("/api/v1/auth/register").send({
+        email: "grace.used@example.com",
+        password: "StrongPassword123",
+        fullName: "Grace Used",
+      });
+      const t0 = regRes.body.data.tokens.refreshToken;
+      const r1 = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      const r2 = await request(app)
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: r1.body.data.tokens.refreshToken });
+      expect(r2.status).toBe(200);
+      const t2 = r2.body.data.tokens.refreshToken;
+
+      // Vẫn trong 10 giây nhưng T1 đã bị dùng → đây là dùng lại thật.
+      const reuse = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      expect(reuse.status).toBe(401);
+      expect(reuse.body.code).toBe("AUTH_TOKEN_REVOKED");
+      const afterReuse = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t2 });
+      expect(afterReuse.status).toBe(401);
+    });
+
+    it("7.2c Không ân hạn sau khi đăng xuất: token kế tiếp đã bị thu hồi do logout → 401", async () => {
+      const regRes = await request(app).post("/api/v1/auth/register").send({
+        email: "grace.logout@example.com",
+        password: "StrongPassword123",
+        fullName: "Grace Logout",
+      });
+      const t0 = regRes.body.data.tokens.refreshToken;
+      const { sessionId } = verifyRefreshToken(t0);
+      const r1 = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      await request(app)
+        .post("/api/v1/auth/logout")
+        .send({ refreshToken: r1.body.data.tokens.refreshToken })
+        .expect(200);
+
+      const reuse = await request(app).post("/api/v1/auth/refresh").send({ refreshToken: t0 });
+      expect(reuse.status).toBe(401);
+      expect(reuse.body.code).toBe("AUTH_TOKEN_REVOKED");
+      expect(await RefreshToken.countDocuments({ sessionId, isRevoked: false })).toBe(0);
     });
 
     it("7.3 Refresh thất bại: Refresh token không hợp lệ (sai signature) bị từ chối 401", async () => {
@@ -1305,7 +1388,8 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
         .send({ refreshToken: session1InitialToken });
       expect(rotate1Res.status).toBe(200);
 
-      // Replay attack on session 1 with old token
+      // Replay attack on session 1 with old token (sau khoảng ân hạn F-20.1)
+      await expireReuseGrace(session1InitialToken);
       const replayRes = await request(app)
         .post("/api/v1/auth/refresh")
         .send({ refreshToken: session1InitialToken });
@@ -1320,7 +1404,9 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
       expect(refresh2Res.body.success).toBe(true);
     });
 
-    it("10.5 Race Refresh đồng thời: Chính xác 1 request trả 200, phát hiện reuse và thu hồi toàn bộ session family", async () => {
+    // F-20.1: request đến sau nằm trong ân hạn (token kế tiếp chưa ai dùng) nên cũng được 200, nhưng
+    // vẫn chỉ còn đúng 1 token hiệu lực; bên giữ token bị thay, nếu dùng sau ân hạn, vẫn kích hoạt thu hồi cả chuỗi.
+    it("10.5 Race Refresh đồng thời: cả hai 200 nhờ ân hạn, chỉ còn đúng 1 token hiệu lực; token bị thay dùng sau ân hạn → thu hồi cả chuỗi", async () => {
       const regRes = await request(app).post("/api/v1/auth/register").send({
         email: "race.refresh@example.com",
         password: "StrongPassword123",
@@ -1335,42 +1421,35 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
         request(app).post("/api/v1/auth/refresh").send({ refreshToken }),
         request(app).post("/api/v1/auth/refresh").send({ refreshToken }),
       ]);
-
-      const responses = [res1, res2];
-      const successfulResponses = responses.filter((res) => res.status === 200);
-      const rejectedResponses = responses.filter((res) => res.status === 401);
-
-      expect(successfulResponses).toHaveLength(1);
-      expect(rejectedResponses).toHaveLength(1);
-      expect(rejectedResponses[0].status).toBe(401);
-      expect(rejectedResponses[0].body.code).toBe("AUTH_TOKEN_REVOKED");
+      expect([res1.status, res2.status]).toEqual([200, 200]);
 
       const oldToken = await RefreshToken.findOne({ jti: p.jti });
       expect(oldToken?.isRevoked).toBe(true);
-
-      const replacementTokens = await RefreshToken.find({
-        userId,
-        sessionId: p.sessionId,
-        jti: { $ne: p.jti },
-      });
-      expect(replacementTokens).toHaveLength(1);
-      expect(replacementTokens[0].isRevoked).toBe(true);
-      expect(replacementTokens[0].revokedAt).toBeDefined();
 
       const activeTokens = await RefreshToken.find({
         userId,
         sessionId: p.sessionId,
         isRevoked: false,
       });
-      expect(activeTokens).toHaveLength(0);
+      expect(activeTokens).toHaveLength(1);
 
-      const winningRefreshToken =
-        successfulResponses[0].body.data.tokens.refreshToken;
+      const issued = [res1, res2].map((r) => r.body.data.tokens.refreshToken as string);
+      const survivor = issued.find((t) => verifyRefreshToken(t).jti === activeTokens[0].jti);
+      const replaced = issued.find((t) => t !== survivor);
+      expect(survivor).toBeDefined();
+      expect(replaced).toBeDefined();
+
+      await expireReuseGrace(replaced!);
       const replayResult = await request(app)
         .post("/api/v1/auth/refresh")
-        .send({ refreshToken: winningRefreshToken });
+        .send({ refreshToken: replaced });
       expect(replayResult.status).toBe(401);
       expect(replayResult.body.code).toBe("AUTH_TOKEN_REVOKED");
+
+      const survivorAfter = await request(app)
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: survivor });
+      expect(survivorAfter.status).toBe(401);
     });
 
     it("10.6 Race Refresh vs Account Lock: Sau khi cả hai hoàn tất, User phải là LOCKED và không còn active refresh session", async () => {
