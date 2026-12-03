@@ -25,10 +25,14 @@ export interface ConversationSlotState {
   questionId: string | null;
 }
 
+// F-03: CONFIRMED = tra loi dat + co nhac ky nang; INFLATED = cau hoi ve ky nang ma tra loi yeu/bo qua;
+// HIDDEN = tra loi dat, nhac ky nang ma CV khong ghi. Quy tac: services/discovery/skill-evidence.ts.
 export interface ConversationSkillSignal {
   skillId: string;
-  disposition: 'CONFIRMED' | 'INFLATED';
+  disposition: 'CONFIRMED' | 'INFLATED' | 'HIDDEN';
   signal: number;
+  // true/false = ky nang co/khong co trong CV; null = phien khong co CV (hoac phien truoc F-03).
+  onCv?: boolean | null;
 }
 
 export interface ConversationState {
@@ -44,6 +48,8 @@ export interface ConversationState {
   // Do phu cuc bo (0-1) cua cac cau chinh da tra loi, theo thu tu.
   coverageHistory: number[];
   skillSignals: ConversationSkillSignal[];
+  // F-03: ky nang trong CV chup luc tao phien (phien JD+CV); null/undefined = khong co CV -> khong co HIDDEN.
+  cvSkillIds?: string[] | null;
   // Cau kho da hoi trong phien (khong hoi lai).
   usedBankItemIds: string[];
 }

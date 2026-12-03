@@ -8,6 +8,7 @@ import { RadarScoreChart } from '../features/InterviewResult/components/RadarSco
 import { FeedbackList } from '../features/InterviewResult/components/FeedbackList';
 import { LearningPathView } from '../features/InterviewResult/components/LearningPathView';
 import { JdCoverageSummary } from '../features/InterviewResult/components/JdCoverageSummary';
+import { SkillEvidenceSummary } from '../features/InterviewResult/components/SkillEvidenceSummary';
 import { EvaluationFailedView } from '../features/InterviewResult/components/EvaluationFailedView';
 import { PracticeTopics } from '../features/InterviewResult/components/PracticeTopics';
 import { TopicProgressChart } from '../features/InterviewResult/components/TopicProgressChart';
@@ -218,6 +219,9 @@ export const InterviewResultPage: React.FC = () => {
             jobTitle={session.setupData.targetJobTitle}
           />
         )}
+
+        {/* F-03: doi chieu CV voi cau tra loi (server chi tra khi phien co CV) */}
+        <SkillEvidenceSummary evidence={session.skillEvidence} language={language} />
 
         {/* 4.4: phien luyen chu de -> so diem chu de trong tam voi cac lan truoc */}
         {sessionId && session.setupData.focusSkillIds?.length ? (

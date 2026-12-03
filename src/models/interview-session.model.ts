@@ -146,8 +146,10 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
               new Schema(
                 {
                   skillId: { type: String, required: true },
-                  disposition: { type: String, enum: ['CONFIRMED', 'INFLATED'], required: true },
+                  // F-03: them HIDDEN (ky nang the hien nhung CV khong ghi).
+                  disposition: { type: String, enum: ['CONFIRMED', 'INFLATED', 'HIDDEN'], required: true },
                   signal: { type: Number, default: 0 },
+                  onCv: { type: Boolean, default: null },
                 },
                 { _id: false }
               ),
@@ -155,6 +157,8 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
             default: [],
           },
           usedBankItemIds: { type: [String], default: [] },
+          // F-03: ky nang CV chup luc tao phien JD+CV; null = phien khong co CV.
+          cvSkillIds: { type: [String], default: undefined },
         },
         { _id: false }
       ),

@@ -24,13 +24,23 @@ export interface IExpectedKeyPoint {
   weight: number;
   required: boolean;
   aliases: string[];
+  // F-01 (30/11/2026): phat bieu SAI hay gap, cu phap "cum + cum" (xem seeds/question-bank-misconceptions.data.ts).
+  misconceptions?: string[];
   skillId: Types.ObjectId | null;
 }
+
+// F-06 (30/11/2026): muc dich cua cau noi tiep. GAP = hoi lai y chinh con thieu (targetKeyPointId),
+// DEEPEN = dao sau khi ung vien tra loi tot (STRONG). Du lieu cu khong co truong nay = GAP.
+export type FollowUpPurpose = 'GAP' | 'DEEPEN';
+export const FOLLOW_UP_PURPOSES: FollowUpPurpose[] = ['GAP', 'DEEPEN'];
 
 export interface IQuestionFollowUp {
   whenCoverageBelow: number;
   questionRef: Types.ObjectId | null;
   text: { en: string; vi: string };
+  purpose?: FollowUpPurpose;
+  // id y chinh (vd "KP-2") ma cau noi tiep GAP nham toi; null = khong gan y cu the.
+  targetKeyPointId?: string | null;
 }
 
 export interface IMcqOption {
@@ -98,6 +108,7 @@ const expectedKeyPointSchema = new Schema<IExpectedKeyPoint>(
     weight: { type: Number, required: true, min: 0, max: 1 },
     required: { type: Boolean, required: true, default: false },
     aliases: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
+    misconceptions: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
     skillId: { type: Schema.Types.ObjectId, ref: 'SkillNode', default: null },
   },
   { _id: false }
@@ -111,6 +122,8 @@ const followUpSchema = new Schema<IQuestionFollowUp>(
       en: { type: String, required: true, trim: true },
       vi: { type: String, required: true, trim: true },
     },
+    purpose: { type: String, enum: FOLLOW_UP_PURPOSES, default: 'GAP' },
+    targetKeyPointId: { type: String, default: null },
   },
   { _id: false }
 );

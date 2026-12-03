@@ -98,6 +98,7 @@ export function toEngineCandidate(item: IQuestionBankItem): EngineCandidate {
       weight: kp.weight,
       required: kp.required,
       aliases: kp.aliases,
+      misconceptions: kp.misconceptions ?? [],
       skillId: kp.skillId ? kp.skillId.toString() : null,
     })),
     stats: {

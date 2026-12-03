@@ -35,6 +35,8 @@ export interface ExpectedKeyPoint {
   weight: number;
   required: boolean;
   aliases: string[];
+  // F-01 (30/11/2026): phat bieu SAI hay gap (chua co o form, giu nguyen khi sua).
+  misconceptions?: string[];
   skillId?: string | null;
 }
 
@@ -42,6 +44,9 @@ export interface FollowUp {
   whenCoverageBelow: number;
   questionRef?: string | null;
   text: LocalizedText;
+  // F-06 (30/11/2026): GAP = hỏi lại ý chính còn thiếu, DEEPEN = đào sâu khi trả lời tốt (chưa có ở form, giữ nguyên khi sửa).
+  purpose?: 'GAP' | 'DEEPEN';
+  targetKeyPointId?: string | null;
 }
 
 export interface McqOption {

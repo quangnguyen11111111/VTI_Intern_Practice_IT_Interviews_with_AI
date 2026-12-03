@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { CURATED_QUESTIONS, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from '../../src/seeds/question-bank-curated.data';
 import { normalize } from '../../src/services/taxonomy/SkillNormalizer';
 import { assessAnswer } from '../../src/services/conversation/AnswerAssessor';
+import { toBankFollowUp } from '../../src/seeds/question-bank-curated.seed';
 
 const seedCodes = (file: string) =>
   new Set([...readFileSync(join(__dirname, '../../src/seeds', file), 'utf8').matchAll(/code: '([A-Z0-9_]+)'/g)].map((m) => m[1]));
@@ -88,5 +89,24 @@ describe('Ngân hàng câu hỏi biên soạn (C2)', () => {
       }
     }
     expect(weak).toEqual([]);
+  });
+
+  // F-06 (30/11/2026): mỗi câu nối tiếp ghi rõ nhắm vào ý chính nào (1..số ý) hoặc là câu đào sâu (DEEPEN).
+  it("mỗi câu nối tiếp có target hợp lệ; seed chuyển thành purpose + targetKeyPointId", () => {
+    const bad: string[] = [];
+    let gaps = 0;
+    for (const q of CURATED_QUESTIONS) {
+      for (const fu of q.followUps) {
+        if (fu.target === "DEEPEN") continue;
+        gaps += 1;
+        if (!Number.isInteger(fu.target) || fu.target < 1 || fu.target > q.keyPoints.length) bad.push(`${q.code}: ${fu.target}`);
+      }
+    }
+    expect(bad).toEqual([]);
+    // Phần lớn câu nối tiếp dùng để hỏi lại ý còn thiếu; vẫn có câu đào sâu cho người trả lời tốt.
+    expect(gaps).toBeGreaterThan(45);
+    expect(CURATED_QUESTIONS.some((q) => q.followUps.some((fu) => fu.target === "DEEPEN"))).toBe(true);
+    expect(toBankFollowUp({ en: "a", vi: "a", target: 2 }, 0)).toMatchObject({ purpose: "GAP", targetKeyPointId: "KP-2", whenCoverageBelow: 0.5 });
+    expect(toBankFollowUp({ en: "a", vi: "a", target: "DEEPEN" }, 1)).toMatchObject({ purpose: "DEEPEN", targetKeyPointId: null, whenCoverageBelow: 0.3 });
   });
 });

@@ -6,7 +6,8 @@
  * ← Được gọi từ: interview.controller.ts answerTurn (POST /interviews/:id/turns).
  * answerTurn đi qua 5 bước (đánh số trong thân hàm): chống gửi lặp → kiểm tra trạng thái → planNext (quyết định lượt,
  * ngoài transaction vì có thể gọi AI) → một transaction ghi mọi thay đổi → trả câu hỏi kế tiếp.
- * planNext: DemonstratedSkillDetector → AnswerAssessor.assessAnswer (độ phủ, 0 token) → TurnDecider.decideTurn
+ * planNext: DemonstratedSkillDetector → AnswerAssessor.assessAnswer (độ phủ, 0 token)
+ *   → discovery/skill-evidence.ts (F-03: CONFIRMED/INFLATED/HIDDEN theo chất lượng câu trả lời + kỹ năng CV) → TurnDecider.decideTurn
  *   → FOLLOW_UP: buildFollowUp (ngân hàng → AI probe ≤ 2/phiên → câu mẫu)
  *   → NEXT: replan (AdaptivePlanner đổi độ khó) + resolveNextMain (chọn câu cho ô kế tiếp)
  *   → CLOSING: câu kết (không chấm)   → FINISH: lượt cuối, enqueueEvaluation đưa lệnh chấm vào Outbox.
@@ -17,7 +18,7 @@ import { inject, injectable } from 'tsyringe';
 import { AppError } from '../../utils/AppError';
 import { IAiProvider, AiUsageMetadata } from '../../domain/interview/types';
 import { ConversationSlotState, ConversationState, ConversationSummary } from '../../domain/interview/conversation';
-import { MAX_AI_PROBES } from '../../domain/interview/constants';
+import { MAX_AI_PROBES, MAX_FOLLOW_UPS } from '../../domain/interview/constants';
 import { InterviewSessionModel } from '../../models/interview-session.model';
 import { IInterviewQuestionFollowUp, InterviewQuestionModel } from '../../models/interview-question.model';
 import { OperationRecordModel } from '../../models/operation-record.model';
@@ -28,7 +29,8 @@ import { CvGroundedQuestionBuilder } from '../selection/CvGroundedQuestionBuilde
 import { AdaptivePlanner } from '../selection/AdaptivePlanner';
 import { InterviewPhase, QuestionSource, SelectedQuestion } from '../selection/types';
 import { QuestionBankItemType } from '../../models/question-bank-item.model';
-import { DemonstratedSkillDetector } from '../discovery/DemonstratedSkillDetector';
+import { DemonstratedSkillDetector, DemonstratedSkillSignal } from '../discovery/DemonstratedSkillDetector';
+import { mergeSkillEvidence, turnSkillEvidence } from '../discovery/skill-evidence';
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
 import { probeQuestionSafely } from '../ai/interview-probe-prompt';
 import {
@@ -39,7 +41,7 @@ import {
   transaction,
 } from '../interview/InterviewWorkflowService';
 import { assessAnswer, AnswerAssessment } from './AnswerAssessor';
-import { decideTurn, isGreyZone, recentScoreFor, TurnDecision } from './TurnDecider';
+import { decideTurn, FollowUpSource, isAiProbePriority, isGreyZone, recentScoreFor, TurnDecision } from './TurnDecider';
 import { AnswerQuality, fallbackFollowUp, followUpLead, Line, transitionLead } from './interviewer-lines';
 import { questionFromDraft, toQuestionDoc } from './conversation-builder';
 import { summarizeConversation } from './conversation-summary';
@@ -378,16 +380,18 @@ export class ConversationService {
     const kind: 'MAIN' | 'FOLLOW_UP' | 'CLOSING' = current.kind ?? 'MAIN';
     const currentSkillIds: string[] = (current.skillIds ?? []).map((id: unknown) => String(id));
 
-    // 1) Tin hieu ky nang (0 token) + danh gia cuc bo.
+    // 1) Nhac ten ky nang (0 token) + danh gia cuc bo. F-03: chi DO o day, phan loai CONFIRMED/INFLATED/HIDDEN
+    // lam SAU khi biet chat luong cau tra loi (buoc 1b).
+    const cvSkillIds = Array.isArray(state.cvSkillIds) ? state.cvSkillIds : null;
+    let detected: DemonstratedSkillSignal[] = [];
     let techMentions = 0;
     if (!skipped && kind !== 'CLOSING') {
-      const signals = await this.detectSkills(currentSkillIds, answerText);
-      techMentions = signals.filter((s) => s.disposition !== 'INFLATED').reduce((sum, s) => sum + s.mentionCount, 0);
-      this.mergeSignals(state, signals, false);
+      detected = await this.detectSkills([...new Set([...currentSkillIds, ...(cvSkillIds ?? [])])], answerText);
+      techMentions = detected.reduce((sum, s) => sum + s.mentionCount, 0);
     }
     const assessment: AnswerAssessment =
       kind === 'CLOSING'
-        ? { coverage: 0, quality: skipped ? 'SKIPPED' : 'OK', missingKeyPoints: [], empty: skipped, dontKnow: false, wordCount: 0 }
+        ? { coverage: 0, quality: skipped ? 'SKIPPED' : 'OK', missingKeyPoints: [], misconceptionKeyPoints: [], empty: skipped, dontKnow: false, wordCount: 0 }
         : assessAnswer({
             answer: answerText,
             skipped,
@@ -395,6 +399,7 @@ export class ConversationService {
               label: kp.label,
               weight: kp.weight,
               aliases: kp.aliases ?? [],
+              misconceptions: kp.misconceptions ?? [],
             })),
             techMentions,
             // H1: cau noi tiep dung chung y chinh voi cau chinh -> loai ca tu cua cau chinh lan cau noi tiep.
@@ -403,34 +408,59 @@ export class ConversationService {
             questionType: current.type ?? null,
           });
     const answeredCoverage = kind === 'CLOSING' ? null : assessment.coverage;
-    if (kind !== 'CLOSING' && (assessment.quality === 'WEAK' || assessment.quality === 'SKIPPED')) {
-      // Ky nang cua cau hoi khong duoc the hien -> tin hieu "khai chua dung" (tru khi da xac nhan truoc do).
-      this.mergeSignals(
-        state,
-        currentSkillIds.map((skillId) => ({ skillId, disposition: 'INFLATED' as const, mentionCount: 0, signal: 0 })),
-        true
+    if (kind !== 'CLOSING') {
+      // 1b) F-03: tra loi dat + nhac ky nang -> CONFIRMED (HIDDEN neu CV khong ghi); tra loi yeu -> ky nang cua cau
+      // hoi INFLATED, ke ca khi co nhac ten; cau co phat bieu sai (F-03 phan 2) cung vay. Bang chung tot o cau
+      // khac van giu (mergeSkillEvidence).
+      mergeSkillEvidence(
+        state.skillSignals,
+        turnSkillEvidence({
+          detected,
+          questionSkillIds: currentSkillIds,
+          cvSkillIds,
+          quality: assessment.quality,
+          misconceptionCount: assessment.misconceptionKeyPoints.length,
+        })
       );
     }
 
     // 2) Quyet dinh hanh dong.
     const mainQuestion = kind === 'FOLLOW_UP' ? questions.find((q) => String(q._id) === String(current.parentQuestionId)) : current;
     const remainingMainSlots = state.plan.filter((s) => !s.questionId).length;
+    const mainAlreadyFollowedUp = kind === 'MAIN' && questions.some((q) => String(q.parentQuestionId ?? '') === String(current._id));
+    // F-06: kiem AI san sang cho moi cau chinh vung xam con co the hoi noi tiep (truoc day chi khi kho khong co cau noi
+    // tiep, nen voi kho C2 AI probe khong bao gio chay). TurnDecider quyet dinh co dung AI hay cau kho.
     const needsAiCheck =
-      kind === 'MAIN' && isGreyZone(assessment) && (current.followUps ?? []).length === 0 && state.aiProbesUsed < MAX_AI_PROBES;
+      kind === 'MAIN' &&
+      isGreyZone(assessment) &&
+      !mainAlreadyFollowedUp &&
+      state.followUpsUsed < MAX_FOLLOW_UPS &&
+      state.aiProbesUsed < MAX_AI_PROBES;
     const aiAvailable = needsAiCheck && !!this.aiProvider.extractDocument ? await this.aiAvailability.isAvailable(PROBE_OPERATION) : false;
+    // F-06: id y chinh con thieu, nang nhat truoc, de chon cau noi tiep nham dung y do.
+    const missingLabels = new Set(assessment.missingKeyPoints);
+    const missingKeyPointIds = (current.expectedKeyPoints ?? [])
+      .filter((kp: any) => missingLabels.has(kp.label?.en))
+      .sort((a: any, b: any) => (b.weight ?? 0) - (a.weight ?? 0))
+      .map((kp: any) => String(kp.id));
     const decision = decideTurn({
       currentKind: kind,
       assessment,
-      mainAlreadyFollowedUp: kind === 'MAIN' && questions.some((q) => String(q.parentQuestionId ?? '') === String(current._id)),
+      mainAlreadyFollowedUp,
       followUpsUsed: state.followUpsUsed,
       aiProbesUsed: state.aiProbesUsed,
       bankFollowUps: current.followUps ?? [],
       aiAvailable,
       remainingMainSlots,
+      missingKeyPointIds,
+      aiPriority: isAiProbePriority(current.phase ?? null, current.type ?? null),
     });
 
     // Chu de chinh hoan tat (khong hoi noi tiep nua) -> ghi do phu cua chu de.
-    if (decision.action !== 'FOLLOW_UP' && kind !== 'CLOSING') {
+    // F-07 (03/12/2026): chu de mo dau (gioi thieu ban than) khong tinh vao doi do kho: no do cach ke chuyen, khong do
+    // kien thuc; truoc day nguoi gioi viet "do an / em phu trach" bi keo do kho xuong ngay tu dau.
+    const openingTopic = mainQuestion?.phase === 'OPENING' || mainQuestion?.type === 'DISCOVERY';
+    if (decision.action !== 'FOLLOW_UP' && kind !== 'CLOSING' && !openingTopic) {
       const topicCoverage =
         kind === 'FOLLOW_UP' && mainQuestion?.localCoverage != null
           ? Math.max(mainQuestion.localCoverage, assessment.coverage)
@@ -465,7 +495,7 @@ export class ConversationService {
           nextQuestion: followUp.question,
           nextKind: 'FOLLOW_UP',
           parentQuestionId: String(current._id),
-          lead: followUpLead(seed),
+          lead: followUpLead(followUp.source, decision.intent, seed),
           probeUsage: followUp.usage,
         };
       }
@@ -481,7 +511,12 @@ export class ConversationService {
             decision,
             nextQuestion: next.question,
             nextKind: 'MAIN',
-            lead: transitionLead({ previousQuality: quality, nextPhase: next.question.phase ?? next.slot.phase, difficultyDelta: delta, seed }),
+            lead: transitionLead({
+              previousQuality: quality,
+              nextPhase: next.question.phase ?? next.slot.phase,
+              difficultyDelta: realDifficultyChange(delta, mainQuestion?.difficulty, next.question.difficulty),
+              seed,
+            }),
             followUps: next.followUps,
           };
         }
@@ -597,11 +632,14 @@ export class ConversationService {
     decision: Extract<TurnDecision, { action: 'FOLLOW_UP' }>,
     state: ConversationState,
     seed: number
-  ): Promise<{ question: SelectedQuestion; usage: AiUsageMetadata | null }> {
+  ): Promise<{ question: SelectedQuestion; usage: AiUsageMetadata | null; source: FollowUpSource }> {
     let content: Line | null = null;
     let usage: AiUsageMetadata | null = null;
+    // Nguon THAT cua cau noi tiep (de loi dan dung su that, F-06).
+    let source: FollowUpSource = 'TEMPLATE';
     if (decision.source === 'BANK' && decision.bankFollowUp) {
       content = decision.bankFollowUp.text;
+      source = 'BANK';
     } else if (decision.source === 'AI') {
       state.aiProbesUsed += 1;
       try {
@@ -618,22 +656,36 @@ export class ConversationService {
         );
         content = result.data.content;
         usage = result.audit;
+        source = 'AI';
         await this.aiAvailability.recordSuccess(PROBE_OPERATION);
       } catch {
         await this.aiAvailability.recordFailure(PROBE_OPERATION).catch(() => undefined);
       }
+      // F-06: AI loi / qua gio -> cau kho nham y con thieu (neu co) truoc cau mau.
+      if (!content && decision.bankFollowUp) {
+        content = decision.bankFollowUp.text;
+        source = 'BANK';
+      }
     }
-    if (!content) content = fallbackFollowUp(current.phase ?? null, seed);
+    if (!content) {
+      content = fallbackFollowUp(current.phase ?? null, seed);
+      source = 'TEMPLATE';
+    }
 
+    // Y chinh mong doi cua cau noi tiep (de AnswerAssessor do cau tra loi tiep theo), F-06:
+    // - hoi lai y thieu (GAP, moi nguon) -> MOI y con thieu, nhu truoc. Khong thu hep ve mot y targetKeyPointId: thu
+    //   o probe persona, liet ke 2 alias cua mot y la du 0,9 -> STRONG -> duoc NANG do kho (lo hong nhoi tu khoa F-01).
+    // - dao sau (DEEPEN) -> khong y nao (do do cu the); do phu chu de lay max voi cau chinh nen khong bi keo xuong.
     const missing = new Set(assessment.missingKeyPoints);
     const expectedKeyPoints = (current.expectedKeyPoints ?? [])
-      .filter((kp: any) => missing.has(kp.label.en))
+      .filter((kp: any) => decision.intent !== 'DEEPEN' && missing.has(kp.label.en))
       .map((kp: any) => ({
         id: `${kp.id}-fu`,
         label: kp.label,
         weight: kp.weight,
         required: false,
         aliases: kp.aliases ?? [],
+        misconceptions: kp.misconceptions ?? [],
         skillId: kp.skillId ? String(kp.skillId) : null,
       }));
     const totalWeight = expectedKeyPoints.reduce((sum: number, kp: { weight: number }) => sum + kp.weight, 0);
@@ -658,6 +710,7 @@ export class ConversationService {
         phase: current.phase ?? undefined,
       },
       usage,
+      source,
     };
   }
 
@@ -666,27 +719,6 @@ export class ConversationService {
       return await this.skillDetector.detect(skillIds, answer);
     } catch {
       return [];
-    }
-  }
-
-  // Gop tin hieu ky nang: CONFIRMED lay tin hieu lon nhat; INFLATED chi ghi khi chua tung CONFIRMED.
-  private mergeSignals(
-    state: ConversationState,
-    signals: { skillId: string; disposition: string; signal?: number; mentionCount?: number }[],
-    allowInflated: boolean
-  ): void {
-    for (const signal of signals) {
-      const existing = state.skillSignals.find((s) => s.skillId === signal.skillId);
-      if (signal.disposition === 'CONFIRMED' || signal.disposition === 'HIDDEN') {
-        const value = Math.min(1, signal.signal ?? 0);
-        if (!existing) state.skillSignals.push({ skillId: signal.skillId, disposition: 'CONFIRMED', signal: value });
-        else {
-          existing.disposition = 'CONFIRMED';
-          existing.signal = Math.max(existing.signal, value);
-        }
-      } else if (signal.disposition === 'INFLATED' && allowInflated && !existing) {
-        state.skillSignals.push({ skillId: signal.skillId, disposition: 'INFLATED', signal: 0 });
-      }
     }
   }
 
@@ -715,4 +747,16 @@ export class ConversationService {
       nextQuestion: next ? toQuestionEntity(next) : null,
     };
   }
+}
+
+// F-07 (03/12/2026): chi noi "nang / ha do kho" khi planner vua doi do kho (delta) VA cau ke tiep thuc su kho hon / de
+// hon cau chinh truoc theo cung chieu. Truoc day loi dan noi "nang do kho" khi do lech chi quay tu -1 ve 0.
+export function realDifficultyChange(
+  delta: number,
+  previousDifficulty: number | null | undefined,
+  nextDifficulty: number | null | undefined
+): number {
+  if (delta === 0 || previousDifficulty == null || nextDifficulty == null) return 0;
+  const actual = nextDifficulty - previousDifficulty;
+  return Math.sign(actual) === Math.sign(delta) ? Math.sign(actual) : 0;
 }

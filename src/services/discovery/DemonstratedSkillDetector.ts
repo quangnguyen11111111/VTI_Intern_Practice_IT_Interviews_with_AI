@@ -14,7 +14,9 @@ export interface DemonstratedSkillSignal {
 
 // Splits free-form interview answers into sentences so depth cues ("toi uu", "dung")
 // are read from the same clause the skill was mentioned in, not the whole answer.
-const SENTENCE_DELIMITERS = /[.!?\n]+/;
+// F-03: "." chi tach cau khi dung truoc khoang trang / cuoi chuoi (giong AnswerAssessor.clausesOf), de "Node.js",
+// "Express.js" khong bi cat doi thanh "Node" + "js".
+const SENTENCE_DELIMITERS = /[!?\n]+|\.+(?=\s|$)/;
 
 // Mirrors DocumentExtractionService's segmenting so each short phrase can be matched
 // independently against the taxonomy via SkillNormalizer.
@@ -59,6 +61,7 @@ const USAGE_CUES = [
   'integrate',
   'xay dung',
   'build',
+  'built',
   'setup',
   'thiet lap',
   'phat trien',
@@ -66,12 +69,31 @@ const USAGE_CUES = [
 ];
 
 const NAME_ONLY_DEPTH_WEIGHT = 0.3;
-const USAGE_DEPTH_WEIGHT = 0.7;
+export const USAGE_DEPTH_WEIGHT = 0.7;
 const DEEP_DEPTH_WEIGHT = 1.0;
 
+// F-03 phan 2 (30/11/2026): sau khi bo dau, "dùng" = "dung" cung la mot phan cua tu ghep KHONG chi cach dung
+// ("người dùng", "nội dung", "áp dụng", "ứng dụng", "dung lượng"). Truoc day cue so bang CHUOI CON nen cau
+// "... làm việc nhóm tốt ... để áp dụng vào thực tế" (persona P5) cho TEAMWORK do sau 0,7 -> CONFIRMED.
+// Bo cac tu ghep nay truoc khi so cue.
+const NON_USAGE_COMPOUNDS = ['nguoi dung', 'noi dung', 'ap dung', 'ung dung', 'dung luong'];
+
+// Cue phai khop tu dau mot TU va ket thuc o ranh gioi tu, cho phep duoi tieng Anh pho bien
+// ("implemented", "configuring", "builds"). Vi du "developer" khong con khop "develop", "dung" khong khop "dung luong".
+const CUE_SUFFIX = '(?:s|es|ed|d|ing|ation|ations)?';
+
+function cuePattern(cue: string): RegExp {
+  return new RegExp(`(?:^|\\s)${cue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${CUE_SUFFIX}(?=\\s|$)`);
+}
+
+const DEEP_CUE_PATTERNS = DEEP_CUES.map(cuePattern);
+const USAGE_CUE_PATTERNS = USAGE_CUES.map(cuePattern);
+
 function depthWeightOf(normalizedSentence: string): number {
-  if (DEEP_CUES.some((cue) => normalizedSentence.includes(cue))) return DEEP_DEPTH_WEIGHT;
-  if (USAGE_CUES.some((cue) => normalizedSentence.includes(cue))) return USAGE_DEPTH_WEIGHT;
+  let text = normalizedSentence.replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+  for (const compound of NON_USAGE_COMPOUNDS) text = ` ${text} `.split(` ${compound} `).join(' ').trim();
+  if (DEEP_CUE_PATTERNS.some((pattern) => pattern.test(text))) return DEEP_DEPTH_WEIGHT;
+  if (USAGE_CUE_PATTERNS.some((pattern) => pattern.test(text))) return USAGE_DEPTH_WEIGHT;
   return NAME_ONLY_DEPTH_WEIGHT;
 }
 
@@ -82,11 +104,16 @@ function splitIntoSentences(text: string): string[] {
     .filter(Boolean);
 }
 
+// Doan ngan (<= 80 ky tu): SkillNormalizer.match (exact / n-gram / fuzzy). Doan dai hon: truoc F-03 bi BO HAN,
+// nen cau giai thich dai (thuong la cau tra loi tot) khong bao gio ghi nhan ky nang; nay quet bang
+// findAllExact (chi alias khop chinh xac, khong fuzzy, lay moi ky nang trong doan).
+const MAX_FUZZY_SEGMENT_LENGTH = 80;
+
 function splitIntoSegments(sentence: string): string[] {
   return sentence
     .split(SEGMENT_DELIMITERS)
     .map((segment) => segment.trim())
-    .filter((segment) => segment.length >= 2 && segment.length <= 80);
+    .filter((segment) => segment.length >= 2);
 }
 
 interface MentionStats {
@@ -142,6 +169,10 @@ export class DemonstratedSkillDetector {
       const skillIdsInSentence = new Set<string>();
 
       for (const segment of splitIntoSegments(sentence)) {
+        if (segment.length > MAX_FUZZY_SEGMENT_LENGTH) {
+          for (const skillId of await this.skillNormalizer.findAllExact(segment)) skillIdsInSentence.add(skillId);
+          continue;
+        }
         const match = await this.skillNormalizer.match(segment);
         if (match.skillId && match.confidence >= MIN_MATCH_CONFIDENCE) {
           skillIdsInSentence.add(match.skillId);

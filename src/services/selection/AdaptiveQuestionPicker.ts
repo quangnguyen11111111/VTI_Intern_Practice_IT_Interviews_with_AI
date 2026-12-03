@@ -139,7 +139,10 @@ export class AdaptiveQuestionPicker {
 
     const signals: EngineSignals = {
       demonstratedSignalBySkillId: new Map(
-        input.skillSignals.filter((s) => s.disposition === 'CONFIRMED').map((s) => [s.skillId, Math.min(1, s.signal)])
+        // F-03: HIDDEN cung la "da the hien" (truoc F-03 HIDDEN bi gop thanh CONFIRMED).
+        input.skillSignals
+          .filter((s) => s.disposition === 'CONFIRMED' || s.disposition === 'HIDDEN')
+          .map((s) => [s.skillId, Math.min(1, s.signal)])
       ),
       inflationPenaltyBySkillId: new Map(
         input.skillSignals.filter((s) => s.disposition === 'INFLATED').map((s) => [s.skillId, 1])

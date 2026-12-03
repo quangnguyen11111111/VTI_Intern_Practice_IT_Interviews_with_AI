@@ -21,17 +21,17 @@ const GREETING: Line = {
   vi: 'Chào bạn, mình là người phỏng vấn hôm nay. Buổi trao đổi gồm vài chủ đề, bạn cứ trả lời tự nhiên như khi phỏng vấn thật nhé.',
 };
 
+// F-08 (03/12/2026): loi xac nhan TRUNG TINH, khong khen / che giua buoi. Do phu 0 token co the sai (nhoi tu khoa
+// van co the duoc STRONG), va nguoi phong van that cung khong danh gia tung cau. STRONG va OK dung chung mot bo cau.
+const NEUTRAL_ACKS: Line[] = [
+  { en: 'Thank you.', vi: 'Cảm ơn bạn.' },
+  { en: 'Okay, noted.', vi: 'Được rồi, mình ghi nhận.' },
+  { en: 'Thanks for sharing.', vi: 'Cảm ơn bạn đã chia sẻ.' },
+];
+
 const ACKS: Record<AnswerQuality, Line[]> = {
-  STRONG: [
-    { en: 'Thanks, that was a clear answer.', vi: 'Cảm ơn bạn, câu trả lời khá rõ ràng.' },
-    { en: 'Great, I have a good picture of that now.', vi: 'Rất tốt, mình đã nắm được ý của bạn.' },
-    { en: 'Good, that covers it well.', vi: 'Tốt, phần này bạn trình bày khá đầy đủ.' },
-  ],
-  OK: [
-    { en: 'Thanks for sharing.', vi: 'Cảm ơn bạn đã chia sẻ.' },
-    { en: 'Okay, I see.', vi: 'Mình hiểu rồi.' },
-    { en: 'Alright, noted.', vi: 'Được rồi, mình ghi nhận.' },
-  ],
+  STRONG: NEUTRAL_ACKS,
+  OK: NEUTRAL_ACKS,
   WEAK: [
     { en: "That's fine, let's move on to another topic.", vi: 'Không sao, mình chuyển sang chủ đề khác nhé.' },
     { en: "Okay, let's continue with the next part.", vi: 'Được rồi, mình sang phần tiếp theo.' },
@@ -67,11 +67,26 @@ const DIFFICULTY_HINT = {
   DOWN: { en: "This one focuses more on the fundamentals.", vi: 'Câu tiếp theo sẽ tập trung vào phần nền tảng hơn.' },
 };
 
-const FOLLOW_UP_LEADS: Line[] = [
-  { en: "I'd like to go a bit deeper on that.", vi: 'Mình muốn hỏi sâu thêm một chút về ý này.' },
-  { en: 'Could you elaborate a little more?', vi: 'Bạn có thể nói rõ hơn một chút không?' },
-  { en: 'Let me follow up on that point.', vi: 'Mình hỏi thêm về điểm bạn vừa nêu nhé.' },
-];
+// F-06 (30/11/2026): loi dan theo NGUON cau noi tiep, de khong noi sai su that. Truoc day moi cau noi tiep (ca cau co
+// dinh trong kho) deu co the duoc dan bang "Minh hoi them ve diem ban vua neu", trong khi chi AI probe moi doc cau tra loi.
+// Khong khen / che (F-08): loi dan dao sau khong noi "ban tra loi tot".
+const FOLLOW_UP_LEADS: Record<'AI' | 'BANK_GAP' | 'BANK_DEEPEN' | 'TEMPLATE', Line[]> = {
+  AI: [
+    { en: 'Let me follow up on what you just said.', vi: 'Mình hỏi thêm về điểm bạn vừa nêu nhé.' },
+    { en: "I'd like to dig into part of your answer.", vi: 'Mình muốn hỏi kỹ hơn một phần trong câu trả lời của bạn.' },
+  ],
+  BANK_GAP: [
+    { en: "Let me ask about another aspect of this topic.", vi: 'Mình hỏi thêm một khía cạnh khác của chủ đề này nhé.' },
+    { en: 'One more question on this topic.', vi: 'Mình hỏi thêm một câu trong chủ đề này.' },
+  ],
+  BANK_DEEPEN: [
+    { en: "Let's go one step further on this topic.", vi: 'Mình đi sâu thêm một bước ở chủ đề này nhé.' },
+    { en: 'A harder question on the same topic.', vi: 'Một câu khó hơn trong cùng chủ đề.' },
+  ],
+  TEMPLATE: [
+    { en: 'Could you elaborate a little more?', vi: 'Bạn có thể nói rõ hơn một chút không?' },
+  ],
+};
 
 // Cau hoi noi tiep du phong khi kho khong co follow-up va khong goi duoc AI.
 const FALLBACK_FOLLOW_UPS: Record<string, Line[]> = {
@@ -119,6 +134,7 @@ export function greetingLead(): Line {
 }
 
 // Loi dan truoc mot cau chinh moi (hoac cau ket): xac nhan cau truoc + gioi thieu chu de + goi y do kho.
+// difficultyDelta: huong doi do kho THAT (F-07: caller chi truyen khac 0 khi cau ke tiep thuc su kho / de hon cau truoc).
 export function transitionLead(params: {
   previousQuality: AnswerQuality;
   nextPhase: string | null | undefined;
@@ -134,8 +150,10 @@ export function transitionLead(params: {
   return join(ack, intro, hint);
 }
 
-export function followUpLead(seed: number): Line {
-  return pick(FOLLOW_UP_LEADS, seed);
+// source/intent la nguon THAT cua cau noi tiep (sau khi AI loi thi la BANK hoac TEMPLATE).
+export function followUpLead(source: 'AI' | 'BANK' | 'TEMPLATE', intent: 'GAP' | 'DEEPEN', seed: number): Line {
+  const key = source === 'BANK' ? (intent === 'DEEPEN' ? 'BANK_DEEPEN' : 'BANK_GAP') : source;
+  return pick(FOLLOW_UP_LEADS[key], seed);
 }
 
 export function fallbackFollowUp(phase: string | null | undefined, seed: number): Line {

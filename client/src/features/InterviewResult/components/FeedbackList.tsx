@@ -17,6 +17,8 @@ const KeyPointReview: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, l
   const review = q.keyPointReview;
   if (!review || review.covered.length + review.missing.length === 0) return null;
   const label = (item: { en: string; vi: string }) => item[language] || item.en;
+  // F-01 (30/11/2026): y con thieu ma cau tra loi co dau hieu noi sai (trung "phat bieu sai hay gap").
+  const wrongKeys = new Set((review.misconception ?? []).map((item) => item.en));
   return (
     <div data-testid="key-point-review" className="rounded-xl p-4 border border-line bg-surface">
       <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-2 block">
@@ -37,6 +39,11 @@ const KeyPointReview: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, l
             <span>
               <span className="sr-only">{language === 'vi' ? 'Còn thiếu: ' : 'Missing: '}</span>
               {label(item)}
+              {wrongKeys.has(item.en) && (
+                <span data-testid="key-point-misconception" className="ml-1 text-xs font-semibold text-red-700">
+                  {language === 'vi' ? '(có dấu hiệu nói chưa đúng, nên ôn lại)' : '(possible misconception, worth reviewing)'}
+                </span>
+              )}
             </span>
           </li>
         ))}

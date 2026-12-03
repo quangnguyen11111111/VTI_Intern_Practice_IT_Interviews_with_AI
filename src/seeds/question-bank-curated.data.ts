@@ -5,12 +5,16 @@
  * ← Được dùng bởi: seeds/question-bank-curated.seed.ts (ghi vào QuestionBankItem, PUBLISHED),
  *   scripts/apply-curated-question-bank.ts (áp vào DB đang có mà không xoá sạch).
  * Ý chính (keyPoints) được dùng ở 2 chỗ:
- *   1) conversation/AnswerAssessor (0 token): câu trả lời "trúng" ý chính khi chứa một alias → quyết định hỏi
- *      nối tiếp / đổi độ khó; 2) prompt chấm điểm: AI chấm theo các ý chính này (rubric).
+ *   1) conversation/AnswerAssessor (0 token): câu trả lời "trúng" ý chính khi có alias kèm ngữ cảnh trong cùng
+ *      mệnh đề (F-01) → quyết định hỏi nối tiếp / đổi độ khó; trúng "phát biểu sai hay gặp" (misconceptions, file
+ *      question-bank-misconceptions.data.ts) thì ý đó không tính; 2) prompt chấm điểm: AI chấm theo các ý chính này (rubric).
+ * Alias nên có cả cách nói tự nhiên của sinh viên ("vẽ lại", "không được thay"), không chỉ thuật ngữ (F-01, 30/11/2026).
  * Quy tắc viết alias: là THUẬT NGỮ người trả lời phải tự đưa ra (không lặp từ đã có trong câu hỏi), viết được
  *   không dấu hoặc có dấu (normalize bỏ dấu), dài ≥ 3 ký tự sau khi bỏ ký tự đặc biệt.
  * Trạng thái: CHỜ CHỦ DỰ ÁN DUYỆT nội dung chuyên môn (xem docs/nhat-ky-cai-tien-sau-danh-gia.md mục C2).
  */
+
+import { CURATED_MISCONCEPTIONS } from './question-bank-misconceptions.data';
 
 export type CuratedRole = 'FRONTEND_DEVELOPER' | 'BACKEND_DEVELOPER' | 'QA_ENGINEER';
 export type CuratedLevel = 'FRESHER' | 'JUNIOR' | 'SENIOR';
@@ -21,6 +25,18 @@ export interface CuratedKeyPoint {
   vi: string;
   weight: number;
   aliases: string[];
+  // F-01 (30/11/2026): phat bieu SAI hay gap (gop tu question-bank-misconceptions.data.ts luc export).
+  misconceptions?: string[];
+}
+
+// F-06 (30/11/2026): moi cau noi tiep ghi ro no nham vao dau. So 1..3 = y chinh (KP-1..KP-3) ma cau nay giup
+// ung vien bo sung khi con thieu (GAP); 'DEEPEN' = cau dao sau vuot ra ngoai 3 y chinh, chi hoi khi tra loi STRONG.
+export type CuratedFollowUpTarget = 1 | 2 | 3 | 'DEEPEN';
+
+export interface CuratedFollowUp {
+  en: string;
+  vi: string;
+  target: CuratedFollowUpTarget;
 }
 
 export interface CuratedQuestion {
@@ -36,14 +52,14 @@ export interface CuratedQuestion {
   en: string;
   vi: string;
   keyPoints: CuratedKeyPoint[];
-  followUps: [{ en: string; vi: string }, { en: string; vi: string }];
+  followUps: [CuratedFollowUp, CuratedFollowUp];
   answer: { en: string; vi: string };
 }
 
-const kp = (en: string, vi: string, weight: number, aliases: string[]): CuratedKeyPoint => ({ en, vi, weight, aliases });
-const fu = (en: string, vi: string) => ({ en, vi });
+const kp = (en: string, vi: string, weight: number, aliases: string[]): CuratedKeyPoint => ({ en, vi, weight, aliases, misconceptions: [] });
+const fu = (en: string, vi: string, target: CuratedFollowUpTarget): CuratedFollowUp => ({ en, vi, target });
 
-export const CURATED_QUESTIONS: CuratedQuestion[] = [
+const RAW_CURATED_QUESTIONS: CuratedQuestion[] = [
   // ───────────────────────────── FRONTEND · FRESHER ─────────────────────────────
   {
     code: 'QC-FE-FRESHER-01', role: 'FRONTEND_DEVELOPER', level: 'FRESHER', tech: 'REACT', skills: ['REACT'],
@@ -52,15 +68,15 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
     vi: 'Props và state trong React khác nhau như thế nào?',
     keyPoints: [
       kp('Props come from the parent and are read-only for the child', 'Props do component cha truyền xuống, component con chỉ đọc', 0.35,
-        ['read only', 'chi doc', 'component cha', 'parent', 'immutable', 'khong duoc sua']),
+        ['read only', 'chi doc', 'component cha', 'parent', 'immutable', 'khong duoc sua', 'khong duoc thay', 'khong duoc doi', 'tham so dau vao', 'passed in']),
       kp('State is owned by the component; updating it triggers a re-render', 'State do chính component quản lý; cập nhật state làm component render lại', 0.4,
-        ['re render', 'render lai', 'setstate', 'usestate', 'cap nhat giao dien']),
+        ['re render', 'render lai', 'setstate', 'usestate', 'cap nhat giao dien', 've lai', 'bo nho rieng', 'tu quan ly', 'render again']),
       kp('Data flows one way; shared data is lifted to a common parent', 'Dữ liệu đi một chiều; dữ liệu dùng chung được đưa lên component cha chung', 0.25,
         ['one way', 'mot chieu', 'top down', 'lifting state', 'lift state', 'cha chung']),
     ],
     followUps: [
-      fu('What happens if a child component modifies a prop directly?', 'Điều gì xảy ra nếu component con sửa trực tiếp một prop?'),
-      fu('Where would you keep a value that two sibling components both need?', 'Một giá trị mà hai component anh em đều cần thì bạn đặt ở đâu?'),
+      fu('What happens if a child component modifies a prop directly?', 'Điều gì xảy ra nếu component con sửa trực tiếp một prop?', 1),
+      fu('Where would you keep a value that two sibling components both need?', 'Một giá trị mà hai component anh em đều cần thì bạn đặt ở đâu?', 3),
     ],
     answer: {
       en: 'Props are inputs passed from a parent; the child treats them as read-only. State is data a component owns and changes over time with setState/useState, and each update re-renders it. Data flows down; when siblings need the same data, lift the state to their nearest common parent and pass it down as props.',
@@ -81,8 +97,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['cleanup', 'unmount', 'return function', 'huy dang ky', 'clearinterval', 'removeeventlistener', 'don dep']),
     ],
     followUps: [
-      fu('What bug appears if you forget to list a value you use inside the effect?', 'Lỗi gì xảy ra nếu bạn quên liệt kê một giá trị được dùng bên trong effect?'),
-      fu('Give an example where the cleanup function is required.', 'Hãy cho một ví dụ bắt buộc phải có hàm cleanup.'),
+      fu('What bug appears if you forget to list a value you use inside the effect?', 'Lỗi gì xảy ra nếu bạn quên liệt kê một giá trị được dùng bên trong effect?', 2),
+      fu('Give an example where the cleanup function is required.', 'Hãy cho một ví dụ bắt buộc phải có hàm cleanup.', 3),
     ],
     answer: {
       en: 'useEffect runs side effects after React commits a render. With [] it runs once after mount; with [a, b] it re-runs when a or b change; without an array it runs after every render. Missing a dependency causes stale values (stale closure). The function it returns is the cleanup: it runs before the next effect and on unmount, e.g. clearInterval or removeEventListener to avoid leaks.',
@@ -96,15 +112,15 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
     vi: 'Vì sao React cần key khi render danh sách, và vì sao dùng chỉ số (index) của mảng làm key lại rủi ro?',
     keyPoints: [
       kp('Keys let React identify items between renders during reconciliation', 'Key giúp React nhận ra từng phần tử giữa các lần render khi so sánh (reconciliation)', 0.35,
-        ['reconciliation', 'diff', 'identity', 'dinh danh', 'nhan dien', 'so sanh']),
+        ['reconciliation', 'diff', 'identity', 'dinh danh', 'nhan dien', 'so sanh', 'cay cu', 'cay moi', 'phan tu nao', 'which item']),
       kp('Index keys break when items are inserted, removed or reordered: state and inputs attach to the wrong item', 'Key là index sẽ sai khi thêm, xoá hoặc đổi thứ tự: state và ô nhập gắn nhầm phần tử', 0.4,
         ['reorder', 'sap xep lai', 'doi thu tu', 'insert', 'chen', 'xoa phan tu', 'gan nham', 'state bi lan']),
       kp('Use a stable unique id from the data', 'Dùng id ổn định, duy nhất lấy từ dữ liệu', 0.25,
-        ['unique id', 'duy nhat', 'on dinh', 'stable', 'uuid', 'id tu database']),
+        ['unique id', 'duy nhat', 'on dinh', 'stable', 'uuid', 'id tu database', 'id cua ban ghi', 'id tu server', 'khong doi giua', 'id from the data']),
     ],
     followUps: [
-      fu('When is using the index as a key acceptable?', 'Khi nào dùng index làm key là chấp nhận được?'),
-      fu('What would you do if the data has no id field?', 'Nếu dữ liệu không có trường id thì bạn làm gì?'),
+      fu('When is using the index as a key acceptable?', 'Khi nào dùng index làm key là chấp nhận được?', 2),
+      fu('What would you do if the data has no id field?', 'Nếu dữ liệu không có trường id thì bạn làm gì?', 3),
     ],
     answer: {
       en: 'React compares the new and old element trees; keys tell it which item is which. With index keys, inserting at the top shifts every index, so React reuses the wrong DOM nodes and component state (e.g. a typed value appears in the wrong row). Use a stable unique id; index is only safe for static lists that never reorder.',
@@ -125,8 +141,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['useref', 'ref', 'defaultvalue', 'react hook form', 'formik', 'dom giu gia tri']),
     ],
     followUps: [
-      fu('Why might a large form with many controlled inputs feel slow?', 'Vì sao một form lớn với nhiều input controlled có thể bị chậm?'),
-      fu('How would you show an error message under a field?', 'Bạn hiện thông báo lỗi dưới một ô nhập như thế nào?'),
+      fu('Why might a large form with many controlled inputs feel slow?', 'Vì sao một form lớn với nhiều input controlled có thể bị chậm?', 3),
+      fu('How would you show an error message under a field?', 'Bạn hiện thông báo lỗi dưới một ô nhập như thế nào?', 2),
     ],
     answer: {
       en: 'A controlled input binds value to state and updates it in onChange, so React state is the single source of truth and validation/formatting is straightforward. An uncontrolled input lets the DOM hold the value (defaultValue + ref) and you read it on submit. Large forms re-render on every keystroke when controlled, so libraries like react-hook-form use uncontrolled inputs with refs.',
@@ -140,15 +156,15 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
     vi: 'let, const và var trong JavaScript khác nhau như thế nào?',
     keyPoints: [
       kp('var is function-scoped; let and const are block-scoped', 'var có phạm vi hàm; let và const có phạm vi khối', 0.4,
-        ['block scope', 'pham vi khoi', 'function scope', 'pham vi ham', 'trong dau ngoac']),
+        ['block scope', 'pham vi khoi', 'function scope', 'pham vi ham', 'trong dau ngoac', 'ngoac nhon', 'gioi han trong ham', 'curly braces']),
       kp('Hoisting: var is initialised as undefined, let/const are in the temporal dead zone', 'Hoisting: var được khởi tạo undefined, let/const nằm trong temporal dead zone', 0.3,
         ['hoisting', 'temporal dead zone', 'tdz', 'undefined', 'referenceerror']),
       kp('const forbids reassignment but objects it points to can still be mutated', 'const cấm gán lại nhưng object nó trỏ tới vẫn sửa được', 0.3,
-        ['gan lai', 'reassign', 'mutate', 'thay doi thuoc tinh', 'object.freeze', 'push']),
+        ['gan lai', 'reassign', 'mutate', 'thay doi thuoc tinh', 'object.freeze', 'push', 'doi duoc thuoc tinh', 'sua thuoc tinh', 'gan bien', 'gia tri khac']),
     ],
     followUps: [
-      fu('What does this print: for (var i = 0; i < 3; i++) setTimeout(() => console.log(i))? And with let?', 'Đoạn for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)) in ra gì? Nếu dùng let thì sao?'),
-      fu('Which one do you use by default and why?', 'Bạn dùng loại nào mặc định và vì sao?'),
+      fu('What does this print: for (var i = 0; i < 3; i++) setTimeout(() => console.log(i))? And with let?', 'Đoạn for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)) in ra gì? Nếu dùng let thì sao?', 1),
+      fu('Which one do you use by default and why?', 'Bạn dùng loại nào mặc định và vì sao?', 3),
     ],
     answer: {
       en: 'var is scoped to the function and hoisted with value undefined; let and const are scoped to the block and accessing them before declaration throws (temporal dead zone). const prevents reassignment, but an object or array declared with const can still be mutated. Use const by default, let when the value changes, avoid var. Classic example: a loop with var and setTimeout prints 3,3,3; with let it prints 0,1,2.',
@@ -171,8 +187,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['react.memo', 'memo', 'usememo', 'usecallback', 'tach component', 'state xuong', 'colocate']),
     ],
     followUps: [
-      fu('Why can wrapping everything in useMemo make things worse?', 'Vì sao bọc mọi thứ trong useMemo có thể làm tệ hơn?'),
-      fu('How would you render a list of 10,000 rows smoothly?', 'Bạn render mượt một danh sách 10.000 dòng như thế nào?'),
+      fu('Why can wrapping everything in useMemo make things worse?', 'Vì sao bọc mọi thứ trong useMemo có thể làm tệ hơn?', 'DEEPEN'),
+      fu('How would you render a list of 10,000 rows smoothly?', 'Bạn render mượt một danh sách 10.000 dòng như thế nào?', 'DEEPEN'),
     ],
     answer: {
       en: 'Measure with the Profiler to see which components render and why. Common causes are props that are new objects/functions on every render, a parent re-rendering everything below it, or a context value that changes often. Fix by memoising the child (React.memo) together with stable props (useMemo/useCallback), keeping state close to where it is used, or splitting the component. Memoisation has a cost, so apply it where the profiler shows a problem; for huge lists use virtualisation.',
@@ -193,8 +209,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['selector', 'middleware', 'devtools', 'store', 'redux toolkit', 'subscribe']),
     ],
     followUps: [
-      fu('Is data fetched from the server "state" you should put in Redux?', 'Dữ liệu lấy từ server có nên coi là state và đưa vào Redux không?'),
-      fu('How do you avoid re-rendering every consumer of a Context?', 'Làm sao tránh việc mọi component dùng Context đều render lại?'),
+      fu('Is data fetched from the server "state" you should put in Redux?', 'Dữ liệu lấy từ server có nên coi là state và đưa vào Redux không?', 'DEEPEN'),
+      fu('How do you avoid re-rendering every consumer of a Context?', 'Làm sao tránh việc mọi component dùng Context đều render lại?', 2),
     ],
     answer: {
       en: 'Start simple: keep state local and lift it to the nearest common parent when siblings need it. Context removes prop drilling for app-wide values that rarely change, but every consumer re-renders when the value changes, so split contexts or memoise the value. A store (Redux Toolkit, Zustand) is worth it for complex shared client state with frequent updates, because components subscribe to just the slice they select. Server data is usually better handled by a cache library (TanStack Query) than a global store.',
@@ -215,8 +231,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['react query', 'tanstack', 'swr', 'cache', 'retry', 'thu lai', 'dedupe']),
     ],
     followUps: [
-      fu('A user types in a search box and results flicker between old and new queries. Why, and how do you fix it?', 'Người dùng gõ vào ô tìm kiếm và kết quả nhấp nháy giữa truy vấn cũ và mới. Vì sao, sửa thế nào?'),
-      fu('How do you avoid calling the API on every keystroke?', 'Làm sao tránh gọi API sau mỗi lần gõ phím?'),
+      fu('A user types in a search box and results flicker between old and new queries. Why, and how do you fix it?', 'Người dùng gõ vào ô tìm kiếm và kết quả nhấp nháy giữa truy vấn cũ và mới. Vì sao, sửa thế nào?', 2),
+      fu('How do you avoid calling the API on every keystroke?', 'Làm sao tránh gọi API sau mỗi lần gõ phím?', 'DEEPEN'),
     ],
     answer: {
       en: 'Keep explicit states (loading / error / success) and show a skeleton, an error with retry, or the data. In useEffect, start the request and in the cleanup abort it with AbortController (or set an ignore flag) so a slower old response cannot overwrite the newer one. Debounce search input. In real projects TanStack Query or SWR handles caching, retries, deduplication and stale data for you.',
@@ -237,8 +253,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['macrotask', 'task queue', 'callback queue', 'toi thieu', 'khong phai ngay lap tuc', 'sau microtask']),
     ],
     followUps: [
-      fu('Why can a long loop freeze the page even though JavaScript is asynchronous?', 'Vì sao một vòng lặp dài có thể làm treo trang dù JavaScript là bất đồng bộ?'),
-      fu('What is the output order of: log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4)?', 'Thứ tự in của: log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4) là gì?'),
+      fu('Why can a long loop freeze the page even though JavaScript is asynchronous?', 'Vì sao một vòng lặp dài có thể làm treo trang dù JavaScript là bất đồng bộ?', 1),
+      fu('What is the output order of: log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4)?', 'Thứ tự in của: log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4) là gì?', 2),
     ],
     answer: {
       en: 'JavaScript runs on one thread. The engine first finishes the synchronous code on the call stack. Then it drains the microtask queue (Promise then/catch, queueMicrotask) completely, and only then takes the next macrotask (setTimeout, I/O, UI events). So the Promise callback runs before setTimeout(fn, 0); the example prints 1, 4, 3, 2. A long synchronous loop blocks the stack, so nothing else, including rendering, can run.',
@@ -259,8 +275,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['ban phim', 'keyboard', 'focus', 'tuong phan', 'contrast', 'screen reader', 'trinh doc man hinh', 'lighthouse']),
     ],
     followUps: [
-      fu('Why is a clickable div worse than a button?', 'Vì sao một thẻ div bấm được lại kém hơn một button?'),
-      fu('How would you check accessibility before release?', 'Bạn kiểm tra khả năng truy cập (accessibility) trước khi phát hành như thế nào?'),
+      fu('Why is a clickable div worse than a button?', 'Vì sao một thẻ div bấm được lại kém hơn một button?', 2),
+      fu('How would you check accessibility before release?', 'Bạn kiểm tra khả năng truy cập (accessibility) trước khi phát hành như thế nào?', 3),
     ],
     answer: {
       en: 'Design mobile-first with flexible layouts (flexbox/grid), media queries at content breakpoints, relative units and a correct viewport meta tag. Use semantic elements: a real button is focusable and works with Enter/Space, a div is not. Give images alt text, inputs labels, keep heading order, add ARIA only to fill gaps. Make everything reachable by keyboard with a visible focus style and enough contrast, then verify with Lighthouse/axe and a screen reader.',
@@ -283,8 +299,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['eslint', 'type check', 'typescript', 'codeowners', 'code owner', 'github actions', 'pipeline']),
     ],
     followUps: [
-      fu('When are micro-frontends not worth the cost?', 'Khi nào micro-frontend không đáng với chi phí bỏ ra?'),
-      fu('How do you stop one team from breaking another team\'s page?', 'Làm sao để một team không làm hỏng trang của team khác?'),
+      fu('When are micro-frontends not worth the cost?', 'Khi nào micro-frontend không đáng với chi phí bỏ ra?', 1),
+      fu('How do you stop one team from breaking another team\'s page?', 'Làm sao để một team không làm hỏng trang của team khác?', 3),
     ],
     answer: {
       en: 'Organise code by domain features with clear public interfaces, usually in a monorepo (Nx/Turborepo) so shared code and atomic changes are easy. Micro-frontends give independent deploys but add runtime cost, duplicated dependencies and UX inconsistency, so use them only when team autonomy truly requires it. Share a design system (documented in Storybook) and generate typed API clients from OpenAPI. Protect boundaries with lint rules, type checks, tests per package and CODEOWNERS reviews in CI.',
@@ -305,8 +321,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['webp', 'avif', 'preload', 'srcset', 'ssr', 'cdn', 'fetchpriority', 'nen anh']),
     ],
     followUps: [
-      fu('Lighthouse shows 90 but real users still see slow loads. Why?', 'Lighthouse báo 90 điểm nhưng người dùng thật vẫn thấy chậm. Vì sao?'),
-      fu('How do you stop the page from getting slow again after you fix it?', 'Làm sao để trang không chậm trở lại sau khi đã sửa?'),
+      fu('Lighthouse shows 90 but real users still see slow loads. Why?', 'Lighthouse báo 90 điểm nhưng người dùng thật vẫn thấy chậm. Vì sao?', 1),
+      fu('How do you stop the page from getting slow again after you fix it?', 'Làm sao để trang không chậm trở lại sau khi đã sửa?', 'DEEPEN'),
     ],
     answer: {
       en: 'Confirm with field data (CrUX/RUM) and use Lighthouse or the Performance panel to see which element is the LCP and what delays it: server response, render-blocking JS/CSS, or a large hero image. Reduce JavaScript on the critical path (route-level code splitting, lazy load below-the-fold widgets, analyse the bundle). Serve the hero image in AVIF/WebP at the right size with srcset, preload it or set fetchpriority=high, and render the initial HTML on the server or statically behind a CDN. Add a performance budget to CI to prevent regressions.',
@@ -327,8 +343,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['ssg', 'isr', 'revalidate', 'build time', 'cdn', 'dung san', 'pre render']),
     ],
     followUps: [
-      fu('What is a hydration mismatch and how do you avoid it?', 'Hydration mismatch là gì và tránh như thế nào?'),
-      fu('Which strategy would you use for a product page with prices that change every minute?', 'Bạn dùng cách nào cho trang sản phẩm có giá thay đổi mỗi phút?'),
+      fu('What is a hydration mismatch and how do you avoid it?', 'Hydration mismatch là gì và tránh như thế nào?', 2),
+      fu('Which strategy would you use for a product page with prices that change every minute?', 'Bạn dùng cách nào cho trang sản phẩm có giá thay đổi mỗi phút?', 3),
     ],
     answer: {
       en: 'CSR sends a JS bundle that renders in the browser: great for dashboards behind login, poor for first paint and SEO. SSR renders HTML on each request, so content and SEO are good, but every request costs server time and the page must hydrate (and server and client output must match). SSG/ISR builds pages ahead of time and serves them from a CDN, revalidating on a schedule or on demand; best for content that changes rarely. Real apps mix them per route: static marketing pages, SSR or ISR with short revalidation for product pages, CSR for interactive private areas.',
@@ -349,8 +365,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['csrf', 'samesite', 'refresh token', 'rotation', 'xoay vong', 'het han', 'short lived']),
     ],
     followUps: [
-      fu('React escapes text by default. Where can XSS still happen in a React app?', 'React tự escape văn bản. Vậy XSS vẫn có thể xảy ra ở đâu trong ứng dụng React?'),
-      fu('What does a strict CSP block, and what can it break?', 'CSP chặt chẽ chặn được gì, và có thể làm hỏng gì?'),
+      fu('React escapes text by default. Where can XSS still happen in a React app?', 'React tự escape văn bản. Vậy XSS vẫn có thể xảy ra ở đâu trong ứng dụng React?', 1),
+      fu('What does a strict CSP block, and what can it break?', 'CSP chặt chẽ chặn được gì, và có thể làm hỏng gì?', 'DEEPEN'),
     ],
     answer: {
       en: 'React escapes interpolated text, but XSS still appears through dangerouslySetInnerHTML, javascript: URLs in href, third-party scripts and server-rendered data. Avoid raw HTML, sanitise with DOMPurify when needed, validate URLs and add a CSP that blocks inline and unknown scripts. Tokens in localStorage are readable by any injected script; an HttpOnly, Secure cookie is not, but then requests carry it automatically, so use SameSite=Lax/Strict plus CSRF tokens for state-changing calls. Keep access tokens short-lived and rotate refresh tokens, detecting reuse.',
@@ -371,8 +387,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['visual regression', 'monitoring', 'sentry', 'rollback', 'quay lai', 'e2e test']),
     ],
     followUps: [
-      fu('A third-party library you depend on does not support the new version yet. What are your options?', 'Một thư viện bên thứ ba bạn đang dùng chưa hỗ trợ phiên bản mới. Bạn có những lựa chọn nào?'),
-      fu('How do you convince the product owner to give time for this upgrade?', 'Bạn thuyết phục product owner dành thời gian cho việc nâng cấp này như thế nào?'),
+      fu('A third-party library you depend on does not support the new version yet. What are your options?', 'Một thư viện bên thứ ba bạn đang dùng chưa hỗ trợ phiên bản mới. Bạn có những lựa chọn nào?', 2),
+      fu('How do you convince the product owner to give time for this upgrade?', 'Bạn thuyết phục product owner dành thời gian cho việc nâng cấp này như thế nào?', 'DEEPEN'),
     ],
     answer: {
       en: 'Read the changelog and migration guide, fix deprecation warnings on the current version first, and run official codemods. Inventory third-party libraries that pin the old version and plan replacements or forks. Upgrade in small, reviewable steps behind compatibility layers, release to a canary group and watch error rates in Sentry. Rely on unit, E2E and visual regression tests, and keep a rollback path. Justify the work with security fixes, performance and the cost of falling further behind.',
@@ -395,8 +411,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['idempotent', 'goi nhieu lan', 'cung ket qua', 'lap lai', 'trung lap']),
     ],
     followUps: [
-      fu('A user double-clicks "Pay" and two POST requests arrive. How do you avoid charging twice?', 'Người dùng bấm "Thanh toán" hai lần, có hai request POST tới. Làm sao tránh trừ tiền hai lần?'),
-      fu('Which status code do you return after creating a resource?', 'Sau khi tạo tài nguyên thành công bạn trả mã trạng thái nào?'),
+      fu('A user double-clicks "Pay" and two POST requests arrive. How do you avoid charging twice?', 'Người dùng bấm "Thanh toán" hai lần, có hai request POST tới. Làm sao tránh trừ tiền hai lần?', 3),
+      fu('Which status code do you return after creating a resource?', 'Sau khi tạo tài nguyên thành công bạn trả mã trạng thái nào?', 'DEEPEN'),
     ],
     answer: {
       en: 'GET retrieves data and is safe. POST creates a resource or triggers an action. PUT replaces the whole resource at a known URL, PATCH changes only some fields, DELETE removes it. GET, PUT and DELETE are idempotent: repeating them leaves the same state. POST is not, so duplicate submissions need protection such as an Idempotency-Key header checked by the server. A successful create usually returns 201 with the new resource or its location.',
@@ -417,8 +433,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['loi server', 'server error', 'stack trace', 'internal', 'khong lo thong tin']),
     ],
     followUps: [
-      fu('A user tries to view another user\'s order. Do you return 403 or 404, and why?', 'Người dùng xem đơn hàng của người khác. Bạn trả 403 hay 404, vì sao?'),
-      fu('Which code fits "too many requests"?', 'Mã nào phù hợp cho trường hợp "gửi quá nhiều request"?'),
+      fu('A user tries to view another user\'s order. Do you return 403 or 404, and why?', 'Người dùng xem đơn hàng của người khác. Bạn trả 403 hay 404, vì sao?', 2),
+      fu('Which code fits "too many requests"?', 'Mã nào phù hợp cho trường hợp "gửi quá nhiều request"?', 'DEEPEN'),
     ],
     answer: {
       en: '200 OK and 201 Created are successes. 400 means the request is malformed or fails validation; 401 means the client is not authenticated (missing or invalid token); 403 means it is authenticated but lacks permission; 404 means the resource does not exist. Some APIs return 404 instead of 403 to avoid revealing that a resource exists. 5xx are server faults: log the details internally and return a generic message. 429 is for rate limiting.',
@@ -439,8 +455,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['worker thread', 'worker threads', 'job queue', 'hang doi', 'child process', 'bullmq']),
     ],
     followUps: [
-      fu('How would you resize uploaded images in a Node.js API without slowing down other requests?', 'Bạn resize ảnh người dùng tải lên trong API Node.js thế nào để không làm chậm các request khác?'),
-      fu('How can you detect that the event loop is being blocked in production?', 'Làm sao phát hiện event loop đang bị nghẽn khi chạy thật?'),
+      fu('How would you resize uploaded images in a Node.js API without slowing down other requests?', 'Bạn resize ảnh người dùng tải lên trong API Node.js thế nào để không làm chậm các request khác?', 3),
+      fu('How can you detect that the event loop is being blocked in production?', 'Làm sao phát hiện event loop đang bị nghẽn khi chạy thật?', 'DEEPEN'),
     ],
     answer: {
       en: 'Node.js runs your JavaScript on one thread; network and file I/O are delegated to the OS and libuv, and their callbacks are queued back onto the event loop. That is why one process can serve many concurrent connections. But any long synchronous work (fs.readFileSync, parsing a huge JSON, a CPU-heavy loop, image processing) holds the thread and every other request waits. Use async APIs, move CPU work to worker_threads or a background queue, and monitor event loop lag.',
@@ -461,8 +477,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['b tree', 'btree', 'tim kiem nhanh', 'ghi cham', 'dung luong', 'write cost', 'insert cham']),
     ],
     followUps: [
-      fu('What happens when you delete a customer who still has orders?', 'Điều gì xảy ra khi bạn xoá một khách hàng vẫn còn đơn hàng?'),
-      fu('Why not add an index on every column?', 'Vì sao không thêm index cho mọi cột?'),
+      fu('What happens when you delete a customer who still has orders?', 'Điều gì xảy ra khi bạn xoá một khách hàng vẫn còn đơn hàng?', 2),
+      fu('Why not add an index on every column?', 'Vì sao không thêm index cho mọi cột?', 3),
     ],
     answer: {
       en: 'A primary key is the unique, non-null identifier of a row. A foreign key is a column that must match a primary (or unique) key in another table, so the database rejects orphan rows; ON DELETE CASCADE / RESTRICT decides what happens when the parent is removed. An index (usually a B-tree) lets the database find rows without scanning the whole table, but each index takes space and must be updated on every insert/update, so index columns you filter, join or sort on.',
@@ -483,8 +499,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['least privilege', 'quyen toi thieu', 'validate', 'kiem tra dau vao', 'whitelist', 'allowlist']),
     ],
     followUps: [
-      fu('Can an ORM still be vulnerable to SQL injection? When?', 'Dùng ORM vẫn có thể bị SQL injection không? Khi nào?'),
-      fu('How do you safely let users choose the sort column?', 'Làm sao cho người dùng chọn cột sắp xếp một cách an toàn?'),
+      fu('Can an ORM still be vulnerable to SQL injection? When?', 'Dùng ORM vẫn có thể bị SQL injection không? Khi nào?', 2),
+      fu('How do you safely let users choose the sort column?', 'Làm sao cho người dùng chọn cột sắp xếp một cách an toàn?', 'DEEPEN'),
     ],
     answer: {
       en: 'SQL injection happens when user input is concatenated into a query, e.g. WHERE name = \'\' OR 1=1 --, so the attacker changes the query itself. Always send values as parameters (placeholders like $1 in pg, or ORM query builders) so the database treats them as data. ORMs are still vulnerable through raw queries with string interpolation. Identifiers like sort columns cannot be parameters, so map them through an allowlist. Also run the app with a least-privilege DB account and validate input.',
@@ -507,8 +523,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['for update', 'pessimistic', 'row lock', 'khoa dong', 'transaction']),
     ],
     followUps: [
-      fu('With optimistic locking, what should the UI do when the save is rejected?', 'Với khoá lạc quan, giao diện nên làm gì khi lưu bị từ chối?'),
-      fu('When is pessimistic locking a bad idea?', 'Khi nào khoá bi quan là lựa chọn tồi?'),
+      fu('With optimistic locking, what should the UI do when the save is rejected?', 'Với khoá lạc quan, giao diện nên làm gì khi lưu bị từ chối?', 2),
+      fu('When is pessimistic locking a bad idea?', 'Khi nào khoá bi quan là lựa chọn tồi?', 3),
     ],
     answer: {
       en: 'Both users read version 5, both write, and the second write overwrites the first: a lost update. With optimistic locking each row has a version; UPDATE ... SET ..., version = version + 1 WHERE id = ? AND version = 5 affects zero rows if someone else saved first, and the API returns 409 so the client can reload or merge. Pessimistic locking (SELECT ... FOR UPDATE in a transaction) blocks others until commit; it suits short, high-contention operations like stock counters, but long-held locks hurt throughput and can deadlock.',
@@ -529,8 +545,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['durability', 'commit', 'write ahead log', 'wal', 'crash', 'mat dien']),
     ],
     followUps: [
-      fu('Give an example of a bug that happens at READ COMMITTED but not at SERIALIZABLE.', 'Cho ví dụ một lỗi xảy ra ở mức READ COMMITTED nhưng không xảy ra ở SERIALIZABLE.'),
-      fu('Why should you avoid calling an external payment API inside a database transaction?', 'Vì sao không nên gọi API thanh toán bên ngoài bên trong một transaction database?'),
+      fu('Give an example of a bug that happens at READ COMMITTED but not at SERIALIZABLE.', 'Cho ví dụ một lỗi xảy ra ở mức READ COMMITTED nhưng không xảy ra ở SERIALIZABLE.', 2),
+      fu('Why should you avoid calling an external payment API inside a database transaction?', 'Vì sao không nên gọi API thanh toán bên ngoài bên trong một transaction database?', 'DEEPEN'),
     ],
     answer: {
       en: 'Atomicity: a transfer that debits one account and credits another either fully happens or is rolled back. Consistency: constraints (foreign keys, checks) are never left violated. Isolation: concurrent transactions do not see each other\'s partial work; the level (Read Committed, Repeatable Read, Serializable) trades anomalies such as non-repeatable or phantom reads for throughput. Durability: after commit the change is in the write-ahead log and survives a crash. A transaction does not cover side effects outside the database, so do not call external services inside it.',
@@ -551,8 +567,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['eager loading', 'chi lay cot can', 'pagination', 'phan trang', 'keyset', 'offset', 'limit']),
     ],
     followUps: [
-      fu('You added an index but the planner still does a sequential scan. Why might that be?', 'Bạn đã thêm index nhưng database vẫn quét tuần tự. Có thể vì sao?'),
-      fu('Why does OFFSET 100000 get slow, and what is the alternative?', 'Vì sao OFFSET 100000 lại chậm, và cách thay thế là gì?'),
+      fu('You added an index but the planner still does a sequential scan. Why might that be?', 'Bạn đã thêm index nhưng database vẫn quét tuần tự. Có thể vì sao?', 2),
+      fu('Why does OFFSET 100000 get slow, and what is the alternative?', 'Vì sao OFFSET 100000 lại chậm, và cách thay thế là gì?', 3),
     ],
     answer: {
       en: 'Reproduce with real parameters and run EXPLAIN ANALYZE: look for Seq Scan on big tables, sorts spilling to disk, and estimated vs actual rows (stale statistics need ANALYZE). Create an index that matches the query, e.g. a composite (user_id, created_at) for WHERE user_id = ? ORDER BY created_at; column order and selectivity matter, and a function on the column prevents index use. Also fix the application: remove N+1 loops, select only needed columns, and replace large OFFSET with keyset pagination (WHERE created_at < last_seen).',
@@ -573,8 +589,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['base64', 'khong ma hoa', 'payload', 'secret', 'https', 'nhay cam', 'alg none']),
     ],
     followUps: [
-      fu('A user changes their password. How do you log out their other devices?', 'Người dùng đổi mật khẩu. Bạn đăng xuất các thiết bị khác của họ như thế nào?'),
-      fu('What should you do if a refresh token is used twice?', 'Bạn nên làm gì nếu một refresh token bị dùng hai lần?'),
+      fu('A user changes their password. How do you log out their other devices?', 'Người dùng đổi mật khẩu. Bạn đăng xuất các thiết bị khác của họ như thế nào?', 2),
+      fu('What should you do if a refresh token is used twice?', 'Bạn nên làm gì nếu một refresh token bị dùng hai lần?', 'DEEPEN'),
     ],
     answer: {
       en: 'After checking the password (bcrypt), the server signs an access token (sub, role, exp) with a secret or private key; middleware verifies the signature, algorithm and expiry on each request. Because a valid JWT keeps working until it expires, keep access tokens short (minutes) and issue a refresh token stored server-side (hashed) that is rotated on use; reuse of an old refresh token signals theft, so revoke the whole family. A credential/version counter in the user record lets you invalidate tokens after a password change. The payload is readable by anyone, so never put secrets in it, and always use HTTPS.',
@@ -595,8 +611,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['structured', 'json log', 'request id', 'correlation id', 'pino', 'winston', 'du lieu ca nhan', 'pii']),
     ],
     followUps: [
-      fu('How do you make sure errors thrown inside async route handlers reach your error middleware?', 'Làm sao để lỗi ném ra trong route handler bất đồng bộ tới được middleware xử lý lỗi?'),
-      fu('Which errors should be logged as warnings and which as errors?', 'Lỗi nào nên ghi mức warning, lỗi nào nên ghi mức error?'),
+      fu('How do you make sure errors thrown inside async route handlers reach your error middleware?', 'Làm sao để lỗi ném ra trong route handler bất đồng bộ tới được middleware xử lý lỗi?', 1),
+      fu('Which errors should be logged as warnings and which as errors?', 'Lỗi nào nên ghi mức warning, lỗi nào nên ghi mức error?', 3),
     ],
     answer: {
       en: 'Throw typed errors (e.g. AppError(message, status, code)) from services, wrap async handlers (or use Express 5 which forwards rejected promises) so they reach one error middleware at the end of the chain. That middleware maps known errors to their status and a stable JSON shape { success, message, code }, and turns unknown errors into a generic 500 without stack traces. Log structured JSON with a request id added by an early middleware, warn for expected client errors (4xx), error for 5xx, and redact tokens, passwords and personal data.',
@@ -619,8 +635,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['at least once', 'it nhat mot lan', 'idempotent', 'dedupe', 'loc trung', 'idempotency key']),
     ],
     followUps: [
-      fu('Why is "exactly once" delivery impossible over a network, and what do we do instead?', 'Vì sao không thể giao "đúng một lần" qua mạng, và người ta làm gì thay thế?'),
-      fu('The email provider is down for an hour. What happens in your design?', 'Nhà cung cấp email sập một giờ. Trong thiết kế của bạn chuyện gì xảy ra?'),
+      fu('Why is "exactly once" delivery impossible over a network, and what do we do instead?', 'Vì sao không thể giao "đúng một lần" qua mạng, và người ta làm gì thay thế?', 3),
+      fu('The email provider is down for an hour. What happens in your design?', 'Nhà cung cấp email sập một giờ. Trong thiết kế của bạn chuyện gì xảy ra?', 2),
     ],
     answer: {
       en: 'Calling the email API inside or right after the DB transaction can lose the email (crash after commit) or send it for a payment that rolled back. Instead, insert an outbox row in the same transaction as the payment. A dispatcher reads pending outbox rows and publishes them to a queue; a worker sends the email, retrying with exponential backoff and jitter, and moves poison messages to a dead-letter queue for inspection. Networks only give at-least-once delivery, so the worker records processed event ids (or passes an idempotency key to the provider) to make duplicates harmless: effectively-once.',
@@ -641,8 +657,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['stampede', 'thundering herd', 'jitter', 'coalesc', 'stale', 'du lieu cu', 'mutex']),
     ],
     followUps: [
-      fu('How do you cache data that differs per user without leaking it to others?', 'Bạn cache dữ liệu khác nhau theo từng người dùng thế nào để không lộ sang người khác?'),
-      fu('What would you monitor to know the cache is helping?', 'Bạn theo dõi chỉ số gì để biết cache đang có ích?'),
+      fu('How do you cache data that differs per user without leaking it to others?', 'Bạn cache dữ liệu khác nhau theo từng người dùng thế nào để không lộ sang người khác?', 'DEEPEN'),
+      fu('What would you monitor to know the cache is helping?', 'Bạn theo dõi chỉ số gì để biết cache đang có ích?', 'DEEPEN'),
     ],
     answer: {
       en: 'Use cache-aside: look up Redis by a well-designed key (include tenant/user and query parameters), on miss read the DB and SET with a TTL. On writes, delete the affected keys after the DB commit (or update them, or publish an event other instances listen to). When a hot key expires, many requests can hit the DB at once; prevent it with a short lock or single-flight per key, early refresh, and random jitter on TTLs. Decide how stale data may be per use case, and monitor hit ratio, latency and DB load.',
@@ -663,8 +679,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['circuit breaker', 'rate limit', 'load shedding', 'scale out', 'autoscal', 'backpressure', 'hang doi']),
     ],
     followUps: [
-      fu('Adding more API instances made it worse. What could explain that?', 'Thêm instance API lại làm tình hình tệ hơn. Điều gì có thể giải thích?'),
-      fu('How do you make sure one slow dependency does not take down the whole API?', 'Làm sao để một dịch vụ phụ thuộc chậm không kéo sập cả API?'),
+      fu('Adding more API instances made it worse. What could explain that?', 'Thêm instance API lại làm tình hình tệ hơn. Điều gì có thể giải thích?', 2),
+      fu('How do you make sure one slow dependency does not take down the whole API?', 'Làm sao để một dịch vụ phụ thuộc chậm không kéo sập cả API?', 3),
     ],
     answer: {
       en: 'Look at p95/p99 latency, error rate and saturation (CPU, memory, DB connections, event loop lag) and use traces to see where request time goes. Typical culprits: exhausted DB pool waiting on slow queries, a slow external API without timeouts, or CPU work blocking Node. Scaling out can make it worse if every new instance opens more DB connections. Stabilise with tight timeouts, circuit breakers and bulkheads around dependencies, rate limiting and load shedding, caching, moving non-critical work to queues, and then fix the root cause (index, query, capacity) and add alerts.',
@@ -685,8 +701,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['database per service', 'du lieu rieng', 'saga', 'eventual consistency', 'nhat quan cuoi', 'observability', 'distributed tracing']),
     ],
     followUps: [
-      fu('How do you keep data consistent across services without a distributed transaction?', 'Làm sao giữ dữ liệu nhất quán giữa các service khi không có transaction phân tán?'),
-      fu('Why might a "modular monolith" be the better first step?', 'Vì sao "modular monolith" có thể là bước đầu tốt hơn?'),
+      fu('How do you keep data consistent across services without a distributed transaction?', 'Làm sao giữ dữ liệu nhất quán giữa các service khi không có transaction phân tán?', 3),
+      fu('Why might a "modular monolith" be the better first step?', 'Vì sao "modular monolith" có thể là bước đầu tốt hơn?', 1),
     ],
     answer: {
       en: 'Split when a part of the system needs independent release cadence, scaling or team ownership, and the organisation can afford the operational cost: network failures, eventual consistency, deployment pipelines, monitoring. Often a modular monolith with enforced boundaries is the better first step. Extract one bounded context at a time using the strangler fig pattern: route its traffic to the new service while the old code still works. Give each service its own data store, communicate through events, coordinate multi-step processes with sagas and compensations, and add tracing and contract tests before going further.',
@@ -707,8 +723,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['tuong thich nguoc', 'backward compatible', 'rollback', 'drop column', 'replication lag', 'tung buoc']),
     ],
     followUps: [
-      fu('Why must the application and the migration be deployed in separate steps?', 'Vì sao ứng dụng và migration phải được triển khai ở các bước riêng?'),
-      fu('How do you know the backfill is not hurting production traffic?', 'Làm sao biết quá trình backfill không làm ảnh hưởng lưu lượng thật?'),
+      fu('Why must the application and the migration be deployed in separate steps?', 'Vì sao ứng dụng và migration phải được triển khai ở các bước riêng?', 3),
+      fu('How do you know the backfill is not hurting production traffic?', 'Làm sao biết quá trình backfill không làm ảnh hưởng lưu lượng thật?', 2),
     ],
     answer: {
       en: 'Changing a column type in place rewrites the table and holds an ACCESS EXCLUSIVE lock, blocking traffic. Use expand-contract: (1) add a nullable new column; (2) deploy code that writes both columns (or a trigger); (3) backfill existing rows in small batches, throttled while watching locks, replication lag and latency; (4) verify, add constraints/indexes concurrently, and switch reads to the new column; (5) in a later release stop writing the old column and drop it. Each step is backward compatible, so the previous app version still works and rollback is possible.',
@@ -731,8 +747,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['chinh ta', 'typo', 'logo', 'trang chu', 'it nguoi dung', 'hiem gap']),
     ],
     followUps: [
-      fu('Who decides the priority of a bug in your team?', 'Trong team, ai quyết định độ ưu tiên của một bug?'),
-      fu('Give an example of a high-severity, low-priority bug.', 'Cho ví dụ một bug severity cao nhưng priority thấp.'),
+      fu('Who decides the priority of a bug in your team?', 'Trong team, ai quyết định độ ưu tiên của một bug?', 2),
+      fu('Give an example of a high-severity, low-priority bug.', 'Cho ví dụ một bug severity cao nhưng priority thấp.', 3),
     ],
     answer: {
       en: 'Severity describes how badly the defect affects the system (crash, data loss, wrong calculation vs cosmetic). Priority describes how soon it must be fixed, decided with the product owner based on business impact and release plans. A misspelled brand name on the home page is low severity but high priority; a crash in a rarely used admin export on an old browser can be high severity but low priority.',
@@ -753,8 +769,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['khoang trang', 'ky tu dac biet', 'special character', 'unicode', 'che mat khau', 'thong bao loi', 'copy paste']),
     ],
     followUps: [
-      fu('Why are the values 7 and 21 more useful than 3 and 50?', 'Vì sao giá trị 7 và 21 hữu ích hơn 3 và 50?'),
-      fu('How would these tests change if the rule also requires a digit?', 'Các test này thay đổi thế nào nếu quy tắc yêu cầu thêm ít nhất một chữ số?'),
+      fu('Why are the values 7 and 21 more useful than 3 and 50?', 'Vì sao giá trị 7 và 21 hữu ích hơn 3 và 50?', 1),
+      fu('How would these tests change if the rule also requires a digit?', 'Các test này thay đổi thế nào nếu quy tắc yêu cầu thêm ít nhất một chữ số?', 2),
     ],
     answer: {
       en: 'Use boundary value analysis: 7 (reject), 8 (accept), 20 (accept), 21 (reject), because off-by-one mistakes happen at the edges. Add equivalence partitions: a typical valid value such as 12 characters, empty input, very long input. Then edge cases: leading/trailing spaces, special and Unicode characters, pasted text, that the field is masked, the error message is clear, and the same rule is enforced on the server, not only in the UI.',
@@ -775,8 +791,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['screenshot', 'anh chup', 'video', 'log', 'console', 'severity', 'muc nghiem trong']),
     ],
     followUps: [
-      fu('A developer says "cannot reproduce". What do you do?', 'Lập trình viên nói "không tái hiện được". Bạn làm gì?'),
-      fu('Should one report contain several bugs? Why?', 'Một report có nên chứa nhiều bug không? Vì sao?'),
+      fu('A developer says "cannot reproduce". What do you do?', 'Lập trình viên nói "không tái hiện được". Bạn làm gì?', 2),
+      fu('Should one report contain several bugs? Why?', 'Một report có nên chứa nhiều bug không? Vì sao?', 'DEEPEN'),
     ],
     answer: {
       en: 'One bug per report. A specific title (what fails, where), numbered steps from a known starting state, the expected and the actual result, and how often it happens. Include environment details (browser and version, device, build, test account and data), and attach evidence: screenshot or short video, console and network logs, request ids. Set severity and suggest priority. If the developer cannot reproduce it, compare environments and data together and add any missing condition.',
@@ -797,8 +813,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['khong bi anh huong', 'side effect', 'tu dong hoa', 'automation', 'chuc nang cu', 'hoi quy', 'automated', 'existing functionality']),
     ],
     followUps: [
-      fu('If time is short, how do you choose what to include in a regression run?', 'Nếu thiếu thời gian, bạn chọn những gì để đưa vào đợt regression?'),
-      fu('Who usually runs smoke tests and when?', 'Ai thường chạy smoke test và vào lúc nào?'),
+      fu('If time is short, how do you choose what to include in a regression run?', 'Nếu thiếu thời gian, bạn chọn những gì để đưa vào đợt regression?', 3),
+      fu('Who usually runs smoke tests and when?', 'Ai thường chạy smoke test và vào lúc nào?', 1),
     ],
     answer: {
       en: 'Smoke testing is a short check on a fresh build that the essential flows (log in, main transaction) work, so it is worth testing further. Retesting re-executes the specific test that failed to confirm the defect is fixed. Regression testing re-checks existing functionality that should not have changed, because fixes and new features often break other areas; it is repeated every release, so it is usually automated and prioritised by risk and recently changed areas.',
@@ -819,8 +835,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['unit test', 'lap trinh vien', 'developer', 'tester', 'kiem thu vien']),
     ],
     followUps: [
-      fu('Does 100% code coverage mean there are no bugs? Why?', '100% code coverage có nghĩa là không còn bug không? Vì sao?'),
-      fu('What is grey-box testing?', 'Kiểm thử hộp xám là gì?'),
+      fu('Does 100% code coverage mean there are no bugs? Why?', '100% code coverage có nghĩa là không còn bug không? Vì sao?', 2),
+      fu('What is grey-box testing?', 'Kiểm thử hộp xám là gì?', 'DEEPEN'),
     ],
     answer: {
       en: 'Black-box testing treats the system as a box: from the requirements, choose inputs and check outputs, e.g. testing a discount rule through the UI or API with boundary values. White-box testing looks inside: tests are designed so every statement or branch executes, e.g. a unit test covering the if/else paths of the discount function. Testers mostly do black-box, developers write white-box unit tests. Full coverage only shows code was executed, not that requirements are right or that edge cases are checked.',
@@ -843,8 +859,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['doc lap', 'independent', 'test data', 'du lieu test', 'thu tu chay', 'reset', 'moi truong']),
     ],
     followUps: [
-      fu('Why is retrying failed tests automatically a dangerous fix?', 'Vì sao tự động chạy lại test fail là cách sửa nguy hiểm?'),
-      fu('How do you track which tests are flaky over time?', 'Bạn theo dõi test nào hay chập chờn theo thời gian như thế nào?'),
+      fu('Why is retrying failed tests automatically a dangerous fix?', 'Vì sao tự động chạy lại test fail là cách sửa nguy hiểm?', 'DEEPEN'),
+      fu('How do you track which tests are flaky over time?', 'Bạn theo dõi test nào hay chập chờn theo thời gian như thế nào?', 'DEEPEN'),
     ],
     answer: {
       en: 'Most flakiness comes from timing: the script acts before the element is ready, so replace Thread.sleep with WebDriverWait and ExpectedConditions (visible, clickable, text present). Next are fragile locators such as long XPaths tied to layout; ask developers for data-testid attributes and keep locators in Page Objects. Finally, tests that share accounts or data, or depend on run order, interfere with each other: create data per test (via API), clean up, and run in isolated environments. Automatic retries hide real problems; quarantine and track flaky tests instead.',
@@ -865,8 +881,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['bien moi truong', 'environment variable', 'collection', 'newman', 'chaining', 'pre request script']),
     ],
     followUps: [
-      fu('How do you test that user A cannot read user B\'s orders?', 'Bạn kiểm tra rằng người dùng A không đọc được đơn hàng của người dùng B như thế nào?'),
-      fu('What else besides correctness would you check for an API?', 'Ngoài tính đúng, bạn còn kiểm tra gì ở một API?'),
+      fu('How do you test that user A cannot read user B\'s orders?', 'Bạn kiểm tra rằng người dùng A không đọc được đơn hàng của người dùng B như thế nào?', 2),
+      fu('What else besides correctness would you check for an API?', 'Ngoài tính đúng, bạn còn kiểm tra gì ở một API?', 'DEEPEN'),
     ],
     answer: {
       en: 'For each endpoint verify the happy path: status code, response time, headers and that the JSON matches the contract (schema assertions in Postman tests). Then negative cases: missing fields, wrong types, boundary values, missing/invalid/expired tokens (401), and authorisation by calling with user A\'s token on user B\'s resource (403/404). Store base URLs and tokens in environment variables, chain requests (create then read then delete), and run the collection with Newman in CI. Also consider idempotency, pagination, rate limits and performance.',
@@ -882,13 +898,13 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
       kp('Each page or component has a class that holds its locators and user actions', 'Mỗi trang hoặc thành phần có một class chứa locator và các thao tác người dùng', 0.35,
         ['class', 'dong goi', 'encapsulat', 'locator', 'phuong thuc', 'method']),
       kp('Tests read like user steps and reuse the same actions', 'Test đọc giống các bước của người dùng và dùng lại được thao tác', 0.3,
-        ['de doc', 'readable', 'tai su dung', 'reuse', 'buoc nguoi dung']),
+        ['de doc', 'readable', 'tai su dung', 'reuse', 'buoc nguoi dung', 'ngon ngu nguoi dung', 'dung chung phuong thuc', 'user terms']),
       kp('When the UI changes you update one place, lowering maintenance cost', 'Khi giao diện đổi chỉ cần sửa một chỗ, giảm chi phí bảo trì', 0.35,
-        ['bao tri', 'maintenance', 'mot cho', 'giao dien thay doi', 'ui thay doi', 'it sua']),
+        ['bao tri', 'maintenance', 'mot cho', 'giao dien thay doi', 'ui thay doi', 'it sua', 'sua mot lan', 'fix it once']),
     ],
     followUps: [
-      fu('Should assertions live inside page objects or in the tests? Why?', 'Lệnh assert nên đặt trong page object hay trong test? Vì sao?'),
-      fu('How would you model a component that appears on many pages, like a header?', 'Bạn mô hình hoá một thành phần xuất hiện trên nhiều trang, như header, như thế nào?'),
+      fu('Should assertions live inside page objects or in the tests? Why?', 'Lệnh assert nên đặt trong page object hay trong test? Vì sao?', 'DEEPEN'),
+      fu('How would you model a component that appears on many pages, like a header?', 'Bạn mô hình hoá một thành phần xuất hiện trên nhiều trang, như header, như thế nào?', 1),
     ],
     answer: {
       en: 'In the Page Object Model each page (or reusable component) is a class that knows its locators and exposes actions like loginPage.login(user, pass) or cart.checkout(). Tests then describe behaviour in user terms instead of raw selectors, and many tests reuse the same methods. When a button\'s locator changes you fix it once in the page object, not in fifty tests. Keep assertions in tests so page objects stay reusable, and model shared parts such as a header as separate component objects.',
@@ -909,8 +925,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['cy.request', 'cy.task', 'seed', 'tao du lieu', 'backend that', 'real backend', 'contract test']),
     ],
     followUps: [
-      fu('What is the risk if every test uses mocked responses?', 'Rủi ro là gì nếu mọi test đều dùng phản hồi giả lập?'),
-      fu('How do you log in quickly in each test without going through the UI?', 'Làm sao đăng nhập nhanh trong mỗi test mà không phải đi qua giao diện?'),
+      fu('What is the risk if every test uses mocked responses?', 'Rủi ro là gì nếu mọi test đều dùng phản hồi giả lập?', 3),
+      fu('How do you log in quickly in each test without going through the UI?', 'Làm sao đăng nhập nhanh trong mỗi test mà không phải đi qua giao diện?', 'DEEPEN'),
     ],
     answer: {
       en: 'For UI behaviour, intercept the API calls with cy.intercept and return fixtures, so tests are fast and deterministic, including error and slow-response cases (delay option). When a real call is needed, give it an alias (.as("getOrders")) and cy.wait("@getOrders") instead of cy.wait(5000); Cypress commands also retry assertions automatically. Prepare state through cy.request or cy.task (seed data, log in via API, cy.session) rather than clicking through the UI. Keep a small set of real end-to-end tests or contract tests so mocks do not drift from the real API.',
@@ -931,8 +947,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['pyramid', 'kim tu thap', 'roi', 'chi phi bao tri', 'unit', 'api test', 'loi ich']),
     ],
     followUps: [
-      fu('Why should most automated tests be at the API or unit level rather than the UI?', 'Vì sao phần lớn test tự động nên ở tầng API hoặc unit thay vì giao diện?'),
-      fu('How do you show the team that automation is paying off?', 'Bạn chứng minh với team rằng tự động hoá đang mang lại lợi ích như thế nào?'),
+      fu('Why should most automated tests be at the API or unit level rather than the UI?', 'Vì sao phần lớn test tự động nên ở tầng API hoặc unit thay vì giao diện?', 3),
+      fu('How do you show the team that automation is paying off?', 'Bạn chứng minh với team rằng tự động hoá đang mang lại lợi ích như thế nào?', 'DEEPEN'),
     ],
     answer: {
       en: 'Start with checks that run often and protect the most value: smoke and regression tests of critical flows (login, checkout), data-driven cases with many input combinations, and stable features. Skip or postpone UI that is still changing, one-off checks and exploratory testing, which needs human judgment. Follow the test pyramid: many fast unit and API tests, fewer UI end-to-end tests, because UI tests are slow and brittle. Estimate ROI as time saved per run times runs, minus the cost of writing and maintaining the tests, and track it.',
@@ -955,8 +971,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['exit criteria', 'tieu chi', 'test data', 'du lieu test', 'staging', 'monitoring', 'giam sat']),
     ],
     followUps: [
-      fu('How do you test what happens when the payment provider\'s webhook arrives twice or late?', 'Bạn kiểm thử thế nào khi webhook của nhà cung cấp thanh toán tới hai lần hoặc tới muộn?'),
-      fu('What would make you block the release?', 'Điều gì khiến bạn chặn việc phát hành?'),
+      fu('How do you test what happens when the payment provider\'s webhook arrives twice or late?', 'Bạn kiểm thử thế nào khi webhook của nhà cung cấp thanh toán tới hai lần hoặc tới muộn?', 1),
+      fu('What would make you block the release?', 'Điều gì khiến bạn chặn việc phát hành?', 3),
     ],
     answer: {
       en: 'Start from risks: wrong amounts, double charges, lost payments, refunds, currency rounding, network timeouts and duplicate or late webhooks, plus security (card data never stored, PCI scope) and fraud limits. Map them to levels: unit tests for calculations, API tests for the payment service including idempotency and webhook handling, contract tests against the provider sandbox, a few end-to-end checkout tests, plus security and load tests. Define test data (sandbox cards for success/decline/3DS), environments, entry/exit criteria (no open critical bugs, reconciliation report matches), and post-release monitoring of payment success rate with alerts.',
@@ -977,8 +993,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['docker', 'container', 'tao du lieu qua api', 'reuse session', 'cache', 'setup nhanh']),
     ],
     followUps: [
-      fu('How do you choose which tests run on every pull request?', 'Bạn chọn những test nào chạy ở mỗi pull request như thế nào?'),
-      fu('Who owns a quarantined test, and when does it come back?', 'Ai chịu trách nhiệm với một test bị cách ly, và khi nào nó được đưa trở lại?'),
+      fu('How do you choose which tests run on every pull request?', 'Bạn chọn những test nào chạy ở mỗi pull request như thế nào?', 2),
+      fu('Who owns a quarantined test, and when does it come back?', 'Ai chịu trách nhiệm với một test bị cách ly, và khi nào nó được đưa trở lại?', 1),
     ],
     answer: {
       en: 'Get data first: duration per test and failure history. Quarantine flaky tests with an owner and a deadline so they stop blocking, and delete or rewrite slow UI tests that only check logic, moving that coverage to API or unit tests. Split the remaining suite across parallel workers (sharding by duration) and select by risk: a fast smoke set tagged for every PR, the full suite nightly or before release. Speed up each test by seeding data through APIs, logging in programmatically and running services in containers. Track the suite duration as a team metric.',
@@ -999,8 +1015,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['jmeter', 'grafana k6', 'gatling', 'cpu', 'bo nho', 'memory', 'diem nghen', 'bottleneck', 'apm']),
     ],
     followUps: [
-      fu('Why is average response time a misleading metric?', 'Vì sao thời gian phản hồi trung bình là chỉ số dễ gây hiểu nhầm?'),
-      fu('The test machine itself hits 100% CPU. What does that mean for your results?', 'Chính máy chạy test bị 100% CPU. Điều đó ảnh hưởng gì tới kết quả?'),
+      fu('Why is average response time a misleading metric?', 'Vì sao thời gian phản hồi trung bình là chỉ số dễ gây hiểu nhầm?', 1),
+      fu('The test machine itself hits 100% CPU. What does that mean for your results?', 'Chính máy chạy test bị 100% CPU. Điều đó ảnh hưởng gì tới kết quả?', 3),
     ],
     answer: {
       en: 'Agree on targets first, e.g. 1,000 RPS sustained with p95 < 300 ms and < 0.1% errors. Model a realistic mix of endpoints and data (think time, cache hit rates, payload sizes) and run in an environment sized like production. Run a load test at target, a stress test beyond it to find the breaking point, a spike test for sudden bursts and a soak test for hours to reveal memory leaks or connection exhaustion. Use k6, JMeter or Gatling from enough load generators (watch their CPU), and correlate with server metrics (CPU, memory, DB pool, GC) to locate bottlenecks. Report percentiles, not averages.',
@@ -1021,8 +1037,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['regression test', 'monitoring', 'giam sat', 'alert', 'canh bao', 'checklist', 'quy trinh']),
     ],
     followUps: [
-      fu('Why should the post-mortem avoid blaming the tester who missed the bug?', 'Vì sao buổi post-mortem không nên đổ lỗi cho tester đã bỏ sót bug?'),
-      fu('How do you verify the hotfix safely when there is pressure to release fast?', 'Bạn kiểm tra bản hotfix an toàn thế nào khi bị áp lực phát hành nhanh?'),
+      fu('Why should the post-mortem avoid blaming the tester who missed the bug?', 'Vì sao buổi post-mortem không nên đổ lỗi cho tester đã bỏ sót bug?', 2),
+      fu('How do you verify the hotfix safely when there is pressure to release fast?', 'Bạn kiểm tra bản hotfix an toàn thế nào khi bị áp lực phát hành nhanh?', 1),
     ],
     answer: {
       en: 'First limit the damage: confirm the scope and impact with logs and monitoring, reproduce it, and decide with the team between rollback, feature flag off or hotfix; test the fix with a focused regression around the change and keep stakeholders updated. Afterwards run a blameless post-mortem: timeline, why it happened and why it was not caught (missing requirement, untested environment, no test data), using 5 Whys. Turn findings into actions: an automated regression test for that case, review or checklist changes, better alerts so it is detected earlier, and track the actions to completion.',
@@ -1043,8 +1059,8 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
         ['giam sat production', 'user feedback', 'phan hoi nguoi dung', 'okr', 'dashboard', 'muc tieu chung', 'retro']),
     ],
     followUps: [
-      fu('Why can rewarding testers for the number of bugs found backfire?', 'Vì sao thưởng tester theo số bug tìm được có thể phản tác dụng?'),
-      fu('How would you introduce "three amigos" sessions to a team that never did them?', 'Bạn giới thiệu buổi "three amigos" cho một team chưa từng làm như thế nào?'),
+      fu('Why can rewarding testers for the number of bugs found backfire?', 'Vì sao thưởng tester theo số bug tìm được có thể phản tác dụng?', 1),
+      fu('How would you introduce "three amigos" sessions to a team that never did them?', 'Bạn giới thiệu buổi "three amigos" cho một team chưa từng làm như thế nào?', 2),
     ],
     answer: {
       en: 'Bug counts depend on how hard people look, so measure outcomes: defects escaping to production and their severity, change failure rate and mean time to recovery (DORA), customer-reported incidents, and trends rather than absolute coverage numbers. Improve by shifting left: three amigos or BDD sessions to clarify acceptance criteria before coding, designing for testability, developers owning unit and API tests while testers focus on risk and exploration. Close the loop with production monitoring, error budgets and user feedback, and review a small set of quality goals in retrospectives.',
@@ -1053,16 +1069,28 @@ export const CURATED_QUESTIONS: CuratedQuestion[] = [
   },
 ];
 
+// F-01 (30/11/2026): gop "phat bieu sai hay gap" (file rieng de duyet rieng) vao tung y chinh.
+export const CURATED_QUESTIONS: CuratedQuestion[] = RAW_CURATED_QUESTIONS.map((q) => ({
+  ...q,
+  keyPoints: q.keyPoints.map((point, index) => ({ ...point, misconceptions: CURATED_MISCONCEPTIONS[q.code]?.[index] ?? [] })),
+}));
+
 // Cau mo dau (giai doan OPENING / DISCOVERY): dung cho moi vi tri va cap do.
 // Y chinh chung cho cau mo dau (DISCOVERY). Alias trung chu trong cau hoi bi AnswerAssessor bo qua (H1),
 // nen moi y co nhieu alias de cau nao cung con alias dung duoc (test question-bank-curated kiem).
 export const DISCOVERY_KEY_POINTS: CuratedKeyPoint[] = [
   { en: 'Answers with a specific, concrete situation (not a generic statement)', vi: 'Trả lời bằng tình huống cụ thể, rõ ràng (không nói chung chung)', weight: 0.4,
-    aliases: ['du an', 'project', 'cong ty', 'khach hang', 'nam ngoai', 'last year', 'san pham', 'cu the'] },
+    aliases: ['du an', 'project', 'cong ty', 'khach hang', 'nam ngoai', 'last year', 'san pham', 'cu the',
+      // F-07 (03/12/2026): cach noi cua sinh vien / fresher.
+      'do an', 'do an tot nghiep', 'bai tap lon', 'thuc tap', 'internship', 'graduation project'] },
   { en: 'States their own role and decisions separately from the team\'s', vi: 'Nói rõ vai trò và quyết định của bản thân, tách khỏi phần của cả team', weight: 0.3,
-    aliases: ['toi da', 'toi chiu trach nhiem', 'phan cua toi', 'i was responsible', 'my role', 'i decided'] },
+    aliases: ['toi da', 'toi chiu trach nhiem', 'phan cua toi', 'i was responsible', 'my role', 'i decided',
+      // F-07: xung "em", "minh" thay vi "toi".
+      'em phu trach', 'toi phu trach', 'minh phu trach', 'phan em lam', 'phan minh lam', 'em chiu trach nhiem', 'vai tro cua em', 'em da', 'minh da', 'i built', 'i implemented', 'i was in charge'] },
   { en: 'Reflects on the outcome or lesson learned', vi: 'Có nhìn lại kết quả hoặc bài học rút ra', weight: 0.3,
-    aliases: ['bai hoc', 'lesson', 'ket qua', 'outcome', 'neu lam lai', 'rut kinh nghiem'] },
+    aliases: ['bai hoc', 'lesson', 'ket qua', 'outcome', 'neu lam lai', 'rut kinh nghiem',
+      // F-07: ket qua do duoc / dieu hoc duoc theo cach noi cua sinh vien.
+      'giam tu', 'tang tu', 'em hoc duoc', 'minh hoc duoc', 'em rut ra', 'nho do', 'i learned', 'reduced from'] },
 ];
 
 export const DISCOVERY_QUESTIONS: Array<{ en: string; vi: string }> = [

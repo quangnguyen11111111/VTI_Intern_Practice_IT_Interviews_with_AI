@@ -71,7 +71,9 @@ export function questionFromDraft(draft: ConversationDraft): SelectedQuestion {
 export function buildInitialConversation(
   questions: SelectedQuestion[],
   slots: ConversationSlotSeed[],
-  firstQuestionId: string
+  firstQuestionId: string,
+  // F-03: ky nang CV chup luc tao phien; null = phien khong co CV.
+  cvSkillIds: string[] | null = null
 ): ConversationState {
   const plan: ConversationSlotState[] = slots.map((seed, index) => ({
     index,
@@ -95,6 +97,7 @@ export function buildInitialConversation(
     difficultyShift: 0,
     coverageHistory: [],
     skillSignals: [],
+    cvSkillIds,
     usedBankItemIds: first?.bankItemId ? [first.bankItemId] : [],
   };
 }

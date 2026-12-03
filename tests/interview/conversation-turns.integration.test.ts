@@ -34,6 +34,8 @@ import { InterviewEvaluationResultModel } from '../../src/models/interview-evalu
 import { UserQuotaLedgerModel } from '../../src/models/user-quota-ledger.model';
 import { ProviderUsageAttemptModel } from '../../src/models/provider-usage-attempt.model';
 import { ScriptedAiProvider } from '../helpers/ScriptedAiProvider';
+import SkillNode from '../../src/models/skill-node.model';
+import { MongoInterviewRepository } from '../../src/repositories/interview.repository';
 
 class FakeEvents implements IEventPublisher {
   published: Array<{ event: string; payload: any }> = [];
@@ -86,7 +88,7 @@ const FOLLOW_UPS = [
   { whenCoverageBelow: 0.3, questionRef: null, text: { en: 'Bank follow-up B: what is a common mistake?', vi: 'Câu nối tiếp B: lỗi phổ biến là gì?' } },
 ];
 
-async function seedBank(options: { withFollowUps: boolean }) {
+async function seedBank(options: { withFollowUps: boolean; followUps?: unknown[] }) {
   const role = await Role.create({ code: 'BE_DEV', name: 'Backend Developer' });
   const level = await Level.create({ code: 'JUNIOR', name: 'Junior' });
   const roleId = role._id.toString();
@@ -109,7 +111,7 @@ async function seedBank(options: { withFollowUps: boolean }) {
       difficulty,
       type: 'PRACTICAL',
       expectedKeyPoints: KEY_POINTS,
-      followUps: options.withFollowUps ? FOLLOW_UPS : [],
+      followUps: options.withFollowUps ? (options.followUps ?? FOLLOW_UPS) : [],
     });
   }
   await QuestionBankItem.create({
@@ -202,7 +204,7 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(session.conversation?.currentQuestionId).toBe(questions[0]._id.toString());
   });
 
-  it('chay het phien: noi tiep tu kho khi tra loi lung chung, cau ket, roi cham diem mot lan', async () => {
+  it('chay het phien: cau ky thuat tra loi lung chung -> AI probe truoc (F-06), cau ket, roi cham diem mot lan', async () => {
     const ids = await seedBank({ withFollowUps: true });
     const services = buildServices();
     const { userId, sessionId } = await startConversation(services, ids);
@@ -217,15 +219,20 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(turn.nextQuestion?.kind).toBe('MAIN');
     expect(turn.nextQuestion?.interviewerLead?.vi).toBeTruthy();
 
-    // Luot 2: tra loi lung chung -> cau noi tiep lay tu kho (0 token).
+    // Luot 2: cau ky thuat tra loi lung chung -> F-06: AI probe duoc uu tien (con quota), du kho co cau noi tiep.
+    // Loi dan noi dung su that: "hoi them ve diem ban vua neu" chi dung cho cau do AI viet tu cau tra loi.
     turn = await services.conversation.answerTurn(sessionId, userId, 'turn-key-0000002', turn.version, {
       questionId: turn.nextQuestion!.id,
       candidateAnswer: PARTIAL,
     });
     expect(turn.action).toBe('FOLLOW_UP');
     expect(turn.nextQuestion?.kind).toBe('FOLLOW_UP');
-    expect(FOLLOW_UPS.map((f) => f.text.en)).toContain(turn.nextQuestion?.content.en);
-    expect(services.aiProvider.probeCalls).toBe(0);
+    expect(turn.nextQuestion?.content.en).toContain('Scripted probe');
+    expect(FOLLOW_UPS.map((f) => f.text.en)).not.toContain(turn.nextQuestion?.content.en);
+    expect(services.aiProvider.probeCalls).toBe(1);
+    expect(['Mình hỏi thêm về điểm bạn vừa nêu nhé.', 'Mình muốn hỏi kỹ hơn một phần trong câu trả lời của bạn.']).toContain(
+      turn.nextQuestion?.interviewerLead?.vi
+    );
 
     // Tra loi tiep cho den cau ket.
     let guard = 0;
@@ -270,30 +277,39 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
       if (q.kind === 'CLOSING') expect(q.score).toBeNull();
       else expect(typeof q.score).toBe('number');
     }
-    expect(session.metadata?.totalTokens).toBeGreaterThan(0); // chi token cham diem
+    expect(session.metadata?.totalTokens).toBeGreaterThan(0); // token cham diem + AI probe
   });
 
-  it('nang do kho sau cau tra loi tot, ha do kho sau "khong biet"', async () => {
+  // F-07 (03/12/2026): chu de mo dau khong tinh vao doi do kho; do kho chi doi sau chu de ky thuat dau tien.
+  it('nang do kho sau cau tra loi tot, ha do kho sau "khong biet" (khong tinh cau mo dau)', async () => {
     const ids = await seedBank({ withFollowUps: true });
     const services = buildServices();
-    const strong = await startConversation(services, ids);
-    let session = await current(strong.sessionId);
-    await services.conversation.answerTurn(strong.sessionId, strong.userId, 'diff-key-strong-1', session.version, {
-      questionId: session.conversation!.currentQuestionId!,
-      candidateAnswer: STRONG,
-    });
-    session = await current(strong.sessionId);
-    expect(session.conversation!.difficultyShift).toBe(1);
 
-    const weak = await startConversation(services, ids);
-    session = await current(weak.sessionId);
-    const turn = await services.conversation.answerTurn(weak.sessionId, weak.userId, 'diff-key-weak-01', session.version, {
-      questionId: session.conversation!.currentQuestionId!,
-      candidateAnswer: DONT_KNOW,
-    });
-    expect(turn.action).toBe('NEXT'); // "khong biet" -> khong hoi don, chuyen chu de
-    session = await current(weak.sessionId);
-    expect(session.conversation!.difficultyShift).toBe(-1);
+    // Tra loi lien tuc mot kieu cho toi khi chu de ky thuat dau tien ket thuc (co 1 diem do phu).
+    const runUntilFirstTopic = async (answer: string, prefix: string) => {
+      const started = await startConversation(services, ids);
+      let session = await current(started.sessionId);
+      let afterOpeningShift: number | null = null;
+      for (let turn = 0; turn < 6 && session.conversation!.coverageHistory.length === 0; turn += 1) {
+        const wasOpening = turn === 0;
+        await services.conversation.answerTurn(started.sessionId, started.userId, `${prefix}-${turn}-key-000`, session.version, {
+          questionId: session.conversation!.currentQuestionId!,
+          candidateAnswer: answer,
+        });
+        session = await current(started.sessionId);
+        if (wasOpening) afterOpeningShift = session.conversation!.difficultyShift;
+      }
+      return { afterOpeningShift, session };
+    };
+
+    const strong = await runUntilFirstTopic(STRONG, 'diff-strong');
+    expect(strong.afterOpeningShift).toBe(0);
+    expect(strong.session.conversation!.coverageHistory).toHaveLength(1);
+    expect(strong.session.conversation!.difficultyShift).toBe(1);
+
+    const weak = await runUntilFirstTopic(DONT_KNOW, 'diff-weak');
+    expect(weak.afterOpeningShift).toBe(0);
+    expect(weak.session.conversation!.difficultyShift).toBe(-1);
   });
 
   it('kho khong co cau noi tiep -> AI probe (co gioi han); AI loi -> cau mau', async () => {
@@ -331,6 +347,54 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     session = await current(sessionId);
     expect(session.conversation!.aiProbesUsed).toBe(2);
     expect(session.metadata?.totalTokens).toBe(40);
+  });
+
+  // F-06 (30/11/2026): cau noi tiep da gan y chinh. GAP nham kp-2 (danh doi), DEEPEN cho nguoi tra loi tot.
+  it('F-06: AI probe loi -> cau kho nham dung y con thieu; tra loi STRONG -> cau dao sau; loi dan dung nguon', async () => {
+    const TAGGED = [
+      { whenCoverageBelow: 0.5, questionRef: null, purpose: 'GAP', targetKeyPointId: 'kp-2', text: { en: 'Gap follow-up: what does an index cost you?', vi: 'Câu nối tiếp thiếu ý: index phải đánh đổi gì?' } },
+      { whenCoverageBelow: 0.3, questionRef: null, purpose: 'DEEPEN', targetKeyPointId: null, text: { en: 'Deepen follow-up: when would the planner ignore your index?', vi: 'Câu đào sâu: khi nào planner bỏ qua index của bạn?' } },
+    ];
+    const ids = await seedBank({ withFollowUps: true, followUps: TAGGED });
+    const services = buildServices(new ScriptedAiProvider([], [], [new Error('provider down')]));
+    const { userId, sessionId } = await startConversation(services, ids);
+    let session = await current(sessionId);
+    let turn = await services.conversation.answerTurn(sessionId, userId, 'f06-key-00000001', session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: STRONG,
+    });
+    expect(turn.action).toBe('NEXT');
+
+    // Cau ky thuat, tra loi thieu y "danh doi" (kp-2): AI duoc thu truoc nhung loi -> cau kho nham kp-2, khong phai cau mau.
+    turn = await services.conversation.answerTurn(sessionId, userId, 'f06-key-00000002', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: PARTIAL,
+    });
+    expect(turn.action).toBe('FOLLOW_UP');
+    expect(services.aiProvider.probeCalls).toBe(1);
+    expect(turn.nextQuestion?.content.en).toBe(TAGGED[0].text.en);
+    expect(['Mình hỏi thêm một khía cạnh khác của chủ đề này nhé.', 'Mình hỏi thêm một câu trong chủ đề này.']).toContain(
+      turn.nextQuestion?.interviewerLead?.vi
+    );
+    const gapQuestion = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
+    expect((gapQuestion!.expectedKeyPoints ?? []).map((kp: any) => kp.id)).toEqual(['kp-2-fu']);
+
+    // Tra loi cau noi tiep -> sang cau chinh moi; tra loi STRONG -> hoi dao sau bang cau DEEPEN.
+    turn = await services.conversation.answerTurn(sessionId, userId, 'f06-key-00000003', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: STRONG,
+    });
+    expect(turn.action).toBe('NEXT');
+    turn = await services.conversation.answerTurn(sessionId, userId, 'f06-key-00000004', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: STRONG,
+    });
+    expect(turn.action).toBe('FOLLOW_UP');
+    expect(turn.nextQuestion?.content.en).toBe(TAGGED[1].text.en);
+    expect(['Mình đi sâu thêm một bước ở chủ đề này nhé.', 'Một câu khó hơn trong cùng chủ đề.']).toContain(turn.nextQuestion?.interviewerLead?.vi);
+    expect(services.aiProvider.probeCalls).toBe(1); // dao sau dung cau kho, khong goi AI
+    const deepQuestion = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
+    expect(deepQuestion!.expectedKeyPoints ?? []).toHaveLength(0);
   });
 
   it('gui lap cung Idempotency-Key tra lai ket qua cu; sai luot/version -> 409', async () => {
@@ -380,6 +444,74 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     const stored = await current(session._id.toString());
     expect(stored.conversation ?? null).toBeNull();
     expect(await InterviewQuestionModel.countDocuments({ sessionId: session._id })).toBe(5);
+  });
+});
+
+describe('F-03 tin hieu ky nang CONFIRMED / INFLATED / HIDDEN', () => {
+  it('tra loi tot -> CONFIRMED (+ HIDDEN neu CV khong ghi); chi nhac ten trong cau yeu -> INFLATED; trang ket qua doi chieu CV', async () => {
+    await SkillNode.init();
+    await SkillNode.deleteMany({});
+    const [indexing, redis, schema] = await SkillNode.create([
+      { code: 'DB_INDEXING', name: { en: 'Database indexing', vi: 'Đánh index CSDL' }, kind: 'CONCEPT', aliases: ['index btree'] },
+      { code: 'REDIS', name: { en: 'Redis', vi: 'Redis' }, kind: 'DATABASE', aliases: ['redis'] },
+      { code: 'SCHEMA_DESIGN', name: { en: 'Schema design', vi: 'Thiết kế schema' }, kind: 'CONCEPT', aliases: ['thiet ke schema'] },
+    ]);
+    const ids = await seedBank({ withFollowUps: false });
+    const services = buildServices();
+    const { userId, sessionId } = await startConversation(services, ids);
+    // Gia lap phien JD+CV: CV co DB_INDEXING va REDIS (khong co SCHEMA_DESIGN).
+    await InterviewSessionModel.updateOne(
+      { _id: sessionId },
+      { $set: { 'conversation.cvSkillIds': [String(indexing._id), String(redis._id)] } }
+    );
+    let session = await current(sessionId);
+    const firstId = session.conversation!.currentQuestionId!;
+    await InterviewQuestionModel.updateOne({ _id: firstId }, { $set: { skillIds: [String(indexing._id)] } });
+
+    // Luot 1: tra loi tot, co ke "thiet ke schema" (CV khong ghi) trong cau co mo ta cach dung.
+    let turn = await services.conversation.answerTurn(sessionId, userId, 'f03-key-turn-0001', session.version, {
+      questionId: firstId,
+      candidateAnswer: STRONG,
+    });
+    // Luot 2: cau ve REDIS, chi nhac ten + "thanh thao" (kieu persona P4).
+    const secondId = turn.nextQuestion!.id;
+    await InterviewQuestionModel.updateOne({ _id: secondId }, { $set: { skillIds: [String(redis._id)] } });
+    turn = await services.conversation.answerTurn(sessionId, userId, 'f03-key-turn-0002', turn.version, {
+      questionId: secondId,
+      candidateAnswer: 'Em dùng Redis rất nhiều, em thành thạo Redis ạ.',
+    });
+
+    session = await current(sessionId);
+    const byId = new Map(session.conversation!.skillSignals.map((s) => [s.skillId, s]));
+    expect(byId.get(String(indexing._id))).toMatchObject({ disposition: 'CONFIRMED', onCv: true });
+    expect(byId.get(String(schema._id))).toMatchObject({ disposition: 'HIDDEN', onCv: false });
+    expect(byId.get(String(redis._id))).toMatchObject({ disposition: 'INFLATED', onCv: true });
+
+    // Trang ket qua: chi khi COMPLETED.
+    const repo = new MongoInterviewRepository().forOwner(userId);
+    expect((await repo.findById(sessionId))?.skillEvidence).toBeUndefined();
+    await InterviewSessionModel.updateOne({ _id: sessionId }, { $set: { status: 'COMPLETED' } });
+    const entity = await repo.findById(sessionId);
+    expect(entity?.skillEvidence).toEqual({
+      notShown: [{ skillId: String(redis._id), name: { en: 'Redis', vi: 'Redis' } }],
+      hidden: [{ skillId: String(schema._id), name: { en: 'Schema design', vi: 'Thiết kế schema' } }],
+    });
+  });
+
+  it('phien khong co CV (MANUAL): khong co HIDDEN, trang ket qua khong co khoi doi chieu CV', async () => {
+    const ids = await seedBank({ withFollowUps: false });
+    const services = buildServices();
+    const { userId, sessionId } = await startConversation(services, ids);
+    let session = await current(sessionId);
+    expect(session.conversation?.cvSkillIds ?? null).toBeNull();
+    await services.conversation.answerTurn(sessionId, userId, 'f03-key-manual-01', session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: STRONG,
+    });
+    session = await current(sessionId);
+    expect(session.conversation!.skillSignals.some((s) => s.disposition === 'HIDDEN')).toBe(false);
+    await InterviewSessionModel.updateOne({ _id: sessionId }, { $set: { status: 'COMPLETED' } });
+    expect((await new MongoInterviewRepository().forOwner(userId).findById(sessionId))?.skillEvidence).toBeNull();
   });
 });
 

@@ -26,7 +26,8 @@ export interface Question {
   askedAt?: string | null;
   answeredAt?: string | null;
   // Phase 4: chi co khi phien da cham xong: y chinh da neu / con thieu (server tinh 0 token).
-  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[] } | null;
+  // F-01 (30/11/2026): misconception = cac y co dau hieu noi sai (tap con cua missing).
+  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;
 }
 
 export type InterviewPhase = 'OPENING' | 'CV_DEEP_DIVE' | 'JD_TECHNICAL' | 'SCENARIO' | 'CLOSING';
@@ -58,6 +59,16 @@ export interface ProvisionalEvaluation {
   overallScore: number;
   items: ProvisionalEvaluationItem[];
   computedAt: string;
+}
+
+export interface SkillEvidenceItem {
+  skillId: string;
+  name: LocalizedContent;
+}
+// notShown = CV ghi, da hoi nhung chua cau nao tra loi dat; hidden = the hien qua cau tra loi dat ma CV chua ghi.
+export interface SkillEvidence {
+  notShown: SkillEvidenceItem[];
+  hidden: SkillEvidenceItem[];
 }
 
 export interface InterviewSession {
@@ -92,6 +103,8 @@ export interface InterviewSession {
   endedEarly?: boolean;
   // C1: diem so bo 0 token (do phu y chinh), chi co khi AI cham loi; KHONG phai diem chinh thuc.
   provisionalEvaluation?: ProvisionalEvaluation | null;
+  // F-03: doi chieu CV voi buoi phong van (0 token); chi co khi phien COMPLETED co CV.
+  skillEvidence?: SkillEvidence | null;
   learningPath?: {
     topic: LocalizedContent; 
     priority: string; 

@@ -21,7 +21,7 @@ import { inject, singleton } from 'tsyringe';
 import { IEventPublisher } from '../../domain/events/IEventPublisher';
 import { IAiProvider, AiUsageMetadata } from '../../domain/interview/types';
 import { InterviewEvaluationResultModel } from '../../models/interview-evaluation-result.model';
-import { InterviewQuestionModel } from '../../models/interview-question.model';
+import { InterviewQuestionModel, type IInterviewQuestionFollowUp } from '../../models/interview-question.model';
 import { InterviewSessionModel } from '../../models/interview-session.model';
 import { InterviewSubmissionModel } from '../../models/interview-submission.model';
 import { OperationAction, OperationRecordModel } from '../../models/operation-record.model';
@@ -142,7 +142,7 @@ export class InterviewOperationProcessor {
     let selection: SelectionResult | undefined;
     let evaluated: ReturnType<typeof validateEvaluationResult> | undefined;
     let usage: AiUsageMetadata | undefined;
-    let firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [];
+    let firstFollowUps: IInterviewQuestionFollowUp[] = [];
     let generationPromptVersion: string | null = null;
 
     try {
@@ -327,7 +327,7 @@ export class InterviewOperationProcessor {
     leaseToken: string,
     selection: SelectionResult,
     usage: AiUsageMetadata,
-    firstFollowUps: { whenCoverageBelow: number; text: { en: string; vi: string } }[] = [],
+    firstFollowUps: IInterviewQuestionFollowUp[] = [],
     generationPromptVersion: string | null = null
   ): Promise<number | undefined> {
     return withTransaction(async (session) => {
@@ -360,7 +360,12 @@ export class InterviewOperationProcessor {
           ],
           { session }
         );
-        conversationState = buildInitialConversation(selection.questions, selection.slots, firstId.toString());
+        conversationState = buildInitialConversation(
+          selection.questions,
+          selection.slots,
+          firstId.toString(),
+          selection.cvSkillIds ?? null
+        );
       } else await InterviewQuestionModel.insertMany(
         selection.questions.map((question) => ({
           sessionId: operation.targetId,

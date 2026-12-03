@@ -268,6 +268,8 @@ describe('QuestionSelectionService.selectForSession', () => {
 
       expect(result.questions).toHaveLength(5);
       expect(result.slots?.map((s) => s.fill)).toEqual(['PERSONALIZED', 'PERSONALIZED', 'BANK', 'BANK', 'PERSONALIZED']);
+      // F-03: tra ve ky nang CV de phien chup lai (phan biet CONFIRMED / HIDDEN).
+      expect(result.cvSkillIds).toEqual([skillClaimed.toString()]);
       // Cau mo dau la mau (khong phai cau Mock AI), neu vi tri va ky nang trong tam cua JD.
       expect(result.questions[0].content.vi).not.toContain('[Mock');
       expect(result.questions[0].content.vi).toContain('Backend Engineer');

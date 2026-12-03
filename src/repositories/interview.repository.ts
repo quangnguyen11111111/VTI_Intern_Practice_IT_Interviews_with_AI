@@ -13,8 +13,10 @@ import {
 import {
   IInterviewRepository,
   InterviewEntity,
-  InterviewQuestionEntity
+  InterviewQuestionEntity,
+  InterviewSkillEvidence
 } from './interfaces/IInterviewRepository';
+import SkillNode from '../models/skill-node.model';
 
 import {
   IInterviewAnalyticsRepository,
@@ -120,6 +122,7 @@ export class MongoInterviewRepository
       entity.questions.forEach((entityQuestion, index) => {
         entityQuestion.keyPointReview = buildKeyPointReview(questions[index]);
       });
+      entity.skillEvidence = await buildSkillEvidence(session.conversation);
     }
 
     return entity;
@@ -607,14 +610,34 @@ export class MongoInterviewRepository
   }
 }
 
+// F-03: doi chieu CV voi buoi phong van (0 token). Chi co khi phien hoi thoai co chup ky nang CV (phien JD+CV
+// tao sau F-03); phien khong co CV -> null vi khong co gi de doi chieu.
+//   notShown = CV ghi, cau hoi ve ky nang do co hoi, nhung khong cau tra loi nao dat (INFLATED, onCv = true).
+//   hidden   = cau tra loi dat co the hien ky nang ma CV khong ghi (HIDDEN).
+async function buildSkillEvidence(conversation: any): Promise<InterviewSkillEvidence | null> {
+  if (!conversation || !Array.isArray(conversation.cvSkillIds)) return null;
+  const signals: { skillId: string; disposition: string; onCv?: boolean | null }[] = conversation.skillSignals ?? [];
+  const notShownIds = signals.filter((s) => s.disposition === 'INFLATED' && s.onCv === true).map((s) => s.skillId);
+  const hiddenIds = signals.filter((s) => s.disposition === 'HIDDEN').map((s) => s.skillId);
+  const ids = [...new Set([...notShownIds, ...hiddenIds])].filter((id) => /^[a-f0-9]{24}$/i.test(id));
+  const nodes = ids.length
+    ? await SkillNode.find({ _id: { $in: ids } }).select('name').lean<{ _id: unknown; name: LocalizedContent }[]>()
+    : [];
+  const nameById = new Map(nodes.map((node) => [String(node._id), node.name]));
+  const toItems = (list: string[]) =>
+    list.filter((id) => nameById.has(id)).map((id) => ({ skillId: id, name: nameById.get(id)! }));
+  return { notShown: toItems(notShownIds), hidden: toItems(hiddenIds) };
+}
+
 // Phase 4: y chinh da neu / con thieu cua mot cau (0 token). Dung cung quy tac so khop voi AnswerAssessor
 // (alias hoac >= 50% tu khoa nhan; tu da co trong cau hoi khong tinh).
-function buildKeyPointReview(doc: any): { covered: LocalizedContent[]; missing: LocalizedContent[] } | null {
+function buildKeyPointReview(doc: any): { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception: LocalizedContent[] } | null {
   if (doc.kind === 'CLOSING') return null;
   const keyPoints = (doc.expectedKeyPoints ?? []).map((kp: any) => ({
     label: { en: kp.label?.en ?? '', vi: kp.label?.vi ?? kp.label?.en ?? '' },
     weight: typeof kp.weight === 'number' ? kp.weight : 1,
     aliases: Array.isArray(kp.aliases) ? kp.aliases : [],
+    misconceptions: Array.isArray(kp.misconceptions) ? kp.misconceptions : [],
   }));
   if (keyPoints.length === 0) return null;
   const report = keyPointReport({
@@ -626,5 +649,7 @@ function buildKeyPointReview(doc: any): { covered: LocalizedContent[]; missing: 
   return {
     covered: report.filter((item) => item.covered).map((item) => item.label),
     missing: report.filter((item) => !item.covered).map((item) => item.label),
+    // F-01 (30/11/2026): y co dau hieu noi sai (la tap con cua missing).
+    misconception: report.filter((item) => item.misconception).map((item) => item.label),
   };
 }

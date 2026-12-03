@@ -34,7 +34,7 @@ beforeEach(async () => {
 
 const KEY_POINTS = [
   { id: 'KP-1', label: { en: 'Microtask queue runs first', vi: 'Hàng đợi microtask chạy trước' }, weight: 0.5, required: true, aliases: ['microtask'] },
-  { id: 'KP-2', label: { en: 'Blocking the loop freezes the server', vi: 'Chặn event loop làm treo server' }, weight: 0.5, required: false, aliases: ['blocking', 'chan event loop'] },
+  { id: 'KP-2', label: { en: 'Blocking the loop freezes the server', vi: 'Chặn event loop làm treo server' }, weight: 0.5, required: false, aliases: ['blocking', 'chan event loop'], misconceptions: ['blocking + khong sao'] },
 ];
 
 async function seed(status: 'COMPLETED' | 'IN_PROGRESS') {
@@ -74,6 +74,14 @@ async function seed(status: 'COMPLETED' | 'IN_PROGRESS') {
       expectedKeyPoints: KEY_POINTS,
       candidateAnswer: 'Không ạ', answeredAt: new Date(),
     },
+    {
+      // F-01 (30/11/2026): cau tra loi noi SAI ve y KP-2.
+      sessionId: session._id, order: 4, difficulty: 2, kind: 'MAIN', phase: 'JD_TECHNICAL',
+      content: { en: 'What happens if you block the event loop?', vi: 'Làm nghẽn event loop thì sao?' },
+      expectedKeyPoints: KEY_POINTS,
+      candidateAnswer: 'Blocking event loop thì không sao, microtask vẫn chạy trước và server vẫn phục vụ bình thường.',
+      answeredAt: new Date(), score: status === 'COMPLETED' ? 3 : null,
+    },
   ]);
   return { token, sessionId: session._id.toString() };
 }
@@ -83,11 +91,19 @@ describe('Phase 4: ý chính đạt / thiếu trên trang kết quả', () => {
     const { token, sessionId } = await seed('COMPLETED');
     const res = await request(app).get(`/api/v1/interviews/${sessionId}`).set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
-    const [technical, opening, closing] = res.body.data.questions;
+    const [technical, opening, closing, wrong] = res.body.data.questions;
     expect(technical.keyPointReview).toEqual({
       covered: [KEY_POINTS[0].label],
       missing: [KEY_POINTS[1].label],
+      misconception: [],
     });
+    // F-01 (30/11/2026): y noi sai nam trong missing va duoc danh dau rieng; cu phap misconception khong lo ra ngoai.
+    expect(wrong.keyPointReview).toEqual({
+      covered: [KEY_POINTS[0].label],
+      missing: [KEY_POINTS[1].label],
+      misconception: [KEY_POINTS[1].label],
+    });
+    expect(JSON.stringify(res.body)).not.toContain('blocking + khong sao');
     expect(opening.keyPointReview).toBeNull();
     expect(closing.keyPointReview).toBeNull();
     // Khong lo cau truc noi bo (alias, trong so).

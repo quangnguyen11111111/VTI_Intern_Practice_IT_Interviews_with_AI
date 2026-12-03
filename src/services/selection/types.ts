@@ -11,6 +11,8 @@ export interface SelectedExpectedKeyPoint {
   weight: number;
   required: boolean;
   aliases: string[];
+  // F-01 (30/11/2026): phat bieu SAI hay gap cua y chinh (tu ngan hang).
+  misconceptions?: string[];
   skillId: string | null;
 }
 
@@ -78,6 +80,8 @@ export interface SelectionResult {
   questions: SelectedQuestion[];
   // Chi co khi SelectionOptions.conversation = true.
   slots?: ConversationSlotSeed[];
+  // F-03: phien JD+CV co CV -> ky nang CV (skillId) de phan biet CONFIRMED / HIDDEN trong hoi thoai.
+  cvSkillIds?: string[];
   requestedCount: number;
   degraded: boolean;
   fallbackTier: number;

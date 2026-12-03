@@ -16,9 +16,12 @@ export type InterviewQuestionKind = 'MAIN' | 'FOLLOW_UP' | 'CLOSING';
 export const INTERVIEW_QUESTION_KINDS: InterviewQuestionKind[] = ['MAIN', 'FOLLOW_UP', 'CLOSING'];
 
 // Ban chup followUps cua cau trong kho tai thoi diem hoi (de quyet dinh hoi noi tiep, 0 token).
+// F-06: kem muc dich (GAP/DEEPEN) va y chinh nham toi, de chon cau noi tiep theo y con thieu.
 export interface IInterviewQuestionFollowUp {
   whenCoverageBelow: number;
   text: { en: string; vi: string };
+  purpose?: 'GAP' | 'DEEPEN';
+  targetKeyPointId?: string | null;
 }
 
 export interface IQuestionProvenance {
@@ -35,6 +38,8 @@ export interface IInterviewQuestionExpectedKeyPoint {
   weight: number;
   required: boolean;
   aliases: string[];
+  // F-01 (30/11/2026): phat bieu SAI hay gap (ban sao tu QuestionBankItem), AnswerAssessor dung de nhan ra cau noi sai.
+  misconceptions?: string[];
   skillId: mongoose.Types.ObjectId | null;
 }
 
@@ -88,6 +93,7 @@ const expectedKeyPointSchema = new Schema<IInterviewQuestionExpectedKeyPoint>(
     weight: { type: Number, required: true, min: 0, max: 1 },
     required: { type: Boolean, required: true, default: false },
     aliases: { type: [String], default: [] },
+    misconceptions: { type: [String], default: [] },
     skillId: { type: Schema.Types.ObjectId, ref: 'SkillNode', default: null },
   },
   { _id: false }
@@ -186,6 +192,8 @@ const InterviewQuestionSchema: Schema = new Schema(
               en: { type: String, required: true, trim: true },
               vi: { type: String, required: true, trim: true },
             },
+            purpose: { type: String, enum: ['GAP', 'DEEPEN'], default: 'GAP' },
+            targetKeyPointId: { type: String, default: null },
           },
           { _id: false }
         ),

@@ -25,6 +25,8 @@ const expectedKeyPointSchema = z
     weight: z.number().min(0).max(1),
     required: z.boolean(),
     aliases: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+    // F-01 (30/11/2026): phat bieu SAI hay gap, cu phap "cum + cum".
+    misconceptions: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
     skillId: objectIdSchema.nullable().optional(),
   })
   .strict();
@@ -34,6 +36,9 @@ const followUpSchema = z
     whenCoverageBelow: z.number().min(0).max(1),
     questionRef: objectIdSchema.nullable().optional(),
     text: z.object({ en: z.string().trim().min(1).max(500), vi: z.string().trim().min(1).max(500) }).strict(),
+    // F-06 (30/11/2026): muc dich cau noi tiep + y chinh nham toi (form admin chua sua, giu nguyen khi gui lai).
+    purpose: z.enum(['GAP', 'DEEPEN']).optional(),
+    targetKeyPointId: z.string().trim().min(1).max(20).nullable().optional(),
   })
   .strict();
 

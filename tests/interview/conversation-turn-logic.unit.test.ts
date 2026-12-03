@@ -2,9 +2,10 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { assessAnswer, AnswerAssessment } from '../../src/services/conversation/AnswerAssessor';
-import { decideTurn, pickBankFollowUp, recentScoreFor } from '../../src/services/conversation/TurnDecider';
+import { decideTurn, isAiProbePriority, pickBankFollowUp, pickGapFollowUp, recentScoreFor } from '../../src/services/conversation/TurnDecider';
 import { interviewProbePrompt, validateProbe } from '../../src/services/ai/interview-probe-prompt';
-import { transitionLead, fallbackFollowUp } from '../../src/services/conversation/interviewer-lines';
+import { transitionLead, fallbackFollowUp, followUpLead } from '../../src/services/conversation/interviewer-lines';
+import { realDifficultyChange } from '../../src/services/conversation/ConversationService';
 
 const KPS = [
   { label: { en: 'Explains how a btree index speeds up lookups', vi: 'Giải thích index btree tăng tốc tra cứu' }, weight: 0.6, aliases: ['btree', 'index'] },
@@ -106,6 +107,67 @@ describe('TurnDecider', () => {
     expect(decideTurn({ ...base, currentKind: 'CLOSING', assessment: assessment({}) }).action).toBe('FINISH');
   });
 
+  describe('F-06: cau noi tiep theo y con thieu, uu tien AI probe, dao sau khi STRONG', () => {
+    const tagged = [
+      { whenCoverageBelow: 0.5, purpose: 'GAP' as const, targetKeyPointId: 'KP-2', text: { en: 'gap-2', vi: 'gap-2' } },
+      { whenCoverageBelow: 0.3, purpose: 'DEEPEN' as const, targetKeyPointId: null, text: { en: 'deep', vi: 'deep' } },
+    ];
+    const grey = assessment({ coverage: 0.4 });
+
+    it('chon cau kho nham y con thieu NANG NHAT; khong cau nao nham y con thieu -> null (khong hoi lai y da tra loi)', () => {
+      const two = [{ ...tagged[0], targetKeyPointId: 'KP-3', text: { en: 'gap-3', vi: 'gap-3' } }, tagged[0]];
+      expect(pickGapFollowUp(two, ['KP-2', 'KP-3'], 0.4)?.text.en).toBe('gap-2');
+      expect(pickGapFollowUp(two, ['KP-3'], 0.4)?.text.en).toBe('gap-3');
+      expect(pickGapFollowUp(tagged, ['KP-1'], 0.4)).toBeNull();
+      // Du lieu cu chua gan y -> cach chon theo nguong nhu truoc.
+      expect(pickGapFollowUp(base.bankFollowUps, ['KP-1'], 0.25)?.text.en).toBe('B');
+    });
+
+    it('cau ky thuat (aiPriority) vung xam: AI truoc, giu cau kho lam du phong; het quota / AI tat -> cau kho', () => {
+      const input = { ...base, bankFollowUps: tagged, missingKeyPointIds: ['KP-2'], aiPriority: true, assessment: grey };
+      expect(decideTurn(input)).toMatchObject({ action: 'FOLLOW_UP', source: 'AI', intent: 'GAP', bankFollowUp: { text: { en: 'gap-2' } } });
+      expect(decideTurn({ ...input, aiProbesUsed: 2 })).toMatchObject({ source: 'BANK', intent: 'GAP', bankFollowUp: { text: { en: 'gap-2' } } });
+      expect(decideTurn({ ...input, aiAvailable: false })).toMatchObject({ source: 'BANK' });
+    });
+
+    it('cau mo dau (khong aiPriority): cau kho truoc; kho khong nham y thieu -> AI -> mau', () => {
+      const input = { ...base, bankFollowUps: tagged, missingKeyPointIds: ['KP-2'], aiPriority: false, assessment: grey };
+      expect(decideTurn(input)).toMatchObject({ source: 'BANK', intent: 'GAP' });
+      expect(decideTurn({ ...input, missingKeyPointIds: ['KP-1'] })).toMatchObject({ source: 'AI', intent: 'GAP' });
+      expect(decideTurn({ ...input, missingKeyPointIds: ['KP-1'], aiAvailable: false })).toMatchObject({ source: 'TEMPLATE' });
+    });
+
+    it('STRONG: dao sau bang cau DEEPEN (khong goi AI); khong co cau DEEPEN / het luot -> sang cau tiep', () => {
+      const strong = assessment({ coverage: 0.8, quality: 'STRONG' });
+      expect(decideTurn({ ...base, bankFollowUps: tagged, assessment: strong })).toMatchObject({
+        action: 'FOLLOW_UP',
+        source: 'BANK',
+        intent: 'DEEPEN',
+        bankFollowUp: { text: { en: 'deep' } },
+      });
+      expect(decideTurn({ ...base, bankFollowUps: [tagged[0]], assessment: strong }).action).toBe('NEXT');
+      expect(decideTurn({ ...base, bankFollowUps: tagged, followUpsUsed: 3, assessment: strong }).action).toBe('NEXT');
+      expect(decideTurn({ ...base, bankFollowUps: tagged, mainAlreadyFollowedUp: true, assessment: strong }).action).toBe('NEXT');
+    });
+
+    it('chi cau mo dau / DISCOVERY khong uu tien AI', () => {
+      expect(isAiProbePriority('OPENING', 'DISCOVERY')).toBe(false);
+      expect(isAiProbePriority(null, 'DISCOVERY')).toBe(false);
+      expect(isAiProbePriority('JD_TECHNICAL', 'PRACTICAL')).toBe(true);
+      expect(isAiProbePriority('CV_DEEP_DIVE', 'PRACTICAL')).toBe(true);
+      expect(isAiProbePriority(null, 'THEORY')).toBe(true);
+    });
+
+    it('loi dan theo nguon that: chi AI moi noi "diem ban vua neu"', () => {
+      for (let seed = 0; seed < 4; seed += 1) {
+        expect(followUpLead('BANK', 'GAP', seed).vi).not.toContain('vừa nêu');
+        expect(followUpLead('BANK', 'DEEPEN', seed).vi).not.toContain('vừa nêu');
+        expect(followUpLead('TEMPLATE', 'GAP', seed).vi).not.toContain('vừa nêu');
+      }
+      expect(followUpLead('AI', 'GAP', 0).vi).toContain('vừa nêu');
+    });
+  });
+
   it('diem tam cho replan = trung binh 2 chu de gan nhat (thang 10)', () => {
     expect(recentScoreFor([])).toBeNull();
     expect(recentScoreFor([0.2, 0.9, 0.7])).toBe(8);
@@ -119,6 +181,25 @@ describe('Loi thoai nguoi phong van', () => {
     expect(lead.vi).toContain('kỹ thuật');
     expect(lead.vi).toContain('nâng độ khó');
     expect(fallbackFollowUp('CV_DEEP_DIVE', 0).vi).toContain('vai trò');
+  });
+
+  it('F-08: xac nhan sau cau STRONG / OK la trung tinh, khong khen', () => {
+    for (let seed = 0; seed < 6; seed += 1) {
+      for (const quality of ['STRONG', 'OK'] as const) {
+        const lead = transitionLead({ previousQuality: quality, nextPhase: 'TECHNICAL', difficultyDelta: 0, seed });
+        expect(lead.vi).not.toMatch(/Rất tốt|Tốt,|khá đầy đủ|rõ ràng/);
+        expect(lead.en).not.toMatch(/Great|Good|clear answer/i);
+      }
+    }
+  });
+
+  it('F-07: chi noi doi do kho khi do kho that cua cau ke tiep doi cung chieu', () => {
+    expect(realDifficultyChange(1, 2, 3)).toBe(1);
+    expect(realDifficultyChange(1, 2, 2)).toBe(0); // do lech quay -1 -> 0, cau ke tiep van d2
+    expect(realDifficultyChange(-1, 3, 2)).toBe(-1);
+    expect(realDifficultyChange(-1, 2, 3)).toBe(0); // nguoc chieu: khong noi
+    expect(realDifficultyChange(0, 2, 4)).toBe(0); // planner khong doi do kho: khong noi
+    expect(realDifficultyChange(1, undefined, 3)).toBe(0);
   });
 });
 

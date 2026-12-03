@@ -419,6 +419,7 @@ export class JdCvSessionSelector {
     return {
       questions,
       ...(slots ? { slots } : {}),
+      ...(cv ? { cvSkillIds: [...ctx.cvSkillIds] } : {}),
       requestedCount: blueprint.questionCount,
       degraded: fallbackTier > 0,
       fallbackTier,

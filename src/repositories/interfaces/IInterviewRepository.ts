@@ -32,9 +32,17 @@ export interface InterviewQuestionEntity {
   answeredAt?: Date | null;
   // Phase 4: chi co khi phien COMPLETED va cau co y chinh: y da neu / con thieu (0 token, AnswerAssessor.keyPointReport).
   // Truoc khi cham xong KHONG tra (y chinh = dap an goi y).
-  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[] } | null;
+  keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// F-03: doi chieu CV voi buoi phong van (0 token), chi co khi phien COMPLETED va co chup ky nang CV.
+export interface InterviewSkillEvidence {
+  // CV ghi, da hoi, nhung chua cau tra loi nao dat.
+  notShown: { skillId: string; name: LocalizedContent }[];
+  // The hien qua cau tra loi dat nhung CV chua ghi.
+  hidden: { skillId: string; name: LocalizedContent }[];
 }
 
 export interface InterviewEntity {
@@ -56,6 +64,7 @@ export interface InterviewEntity {
   // Phien hoi thoai theo luot: ban rut gon cho client; null voi phien bai thi cu.
   conversation?: import('../../domain/interview/conversation').ConversationSummary | null;
   questions?: InterviewQuestionEntity[];
+  skillEvidence?: InterviewSkillEvidence | null;
   dimensions?: { name: string; score: number; reasoning: string }[] | null;
   overallScore?: number | null;
   // C1: diem so bo 0 token khi AI cham loi (khong phai diem chinh thuc).

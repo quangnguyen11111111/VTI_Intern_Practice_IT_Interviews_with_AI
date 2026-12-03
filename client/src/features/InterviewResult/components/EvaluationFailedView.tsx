@@ -61,8 +61,8 @@ export const EvaluationFailedView: React.FC<Props> = ({ session, language, retry
               <h3 className="text-lg font-bold text-fg">{vi ? 'Điểm sơ bộ' : 'Provisional score'}</h3>
               <p className="text-sm text-fg-muted">
                 {vi
-                  ? 'Ước tính tự động từ mức độ nhắc tới các ý chính của từng câu, chưa phải điểm chính thức và không có nhận xét chi tiết.'
-                  : 'Automatic estimate from how many key points each answer mentions. Not an official score and has no detailed feedback.'}
+                  ? 'Ước tính tự động từ mức độ nhắc tới các ý chính của từng câu, chưa phải điểm chính thức và không có nhận xét chi tiết. Vì chưa kiểm được câu trả lời đúng hay sai, mỗi câu được tối đa 6/10.'
+                  : 'Automatic estimate from how many key points each answer mentions. Not an official score and has no detailed feedback. Because correctness is not checked yet, each answer is capped at 6/10.'}
               </p>
             </div>
             <p className="whitespace-nowrap" aria-label={vi ? 'Điểm sơ bộ' : 'Provisional score'}>

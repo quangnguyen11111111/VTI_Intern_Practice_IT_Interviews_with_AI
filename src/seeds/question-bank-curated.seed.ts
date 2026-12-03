@@ -12,10 +12,22 @@ import Level from '../models/level.model';
 import Technology from '../models/technology.model';
 import SkillNode from '../models/skill-node.model';
 import QuestionBankItem from '../models/question-bank-item.model';
-import { CURATED_QUESTIONS, CuratedQuestion, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from './question-bank-curated.data';
+import { CURATED_QUESTIONS, CuratedFollowUp, CuratedQuestion, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from './question-bank-curated.data';
 
 
 export const curatedEstimatedSeconds = (difficulty: number) => 90 + difficulty * 45;
+
+// F-06 (30/11/2026): target cua cau noi tiep trong file du lieu -> purpose + targetKeyPointId luu vao DB.
+// whenCoverageBelow giu nhu cu (0,5 / 0,3) cho phuong an du phong khi khong gan y nao con thieu.
+export function toBankFollowUp(fu: CuratedFollowUp, index: number) {
+  return {
+    whenCoverageBelow: index === 0 ? 0.5 : 0.3,
+    questionRef: null,
+    text: { en: fu.en, vi: fu.vi },
+    purpose: fu.target === 'DEEPEN' ? ('DEEPEN' as const) : ('GAP' as const),
+    targetKeyPointId: fu.target === 'DEEPEN' ? null : 'KP-' + fu.target,
+  };
+}
 
 export interface CuratedSeedResult {
   inserted: number;
@@ -64,9 +76,10 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
         weight: kp.weight,
         required: index === 0,
         aliases: kp.aliases,
+        misconceptions: kp.misconceptions ?? [],
         skillId: skills[0] ?? null,
       })),
-      followUps: q.followUps.map((text, index) => ({ whenCoverageBelow: index === 0 ? 0.5 : 0.3, questionRef: null, text })),
+      followUps: q.followUps.map(toBankFollowUp),
       mcqOptions: [],
       modelAnswer: q.answer,
       source: 'CURATED',
@@ -96,8 +109,9 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
         id: `KP-${i + 1}`, label: { en: kp.en, vi: kp.vi }, weight: kp.weight, required: i === 0, aliases: kp.aliases, skillId: null,
       })),
       followUps: [
-        { whenCoverageBelow: 0.5, questionRef: null, text: { en: 'Can you be more specific about your own contribution versus the team\'s?', vi: 'Bạn có thể nói rõ hơn về phần đóng góp riêng của bạn so với cả team không?' } },
-        { whenCoverageBelow: 0.3, questionRef: null, text: { en: 'What would you do differently if you faced that situation again?', vi: 'Nếu gặp lại tình huống đó, bạn sẽ làm khác đi điều gì?' } },
+        // F-06: câu 1 nhắm ý "vai trò của bản thân" (KP-2), câu 2 nhắm ý "nhìn lại / bài học" (KP-3).
+        toBankFollowUp({ en: 'Can you be more specific about your own contribution versus the team\'s?', vi: 'Bạn có thể nói rõ hơn về phần đóng góp riêng của bạn so với cả team không?', target: 2 }, 0),
+        toBankFollowUp({ en: 'What would you do differently if you faced that situation again?', vi: 'Nếu gặp lại tình huống đó, bạn sẽ làm khác đi điều gì?', target: 3 }, 1),
       ],
       mcqOptions: [],
       modelAnswer: {
@@ -114,7 +128,7 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
   let updated = 0;
   let unchanged = 0;
   for (const doc of docs) {
-    const existing = await QuestionBankItem.findOne({ code: doc.code }).select('content expectedKeyPoints status version').lean();
+    const existing = await QuestionBankItem.findOne({ code: doc.code }).select('content expectedKeyPoints followUps status version').lean();
     if (!existing) {
       await QuestionBankItem.create({ ...doc, version: 1, reviewedAt: null });
       inserted += 1;
@@ -122,8 +136,11 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
     }
     const same =
       JSON.stringify(existing.content) === JSON.stringify(doc.content) &&
-      JSON.stringify((existing.expectedKeyPoints ?? []).map((k: any) => [k.label, k.weight, k.aliases])) ===
-        JSON.stringify(doc.expectedKeyPoints.map((k: any) => [k.label, k.weight, k.aliases])) &&
+      JSON.stringify((existing.expectedKeyPoints ?? []).map((k: any) => [k.label, k.weight, k.aliases, k.misconceptions ?? []])) ===
+        JSON.stringify(doc.expectedKeyPoints.map((k: any) => [k.label, k.weight, k.aliases, k.misconceptions ?? []])) &&
+      // F-06: so ca cau noi tiep (truoc day khong so, nen sua cau noi tiep khong vao DB).
+      JSON.stringify((existing.followUps ?? []).map((f: any) => [f.text, f.purpose ?? 'GAP', f.targetKeyPointId ?? null])) ===
+        JSON.stringify(doc.followUps.map((f: any) => [f.text, f.purpose, f.targetKeyPointId])) &&
       existing.status === 'PUBLISHED';
     if (same) {
       unchanged += 1;
