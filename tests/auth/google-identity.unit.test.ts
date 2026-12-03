@@ -138,7 +138,8 @@ describe("Google Identity Service Unit Tests", () => {
     const result = await verifyGoogleIdToken(token);
     expect(result).toEqual({
       sub: "987654321",
-      email: "corp@ME.com.vn",
+      // Email bi chuan hoa ve chu thuong (GoogleIdentityService: trim().toLowerCase()); hd giu nguyen
+      email: "corp@me.com.vn",
       emailVerified: true,
       name: undefined,
       picture: null,
