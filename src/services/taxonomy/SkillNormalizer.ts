@@ -1,7 +1,8 @@
-// Tác dụng: Chuẩn hoá kỹ năng: alias map, n-gram, Levenshtein ≤ 2; `match`, `findAllExact`,
-//   `computeStrength`; cache.
+// Tác dụng: Chuẩn hoá kỹ năng: alias map, n-gram (alias mơ hồ cần từ ngữ cảnh, F-02), Levenshtein ≤ 2 với alias
+//   ≥ 7 ký tự; `match`, `findAllExact`, `computeStrength`; cache.
 import { injectable, inject } from 'tsyringe';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
+import { ambiguousHitAllowed } from './ambiguous-aliases';
 
 export type MatchVia = 'EXACT' | 'NGRAM' | 'FUZZY' | 'NONE';
 
@@ -56,16 +57,21 @@ function levenshtein(a: string, b: string): number {
   return dp[a.length][b.length];
 }
 
-function ngrams(normalized: string, maxN: number): string[] {
-  const tokens = normalized.split(' ').filter(Boolean);
-  const grams: string[] = [];
-  for (let n = Math.min(maxN, tokens.length); n >= 1; n--) {
-    for (let i = 0; i + n <= tokens.length; i++) {
-      grams.push(tokens.slice(i, i + n).join(' '));
-    }
+// Cac cua so n-gram (dai truoc, trai sang phai), giu vi tri de xet ngu canh alias mo ho (F-02).
+function ngramWindows(tokenCount: number, maxN: number): { start: number; length: number }[] {
+  const windows: { start: number; length: number }[] = [];
+  for (let n = Math.min(maxN, tokenCount); n >= 1; n--) {
+    for (let i = 0; i + n <= tokenCount; i++) windows.push({ start: i, length: n });
   }
-  return grams;
+  return windows;
 }
+
+// F-02: fuzzy chi cho alias tu 7 ky tu tro len.
+const MIN_FUZZY_ALIAS_LENGTH = 7;
+
+// F-02: dau phan cach muc trong danh sach / cau cho findAllExact. "." chi tach khi dung truoc khoang trang / cuoi
+// chuoi de giu "Node.js", "ASP.NET".
+const LIST_PIECE_DELIMITERS = /[,;|•\n:()[\]]+|\.+(?=\s|$)/;
 
 @injectable()
 export class SkillNormalizer {
@@ -118,15 +124,18 @@ export class SkillNormalizer {
     if (exact) return { skillId: exact, confidence: 1, matchVia: 'EXACT' };
 
     // B3 — slide n-grams (1..3 tokens) to catch multi-word phrases inside longer sentences.
-    for (const gram of ngrams(normalized, 3)) {
-      const hit = this.aliasToSkillId.get(gram);
-      if (hit) return { skillId: hit, confidence: 0.9, matchVia: 'NGRAM' };
+    // F-02: alias "mơ hồ" (go, node, rest, bi, cap…) nằm giữa câu chỉ tính khi có từ ngữ cảnh (ambiguous-aliases.ts).
+    const tokens = normalized.split(' ').filter(Boolean);
+    for (const { start, length } of ngramWindows(tokens.length, 3)) {
+      const hit = this.aliasToSkillId.get(tokens.slice(start, start + length).join(' '));
+      if (hit && ambiguousHitAllowed(tokens, start, length)) return { skillId: hit, confidence: 0.9, matchVia: 'NGRAM' };
     }
 
     // B4 — fuzzy match, only against aliases long enough that a small edit distance is meaningful.
+    // F-02: alias <= 6 ky tu khong fuzzy nua ("pearl" → perl5, "scrub" → scrum la tu thuong, khong phai go sai).
     let best: { skillId: string; distance: number; aliasLength: number } | null = null;
     for (const [alias, skillId] of this.aliasToSkillId) {
-      if (alias.length < 5) continue;
+      if (alias.length < MIN_FUZZY_ALIAS_LENGTH) continue;
       if (Math.abs(alias.length - normalized.length) > 2) continue;
       const distance = levenshtein(normalized, alias);
       if (distance <= 2 && (!best || distance < best.distance)) {
@@ -149,15 +158,17 @@ export class SkillNormalizer {
    */
   async findAllExact(text: string): Promise<string[]> {
     await this.ensureLoaded();
-    const tokens = normalize(text)
-      .split(' ')
-      .map((t) => t.replace(/^\.+|\.+$/g, ''))
-      .filter(Boolean);
     const found = new Set<string>();
-    for (let n = 3; n >= 1; n--) {
-      for (let i = 0; i + n <= tokens.length; i++) {
-        const hit = this.aliasToSkillId.get(tokens.slice(i, i + n).join(' '));
-        if (hit) found.add(hit);
+    // F-02: tach theo dau cau / dau phan cach danh sach truoc khi chuan hoa, de "Languages: Go, Python" giu "Go"
+    // la mot muc dung mot minh (duoc tinh), con "I go to the office" la cau (alias mo ho can tu ngu canh).
+    for (const piece of text.split(LIST_PIECE_DELIMITERS)) {
+      const tokens = normalize(piece)
+        .split(' ')
+        .map((t) => t.replace(/^\.+|\.+$/g, ''))
+        .filter(Boolean);
+      for (const { start, length } of ngramWindows(tokens.length, 3)) {
+        const hit = this.aliasToSkillId.get(tokens.slice(start, start + length).join(' '));
+        if (hit && ambiguousHitAllowed(tokens, start, length)) found.add(hit);
       }
     }
     return [...found];

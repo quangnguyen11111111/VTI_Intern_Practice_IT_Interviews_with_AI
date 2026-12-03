@@ -23,7 +23,8 @@ type SeedSkillNode = {
 // Vietnamese non-diacritic aliases on every node where a natural VN term exists
 // (concepts, methodologies, soft skills, domains). Expand via the admin taxonomy
 // screen (P0-12) or by appending to this list.
-const skillNodes: SeedSkillNode[] = [
+// F-02: export để test khớp nhầm chạy trên đúng taxonomy thật (tests/taxonomy/skill-normalizer-false-match.unit.test.ts).
+export const skillNodes: SeedSkillNode[] = [
   // Languages
   { code: 'JAVASCRIPT', name: { en: 'JavaScript', vi: 'JavaScript' }, kind: 'LANGUAGE', aliases: ['javascript', 'js', 'ecmascript'] },
   { code: 'TYPESCRIPT', name: { en: 'TypeScript', vi: 'TypeScript' }, kind: 'LANGUAGE', aliases: ['typescript', 'ts', 'type script'] },
