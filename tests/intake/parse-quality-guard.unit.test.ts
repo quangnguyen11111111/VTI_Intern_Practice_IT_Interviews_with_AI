@@ -1,6 +1,6 @@
 // Tác dụng: Kiểm thử chặn file JD/CV xấu trước khi gọi AI.
 import { describe, expect, it } from 'vitest';
-import { ParseQualityGuard } from '../../src/services/intake/ParseQualityGuard';
+import { ParseQualityGuard, REJECT_REASON_MESSAGES } from '../../src/services/intake/ParseQualityGuard';
 
 const guard = new ParseQualityGuard();
 
@@ -24,6 +24,21 @@ describe('ParseQualityGuard', () => {
     const result = guard.evaluate('short');
     expect(result.accepted).toBe(false);
     expect(result.rejectReason).toBe('CV_NO_TEXT_LAYER');
+  });
+
+  // F-11 (03/12/2026): chu DAN qua ngan khong bi bao la "anh scan".
+  it('reports pasted text that is too short as CV_TOO_SHORT / JD_TOO_SHORT, not as a scanned image', () => {
+    const shortCv = 'Nguyen Van A. Kinh nghiem: thuc tap React 3 thang. Ky nang: JavaScript, HTML, CSS.';
+    const cv = guard.evaluate(shortCv, 'CV', { pasted: true });
+    expect(cv.accepted).toBe(false);
+    expect(cv.rejectReason).toBe('CV_TOO_SHORT');
+    expect(REJECT_REASON_MESSAGES.CV_TOO_SHORT).toContain('quá ngắn');
+    expect(REJECT_REASON_MESSAGES.CV_TOO_SHORT).not.toContain('scan');
+
+    expect(guard.evaluate('Tuyen React dev', 'JD', { pasted: true }).rejectReason).toBe('JD_TOO_SHORT');
+    // Tai file (khong pasted) van giu ma cu.
+    expect(guard.evaluate(shortCv, 'CV').rejectReason).toBe('CV_NO_TEXT_LAYER');
+    expect(guard.evaluate('Tuyen React dev', 'JD').rejectReason).toBe('JD_NO_TEXT_LAYER');
   });
 
   it('rejects unreadable text with a low alpha ratio', () => {
