@@ -139,20 +139,25 @@ describe('AIP-52 HTTP security controls', () => {
     expect(oversized.body).toMatchObject({ success: false, code: 'UPLOAD_TOO_LARGE' });
   });
 
-  it('validates params, query, and body before controllers run', async () => {
+  // Kiem tham so / query / body (400 VALIDATION_ERROR) cho nguoi DA dang nhap: tests/security/request-validation.unit.test.ts.
+  // F-12 (03/12/2026): route can dang nhap kiem authenticate TRUOC validate, nen goi khong token luon nhan 401,
+  // ke ca khi tham so sai (truoc day tra 400 VALIDATION_ERROR, lo cau truc tham so cho nguoi chua dang nhap).
+  it('rejects unauthenticated calls with 401 before validating params, query, or body', async () => {
     const app = createApp(getEnv());
 
-    const params = await request(app).get('/api/v1/interviews/not-an-object-id').expect(400);
-    const query = await request(app).get('/api/v1/roles?limit=0&unexpected=true').expect(400);
-    const body = await request(app)
-      .post('/api/v1/interviews')
-      .send({ jobPosition: 'bad', level: 'bad', techStacks: [], unexpected: true })
-      .expect(400);
-
-    for (const response of [params, query, body]) {
-      expect(response.body).toMatchObject({ success: false, code: 'VALIDATION_ERROR' });
-      expect(response.body.requestId).toMatch(uuidPattern);
-      expect(response.body.errors.length).toBeGreaterThan(0);
+    const calls = [
+      request(app).get('/api/v1/interviews/not-an-object-id'),
+      request(app).get('/api/v1/interviews/history?unexpected=true'),
+      request(app).get('/api/v1/interviews/setup-suggestion?unexpected=true'),
+      request(app).get('/api/v1/roles/not-an-object-id'),
+      request(app).get('/api/v1/levels/not-an-object-id'),
+      request(app).get('/api/v1/technologies/not-an-object-id'),
+      request(app).get('/api/v1/roles?limit=0&unexpected=true'),
+      request(app).post('/api/v1/interviews').send({ jobPosition: 'bad', level: 'bad', techStacks: [], unexpected: true }),
+    ];
+    for (const response of await Promise.all(calls)) {
+      expect(response.status).toBe(401);
+      expect(response.body).toMatchObject({ success: false, code: 'AUTH_UNAUTHORIZED' });
     }
   });
 

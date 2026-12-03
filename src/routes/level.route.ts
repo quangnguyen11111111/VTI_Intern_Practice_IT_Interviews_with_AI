@@ -13,13 +13,15 @@ import {
 } from '../validators/taxonomy.validator';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 
+// F-12 (03/12/2026): authenticate dung TRUOC validate, de goi khong dang nhap luon nhan 401 (truoc day id sai
+// tra 400 VALIDATION_ERROR, lo cau truc tham so cho nguoi chua dang nhap).
 const router = Router();
 const levelController = container.resolve(LevelController);
 
-router.get('/', validate(taxonomyListSchema), authenticate, levelController.getLevels);
-router.get('/:id', validate(taxonomyGetSchema), authenticate, levelController.getLevelById);
-router.post('/', validate(taxonomyCreateSchema), authenticate, authorize('ADMIN'), levelController.createLevel);
-router.put('/:id', validate(taxonomyUpdateSchema), authenticate, authorize('ADMIN'), levelController.updateLevel);
-router.delete('/:id', validate(taxonomyDeleteSchema), authenticate, authorize('ADMIN'), levelController.deleteLevel);
+router.get('/', authenticate, validate(taxonomyListSchema), levelController.getLevels);
+router.get('/:id', authenticate, validate(taxonomyGetSchema), levelController.getLevelById);
+router.post('/', authenticate, authorize('ADMIN'), validate(taxonomyCreateSchema), levelController.createLevel);
+router.put('/:id', authenticate, authorize('ADMIN'), validate(taxonomyUpdateSchema), levelController.updateLevel);
+router.delete('/:id', authenticate, authorize('ADMIN'), validate(taxonomyDeleteSchema), levelController.deleteLevel);
 
 export default router;

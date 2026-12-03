@@ -138,9 +138,9 @@ const interviewQuotaMiddleware =
 
 router.post(
   '/',
-  validate(interviewCreateSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewCreateSchema),
   createInterviewRateLimit,
   interviewController.createSession
 );
@@ -167,9 +167,9 @@ router.get(
 // Goi y cau hinh Buoc 4 tu JD+CV. Must be declared before /:id
 router.get(
   '/setup-suggestion',
-  validate(interviewSetupSuggestionSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewSetupSuggestionSchema),
   interviewController.getSetupSuggestion
 );
 
@@ -177,17 +177,17 @@ router.get(
 // Must be declared before /:id
 router.get(
   '/history',
-  validate(interviewHistoryQuerySchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewHistoryQuerySchema),
   interviewController.getHistory
 );
 
 router.get(
   '/:id',
-  validate(interviewGetSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewGetSchema),
   requireInterviewOwner,
   interviewController.getSession
 );
@@ -195,9 +195,9 @@ router.get(
 // 4.4: chu de yeu cua phien da cham xong (nut "Luyen chu de nay" tren trang ket qua). 0 token, chi doc.
 router.get(
   '/:id/practice-topics',
-  validate(interviewGetSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewGetSchema),
   requireInterviewOwner,
   interviewController.getPracticeTopics
 );
@@ -205,18 +205,18 @@ router.get(
 // 4.4: so diem chu de trong tam cua phien luyen chu de voi cac lan truoc (bieu do tren trang ket qua). Chi doc.
 router.get(
   '/:id/topic-progress',
-  validate(interviewGetSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewGetSchema),
   requireInterviewOwner,
   interviewController.getTopicProgress
 );
 
 router.get(
   '/:id/stream',
-  validate(interviewGetSchema),
   authenticate,
   authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(interviewGetSchema),
   requireInterviewOwner,
   interviewController.streamStatus
 );

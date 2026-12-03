@@ -13,13 +13,15 @@ import {
 } from '../validators/taxonomy.validator';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 
+// F-12 (03/12/2026): authenticate dung TRUOC validate, de goi khong dang nhap luon nhan 401 (truoc day id sai
+// tra 400 VALIDATION_ERROR, lo cau truc tham so cho nguoi chua dang nhap).
 const router = Router();
 const technologyController = container.resolve(TechnologyController);
 
-router.get('/', validate(technologyListSchema), authenticate, technologyController.getTechnologies);
-router.get('/:id', validate(taxonomyGetSchema), authenticate, technologyController.getTechnologyById);
-router.post('/', validate(technologyCreateSchema), authenticate, authorize('ADMIN'), technologyController.createTechnology);
-router.put('/:id', validate(technologyUpdateSchema), authenticate, authorize('ADMIN'), technologyController.updateTechnology);
-router.delete('/:id', validate(taxonomyDeleteSchema), authenticate, authorize('ADMIN'), technologyController.deleteTechnology);
+router.get('/', authenticate, validate(technologyListSchema), technologyController.getTechnologies);
+router.get('/:id', authenticate, validate(taxonomyGetSchema), technologyController.getTechnologyById);
+router.post('/', authenticate, authorize('ADMIN'), validate(technologyCreateSchema), technologyController.createTechnology);
+router.put('/:id', authenticate, authorize('ADMIN'), validate(technologyUpdateSchema), technologyController.updateTechnology);
+router.delete('/:id', authenticate, authorize('ADMIN'), validate(taxonomyDeleteSchema), technologyController.deleteTechnology);
 
 export default router;
