@@ -2,7 +2,11 @@
 import { AppError } from '../../utils/AppError';
 import { logger } from '../../infrastructure/logging/logger';
 
-export const RETRY_LIMITS = Object.freeze({ attempts: 3, totalMs: 90000, attemptMs: 30000, baseMs: 250 });
+// T3 (03/12/2026): attemptMs 30s -> 60s, totalMs 90s -> 150s. Model co "suy nghi" (gemini-3.6-flash + thinkingBudget)
+// cham mot buoi mat ~25-35s khi binh thuong, nen 30s cat ngang ca khi Gemini chi hoi cham (do thuc te: 8/9 lan thu
+// PROVIDER_TIMEOUT). totalMs = 2 lan thu day du + mot lan thu ngan. Worker phai giu khoa LAU HON totalMs
+// (InterviewOperationProcessor: leaseMs mac dinh = totalMs + 30s), neu khong worker khac lay lai va goi AI lan nua.
+export const RETRY_LIMITS = Object.freeze({ attempts: 3, totalMs: 150000, attemptMs: 60000, baseMs: 250 });
 interface RetryLimits { attempts: number; totalMs: number; attemptMs: number; baseMs: number; }
 // Ba ma loi, cung mot message chung (khong lo chi tiet). classifyProviderError dua vao MA de quyet dinh thu lai:
 //   AI_PROVIDER_UNAVAILABLE: tam thoi (timeout, 429 theo phut, 5xx) da het luot thu o day -> worker thu lai sau.

@@ -32,6 +32,12 @@ import { InterviewQuotaModel } from '../../models/interview-quota.model';
 import { interviewGenerateQuotaKey } from '../quota/InterviewQuotaService';
 import { GRADED_TURNS_MAX, QUESTION_COUNT } from '../../domain/interview/constants';
 import { classifyProviderError } from '../ai/provider-errors';
+import { RETRY_LIMITS } from '../ai/provider-retry';
+
+// T3 (03/12/2026): khoa thao tac phai dai hon thoi gian toi da cua MOT lan goi AI (moi lan thu + nghi giua cac lan),
+// cong 30s cho doc/ghi DB. Truoc day 60s < 90s cua providerRetry: lan goi cham dai thi khoa het han, Outbox phat lai,
+// worker khac goi AI them mot lan nua (ton token) va ket qua cua worker dau bi bo vi mat leaseToken.
+export const DEFAULT_OPERATION_LEASE_MS = RETRY_LIMITS.totalMs + 30_000;
 import { logger } from '../../infrastructure/logging/logger';
 import { buildProvisionalEvaluation } from './provisional-evaluation';
 import { PROMPT_VERSION } from '../ai/prompt-security';
@@ -101,7 +107,7 @@ export class InterviewOperationProcessor {
   ) {
     this.now = options.now ?? (() => new Date());
     this.random = options.random ?? Math.random;
-    this.leaseMs = options.leaseMs ?? 60_000;
+    this.leaseMs = options.leaseMs ?? DEFAULT_OPERATION_LEASE_MS;
     this.maxAttempts = options.maxAttempts ?? 3;
     this.baseRetryMs = options.baseRetryMs ?? 1_000;
     this.maxRetryMs = options.maxRetryMs ?? 30_000;
