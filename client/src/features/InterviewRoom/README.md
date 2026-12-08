@@ -8,6 +8,7 @@
 
 | Thư mục | Tác dụng |
 |---|---|
+| [`call/`](call/README.md) | Phỏng vấn dạng gọi video (CALL-1 C4): màn hình chờ, ô người phỏng vấn ảo (WebRTC), ô camera, phụ đề, chế độ dự phòng. |
 | [`components/`](components/README.md) | Component của phòng phỏng vấn. |
 | [`hooks/`](hooks/README.md) | Hook của phòng phỏng vấn: nhận trạng thái qua SSE, tự lưu nháp, đếm giờ, ... |
 | [`voice/`](voice/README.md) | Trả lời bằng giọng nói: đọc câu hỏi, ghi âm, chuyển thành chữ. |
@@ -17,7 +18,7 @@
 | File | Tác dụng |
 |---|---|
 | [`constants.ts`](constants.ts) | Hằng số mặc định của phòng phỏng vấn (số câu, thời gian mỗi câu), bản sao giá trị mặc định ở backend để đồng hồ có giá trị dự phòng. |
-| [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21). |
+| [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21), chế độ gọi video với người phỏng vấn ảo khi `callEnabled` (CALL-1 C4). |
 | [`InterviewRoom.tsx`](InterviewRoom.tsx) | Bộ chọn phòng phỏng vấn: màn hình chờ khi đang sinh câu / chấm điểm, phiên hội thoại → ConversationRoom, phiên bài thi 5 câu (kiểu cũ) → ExamRoom. |
 | [`types.ts`](types.ts) | Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ). |
 | [`constants.test.ts`](constants.test.ts) | Kiểm thử các hằng số / nhãn của phòng phỏng vấn. |

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "stats": {
-    "features": 29,
-    "nodes": 629,
-    "files": 364
+    "features": 30,
+    "nodes": 646,
+    "files": 368
   },
   "features": [
     {
@@ -4331,8 +4331,8 @@
                                   "symbols": [
                                     "GeminiSpeechToTextProvider"
                                   ],
-                                  "does": "Gửi audio (nhúng trực tiếp) cùng prompt chép lời cho Gemini, nhiệt độ 0, có thời gian chờ tối đa và thử lại khi lỗi tạm thời.",
-                                  "note": "Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`. Gọi qua AI Studio hay Vertex AI theo `GEMINI_BACKEND`, dùng chung `gemini-client.ts` với AI."
+                                  "does": "Gửi audio (nhúng trực tiếp) cùng prompt chép lời cho Gemini, nhiệt độ 0, tắt \"suy nghĩ\", có thời gian chờ tối đa và thử lại khi lỗi tạm thời.",
+                                  "note": "Chọn provider bằng env `STT_PROVIDER` (Gemini / Mock / Disabled); model riêng `STT_GEMINI_MODEL`, không có thì dùng `GEMINI_MODEL`. Gọi qua AI Studio hay Vertex AI theo `GEMINI_BACKEND`, dùng chung `gemini-client.ts` với AI. Ngân sách suy nghĩ `STT_THINKING_BUDGET` (mặc định 0): để model tự suy nghĩ thì có lần treo tới `STT_TIMEOUT_MS` (08/12/2026)."
                                 },
                                 {
                                   "id": "voice-answer.1.1.1.0.1.0.3",
@@ -4404,6 +4404,231 @@
             }
           ],
           "does": "Ghi âm câu trả lời, server chép thành chữ, chữ hiện trong ô nhập để người dùng kiểm tra."
+        }
+      ]
+    },
+    {
+      "id": "virtual-interviewer",
+      "title": "Người phỏng vấn ảo (gọi video)",
+      "group": "INTERVIEW",
+      "summary": "CALL-1: phòng gọi kiểu Google Meet. Một người phỏng vấn hư cấu do AI tạo xuất hiện qua video WebRTC từ máy GPU (Ditto: một ảnh → môi, biểu cảm, đầu, mắt sinh cùng lúc từ giọng nói; bản cũ LiveTalking + MuseTalk cùng API), đọc câu hỏi bằng giọng Cloud TTS và nhép môi theo. Trình duyệt chỉ gửi SDP và id câu hỏi; văn bản câu hỏi do backend tự lấy. Máy GPU chỉ bật khi code/demo; máy tắt thì phòng gọi dùng ảnh tĩnh + giọng trình duyệt, phỏng vấn vẫn chạy và chấm điểm như cũ.",
+      "nodeCount": 17,
+      "children": [
+        {
+          "id": "virtual-interviewer.0",
+          "title": "Kiểm tra & kết nối video",
+          "layer": "group",
+          "children": [
+            {
+              "id": "virtual-interviewer.0.0",
+              "title": "GET /api/v1/interviews/:id/avatar/status",
+              "layer": "route",
+              "children": [
+                {
+                  "id": "virtual-interviewer.0.0.0",
+                  "title": "Trạng thái",
+                  "layer": "controller",
+                  "children": [],
+                  "file": "src/controllers/avatar.controller.ts",
+                  "symbols": [
+                    "status"
+                  ],
+                  "does": "Gọi `AvatarService.status` và trả `{provider, available, iceServers, connected}`."
+                }
+              ],
+              "file": "src/routes/interview.route.ts",
+              "endpoint": {
+                "method": "GET",
+                "path": "/:id/avatar/status",
+                "fullPath": "/api/v1/interviews/:id/avatar/status"
+              },
+              "does": "Cho client biết có video người phỏng vấn không (máy GPU đang bật, cầu dao đóng) và ICE server để tạo kết nối."
+            },
+            {
+              "id": "virtual-interviewer.0.1",
+              "title": "POST /api/v1/interviews/:id/avatar/session",
+              "layer": "route",
+              "children": [
+                {
+                  "id": "virtual-interviewer.0.1.0",
+                  "title": "Kiểm SDP",
+                  "layer": "validator",
+                  "children": [],
+                  "file": "src/validators/interview.validator.ts",
+                  "symbols": [
+                    "avatarOpenSchema"
+                  ],
+                  "does": "Chỉ nhận `{type: \"offer\", sdp}`, SDP bắt đầu bằng `v=0`, tối đa 20.000 ký tự, không nhận trường lạ."
+                },
+                {
+                  "id": "virtual-interviewer.0.1.1",
+                  "title": "Mở kết nối",
+                  "layer": "controller",
+                  "children": [],
+                  "file": "src/controllers/avatar.controller.ts",
+                  "symbols": [
+                    "open",
+                    "close"
+                  ],
+                  "does": "Gọi `AvatarService.open`; DELETE cùng đường dẫn thì đóng kết nối (client gọi khi rời phòng)."
+                }
+              ],
+              "file": "src/routes/interview.route.ts",
+              "endpoint": {
+                "method": "POST",
+                "path": "/:id/avatar/session",
+                "fullPath": "/api/v1/interviews/:id/avatar/session"
+              },
+              "does": "Nhận SDP offer của trình duyệt, chuyển sang máy GPU, trả SDP answer để trình duyệt nhận video người phỏng vấn."
+            }
+          ],
+          "does": "Trình duyệt hỏi trạng thái, rồi bắt tay WebRTC với máy GPU thông qua backend."
+        },
+        {
+          "id": "virtual-interviewer.1",
+          "title": "Người phỏng vấn nói",
+          "layer": "group",
+          "children": [
+            {
+              "id": "virtual-interviewer.1.0",
+              "title": "POST /api/v1/interviews/:id/avatar/speak",
+              "layer": "route",
+              "children": [
+                {
+                  "id": "virtual-interviewer.1.0.0",
+                  "title": "Đọc câu hỏi",
+                  "layer": "controller",
+                  "children": [],
+                  "file": "src/controllers/avatar.controller.ts",
+                  "symbols": [
+                    "speak",
+                    "interrupt"
+                  ],
+                  "does": "Gọi `AvatarService.speak`; route `/avatar/interrupt` thì bảo người phỏng vấn dừng nói khi ứng viên nói chen."
+                }
+              ],
+              "file": "src/routes/interview.route.ts",
+              "endpoint": {
+                "method": "POST",
+                "path": "/:id/avatar/speak",
+                "fullPath": "/api/v1/interviews/:id/avatar/speak"
+              },
+              "does": "Yêu cầu người phỏng vấn đọc câu đang hỏi. Trình duyệt chỉ gửi `questionId` (+ ngôn ngữ), không gửi văn bản."
+            }
+          ],
+          "does": "Câu hỏi hiện tại → giọng nói → video nhép môi."
+        },
+        {
+          "id": "virtual-interviewer.2",
+          "title": "Người phỏng vấn lắng nghe",
+          "layer": "group",
+          "children": [
+            {
+              "id": "virtual-interviewer.2.0",
+              "title": "POST /api/v1/interviews/:id/avatar/nod",
+              "layer": "route",
+              "children": [
+                {
+                  "id": "virtual-interviewer.2.0.0",
+                  "title": "Gật đầu",
+                  "layer": "controller",
+                  "children": [],
+                  "file": "src/controllers/avatar.controller.ts",
+                  "symbols": [
+                    "nod"
+                  ],
+                  "does": "Gọi `AvatarService.nod`, trả `{nodded}`. Hạn mức riêng 30 lần/phút, không ăn vào hạn mức đọc câu hỏi."
+                }
+              ],
+              "file": "src/routes/interview.route.ts",
+              "endpoint": {
+                "method": "POST",
+                "path": "/:id/avatar/nod",
+                "fullPath": "/api/v1/interviews/:id/avatar/nod"
+              },
+              "does": "Ứng viên ngừng một ý (mic tự động báo hết nói) thì người phỏng vấn gật đầu một lần, cho thấy đang lắng nghe."
+            }
+          ],
+          "does": "Cử chỉ phụ: chỉ gật đầu (không cười, không đoán cảm xúc), có giới hạn tần suất ở cả client, backend và máy GPU.",
+          "how": [
+            "Client gọi khi VAD báo ứng viên ngừng nói, chỉ khi đang có video thật và người phỏng vấn không nói; cách nhau ít nhất 4 giây.",
+            "Máy GPU cộng độ lệch pitch (0 → 6° → 0 trong 0,72 s) vào khâu motion_stitch của Ditto; đang nói hoặc vừa gật thì bỏ qua."
+          ]
+        },
+        {
+          "id": "virtual-interviewer.3",
+          "title": "Lõi xử lý",
+          "layer": "group",
+          "children": [
+            {
+              "id": "virtual-interviewer.3.0",
+              "title": "Người phỏng vấn ảo",
+              "layer": "service",
+              "children": [
+                {
+                  "id": "virtual-interviewer.3.0.0",
+                  "title": "Gọi máy dựng hình (API kiểu LiveTalking)",
+                  "layer": "service",
+                  "children": [],
+                  "file": "src/services/avatar/providers/LiveTalkingAvatarRenderer.ts",
+                  "symbols": [
+                    "LiveTalkingAvatarRenderer"
+                  ],
+                  "does": "Gọi HTTP tới máy GPU: /offer, /humanaudio, /interrupt_talk, /nod, /close_session, /api/admin/sessions, kèm header X-Avatar-Token.",
+                  "how": [
+                    "Thời gian chờ `AVATAR_TIMEOUT_MS`; phân loại lỗi: UNREACHABLE (máy tắt / sai token), BUSY (hết chỗ), SESSION_NOT_FOUND, REJECTED.",
+                    "Máy GPU chạy bằng `scripts/avatar-server/` (bật/tắt, tự tắt khi rảnh, token, route đóng phiên); server Ditto `vm/ditto_server.py` giữ đúng API này nên backend không đổi."
+                  ],
+                  "note": "Chọn bằng env `AVATAR_PROVIDER` (livetalking / disabled; test dùng Mock)."
+                },
+                {
+                  "id": "virtual-interviewer.3.0.1",
+                  "title": "Giọng đọc Cloud TTS",
+                  "layer": "service",
+                  "children": [],
+                  "file": "src/services/avatar/tts/GoogleCloudTextToSpeechProvider.ts",
+                  "symbols": [
+                    "GoogleCloudTextToSpeechProvider"
+                  ],
+                  "does": "Đọc văn bản thành WAV 16 kHz bằng Google Cloud Text-to-Speech (giọng nam Chirp3-HD Charon, khớp người phỏng vấn nam), tính vào credit GCP.",
+                  "note": "Xác thực bằng service account (`AVATAR_TTS_KEY_FILE` hoặc `VERTEX_KEY_FILE`); giọng đổi bằng `AVATAR_TTS_VOICE_VI/EN`."
+                }
+              ],
+              "file": "src/services/avatar/AvatarService.ts",
+              "symbols": [
+                "status",
+                "open",
+                "speak",
+                "interrupt",
+                "nod",
+                "close",
+                "spokenText"
+              ],
+              "does": "Giữ bản đồ phiên phỏng vấn ↔ phiên trên máy GPU, chỉ đọc câu đang hỏi, đổi lỗi máy GPU thành mã để client chuyển dự phòng.",
+              "how": [
+                "open: phiên phải là hội thoại (ADAPTIVE) chưa kết thúc; đóng kết nối cũ của phiên / người dùng trước khi mở mới để máy GPU không giữ phiên \"ma\".",
+                "speak: `questionId` phải là `conversation.currentQuestionId`; văn bản = lời dẫn + câu hỏi theo ngôn ngữ (giống chữ trên màn hình), giọng được cache theo văn bản.",
+                "Máy GPU không gọi được → 503 `AVATAR_UNAVAILABLE` + ghi lỗi cho cầu dao `avatar`; máy GPU mất phiên → 409 `AVATAR_SESSION_NOT_OPEN`; client nhận lỗi thì chuyển dự phòng (ảnh tĩnh + giọng trình duyệt).",
+                "nod: cách nhau ≥ 3 giây (`NOD_MIN_INTERVAL_MS`); lỗi máy GPU (kể cả bản cũ chưa có /nod) trả `nodded: false`, không bật cầu dao và không 503, vì cái gật chỉ là phụ.",
+                "Log chỉ ghi độ dài + hash văn bản, thời lượng audio; không ghi câu hỏi hay SDP."
+              ],
+              "note": "Bản đồ phiên nằm trong bộ nhớ (một tiến trình backend). Backend khởi động lại thì lần đọc câu kế tiếp nhận 409, client chuyển dự phòng; ứng viên vào lại phòng gọi (chuyển sang chat rồi \"Gọi video\") để mở kết nối mới."
+            },
+            {
+              "id": "virtual-interviewer.3.1",
+              "title": "Cấu hình người phỏng vấn ảo",
+              "layer": "config",
+              "children": [],
+              "file": "src/config/env.ts",
+              "symbols": [
+                "AVATAR_PROVIDER",
+                "AVATAR_SERVER_URL",
+                "AVATAR_SERVER_TOKEN"
+              ],
+              "does": "Bật/tắt người phỏng vấn ảo, địa chỉ + token máy GPU, giọng đọc, hạn mức gọi (`RATE_LIMIT_AVATAR_*`)."
+            }
+          ],
+          "does": "Phần backend dùng chung cho mọi lệnh của phòng gọi."
         }
       ]
     },
@@ -8733,7 +8958,7 @@
     "client/src/features/InterviewRoom/components/ProgressBar.tsx": "Thanh tiến độ số câu đã trả lời.",
     "client/src/features/InterviewRoom/components/QuestionCard.tsx": "Thẻ hiển thị một câu hỏi (giai đoạn, ngữ cảnh từ CV/JD).",
     "client/src/features/InterviewRoom/components/QuestionNavigator.tsx": "Danh sách số câu để chuyển nhanh giữa các câu (phòng phỏng vấn kiểu cũ).",
-    "client/src/features/InterviewRoom/ConversationRoom.tsx": "Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21).",
+    "client/src/features/InterviewRoom/ConversationRoom.tsx": "Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21), chế độ gọi video với người phỏng vấn ảo (CALL-1 C4).",
     "client/src/features/InterviewRoom/hooks/useAutosave.ts": "Hook tự lưu nháp câu trả lời vào sessionStorage.",
     "client/src/features/InterviewRoom/hooks/useBeforeUnload.ts": "Hook cảnh báo khi người dùng đóng tab lúc đang phỏng vấn.",
     "client/src/features/InterviewRoom/hooks/useInterviewSession.ts": "Tải phiên, kết hợp SSE + polling để không kẹt ở màn hình loading.",
@@ -8744,7 +8969,7 @@
     "client/src/features/InterviewRoom/voice/useAudioRecorder.ts": "Hook ghi âm từ micro bằng MediaRecorder.",
     "client/src/features/InterviewRoom/voice/useSpeechSynthesis.ts": "Hook đọc to câu hỏi bằng speechSynthesis của trình duyệt.",
     "client/src/features/InterviewRoom/voice/useVoiceAnswer.ts": "Hook ghép các bước: ghi âm → gửi lên server chuyển thành chữ → đổ chữ vào ô trả lời.",
-    "client/src/features/InterviewRoom/voice/useVoicePrefs.ts": "Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic) vào localStorage.",
+    "client/src/features/InterviewRoom/voice/useVoicePrefs.ts": "Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic, mic tự động + cách gửi ở phòng gọi) vào localStorage.",
     "client/src/features/InterviewRoom/voice/VoiceControls.tsx": "Nút micro, hộp thoại xin đồng ý dùng micro và các tuỳ chọn giọng nói.",
     "client/src/features/InterviewRoom/voice/voiceSupport.ts": "Phát hiện khả năng speechSynthesis/MediaRecorder, chọn mimetype ghi âm, hằng MAX_RECORDING_MS (180s), tốc độ đọc, cờ VITE_VOICE_ENABLED.",
     "client/src/features/InterviewSetup/components/FitReportToggle.tsx": "Công tắc bật/tắt bước báo cáo độ phù hợp trong luồng chuẩn bị phỏng vấn.",
@@ -8811,6 +9036,7 @@
     "src/controllers/admin-system-prompt.controller.ts": "Nhận request API admin quản lý system prompt cho AI (tạo phiên bản, kích hoạt, xem).",
     "src/controllers/admin-user.controller.ts": "Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản.",
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
+    "src/controllers/avatar.controller.ts": "`/interviews/:id/avatar/*` (người phỏng vấn ảo, CALL-1 C3): GET status, POST/DELETE session (SDP), POST speak (đọc câu hiện tại), POST interrupt, POST nod (gật đầu). Gọi AvatarService; không đổi trạng thái phiên phỏng vấn.",
     "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions.",
     "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).",
     "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService), abandon (InterviewAbandonmentService, M2).",
@@ -8938,6 +9164,9 @@
     "src/services/auth/ProfileService.ts": "Nghiệp vụ hồ sơ người dùng & đồng ý CV.",
     "src/services/auth/refresh-logout.ts": "Làm mới token (xoay vòng refresh token, phát hiện token cũ bị dùng lại thì thu hồi cả \"token family\", có 10 giây ân hạn khi trình duyệt chưa nhận được token mới) và đăng xuất idempotent.",
     "src/services/auth/register-login.ts": "Đăng ký tài khoản và đăng nhập bằng email + mật khẩu (bcrypt, so sánh thời gian cố định, cấp cặp JWT, lưu hash refresh token).",
+    "src/services/avatar/AvatarService.ts": "Người phỏng vấn ảo cho phiên hội thoại: mở/đóng kết nối video (chuyển SDP sang máy dựng hình), đọc CÂU HIỆN TẠI của phiên (lời dẫn + câu hỏi → Cloud TTS → LiveTalking), ngắt lời, gật đầu, báo trạng thái để client chọn video thật hay chế độ dự phòng. Không đổi trạng thái phiên, không chấm điểm.",
+    "src/services/avatar/providers/LiveTalkingAvatarRenderer.ts": "Gọi máy dựng hình trên VM GPU qua API kiểu LiveTalking (Ditto mặc định từ 07/12/2026, hoặc LiveTalking + MuseTalk; cùng API): /offer, /humanaudio, /interrupt_talk, /nod (chỉ Ditto), /is_speaking, /close_session, /api/admin/sessions; header X-Avatar-Token, timeout AVATAR_TIMEOUT_MS.",
+    "src/services/avatar/tts/GoogleCloudTextToSpeechProvider.ts": "Đọc câu hỏi thành giọng nói bằng Google Cloud Text-to-Speech (REST `text:synthesize`, LINEAR16 16 kHz). Xác thực bằng service account (AVATAR_TTS_KEY_FILE, không có thì VERTEX_KEY_FILE, không có nữa thì ADC của gcloud); tính tiền vào project GCP (credit), giọng theo AVATAR_TTS_VOICE_VI/EN.",
     "src/services/catalog/LevelService.ts": "Service nghiệp vụ level (getAllLevels, getLevelById, createLevel, updateLevel, deleteLevel).",
     "src/services/catalog/RoleService.ts": "Service nghiệp vụ role (getAllRoles, getRoleById, createRole, updateRole, deleteRole).",
     "src/services/catalog/TechnologyService.ts": "Service nghiệp vụ technology (getAllTechnologies, getTechnologyById, createTechnology, updateTechnology, deleteTechnology).",

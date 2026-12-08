@@ -24,3 +24,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# CALL-1 C5: tài nguyên Silero VAD + ONNX Runtime chép từ node_modules (scripts/copy-vad-assets.mjs)
+public/vad/

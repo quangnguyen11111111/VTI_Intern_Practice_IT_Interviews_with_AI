@@ -19,6 +19,7 @@
 | [`adminSkillNodeApi.ts`](adminSkillNodeApi.ts) | Các hàm gọi API backend cho cây kỹ năng (admin). |
 | [`adminSystemPromptApi.ts`](adminSystemPromptApi.ts) | Các hàm gọi API backend cho system prompt (admin). |
 | [`adminUserApi.ts`](adminUserApi.ts) | Các hàm gọi API backend cho quản lý người dùng (admin). |
+| [`avatarApi.ts`](avatarApi.ts) | API người phỏng vấn ảo (CALL-1): trạng thái máy dựng hình, mở/đóng kết nối WebRTC, đọc câu hiện tại, ngắt lời, gật đầu (`nod`, C5b). |
 | [`fitApi.ts`](fitApi.ts) | Các hàm gọi API backend cho đánh giá độ phù hợp và CV theo JD. |
 | [`intakeApi.ts`](intakeApi.ts) | Các hàm gọi API backend cho tải / xem / sửa / xoá JD và CV. |
 | [`interviewApi.ts`](interviewApi.ts) | API phỏng vấn: tạo phiên, generate, turns, transcribe, progress, submit, history, analytics, setup-suggestion; kiểu dữ liệu phiên. |

@@ -1,4 +1,5 @@
-// Tác dụng: Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic) vào localStorage.
+// Tác dụng: Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic, mic tự động + cách gửi ở phòng gọi)
+//   vào localStorage.
 import { useCallback, useState } from 'react';
 
 // P4-21: lua chon giong noi cua nguoi dung, chi luu o trinh duyet nay.
@@ -10,10 +11,13 @@ export interface VoicePrefs {
   voiceURI?: { vi?: string; en?: string };
   // Thoi diem dong y gui ghi am len may chu de chuyen thanh chu.
   consentAt?: string;
+  // CALL-1 C5 (phong goi): tu nghe khi ung vien noi (VAD); cach gui: tu gui sau dem nguoc / xem lai chu.
+  autoListen: boolean;
+  submitMode: 'auto' | 'review';
 }
 
 const STORAGE_KEY = 'interviewVoice:v1';
-const DEFAULTS: VoicePrefs = { speakerOn: true, rate: 1, allowOnlineVoice: false };
+const DEFAULTS: VoicePrefs = { speakerOn: true, rate: 1, allowOnlineVoice: false, autoListen: true, submitMode: 'auto' };
 
 export function readVoicePrefs(): VoicePrefs {
   try {
@@ -26,6 +30,8 @@ export function readVoicePrefs(): VoicePrefs {
       speakerOn: typeof parsed.speakerOn === 'boolean' ? parsed.speakerOn : DEFAULTS.speakerOn,
       rate: typeof parsed.rate === 'number' && parsed.rate >= 0.5 && parsed.rate <= 2 ? parsed.rate : DEFAULTS.rate,
       allowOnlineVoice: parsed.allowOnlineVoice === true,
+      autoListen: typeof parsed.autoListen === 'boolean' ? parsed.autoListen : DEFAULTS.autoListen,
+      submitMode: parsed.submitMode === 'review' ? 'review' : 'auto',
     };
   } catch {
     return { ...DEFAULTS };

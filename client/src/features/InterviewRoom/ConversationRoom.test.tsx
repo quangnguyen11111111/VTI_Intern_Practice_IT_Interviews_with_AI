@@ -16,7 +16,20 @@ vi.mock('../../services/api/interviewApi', () => ({
   },
 }));
 
+// CALL-1 C5: VAD gia. Mac dinh "khong ho tro" de cac test khac giu nguyen hanh vi; khoi test mic tu dong bat len.
+const vadState = vi.hoisted(() => ({ supported: false, events: null as null | import('./voice/vadEngine').VadEvents }));
+vi.mock('./voice/vadEngine', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./voice/vadEngine')>()),
+  vadSupported: () => vadState.supported,
+  createMicVad: async (events: import('./voice/vadEngine').VadEvents) => {
+    vadState.events = events;
+    return { start: async () => undefined, pause: async () => undefined, destroy: async () => undefined };
+  },
+}));
+
 afterEach(() => {
+  vadState.supported = false;
+  vadState.events = null;
   cleanup();
   sessionStorage.clear();
   localStorage.clear();
@@ -305,6 +318,112 @@ describe('ConversationRoom — giong noi (P4-21)', () => {
     await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1), { timeout: 4000 });
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Câu trả lời bằng giọng nói', skipped: false, inputMode: 'VOICE' });
+  });
+});
+
+// CALL-1 C4: che do goi video. jsdom khong co RTCPeerConnection/camera nen di nhanh du phong (anh tinh + giong trinh duyet).
+describe('ConversationRoom: che do goi video', () => {
+  function CallHarness({ initial }: { initial: InterviewSession }) {
+    const [session, setSession] = useState(initial);
+    return (
+      <ConversationRoom sessionId="s1" session={session} onSessionChange={setSession} onReload={() => undefined} callEnabled />
+    );
+  }
+
+  it('man hinh cho: bao may video tat, chon chat thi vao phong chat va nho lua chon', async () => {
+    const { unmount } = render(<CallHarness initial={baseSession()} />);
+    expect(screen.getByTestId('call-prejoin')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('prejoin-status').textContent).toMatch(/Máy video/));
+    fireEvent.click(screen.getByTestId('choose-chat'));
+    expect(screen.queryByTestId('call-prejoin')).toBeNull();
+    expect(screen.queryByTestId('call-stage')).toBeNull();
+    expect(screen.getByTestId('conversation-progress')).toBeTruthy();
+    expect(sessionStorage.getItem('interview_call_mode_s1')).toBe('chat');
+
+    // Tai lai trang: khong hien man hinh cho nua, van co nut quay lai goi video
+    unmount();
+    render(<CallHarness initial={baseSession()} />);
+    expect(screen.queryByTestId('call-prejoin')).toBeNull();
+    fireEvent.click(screen.getByTestId('switch-to-call'));
+    expect(screen.getByTestId('call-prejoin')).toBeTruthy();
+  });
+
+  it('vao phong goi khi khong co WebRTC: anh tinh + nhan du phong + phu de cau dang hoi; chuyen sang chat duoc', async () => {
+    render(<CallHarness initial={baseSession()} />);
+    await waitFor(() => expect((screen.getByTestId('join-call') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByTestId('join-call'));
+
+    expect(screen.getByTestId('call-stage')).toBeTruthy();
+    expect(screen.getByTestId('interviewer-still')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('call-status').textContent).toMatch(/dự phòng/));
+    expect(screen.getByTestId('call-caption').textContent).toContain('Hãy giới thiệu về bản thân');
+
+    fireEvent.click(screen.getByTestId('toggle-captions'));
+    expect(screen.queryByTestId('call-caption')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('switch-to-chat'));
+    expect(screen.queryByTestId('call-stage')).toBeNull();
+    expect(sessionStorage.getItem('interview_call_mode_s1')).toBe('chat');
+  });
+
+  it('C5 mic tu dong: noi -> ngung -> chuyen chu vao o tra loi -> dem nguoc 3s -> tu gui luot (VOICE)', async () => {
+    vadState.supported = true;
+    giveConsent();
+    installFakeRecorder();
+    transcribe.mockResolvedValue(sttOk('Em dùng Node.js và MongoDB'));
+    answerTurn.mockResolvedValue(finishTurn);
+    render(<CallHarness initial={baseSession()} />);
+    await waitFor(() => expect((screen.getByTestId('join-call') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByTestId('join-call'));
+
+    await waitFor(() => expect(screen.getByTestId('turn-status').textContent).toMatch(/Đang nghe/));
+    expect(screen.getByTestId('auto-listen-toggle').textContent).toMatch(/bật/);
+    expect(screen.queryByTestId('mic-button')).toBeNull();
+
+    act(() => {
+      vadState.events!.onSpeechStart();
+      vadState.events!.onSpeechRealStart();
+    });
+    expect(screen.getByTestId('turn-status').textContent).toMatch(/Bạn đang nói/);
+    expect(screen.getByTestId('self-tile').getAttribute('data-speaking')).toBe('true');
+    act(() => vadState.events!.onSpeechEnd(new Float32Array(16000)));
+
+    await waitFor(() => expect((screen.getByTestId('answer-input') as HTMLTextAreaElement).value).toBe('Em dùng Node.js và MongoDB'));
+    expect(transcribe.mock.calls[0][1]).toMatchObject({ questionId: 'q1', language: 'VI', durationMs: 1000 });
+    await waitFor(() => expect(screen.getByTestId('turn-countdown')).toBeTruthy());
+    expect(answerTurn).not.toHaveBeenCalled();
+    await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1), { timeout: 4500 });
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Em dùng Node.js và MongoDB', skipped: false, inputMode: 'VOICE' });
+  });
+
+  it('C5 tat mic tu dong thi hien lai nut mic bam tay; chua dong y mic thi bat len phai qua hop dong y', async () => {
+    vadState.supported = true;
+    installFakeRecorder();
+    render(<CallHarness initial={baseSession()} />);
+    await waitFor(() => expect((screen.getByTestId('join-call') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByTestId('join-call'));
+
+    // Chua dong y: mic tu dong chua chay, bam bat -> hop dong y
+    expect(screen.getByTestId('auto-listen-toggle').textContent).toMatch(/tắt/);
+    expect(screen.getByTestId('mic-button')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('auto-listen-toggle'));
+    expect(screen.getByTestId('voice-consent')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Đồng ý/ }));
+    await waitFor(() => expect(screen.getByTestId('auto-listen-toggle').textContent).toMatch(/bật/));
+    expect(screen.queryByTestId('mic-button')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('submit-mode-review'));
+    expect(JSON.parse(localStorage.getItem('interviewVoice:v1') ?? '{}')).toMatchObject({ autoListen: true, submitMode: 'review' });
+
+    fireEvent.click(screen.getByTestId('auto-listen-toggle'));
+    expect(screen.getByTestId('auto-listen-toggle').textContent).toMatch(/tắt/);
+    expect(screen.getByTestId('mic-button')).toBeTruthy();
+  });
+
+  it('khong bat callEnabled (trinh duyet khong ho tro) thi vao thang phong chat', () => {
+    render(<Harness initial={baseSession()} />);
+    expect(screen.queryByTestId('call-prejoin')).toBeNull();
+    expect(screen.queryByTestId('switch-to-call')).toBeNull();
   });
 });
 

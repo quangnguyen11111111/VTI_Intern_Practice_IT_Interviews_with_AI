@@ -19,6 +19,7 @@ import { QuestionNavigator } from './components/QuestionNavigator';
 import { QuestionCard } from './components/QuestionCard';
 import { computeSessionTimerSeconds } from './constants';
 import { ConversationRoom } from './ConversationRoom';
+import { webrtcSupported } from './call/useAvatarCall';
 import { AbandonSessionControl } from './components/AbandonSessionControl';
 import { useT } from '../../i18n/translate';
 
@@ -69,6 +70,7 @@ export const InterviewRoom: React.FC = () => {
         onSessionChange={replaceSession}
         onReload={refetch}
         onAbandoned={() => navigate('/history')}
+        callEnabled={webrtcSupported()}
       />
     );
   }
