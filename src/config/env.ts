@@ -544,6 +544,9 @@ const envSchema = z
     STT_MAX_AUDIO_BYTES: intEnvSchema("STT_MAX_AUDIO_BYTES", "2097152", 1024),
     STT_MAX_DURATION_MS: intEnvSchema("STT_MAX_DURATION_MS", "180000", 1000),
     STT_TIMEOUT_MS: intEnvSchema("STT_TIMEOUT_MS", "20000", 1000),
+    // Token "suy nghĩ" của Gemini khi chép lời (08/12/2026): chép lời không cần suy nghĩ; để model tự quyết thì thời gian
+    // dao động 2–15 s và đôi khi treo tới STT_TIMEOUT_MS. 0 = tắt suy nghĩ (model flash).
+    STT_THINKING_BUDGET: intEnvSchema("STT_THINKING_BUDGET", "0", 0),
     DAILY_STT_QUOTA: intEnvSchema("DAILY_STT_QUOTA", "80", 1),
     RATE_LIMIT_STT_MAX: intEnvSchema("RATE_LIMIT_STT_MAX", "20", 1),
     RATE_LIMIT_STT_WINDOW_MS: intEnvSchema("RATE_LIMIT_STT_WINDOW_MS", "60000", 1000),
@@ -875,6 +878,7 @@ export interface AppEnv {
   STT_MAX_AUDIO_BYTES: number;
   STT_MAX_DURATION_MS: number;
   STT_TIMEOUT_MS: number;
+  STT_THINKING_BUDGET: number;
   DAILY_STT_QUOTA: number;
   RATE_LIMIT_STT_MAX: number;
   RATE_LIMIT_STT_WINDOW_MS: number;

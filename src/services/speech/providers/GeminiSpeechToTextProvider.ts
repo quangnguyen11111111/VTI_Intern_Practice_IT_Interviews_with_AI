@@ -25,7 +25,14 @@ export class GeminiSpeechToTextProvider implements ISpeechToTextProvider {
     const model = this.client.getModel({
       model: modelName,
       systemInstruction: prompt.systemInstruction,
-      generationConfig: { temperature: 0, maxOutputTokens: MAX_OUTPUT_TOKENS, responseMimeType: 'text/plain' },
+      // thinkingBudget: chép lời không cần "suy nghĩ"; để model tự quyết thì có lúc treo tới STT_TIMEOUT_MS (08/12/2026).
+      // maxOutputTokens tính cả token suy nghĩ nên cộng thêm ngân sách (như GeminiAiProvider).
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: MAX_OUTPUT_TOKENS + this.env.STT_THINKING_BUDGET,
+        responseMimeType: 'text/plain',
+        thinkingConfig: { thinkingBudget: this.env.STT_THINKING_BUDGET },
+      },
     });
     const timeoutMs = this.env.STT_TIMEOUT_MS;
     const result = await providerRetry(
