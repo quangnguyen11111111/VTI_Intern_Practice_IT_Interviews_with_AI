@@ -2123,3 +2123,606 @@ Bản dự phòng nay chấm **thấp hơn** nhãn khoảng 12 điểm và khôn
 - *"Sao không dùng luôn khi đạt hết điều kiện?"* → Các điều kiện được chốt từ trước là điều kiện **cần**. Luật F-09b cũng ghi nên có ít nhất 2 người chấm trước khi bật. Điều kiện đó chưa có, nên quyết định được để lại cho chủ dự án.
 
 ---
+
+## Tính năng mới: Phỏng vấn trực tuyến với người phỏng vấn ảo (CALL-1, từ 07/12/2026)
+
+Kế hoạch: `.cvm/plans/2026-12-07-phong-van-truc-tuyen-nguoi-phong-van-ao.md` (workspace root). Quyết định chốt 07/12: avatar 3D, dùng avatar mẫu, người dùng tự chọn cách gửi câu trả lời, không lưu chế độ phiên (bỏ bước 9, backend không đổi).
+
+### Bước 0: Spike và kiểm license (07/12/2026), chưa đụng code dự án
+
+**Làm gì:** dựng một trang thử nghiệm **ngoài dự án** (thư mục scratchpad, không commit): TalkingHead + avatar mẫu + nhép môi tiếng Việt bản nháp + Silero VAD với micro giả (file WAV). Chạy trên Edge thật qua Playwright (`headless: false`), server tĩnh gửi đúng header CSP mà `helmet` của backend đang tạo.
+
+**License (đọc trực tiếp từ npm registry và README/LICENSE gốc):**
+
+| Thành phần | Phiên bản | License | Ghi chú |
+|---|---|---|---|
+| `@met4citizen/talkinghead` | 1.8.2 | MIT (file LICENSE gốc) | |
+| `three` | 0.187.0 | MIT | |
+| `@ricky0123/vad-web` | 0.0.31 | ISC (file LICENSE gốc) | |
+| Silero VAD (model `silero_vad_v5.onnx`) | v5 | MIT | |
+| `onnxruntime-web` | 1.31.1 | MIT | |
+| Avatar `mpfb.glb` (repo TalkingHead) | | **CC0** | Tạo bằng Blender + MPFB (MakeHuman). **Avatar mẫu duy nhất dùng thương mại được** |
+| `brunette.glb`, `avatar.glb` (Avaturn), `avatarsdk.glb`, `vroid.glb` | | Phi thương mại (CC BY-NC 4.0 / điều khoản riêng) | ❌ Không dùng |
+
+**Kết quả đo** (máy dev, Edge vẽ bằng GPU tích hợp Intel Iris Xe chứ không dùng T500):
+
+| Chỉ số | Kết quả |
+|---|---|
+| Kích thước avatar | 36,8MB → **2,8MB** sau `gltf-transform optimize --texture-compress webp --texture-size 1024 --compress meshopt`. Vẫn đủ 14 viseme + ARKit + rig. TalkingHead tự giải nén meshopt |
+| Thời gian nạp avatar | 0,24–0,48s (localhost) |
+| FPS | 60 khi đang nói, 60 khi bật VAD, 60 khi rảnh. Vài giây đầu ~9–32 do biên dịch shader |
+| Bộ nhớ JS | ~125MB |
+| VAD | Nạp model 0,85s. Bắt đầu nói được phát hiện ~0,1s sau khi có tiếng. Kết thúc báo sau ~1,5s im lặng (`redemptionMs: 1500`) |
+| `speechSynthesis` + `onboundary` | Có 20 sự kiện ranh giới từ, dùng được để chỉnh lại nhép môi theo giọng đọc |
+| Bundle thử nghiệm (TalkingHead + three + VAD + ORT) | 1,3MB (chưa gzip). **Phải lazy import**, chỉ tải khi vào chế độ Cuộc gọi |
+
+**Phát hiện ảnh hưởng thiết kế:**
+1. **CSP hiện tại chặn tính năng.** Với `script-src 'self'`, ONNX Runtime không biên dịch được WebAssembly. Với `connect-src 'self'`, GLTFLoader không đọc được texture nhúng trong GLB (qua `blob:`). Cần nới đúng 3 chỗ trong `src/app.ts`: `scriptSrc` thêm `'wasm-unsafe-eval'` (chỉ cho phép biên dịch WASM, **không** cho `eval` JS), `connectSrc` thêm `blob:`, `imgSrc` thêm `blob:`. Đã kiểm: sau khi nới thì 0 vi phạm. Sẽ làm thành một bước riêng, có test cho header.
+2. **TalkingHead tự `import()` module lipsync theo đường dẫn động** (`lipsync-en.mjs` bị 404 khi đóng gói bằng bundler). Cách xử lý: khởi tạo với `lipsyncModules: []` và tự tính viseme ở phía mình rồi truyền vào `speakAudio({ words, wtimes, wdurations, visemes, vtimes, vdurations, audio: <buffer im lặng> })`. Thư viện dùng thẳng viseme được truyền vào (đã đọc `speakAudio`, `talkinghead.mjs:3106`). Tiếng Việt dùng `lipsync-vi.ts` tự viết; tiếng Anh gọi `LipsyncEn` của thư viện qua import tĩnh.
+3. **Chỉ có 1 avatar mẫu CC0** (nữ). Muốn có avatar thứ hai thì phải lấy Microsoft RocketBox (MIT, nhưng phải rig lại bằng Mixamo) hoặc tự tạo bằng MPFB. → Cần chủ dự án quyết.
+4. **Chưa kiểm được giọng vi-VN của Edge.** Profile Playwright không có giọng online ("Microsoft HoaiMy/NamMinh Online"), còn Windows trên máy dev chỉ cài giọng SAPI tiếng Anh. Cần chủ dự án mở thử trên Edge thường (bước 8 cũng sẽ kiểm lại).
+
+**Câu hội đồng có thể hỏi:**
+- *"Sao không dùng model sinh video mặt người như MuseTalk?"* → Cần GPU 4–8GB trở lên và vẫn không chắc đạt thời gian thực. Máy dev có 2GB, còn máy người dùng thì không biết trước. Avatar 3D chạy được trên GPU tích hợp ở 60 FPS và không tốn chi phí server.
+- *"Nới CSP có làm giảm bảo mật không?"* → `'wasm-unsafe-eval'` chỉ cho phép biên dịch WebAssembly, không mở `eval()` cho JavaScript. `blob:` chỉ là URL do chính trang tạo ra trong bộ nhớ. Không thêm nguồn bên ngoài nào: model và avatar đều tự host.
+- *"Avatar lấy ở đâu, có vi phạm bản quyền không?"* → `mpfb.glb` là CC0 (public domain), tạo từ tài nguyên MakeHuman. Các avatar mẫu phi thương mại đã bị loại.
+
+### Đo MuseTalk 1.5 trên GPU L4 (07/12/2026), phương án C
+
+**Làm gì:** bật Compute Engine API, xin quota `GPUs (all regions)` 0 → 1 (được duyệt ngay, case `a4041666-…`). Tạo VM spot `g2-standard-4` (1× L4 24GB, 4 vCPU, 16GB RAM) ở `asia-southeast1-b`, image `common-cu129-ubuntu-2204-nvidia-580`, đặt `--max-run-duration=3h` để tự xoá. Cài MuseTalk (torch 2.0.1+cu118, mmcv 2.0.1, mmpose 1.1.0) rồi chạy `scripts.realtime_inference` bản v1.5 (fp16) với video/audio mẫu của repo. **Đã xoá VM ngay sau khi đo.** Chạy khoảng 1 giờ, chi phí ước tính < 1 USD. Script cài đặt (có sửa lỗi) lưu ở `e2e-insights/gpu-bench/` (`setup.sh` + `fix.sh`).
+
+**Lỗi gặp khi cài (đã sửa trong `fix.sh`):** `download_weights.sh` gọi `huggingface-cli`, mà lệnh này đã bị bỏ trong `huggingface_hub` mới; `gdown --id` không còn hỗ trợ; `chumpy` (phụ thuộc của mmpose) build lỗi. Cách sửa: ghim `huggingface_hub==0.25.2`, tải bằng `hf_hub_download`, cài `chumpy --no-build-isolation`.
+
+| Lần chạy | Khung hình | Thời gian | FPS |
+|---|---|---|---|
+| Chỉ suy luận GPU, batch 20 (sau khởi động) | 1500 | 64,9s | **23,1** |
+| Chỉ suy luận GPU, batch 8 | 1500 | 80,2s | 18,7 |
+| Tính cả ghép mặt vào khung hình + ghi ảnh (CPU, 4 vCPU) | 1500 | 100,2s | **15,0** |
+
+GPU ở mức 100% gần như suốt thời gian chạy, VRAM dùng ~7,4GB. **Nghẽn ở GPU. Model đã chạy fp16.**
+
+**Kết luận:** L4 **chưa đạt 25 FPS** khi chạy thời gian thực đúng nghĩa (23 FPS nếu chỉ tính GPU, 15 FPS nếu tính cả ghép ảnh trên 4 vCPU). Vì toàn bộ câu nói của người phỏng vấn đã có trước khi phát (văn bản → TTS → audio đầy đủ), vẫn có thể dùng kiểu **"phát kèm bộ đệm"**: sinh ở ~23 FPS, phát ở 25 FPS, chờ trước khoảng 8% thời lượng câu (câu 15 giây chờ ~1,3 giây). Điều kiện là bước ghép ảnh phải chạy song song trên nhiều CPU hơn (`g2-standard-8`), vì 15 FPS ở bước này là quá chậm. Các hướng chưa thử: `g2-standard-8`, torch mới hơn + `torch.compile`, LiveTalking (có pipeline ghép ảnh riêng).
+
+### C0: Spike trọn luồng LiveTalking + MuseTalk qua WebRTC (07/12/2026), chưa đụng code dự án
+
+**Quyết định trước đó:** chủ dự án chốt làm cách C (mặt người thật, thời gian thực). GPU chỉ bật khi code và demo. Kế hoạch ở mục 8 của file plan.
+
+**Làm gì:** bật Text-to-Speech API. Tạo firewall `livetalking-dev` (tcp 8010/3478, udp 1024–65535, **chỉ mở cho IP máy dev và IP của chính VM**). Tạo VM spot `g2-standard-8` (L4, 8 vCPU, tự xoá sau tối đa 4 giờ). Cài 2 môi trường: MuseTalk (torch 2.0.1, chỉ để tạo avatar) và LiveTalking `60647d8` (torch 2.9.1 cu128, aiortc 1.15). Tạo avatar từ video mẫu `yongen.mp4` của MuseTalk (là nhân vật vẽ, chỉ dùng cho spike). Sinh câu hỏi tiếng Việt bằng Google Cloud TTS `vi-VN-Chirp3-HD-Charon` → `POST /humanaudio`. Trình duyệt Edge trên máy dev nhận WebRTC, đo bằng `getStats` + so sánh vùng miệng giữa các khung hình + quay lại video.
+
+**Kết quả** (câu hỏi 12,8 giây):
+
+| Chỉ số | Kết quả |
+|---|---|
+| GPU sinh khung hình (`infer fps` của server) | **25,6–26,1** |
+| Khung hình phát ra (`final fps`) | **25,0** |
+| FPS trình duyệt nhận khi đang nói | trung bình 24,9, thấp nhất 24. **0 khung hình bị rớt**, 1 lần đứng hình ngắn |
+| Từ lúc gửi audio đến khi môi bắt đầu động | **~1,06 giây** (gồm ~0,5 giây upload 400KB từ máy dev) |
+| Thời gian tạo giọng (Chirp3-HD, không stream) | 2,5 giây cho 12,8 giây audio |
+| Thời gian kết nối WebRTC | ~4,2 giây |
+| Độ phân giải video | 704×1216 (theo video nguồn) |
+| Tài nguyên | CPU ~1,7 lõi, VRAM ~10,8GB / 24GB |
+
+→ **Đạt ngưỡng thời gian thực (≥ 25 FPS) trên L4 khi dùng LiveTalking.** Nhanh hơn script gốc của MuseTalk (23 FPS) nhờ torch mới hơn và pipeline song song. Biên an toàn còn mỏng (~26 FPS).
+
+**Ba lỗi gặp phải và cách sửa (phải đưa vào script triển khai ở C2):**
+1. **STUN mặc định `stun.freeswitch.org` không trả lời** → server chỉ có candidate IP nội bộ. Sửa: `--stun stun:stun.l.google.com:19302`.
+2. **DTLS không bắt tay được với Chrome/Edge**: ICE thông hai chiều, nhưng trình duyệt (vai DTLS server) không trả lời ClientHello của aiortc (thử cả Edge 158 lẫn Chromium cũ hơn). Sửa: để server trả lời `a=setup:passive` (aiortc làm DTLS server, trình duyệt làm client). Hiện đang sửa 1 dòng trong `aiortc/rtcpeerconnection.py:591` (`"client"` → `"server"`). Ở C2 sẽ đổi thành monkeypatch khi khởi động, không sửa thư viện.
+3. **Phiên đầu tiên ngay sau khi server khởi động bị lỗi** (đang nạp model/avatar). → Script khởi động phải tự tạo một phiên "làm nóng".
+- Phụ: `genavatar.py` cần `face_recognition`. Cài `dlib-bin` (bản dựng sẵn) + `face_recognition --no-deps`, vì dlib tự biên dịch bị lỗi.
+- Đã cài và cấu hình coturn (TURN) trên VM, cấp phát relay được qua cả UDP lẫn TCP. Khi hai bên cùng nằm trên một máy thì còn phải chỉnh thêm, nhưng lần đo cuối **không cần TURN**. TURN vẫn để dành cho mạng chặn UDP lúc demo (sẽ kiểm ở C2).
+
+**Lưu lại:** custom image `livetalking-c0-img` (asia-southeast1, ~35GB, ~1,75 USD/tháng): lần sau bật máy không phải cài lại. VM đã xoá. Script và video quay lại nằm ở `e2e-insights/gpu-bench/` (`setup-c0.sh`, `lt-start.sh`, `c0-run.mjs`, `c0-livetalking-musetalk-mau.webm`).
+
+**Câu hội đồng có thể hỏi:**
+- *"Sao không gọi thẳng dịch vụ avatar có sẵn (HeyGen, D-ID)?"* → Đó là dịch vụ đóng, trả phí theo phút. Nhóm dùng mã nguồn mở (LiveTalking Apache-2.0, MuseTalk MIT), tự chạy trên GPU thuê theo giờ, kiểm soát được dữ liệu và giải thích được từng thành phần.
+- *"Độ trễ bao nhiêu?"* → Từ lúc có audio đến khi môi động là ~1 giây. Cộng thời gian tạo giọng (2,5 giây, có thể giảm bằng cách tách câu hoặc stream) thì tổng khoảng 3–4 giây sau khi ứng viên trả lời xong. Khoảng này tương đương một người thật ngừng suy nghĩ trước câu hỏi tiếp, và giao diện hiển thị trạng thái "đang suy nghĩ" trong lúc chờ.
+
+### CALL-1 C2: Hạ tầng bật/tắt GPU bằng script (07/12/2026), chờ duyệt
+
+**Vì sao:** GPU L4 tốn ~0,85 USD/giờ (spot) đến ~1,2 USD/giờ (standard). Đồ án chỉ cần GPU lúc code và lúc demo, nên cần 1 lệnh bật, 1 lệnh tắt và cơ chế tự tắt để không quên máy chạy.
+
+**File mới** (`backend/scripts/avatar-server/`, có README bảng tác dụng từng file):
+- `avatar-server.sh`: script chạy trên máy dev. Các lệnh `start [dev|demo]` (dev = spot, demo = standard), `stop`, `status`, `allow-ip`, `logs`, `reload`, `ssh`, `make-avatar`, `bake-image`, `build-image`.
+- `vm/startup.sh`: Google tự chạy file này mỗi lần VM khởi động. Nó lấy script từ metadata, chạy coturn và LiveTalking (bằng systemd, tự khởi động lại khi lỗi), làm nóng, rồi ghi cờ `READY` hoặc `FAILED`.
+- `vm/run_livetalking.py`: bản vá DTLS của C0, viết lại thành monkeypatch. Thư viện aiortc được trả về bản gốc.
+- `vm/warmup.py`: phiên làm nóng.
+- `vm/idle_watch.sh`: tự tắt máy khi rảnh.
+- `vm/setup.sh`: dựng image từ đầu, đã gộp các cách sửa lỗi ở bước đo.
+
+**Ba lớp chặn tiền:**
+1. Tự tắt khi avatar không nói câu nào trong 30 phút.
+2. `--max-run-duration 6h` kèm `DELETE`: Google tự xoá VM khi hết giờ.
+3. `stop` xoá VM, chỉ giữ image và IP tĩnh.
+
+**Kết quả đo:**
+
+| Việc | Kết quả |
+|---|---|
+| `start dev` từ image đến khi `READY` | ~7 phút (gồm nạp model, làm nóng) |
+| `reload` (đẩy script mới, khởi động lại LiveTalking) | ~1,5 phút |
+| Phiên WebRTC đầu tiên của người dùng sau làm nóng | 24,9 FPS, 0 khung hình rớt, 0 lần đứng hình, môi động sau ~1 giây |
+| Tự tắt (ngưỡng hạ còn 3 phút để thử) | VM chuyển STOPPING **đúng 3 phút** sau khi sẵn sàng |
+| `stop` | VM và đĩa đã xoá; còn lại image `livetalking-c0-img` và IP tĩnh `livetalking-ip` |
+
+**Lỗi gặp khi làm và cách sửa:**
+1. **Hết GPU L4 ở zone `asia-southeast1-b`** (stockout). Sửa: `start` thử lần lượt các zone b → a → c.
+2. **`No module named 'server'`** khi chạy `app.py` qua `runpy`. Nguyên nhân: runpy không thêm thư mục làm việc vào `sys.path`. Sửa: tự thêm.
+3. **Cờ `READY` vẫn bật dù LiveTalking chết.** Sửa: chờ health tối đa 180 giây, làm nóng phải thành công, nếu không thì ghi `FAILED`; `start` sẽ báo lỗi thay vì báo sẵn sàng.
+4. **Đường dẫn file trong `--metadata-from-file` sai trên Windows.** Sửa: dùng `pwd -W` để lấy đường dẫn kiểu Windows.
+5. **Bộ tự tắt không bao giờ tắt máy.** Bản đầu chỉ đếm số phiên, nhưng LiveTalking **giữ phiên trong danh sách sau khi trình duyệt đã đóng**, nên luôn còn 1 phiên. Sửa: chỉ tính là đang dùng khi có phiên đang nói (`speaking=true`). Trong buổi phỏng vấn, avatar hỏi vài phút một lần nên ngưỡng 30 phút không cắt ngang người đang trả lời.
+
+**Chưa kiểm** (ghi trong README):
+- TURN khi coturn chạy cùng máy với LiveTalking (hairpin): relay chưa thông. Mạng thường không cần TURN. Nếu mạng ở buổi bảo vệ chặn UDP thì dùng 4G điện thoại hoặc chuyển coturn sang máy khác.
+- `start` khi VM cũ đang STOPPED (sau khi tự tắt): lần này đã xoá bằng `stop`.
+- `bake-image`, `build-image`, `make-avatar`.
+
+**Chi phí còn lại khi không chạy:**
+- Image ~35GB: ~1,75 USD/tháng.
+- IP tĩnh khi không gắn vào VM: ~0,01 USD/giờ, tức ~7 USD/tháng. Có thể nhả IP tĩnh nếu muốn tiết kiệm; khi đó mỗi lần bật VM sẽ có IP mới, phải chạy lại `allow-ip` và sửa cấu hình backend.
+
+**Câu hội đồng có thể hỏi:**
+- *"Lỡ quên tắt máy thì sao?"*
+  - Máy tự tắt sau 30 phút avatar không nói.
+  - Dù bộ tự tắt lỗi, Google vẫn xoá VM sau 6 giờ.
+  - Trường hợp tệ nhất tốn ~7 USD.
+- *"Máy GPU đang tắt thì ứng dụng chạy thế nào?"* → Backend thấy avatar server không phản hồi thì chuyển sang ảnh tĩnh + giọng của trình duyệt (làm ở C3/C4). Buổi phỏng vấn vẫn chạy bình thường.
+
+### CALL-1 C1: Khuôn mặt người phỏng vấn, người hư cấu do AI tạo (07/12/2026), chờ duyệt
+
+**Quyết định của chủ dự án:** dùng người **hư cấu do AI tạo**. Không dùng video người thật tìm trên mạng: người trong video chưa đồng ý cho dùng mặt họ làm người phỏng vấn biết nói, như vậy là deepfake người thật. Chủ dự án chọn người nữ, bản `veo-out3/interviewer_f`.
+
+**Làm gì:**
+1. Tạo video bằng **Veo 3.1** (`veo-3.1-generate-001`, Vertex AI, trừ vào credit). Mỗi video 8 giây, 720p, không âm thanh. Tổng 10 video (2 người × 3 lần, 80 giây video), khoảng 16–32 USD tuỳ đơn giá. Model `veo-3.0-*` và `veo-2.0-*` đã không còn gọi được (404).
+2. Chép video vào `backend/scripts/avatar-server/avatars/interviewer_f.mp4`. README cùng thư mục ghi nguồn gốc, prompt và quy tắc dùng mặt người.
+3. `make-avatar` tạo avatar MuseTalk 192 khung hình. Sau đó chạy **`vm/bake_silent_frames.py`** (file mới) để vẽ lại miệng ngậm cho mọi khung.
+4. Lưu avatar vào image mới bằng `bake-image` (họ image `livetalking`). Đặt `interviewer_f` làm avatar mặc định trong `avatar-server.sh` và `vm/startup.sh`.
+
+**Vấn đề chính và cách xử lý:**
+- Veo luôn cho người trong video **mấp máy môi như đang nói**. Đã đổi prompt 3 lần và thêm `negativePrompt` nhưng không hết.
+- Điều này quan trọng vì lúc im lặng LiveTalking **không suy luận** mà phát nguyên khung gốc (`base_avatar.py`, nhánh `is_all_silence`). Khi ứng viên đang trả lời, người phỏng vấn sẽ trông như đang tự nói.
+- **Cách thử đầu bị sai:** cắt một đoạn 2 giây (4,9–6,9) mà mình tưởng miệng ngậm. Mình chỉ lấy mẫu mỗi 0,5 giây, trong khi môi mấp máy nhanh hơn, nên avatar vẫn lộ răng lúc im lặng. Tham số cắt đoạn vẫn giữ trong `make-avatar` (tuỳ chọn) để bỏ phần đầu/cuối xấu.
+- **Cách dùng:** chạy MuseTalk **một lần** với âm thanh câm trên từng khung hình (`inference_batch` + `paste_back_frame` của chính LiveTalking), ghi đè `full_imgs/`, bản gốc giữ ở `full_imgs_orig/`.
+  - Miệng ở mọi khung đều do model vẽ và ngậm.
+  - Lúc nói, LiveTalking dán miệng mới lên đúng các khung này, nên hai trạng thái đồng nhất.
+  - Không sửa code LiveTalking, không tốn GPU lúc chạy thật. Mất khoảng 25 giây cho 50 khung.
+  - Nhờ vậy dùng được **cả 8 giây** video: vòng lặp lúc im lặng dài hơn, đỡ lộ.
+
+**Kết quả chạy thử** (Edge nhận WebRTC từ VM, câu hỏi tiếng Việt 12,8 giây, video quay lại: `e2e-insights/gpu-bench/c1-interviewer_f.webm`):
+
+| Chỉ số | Kết quả |
+|---|---|
+| Độ phân giải | 1280×720 (16:9, hợp khung gọi video) |
+| FPS khi nói | trung bình 24,9, thấp nhất 24, **0 khung hình rớt** |
+| Kết nối WebRTC | ~5,1 giây |
+| Lúc im lặng | Miệng ngậm ở cả 192 khung (kiểm bằng ảnh cắt vùng miệng) |
+| Lúc nói | Môi mở/khép theo giọng |
+| Tạo avatar (`make-avatar`, gồm vẽ lại miệng) | ~3 phút 45 giây |
+
+**Hạn chế còn lại:**
+- Môi và vùng cằm sau khi vẽ lại nhạt màu hơn ảnh gốc một chút (MuseTalk vẽ ở độ phân giải 256).
+- Chỉ số tự động "thời điểm môi bắt đầu động" không đo được, vì đầu lắc nhẹ làm nhiễu nền cao. Đã kiểm bằng mắt qua ảnh cắt vùng miệng.
+
+**Lỗi phụ đã sửa:** `start` không thử zone khác khi Google trả "Operation was canceled" (yêu cầu spot bị huỷ do zone thiếu GPU). Giờ coi lỗi này như hết GPU: xoá VM dở dang, thử zone tiếp theo. Lần chạy lại tạo được VM ở `asia-southeast1-a`.
+
+**Script đo** (trong `e2e-insights/gpu-bench/`):
+- `veo-gen.mjs`: tạo video Veo. Token truyền qua tham số, không lưu trong file.
+- `mouthgrid.mjs`: cắt vùng miệng theo thời gian bằng Edge, không cần ffmpeg.
+- `c0-run.mjs`: thêm biến `MOUTH` để chỉnh vùng miệng cho khung ngang.
+
+**Câu hội đồng có thể hỏi:**
+- *"Mặt này là của ai?"* → Không của ai cả. Người hư cấu do Veo 3.1 tạo, có watermark ẩn SynthID của Google. Giao diện ghi "Người phỏng vấn do AI tạo". Nhóm cố ý không dùng mặt người thật khi chưa có đồng ý.
+- *"Sao lúc nghe người phỏng vấn không mấp máy môi?"* → Video nguồn có mấp máy. Nhóm chạy MuseTalk một lần với âm thanh câm để vẽ lại miệng ngậm cho toàn bộ khung hình, rồi dùng bộ khung đó làm nền.
+
+### CALL-1 C3: Backend người phỏng vấn ảo `services/avatar/` (07/12/2026), chờ duyệt
+
+**Làm gì:**
+- **Backend mới:**
+  - `services/avatar/AvatarService.ts` (singleton).
+  - `providers/` gồm `IAvatarRenderer`, `LiveTalkingAvatarRenderer`, `DisabledAvatarRenderer` (mặc định), `MockAvatarRenderer`.
+  - `tts/` gồm `GoogleCloudTextToSpeechProvider` (giọng nữ `vi-VN-Chirp3-HD-Aoede` / `en-US-Chirp3-HD-Aoede`) và `MockTextToSpeechProvider`.
+  - `controllers/avatar.controller.ts`, 4 schema trong `validators/interview.validator.ts`, đăng ký DI theo `AVATAR_PROVIDER` (test → Mock).
+- **API** (`/api/v1/interviews/:id/avatar/...`, chỉ chủ phiên, hạn mức `RATE_LIMIT_AVATAR_*`):
+  - `GET status`: `{provider, available, iceServers, connected}`; health được cache 15 giây.
+  - `POST session`: SDP offer → answer. Chỉ cho phiên ADAPTIVE chưa kết thúc. Mở mới thì đóng kết nối cũ của phiên và của người dùng.
+  - `DELETE session`: đóng kết nối.
+  - `POST speak {questionId, language?}`: chỉ nhận **câu đang hỏi**. Văn bản = lời dẫn + câu hỏi (giống chữ trên màn hình), backend tự lấy từ DB; **trình duyệt không gửi văn bản tuỳ ý**. Giọng đọc được cache theo văn bản.
+  - `POST interrupt`: ngắt lời.
+- **Lỗi:**
+  - Máy GPU tắt / lỗi → 503 `AVATAR_UNAVAILABLE` + ghi lỗi cho cầu dao `avatar`; client chuyển sang chế độ dự phòng.
+  - Máy GPU mất phiên → 409 `AVATAR_SESSION_NOT_OPEN`; client mở lại.
+  - Hết chỗ → 503 `AVATAR_BUSY`.
+- **Log:** 4 sự kiện mới `avatar.*`, chỉ ghi độ dài + hash văn bản và thời lượng; không ghi câu hỏi hay SDP.
+- **Env mới** (`.env.example`):
+  - `AVATAR_PROVIDER` (mặc định `disabled`), `AVATAR_SERVER_URL`, `AVATAR_SERVER_TOKEN` (bắt buộc khi bật), `AVATAR_TIMEOUT_MS`.
+  - `AVATAR_TTS_VOICE_VI/EN`, `AVATAR_TTS_KEY_FILE`, `AVATAR_TTS_PROJECT_ID` (trống thì dùng `VERTEX_*`), `AVATAR_MAX_SPEAK_CHARS`, `RATE_LIMIT_AVATAR_*`.
+  - Khai báo thêm `google-auth-library` (trước chỉ là phụ thuộc gián tiếp của `@google/genai`).
+- **Máy GPU** (`scripts/avatar-server/`), đọc mã LiveTalking `60647d8` thì thấy thiếu 3 thứ, đã bổ sung bằng monkeypatch trong `run_livetalking.py`:
+  1. **Không có xác thực** → kiểm header `X-Avatar-Token`; request từ chính máy được miễn. Token sinh ở `~/.config/avatar-server/api-token`, gửi lên qua metadata, nạp bằng file chỉ root đọc được.
+  2. **Không có API đóng phiên** → thêm `POST /close_session`.
+  3. **Phiên chỉ mất khi WebRTC `failed/closed`** → tự đóng phiên quá 90 phút.
+- **Tìm ra gốc lỗi "phiên ma" của C2:**
+  - `warmup.py` mở phiên nhưng không bao giờ bắt tay xong (không `setRemoteDescription`), nên LiveTalking không bao giờ xoá phiên đó.
+  - Phiên ma chiếm 1/5 chỗ (`--max_session` mặc định 5) cho tới khi tắt máy.
+  - Giờ `warmup.py` gọi `/close_session` sau khi làm nóng, máy còn 0 phiên.
+- `avatar-server.sh`: sinh và gửi token; `status` in sẵn 3 dòng cho `backend/.env`.
+- **Tài liệu:**
+  - Sơ đồ luồng thêm chức năng thứ 30 "Người phỏng vấn ảo (gọi video)" (`flows/interview/virtual-interviewer.ts`).
+  - `openapi.yaml` thêm 4 đường dẫn.
+  - README các thư mục mới.
+  - **Sửa luôn lỗi có sẵn trong `openapi.yaml`:** 2 dòng mô tả mục `/abandon` chứa `{…}` không đặt trong ngoặc kép, khiến cả file không đọc được bằng trình đọc YAML (bản HEAD cũng lỗi). Giờ đã đọc được.
+
+**Test:**
+- 29 test mới trong `tests/avatar/`: 15 test tích hợp qua HTTP, 14 test đơn vị cho renderer, cách ghép văn bản và WAV.
+- **Toàn bộ backend: 101 file, 1095/1095 qua.**
+
+**Chạy thử với máy GPU thật** (`e2e-insights/gpu-bench/c3-avatar-e2e.ts`, dùng đúng các class backend + Edge nhận WebRTC, Cloud TTS thật):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Gọi không có token | 401 |
+| Kết nối WebRTC (qua class backend) | ~3,5 giây |
+| Cloud TTS giọng nữ Aoede | ~1,5 giây cho ~6,5 giây audio |
+| Từ lúc gửi giọng đến khi avatar bắt đầu nói | ~1,1 giây |
+| FPS khi nói | trung bình 24,9–25, 0 khung hình rớt (có 1 giây xuống 20) |
+| Ngắt lời → dừng nói | ~1,2–1,3 giây (LiveTalking phát hết phần khung đã đệm) |
+| Số phiên trên máy GPU: trước → trong → sau khi đóng | **0 → 1 → 0** (lần đầu là 1 → 2 → 1 do phiên làm nóng, đã sửa) |
+
+→ Từ lúc ứng viên trả lời xong đến khi người phỏng vấn bắt đầu nói câu tiếp: khoảng **2,6 giây** (TTS ~1,5 giây + ~1,1 giây), chưa tính thời gian backend xử lý lượt trả lời.
+
+**Hạn chế còn lại:**
+- Bản đồ phiên nằm trong bộ nhớ: backend khởi động lại thì client phải mở lại kết nối (C4 xử lý bằng mã `AVATAR_SESSION_NOT_OPEN`).
+- TURN chưa thông (nhật ký C2).
+- Trên máy dev chưa có service account cho TTS: bài thử dùng token `gcloud` tạm thời. Khi chạy backend thật cần `AVATAR_TTS_KEY_FILE` hoặc `VERTEX_KEY_FILE` có quyền Cloud TTS.
+
+**Câu hội đồng có thể hỏi:**
+- *"Người dùng có thể bắt avatar nói bậy không?"* → Không. API chỉ nhận id câu hỏi; backend kiểm đó là câu đang hỏi của chính phiên đó rồi tự lấy văn bản từ DB. Máy GPU chỉ nhận lệnh có token, firewall chỉ mở cho máy chạy backend.
+- *"Máy GPU tắt giữa buổi thì sao?"* → API trả 503 `AVATAR_UNAVAILABLE`, phòng gọi chuyển sang ảnh tĩnh + giọng trình duyệt. Lượt trả lời và chấm điểm không đi qua máy GPU nên không bị ảnh hưởng.
+
+### CALL-1 đồng bộ môi (07/12/2026): "môi mấp máy bừa" và "khi không có thoại môi vẫn mấp máy"
+
+**Phản hồi của chủ dự án:** video không khớp lời nói, như đang mấp máy bừa; sau đó: khi không có thoại môi vẫn mấp máy.
+
+**Cách test (thay cho quay màn hình bằng tay):** `e2e-insights/gpu-bench/lipsync-measure.mjs`.
+- Edge nhận đúng luồng WebRTC như người dùng.
+- Mỗi khung hình ghi vùng miệng và vùng mắt-mũi; độ to tiếng nhận được đo mỗi 10 ms (WebAudio).
+- Tính tương quan "độ mở miệng ↔ độ to tiếng" theo từng độ lệch −600..+600 ms; ghi webm có tiếng, biểu đồ, dải ảnh miệng từng khung; kèm số liệu WebRTC (mất gói, đứng hình, bộ đệm audio/video, `msid`).
+- Audio thử `make-count-wav.mjs`: đếm "một … tám" từng tiếng có khoảng lặng rồi một câu nói thật (Cloud TTS, 15,9 giây).
+- Mốc so sánh: avatar mẫu `mt_yongen` của LiveTalking. Avatar chọn theo phiên bằng tham số `avatar` của `/offer`, đo nhiều bản trong một lần bật máy.
+
+**Kết quả đo và nguyên nhân:**
+
+| Phát hiện | Số liệu |
+|---|---|
+| Trình duyệt có canh khớp tiếng-hình | Có: audio và video cùng `msid`, bộ đệm 30 / 25 ms |
+| Máy GPU đủ nhanh | Có: suy luận 27–30 khung/giây, phát đều 25 |
+| Mạng VN ↔ Singapore | Thường ổn (RTT ~60 ms, không mất gói); có lần chập chờn: đứng hình 3,2 giây, mất 37–62 gói. Lúc đó môi lệch tiếng thấy rõ. Chưa xử lý (ghi ở hạn chế) |
+| **Avatar C1: miệng khi nói** | r (miệng↔tiếng, lệch 0) = 0,06–0,13, avatar mẫu 0,29. Giữa các tiếng đếm miệng không ngậm lại, lộ răng |
+| Nguyên nhân 1 | MuseTalk 1.5 nhận kèm **ảnh tham chiếu** của từng khung (4 kênh sau của `latents.pt`). C1 chỉ vẽ lại ảnh hiển thị, ảnh tham chiếu vẫn là video Veo (người đang nói) nên miệng bị kéo theo môi gốc |
+| **Avatar C1: lúc im** | Độ rung của môi sau khi canh theo mũi (trừ chuyển động đầu): **6,6**, video Veo gốc 10,8 |
+| Nguyên nhân 2 | MuseTalk vẽ từng khung độc lập nên dáng môi "ngậm" đổi nhẹ giữa các khung; hàm/cằm gốc vẫn lộ quanh vùng vẽ. Dùng một ảnh tham chiếu chung chỉ giảm còn 6,1; vẽ lại bằng MuseTalk luôn để lại ~5,4 |
+
+**Sửa:**
+- `vm/bake_silent_frames.py`: sau khi vẽ miệng ngậm thì tính lại latents từ chính các khung đã ngậm (2 vòng), chọn **khung neo** có dáng miệng gần trung vị nhất, dùng chung 4 kênh tham chiếu của khung neo. Bản gốc giữ ở `latents_orig.pt`, `full_imgs_orig/`.
+- `vm/freeze_lower_face.py` (mới): dán miệng + cằm của khung neo lên mọi khung Veo gốc (dịch theo vị trí đầu bằng phase correlation vùng mũi, hoà mép mềm) thành video mới; tạo avatar lại từ video đó và **không** cho MuseTalk vẽ lại lúc im. Mắt chớp, đầu chuyển động giữ theo Veo.
+- `avatar-server.sh make-avatar`: chạy đủ 3 bước (genavatar tạm → bake + chọn neo → dựng lại nửa dưới mặt + genavatar), ~7,5 phút. Đã chạy thử trọn từ `avatars/interviewer_f.mp4`.
+
+**Kết quả sau sửa:**
+
+| Bản | Môi rung lúc im | Khi nói |
+|---|---|---|
+| Veo gốc (tham khảo) | 10,8 | |
+| C1 (cũ) | 6,6 | r = 0,06–0,13; miệng hé giữa các tiếng |
+| Tính lại latents | 6,6 | r = 0,32–0,33 (tốt nhất 0,41–0,47, miệng sớm 40–60 ms), ngang avatar mẫu; ngậm giữa các tiếng |
+| Dán miệng + cằm khung neo (`v3`) | **1,75** | Dải ảnh: mở đúng từng tiếng, ngậm ở khoảng nghỉ. **Nhưng chủ dự án xem video thấy "miệng như một lớp chồng lên video đang chuyển động"**: chỉ dịch khung neo theo đầu nên khi đầu nghiêng/cúi thì lộ hai đường viền hàm ở cổ. **Không dùng bản này** |
+
+**Trạng thái cuối phiên 07/12:** máy GPU vẫn dùng avatar tính lại latents (bản `_rl`, khi nói khớp tiếng, lúc im môi còn rung 6,6). Bước tiếp theo đang thử: `vm/still_loop.py`, vòng lúc im dựng từ **một** khung neo + chuyển động "thở" của cả khung (không có đường ghép; đổi lại không chớp mắt, đầu gần đứng yên). `make-avatar` đã đổi bước 3 sang `still_loop.py` (thêm `AVATAR_ANCHOR` để chọn khung neo bằng tay).
+
+**Thử "một khung + thở" (`interviewer_f_st`, 07/12):**
+- Lúc im: môi rung **0,22** (C1: 6,6; Veo gốc: 10,8), không có đường ghép.
+- Khi nói: dải ảnh cho thấy miệng mở đúng từng tiếng, ngậm ở khoảng nghỉ. Chỉ số r không dùng được (khung im nét, khung nói do MuseTalk vẽ mềm hơn → độ chênh cố định lấn át).
+- **Lỗi:** khung neo tự chọn (số 7) rơi đúng lúc chớp mắt → avatar nhắm mắt suốt. Cách chọn tự động chỉ xét miệng. Đã chọn tay khung **24** (mắt mở, nhìn thẳng; các khung mở mắt khác: 0, 30, 96, 114, 120, 186). Dựng lại bằng `AVATAR_ANCHOR=24 bash avatar-server.sh make-avatar avatars/interviewer_f.mp4 interviewer_f_st` (máy đã bị bộ tự tắt tắt sau 30 phút rảnh, bật lại từ image rồi chạy, chạy trọn từ đầu).
+- Kết quả khung neo 24: mắt mở, không có đường ghép, lúc im môi rung 0,18; khi nói miệng mở đúng từng tiếng, ngậm ở khoảng nghỉ. Video: `e2e-insights/gpu-bench/lipsync-mot-khung.webm`, ảnh `lipsync-mot-khung*.png`.
+- Đánh đổi: không chớp mắt, đầu gần đứng yên (chỉ "thở" nhẹ).
+- Đã xoá `freeze_lower_face.py` (bỏ cách dán cằm). **Chờ chủ dự án xem video rồi mới đổi thành avatar chính thức + `bake-image`.**
+
+**Hạn chế còn lại:**
+- Khung lúc nói do MuseTalk vẽ (hơi mềm hơn khung lúc im), chuyển im ↔ nói có thể thấy đổi nhẹ ở vùng miệng.
+- Mạng chập chờn làm video đứng trong khi tiếng vẫn chạy. Hướng xử lý sau (chờ duyệt): giảm độ phân giải/bitrate (đang 1280×720, ~820 kbps), hoặc chọn vùng GCP gần hơn nếu có L4.
+- Chỉ số tự động còn nhiễu giữa các lần đo; kết luận dựa trên số đo độ rung lúc im + dải ảnh từng khung + video ghi lại.
+
+**Câu hội đồng có thể hỏi:**
+- *"Làm sao biết môi khớp tiếng mà không nhìn bằng mắt?"* → đo tương quan độ mở miệng (theo từng khung video nhận được) với độ to tiếng (audio nhận được) theo từng độ lệch thời gian, so với avatar mẫu của chính LiveTalking làm mốc.
+
+### CALL-1 A1 (07/12/2026): thử LivePortrait dựng clip trạng thái nghe / gật đầu / suy nghĩ
+
+Theo kế hoạch mục 9 (đã duyệt hướng). Mục tiêu: có chớp mắt và chuyển động đầu tự nhiên mà môi vẫn ngậm, không có đường ghép.
+
+**Làm gì:**
+- `vm/setup_liveportrait.sh`: cài LivePortrait (commit `9b294b3`, code MIT) trên VM; vá thêm `animation_region = "pose_eyes"` (bản gốc chỉ chọn được một vùng).
+- `vm/make_state_clips.py`: nguồn = ảnh neo khung 24 (miệng ngậm, mắt mở); chuyển động = template LivePortrait trích từ chính video Veo, sửa lại:
+  - Người trong video Veo chớp mắt **11 lần / 7,7 giây (~86 lần/phút)** và hay nheo mắt khi nói → bản đầu trông bồn chồn, lim dim. Sửa: mắt mở như ảnh nguồn, chỉ chèn **một lần chớp thật** (khung 33–43 của Veo) ở các mốc cách nhau không đều 2,5–5,5 giây.
+  - Đầu giảm còn 40% (thu góc xoay theo trục-góc + độ dịch); `nod` cúi ~7° rồi về trong 1,2 giây; `think` quay 9° + ngước 4° trong 3 giây.
+- `avatar-server.sh keep <phút>` + `idle_watch.sh` đọc `KEEP_UNTIL`: lần trước bộ tự tắt tắt máy giữa lúc đang dựng avatar (không có tiếng nói nào), giờ giữ máy được có hạn, hết hạn tự tắt như cũ.
+- `vm/measure_lip_wobble.py`: đo môi rung lúc im sau khi canh **affine** (trừ cả xoay đầu); phép đo cũ chỉ trừ tịnh tiến nên phồng số khi đầu xoay.
+
+**Kết quả:**
+
+| Bản | Môi rung lúc im (affine) | Mắt / đầu | Đường ghép |
+|---|---|---|---|
+| Veo gốc (đang nói) | 7,72 | | |
+| C1 | 3,98 | theo Veo | không |
+| Một khung + thở | 0,25 | không chớp, đứng yên | không |
+| **LivePortrait A1** | **1,34** | chớp mắt không đều, đầu nhẹ | **không** |
+
+- Ngưỡng tự đặt "< 0,5" **chưa đạt** theo số; phần còn lại là môi biến dạng phối cảnh khi đầu xoay (xem từng khung: môi ngậm suốt). Nếu chủ dự án thấy còn động, giảm `LISTEN_POSE_GAIN` (vd. 0,25).
+- Khi nói trên clip nghe (`interviewer_f_lp2`): dải ảnh miệng mở đúng từng tiếng, ngậm ở khoảng nghỉ; toàn mặt không có hai đường viền hàm; chớp mắt cả khi nói.
+- Thời gian dựng: 3 clip ~50 giây GPU; cài LivePortrait ~10 phút (một lần).
+- Video/ảnh: `e2e-insights/gpu-bench/a1-*.mp4|png|webm`.
+
+**Chưa làm (A2):** nạp các clip vào LiveTalking theo trạng thái (`custom_config`, `/set_audiotype`), đổi clip có chuyển mờ, API backend `POST /:id/avatar/state`. Clip đổi giữa chừng hiện là cắt cứng (tư thế đầu có thể nhảy nhẹ) → A2 cần chuyển mờ.
+
+### CALL-1 A2 (07/12/2026, tạm dừng): clip trạng thái trong LiveTalking
+
+- Phía VM đã chạy: `vm/run_livetalking.py` thêm `POST /avatar_state` (LISTENING / THINKING / NOD), tự nạp `states/states.json` khi mở phiên, có giọng mới thì bỏ clip trạng thái ngay, chuyển mờ khi hai khung liền nhau chênh > `LT_XFADE_THRESHOLD` (0,8; đo: cùng clip TB 0,18 / max 0,56, đổi clip TB 1,25). `vm/install_state_clips.py` cài clip + WAV câm. `make-avatar` mặc định dựng clip bằng LivePortrait (`AVATAR_STATES=still` = bản cũ); `reload` gửi kèm `AVATAR_ID`.
+- Thử trên phiên thật (`lipsync-measure.mjs`, tuỳ chọn mới `STATES=`): 6/6 lệnh trả đúng (đang nói → `applied:false, reason:speaking`; trạng thái lạ → lỗi). Đồng bộ môi giữ mức cũ (dark_bestR 0,39).
+- **Người dùng phản hồi: tổng thể vẫn gây khó chịu.** Nhìn ảnh lưới (`a2-trang-thai-luoi.png`): mặt nghiêm, nhìn thẳng suốt; chuyển mờ giữa hai tư thế đầu khác nhau tạo **bóng đôi** (lỗi của bản chuyển mờ); đầu cử động máy móc. Gốc rễ: miệng (MuseTalk) và đầu/mắt (LivePortrait/Veo) do hai model riêng sinh ra. → Dừng A2 (chưa làm backend TypeScript), thử Ditto.
+
+### CALL-1 Ditto (07/12/2026): thử một model sinh cả môi + biểu cảm + đầu + mắt từ âm thanh
+
+- Ditto (antgroup/ditto-talkinghead, commit c3e47ee, Apache-2.0; có dùng `insightface_det` để dò mặt → model đó chỉ phi thương mại). Cài trên VM ở `~/ditto` (venv riêng, torch 2.3 cu121, `tensorrt==8.6.1.post1`, cần `python3.10-dev` để build Cython). Script: `e2e-insights/gpu-bench/ditto/` (`setup_ditto.sh`, `bench_online.py`, `bench_stage.py`, `build_native.py`).
+- Nguồn: **một ảnh** (khung neo `interviewer_f`), không cần video nguồn.
+- Hình (`ditto-luoi.png`, `ditto-mieng.png`, `ditto-dem-so.mp4`): môi, răng, cằm, lông mày, đầu chuyển động cùng nhau, không còn "lớp miệng" hay viền hàm đôi. Lúc im (`ditto-im-lang.png`): miệng ngậm, đầu cử động nhẹ, có chớp mắt; 1–2 khung đầu luồng miệng hơi hé.
+- Tốc độ chế độ online (đẩy audio theo nhịp thật, khối 200 ms), L4, LiveTalking tắt:
+
+| Engine | Khung/giây | Trễ khung đầu | Trễ cuối 16 s | decode / warp |
+|---|---|---|---|---|
+| Dựng sẵn `Ampere_Plus` | 19,9 | 0,77 s | 5,7 s (tăng dần) | 50 / 38 ms |
+| Dựng riêng cho L4 (`build_native.py`) | 24,0–25,3 | 0,79 s | 2,1 s | 42 / 31 ms |
+
+  GPU ~85% lúc chạy → L4 sát ngưỡng 25 khung/giây; khi chậm cần bỏ 1 khung/khoảng 40 để không trễ dồn. Chạy cùng LiveTalking (bản Ampere_Plus) chỉ 20 khung/giây → nếu dùng Ditto thì Ditto **thay** MuseTalk/LiveTalking, không chạy song song.
+- `emo` 0–7 (`ditto-cam-xuc.png`): khác nhau ít, không nhãn nào cười rõ; vẻ mặt chủ yếu theo ảnh nguồn → muốn thân thiện phải sửa ảnh nguồn (hơi mỉm cười).
+- Chưa làm: server WebRTC cho Ditto (LiveTalking không hỗ trợ), bỏ khung khi chậm, ảnh nguồn mỉm cười, đồng bộ môi đo bằng `lipsync-measure`. **Chờ duyệt hướng đi.**
+
+### CALL-1 Ditto D1 (07/12/2026): server Ditto thay LiveTalking, người phỏng vấn nam vai trưởng nhóm, chờ duyệt
+
+**Server** `scripts/avatar-server/vm/ditto_server.py` (aiohttp + aiortc 1.15, venv `~/ditto`), **cùng API với LiveTalking** nên backend C3 (`LiveTalkingAvatarRenderer`), `warmup.py`, `idle_watch.sh` dùng nguyên: `/offer`, `/humanaudio`, `/interrupt_talk`, `/is_speaking`, `/close_session`, `GET /api/admin/sessions` (có `speaking`), header `X-Avatar-Token`, lỗi `{code:-1,msg}` ("session not found", "reached maximum session"). Vai DTLS server như `run_livetalking.py`.
+- Luồng: thread nạp âm thanh **liên tục** theo đồng hồ thật (khối 200 ms: giọng nói nếu có, không thì im) → Ditto online (`N_d=-1`, chớp mắt ngẫu nhiên 2,4–4 s, chạy vô hạn) → mỗi khung ra ghép đúng 40 ms âm thanh đã sinh ra nó → bộ phát 25 khung/giây → 2 track WebRTC. Lúc im = trạng thái NGHE tự nhiên (không cần clip trạng thái của A2).
+- Lỗi gặp khi làm và cách sửa:
+  1. Nạp theo số khung đã phát → kẹt ở khung 30 (Ditto cần ~1 s đầu vào mới ra khung đầu) → nạp theo đồng hồ thật.
+  2. Khối đầu chạy chậm, bộ nạp dồn để đuổi đồng hồ → Ditto giữ ~535 khung, **giọng trễ ~20 giây** → không nạp dồn (dời mốc), giới hạn khung "đang trong Ditto" (`DITTO_INFLIGHT_MAX` 34).
+  3. Kèm WebRTC, Ditto chỉ ra **22,5 khung/giây** (benchmark riêng 24,4; CPU/GIL do mã hoá VP8 + chuyển khung) → bỏ warp+decode của 1 khung (lặp khung trước, âm thanh vẫn đủ) khi Ditto giữ > `DITTO_SKIP_BACKLOG` (26) khung, tối đa 1/8 khung; thực tế bỏ ~10%.
+- Đo qua WebRTC thật (Edge, `lipsync-measure.mjs`, `interviewer_f`):
+
+| Cấu hình | Giọng ra sau | Khớp môi `open_bestR` (lệch) | Khung/giây | Đứng hình |
+|---|---|---|---|---|
+| Không bỏ khung | 5,2 s (trễ dồn) | 0,59 (60 ms) | 24,9 | 0 |
+| **26/34 (mặc định)** | **2,9 s** | **0,60 (40 ms)** | **24,7** | **0** |
+| 20/28 | 2,6 s | 0,60 | 23,6 | 0,7 s |
+| 960×540 | 3,0 s | 0,47 | 24,0 | 0,5 s |
+
+  So sánh: MuseTalk (LiveTalking) 0,39–0,47, avatar mẫu 0,29–0,46; LiveTalking giọng ra sau 2,4 s. Lúc im `openIdle` 0,6–0,9 (miệng gần như không động).
+
+**Người phỏng vấn nam lớn tuổi, vai trưởng nhóm kỹ thuật** (theo yêu cầu người dùng, để giống phỏng vấn thật):
+- Ảnh tạo bằng `gemini-2.5-flash-image` trên Vertex AI (project không có quyền dùng Imagen 3/4: 404), script `e2e-insights/gpu-bench/image-gen.mjs`. Người **hư cấu**: "fictional Vietnamese man, early 50s / late 40s, head of engineering / senior engineering lead, slight warm closed-lip smile, mouth closed, looking into the camera, meeting room background". 5 ảnh: `e2e-insights/gpu-bench/lead-m/`.
+- Ditto chạy được cả 3 ảnh thử (`lead-m/ditto-3-nguoi.png`, `ditto-*.mp4`); nét mặt ấm hơn `interviewer_f` nhờ ảnh nguồn hơi mỉm cười. Bỏ `m_1` (hở răng). **Chờ người dùng chọn khuôn mặt.**
+
+Chưa làm: đưa Ditto vào `startup.sh` / `avatar-server.sh` (thay LiveTalking, ảnh nguồn qua metadata), dựng lại image GCP, thử qua backend + giao diện thật, tài liệu `avatars/README.md` cho ảnh mới.
+
+### CALL-1 Ditto D2 (07/12/2026): Ditto thành mặc định trên VM, người phỏng vấn `interviewer_lead_m`, giọng nam, chờ duyệt
+
+- Chủ dự án chọn ảnh `m2_0` → `scripts/avatar-server/avatars/interviewer_lead_m.png` (nguồn gốc: `avatars/README.md`).
+- `vm/startup.sh`: metadata `renderer` = `ditto` (chạy `ditto_server.py` với `~/ditto/avatars/<avatar-id>.png`; thiếu ảnh → cờ FAILED) hoặc `livetalking` (như cũ; VM tạo từ script cũ không có metadata này thì mặc định livetalking). Unit systemd giữ tên `livetalking` để `logs`/`bake-image` không đổi.
+- `avatar-server.sh`: mặc định `AVATAR_RENDERER=ditto`, `AVATAR_ID=interviewer_lead_m`; gửi thêm `ditto_server.py` qua metadata (cả `start` và `reload`); lệnh mới `set-face <ảnh> <id>` (cắt 1280×720, lưu `~/ditto/avatars/`).
+- Giọng TTS mặc định đổi từ nữ `Chirp3-HD-Aoede` sang nam **`Chirp3-HD-Charon`** (`src/config/env.ts`, `.env.example`). **Nếu `backend/.env` có dòng `AVATAR_TTS_VOICE_VI/EN=…Aoede` thì phải sửa hoặc xoá dòng đó** (giá trị trong `.env` ghi đè mặc định). Nghe thử 3 giọng nam: `e2e-insights/gpu-bench/lead-m/giong-*.wav`.
+- `ditto_server.py`: ngắt lời báo "hết nói" ngay (trước chờ phát hết khung đã nạp, 1,8 s → **0,24 s**); môi có thể còn mấp máy không tiếng ~1 s (khung đã nạp vào Ditto).
+- Kiểm qua `reload` thật: Ditto lên sau ~10 s, warmup đạt. Chạy `e2e-insights/gpu-bench/c3-avatar-e2e.ts` (đúng class backend `LiveTalkingAvatarRenderer` + `GoogleCloudTextToSpeechProvider`, Edge nhận WebRTC):
+
+| Kiểm tra | LiveTalking (C3) | **Ditto** |
+|---|---|---|
+| Không token | 401 | 401 |
+| Kết nối WebRTC | ~3,5 s | 3,0 s |
+| TTS | ~1,5 s (Aoede) | 1,6 s (Charon) |
+| Ngắt lời → hết nói | 1,2–1,3 s | **0,24 s** |
+| FPS khi nói | 24,9–25 | 25,7 TB (min 23–24), 0 khung rớt |
+| Số phiên trước → trong → sau | 0 → 1 → 0 | 0 → 1 → 0 |
+
+- `npx tsc --noEmit` đạt; `tests/avatar` 29/29.
+- Image GCP mới chụp bằng `bake-image` (có `~/ditto` + engine L4 + ảnh); `start` lần sau chạy Ditto luôn.
+- Chưa làm: giao diện phòng gọi (C4/A3) nên chưa xem được trong app; ngắt lời bằng giọng ứng viên (A4); TURN.
+
+### CALL-1 C4 (07/12/2026): phòng gọi video kiểu Meet phía client, chờ duyệt
+
+**Vấn đề:** backend và máy GPU (C3, Ditto D2) đã sẵn sàng nhưng trong app chưa có chỗ nào để xem người phỏng vấn ảo: phòng hội thoại vẫn chỉ là khung chat.
+
+**Cách làm:** thêm một lớp hiển thị bọc quanh `ConversationRoom`; câu hỏi, lượt trả lời và chấm điểm vẫn đi luồng hội thoại cũ (`POST /turns`), không đổi backend.
+
+| File (client/src) | Tác dụng |
+|---|---|
+| `services/api/avatarApi.ts` (mới) | Gọi 5 API `/interviews/:id/avatar/*` (status, mở/đóng kết nối, speak, interrupt). Đóng kết nối có `keepalive` để chạy được khi đang rời trang. |
+| `features/InterviewRoom/call/useAvatarCall.ts` (mới) | Hook kết nối: hỏi trạng thái → WebRTC **chỉ nhận** (video + tiếng) → offer/answer qua backend → `live`. Pha `idle / connecting / live / fallback`. Không có WebRTC, máy tắt, quá 15 s, đọc câu lỗi (409 khi backend khởi động lại) → `fallback`. Rời trang / unmount → đóng phiên trên máy GPU. |
+| `call/CallPreJoin.tsx` (mới) | Màn hình chờ: xem trước camera, báo máy video sẵn sàng hay đang tắt, nút "Vào phòng gọi" / "Phỏng vấn dạng chat". Luôn hiện khi vào phòng vì trình duyệt chỉ cho phát tiếng sau một cú bấm của người dùng; chỉ nhớ lựa chọn "chat" (sessionStorage theo phiên). |
+| `call/CallStage.tsx` (mới) | Khung gọi: ô người phỏng vấn (video, hoặc ảnh tĩnh khi dự phòng), vòng sáng khi đang nói, nhãn "Do AI tạo, không phải người thật", phụ đề câu đang hỏi, ô camera nhỏ, nút camera / phụ đề / nghe lại / chuyển sang chat. |
+| `call/SelfView.tsx` (mới) | Camera của ứng viên: chỉ lấy hình, chỉ hiển thị trên máy, không ghi, không gửi; tắt camera là dừng hẳn thiết bị. |
+| `ConversationRoom.tsx` | Prop `callEnabled`; chế độ `call / chat`; đọc câu mới bằng người phỏng vấn ảo khi đang có video, không thì bằng giọng trình duyệt (chờ kết nối xong mới đọc để không đọc hai lần); gửi câu trả lời / bắt đầu ghi âm thì ngắt lời; phiên sang chấm điểm / kết thúc sớm thì cúp máy; nút "Gọi video" ở đầu trang khi đang chat. Chế độ gọi: lưới hai cột (khung gọi bên trái, hội thoại + ô trả lời bên phải). |
+| `InterviewRoom.tsx` | Truyền `callEnabled={webrtcSupported()}`. |
+| `i18n/messages/room.ts` | 24 khoá `room.call.*` (vi/en). |
+| `public/avatars/interviewer-lead.jpg` (mới) | Ảnh tĩnh dự phòng, 960×540, 39 KB, cắt từ `scripts/avatar-server/avatars/interviewer_lead_m.png` (cùng người hư cấu do AI tạo). |
+
+- Sơ đồ luồng `virtual-interviewer`: sửa 2 câu cũ ghi "client mở lại kết nối" thành đúng hành vi thật (client chuyển dự phòng; ứng viên vào lại phòng gọi để mở kết nối mới), đã chạy `project-map:generate`.
+- `docs/data-retention.md`: thêm dòng "Video call (CALL-1)" (camera chỉ ở trình duyệt, kết nối chỉ nhận, cache TTS trong bộ nhớ tiến trình).
+- README: `call/README.md` (mới), `features/InterviewRoom/README.md`, `services/api/README.md`.
+
+**Kiểm thử:** `call/useAvatarCall.test.ts` 8 test (không WebRTC, máy tắt, kết nối với peer giả → live + đọc câu + ngắt lời, đọc câu lỗi → dự phòng + đóng, quá giờ kết nối, unmount → close keepalive, hangup); `ConversationRoom.test.tsx` thêm 3 test (màn hình chờ → chọn chat → tải lại không hỏi nữa → "Gọi video"; vào phòng gọi ở chế độ dự phòng có ảnh tĩnh + phụ đề, tắt phụ đề, chuyển sang chat; không bật `callEnabled` thì vào thẳng chat). Client: `tsc -b` đạt, `eslint .` sạch, **221/221** test. Backend `tests/project-map` 25/25.
+
+**Chưa làm / cần chủ dự án:**
+- Chưa thử trên trình duyệt thật với máy GPU: cần `avatar-server.sh start` (~7 phút) và `backend/.env` có `AVATAR_PROVIDER=livetalking` (+ sửa/xoá dòng `AVATAR_TTS_VOICE_*` giọng Aoede nếu có).
+- Ngắt lời bằng giọng ứng viên, gật đầu khi ứng viên ngừng ý: C5.
+- `ConversationRoom.tsx` lỡ bị prettier mặc định đổi nháy đơn → nháy kép và ngắt dòng 80 cột, nên diff của file này to hơn phần thay đổi thật; chạy lại prettier theo kiểu cũ (`--single-quote --print-width 120`) thì bị chặn quyền, chờ chủ dự án cho phép hoặc tự chạy.
+
+#### CALL-1 C4: thử thật trên trình duyệt (08/12/2026)
+
+- `ConversationRoom.tsx` đã định dạng lại theo kiểu cũ của file (`prettier --single-quote --print-width 140 --trailing-comma es5`, độ rộng cho diff nhỏ nhất): diff còn +250/−112 (trước +488/−176).
+- **Sự cố VM:** Ditto crash (SEGV) liên tục vì **driver NVIDIA không nạp**: ngày 07/12 Ubuntu tự nâng kernel `6.8.0-1074-gcp` → `1077` (unattended-upgrades) và bản nâng này đã vào image `livetalking-20261207-1719`, nhưng module NVIDIA chỉ có cho 1073/1074. Đã sửa trên VM đang chạy: GRUB khởi động kernel 1074 (`/etc/default/grub.d/99-avatar-pin-kernel.cfg`), `apt-mark hold` các gói kernel + module NVIDIA, tắt `unattended-upgrades` và `apt-daily*.timer`. **Image hiện tại vẫn mang lỗi**: phải `bake-image` từ VM đã sửa thì lần `start` sau mới chạy được.
+- VM tìm thấy đã chạy ~5 giờ trong vòng lặp crash mà không tự tắt: bộ tự tắt khi rảnh không xử lý trường hợp server không lên (việc nên sửa tiếp, chưa làm).
+- `avatar-server.sh`: lỗi gcloud trước chỉ in 5 dòng cuối (toàn là lời quảng cáo `gcloud feedback`) → nay bỏ các dòng đó; gcloud timeout nhưng VM vẫn được tạo → nhận là đã tạo thay vì báo lỗi.
+- Backend chạy với biến avatar truyền qua môi trường tiến trình (không sửa `.env`). Script `e2e-insights/gpu-bench/c4-call-room.mjs`: tạo phiên ADAPTIVE qua API, đăng nhập UI trên Edge (camera giả), vào phòng gọi, trả lời 1 lượt.
+
+| Đo | Kết quả |
+|---|---|
+| Màn hình chờ | "Người phỏng vấn đã sẵn sàng." |
+| Bấm "Vào phòng gọi" → video chạy | 6,5 s (lần đầu sau khởi động lại VM: 7,2 s) |
+| Bấm → người phỏng vấn bắt đầu nói | 6,7 s |
+| FPS video trong trình duyệt | 25 |
+| Gửi câu trả lời → hết "đang nói" (ngắt lời) | 0,1 s |
+| Gửi câu trả lời → câu nối tiếp bắt đầu nói | 4,6 s |
+
+- Lỗi giao diện tìm ra khi thử thật, đã sửa: ô camera nhỏ nằm sai chỗ (thành dải ở góc trái dưới) vì `relative` của `SelfView` đè `absolute` truyền vào → bọc trong khung định vị riêng, đặt ở **góc phải trên** để không che phụ đề. Ảnh: `e2e-insights/out/c4/` (`01-man-hinh-cho.png`, `02-dang-noi.png`, `02b-khung-goi.png`, `03-cau-tiep-theo.png`, video `.webm`). Client `tsc`/eslint đạt, `features/InterviewRoom` 54/54.
+
+#### CALL-1: sửa bộ tự tắt VM + image mới (08/12/2026), chờ duyệt
+
+**Vấn đề:** VM chạy ~5 giờ trong vòng crash của Ditto mà không tự tắt. Có hai nguyên nhân chồng nhau:
+1. `vm/startup.sh` bật `idle_watch.sh` ở **cuối** script, sau ba lối thoát `exit 1` (thiếu ảnh / server không lên / làm nóng lỗi). Server crash thì script thoát sớm nên bộ tự tắt **không bao giờ chạy**.
+2. Kể cả khi đã chạy, `idle_watch.sh` coi "server không trả lời" là đang dùng mà không có giới hạn thời gian.
+
+**Sửa:**
+- `vm/startup.sh`: bật bộ tự tắt ngay sau khi đọc cấu hình, trước mọi `exit 1`.
+- `vm/idle_watch.sh`: server không trả lời `DOWN_MINUTES` phút **liên tục** (mặc định 15) thì tắt máy; `keep` vẫn được ưu tiên. Thêm `IDLE_POLL_SECONDS`, `SESSIONS_URL`, `SHUTDOWN_CMD`, `KEEP_FILE` để thử.
+- `avatar-server.sh bake-image`: xoá cờ `READY`/`FAILED` trước khi chụp, để `start` không đọc phải cờ cũ còn trong image.
+- README: thêm dòng về bộ tự tắt và mục "Kernel bị ghim".
+
+**Kiểm thử:**
+- Chạy bản sao trên VM với lệnh tắt giả (`echo`), mỗi 5 giây một lần, cả 3 tình huống đều đúng: (A) server không trả lời → tắt sau 1 phút, lý do "không trả lời"; (B) server chạy, không ai nói → tắt vì rảnh; (C) server không trả lời nhưng đang `keep` → không tắt.
+- `bake-image` → image **`livetalking-20261208-0841`** (đã ghim kernel 1074, tắt tự nâng cấp). `start` từ image mới: kernel `6.8.0-1074-gcp`, `NVIDIA L4, 580.178.04`, Ditto chạy (cổng 8010 trả 401 khi thiếu token), `unattended-upgrades` disabled, bộ tự tắt bản mới ghi `down_min=0 down_limit=15`. Sau đó `stop`: VM đã xoá.
+- Còn image cũ `livetalking-20261207-1719` (mang lỗi kernel) trong họ `livetalking`; `start` luôn lấy image mới nhất nên không ảnh hưởng, có thể xoá để tiết kiệm phí lưu trữ.
+
+### CALL-1 C5a (08/12/2026): thay phiên nói tự động + ngắt lời ở phòng gọi, chờ duyệt
+
+**Vấn đề:** trong phòng gọi, ứng viên vẫn phải bấm nút mic, bấm dừng, rồi bấm gửi, không giống nói chuyện. Người phỏng vấn ảo đang đọc thì không nói chen được.
+
+**Cách làm (chỉ client + CSP, không đổi API):** C5 chia làm hai phần: C5a (phần này) và C5b (người phỏng vấn gật đầu, cần sửa Ditto + backend, làm sau).
+
+| File | Tác dụng |
+|---|---|
+| `client/src/features/InterviewRoom/voice/vadEngine.ts` (mới) | Bọc Silero VAD (`@ricky0123/vad-web` 0.0.31, ISC; ONNX Runtime Web, MIT). Nạp động: chỉ tải ~15 MB WebAssembly khi bật mic tự động. Tài nguyên tự host ở `/vad/`, 1 luồng WASM (không cần worker `blob:`). Micro bật khử tiếng vọng. Ngưỡng: im lặng 1,5 s là ngừng nói, đoạn < 400 ms coi là tiếng động. |
+| `voice/useVad.ts` (mới) | Một VAD cho cả buổi gọi (không xin micro / nạp model lại mỗi câu). Chuyển sự kiện cho câu đang hỏi qua `setListener`; báo `userSpeaking` để tô sáng ô camera của mình. |
+| `voice/useTurnTaking.ts` (mới) | Cho từng câu: ngừng nói → WAV → `/transcribe` (tuần tự) → chữ nối vào ô → đếm ngược 3 s → gửi lượt như bấm nút. Nói tiếp hoặc gõ phím huỷ đếm. Chế độ "xem lại chữ" chỉ đổ chữ. Ngắt lời chỉ khi giọng người phỏng vấn đi qua WebRTC (trình duyệt khử được tiếng vọng); với giọng trình duyệt (dự phòng) thì bỏ qua tiếng thu được lúc đang đọc và nhắc "chờ đọc xong". |
+| `voice/wav.ts` (mới) | Float32 16 kHz → WAV PCM 16-bit; đoạn > 50 s cắt nhỏ (backend nhận tối đa 2 MB). |
+| `voice/TurnTakingBar.tsx` (mới) | Trạng thái (đang nghe / bạn đang nói / đang chuyển chữ), thanh đếm ngược + "Gửi ngay" / "Sửa trước khi gửi", công tắc "Mic tự động" và "Tự gửi sau 3 giây / Xem lại chữ". |
+| `voice/useVoicePrefs.ts` | Thêm `autoListen` (mặc định bật) và `submitMode` (mặc định `auto`), lưu localStorage. |
+| `ConversationRoom.tsx` | `useVad` ở cấp phòng (chỉ bật khi đang gọi + mic tự động + đã đồng ý dùng mic + trình duyệt chạy được VAD); `AnswerComposer` nhận `turn`; mic tự động bật thì ẩn nút mic bấm tay (VAD lỗi thì hiện lại); bật lần đầu khi chưa đồng ý thì hiện hộp đồng ý dùng mic như nút mic. |
+| `call/CallStage.tsx` | Ô camera của mình có viền sáng khi đang nói. |
+| `client/scripts/copy-vad-assets.mjs` (mới) + `package.json` (`predev`, `prebuild`) + `.gitignore` (`public/vad/`) | Chép tài nguyên VAD từ node_modules, không đưa ~17 MB vào git. |
+| `backend/src/app.ts` | CSP `script-src` thêm `'wasm-unsafe-eval'` (chỉ cho biên dịch WebAssembly, vẫn cấm `eval()`); test `http-security` kiểm cả hai điều này. |
+| i18n `room.ts` | 15 khoá `room.turn.*` (vi/en). |
+
+- Lỗi tìm ra khi viết test, đã sửa: trình duyệt không chạy được VAD thì ô trả lời vẫn coi mic tự động là bật, ẩn nút mic mà không nghe gì → nay chỉ truyền `turn` khi `vadSupported()`.
+- Lỗi tìm ra khi thử thật, đã sửa: server trả `STT_UNAVAILABLE` cho **mọi** lỗi nhà cung cấp (kể cả một lần quá giờ), nên mic tự động bị tắt hết buổi chỉ vì một lần Gemini chậm → nay 2 lần lỗi liên tiếp mới tắt, lần đầu chỉ báo để nói lại.
+- Tài liệu: `voice/README.md`, `client/scripts/README.md` (mới, ghi giấy phép), `docs/data-retention.md` (VAD chạy trong trình duyệt, chỉ gửi đoạn nói xong lên `/transcribe` như nút mic).
+
+**Kiểm thử tự động:** `voice/turnTaking.test.ts` 14 test (WAV, useVad bật/tắt/từ chối micro, useTurnTaking: đếm ngược → gửi, nói tiếp huỷ đếm, xem lại chữ, Gửi ngay / Sửa, ngắt lời, bỏ tiếng loa khi giọng trình duyệt, STT_EMPTY, lỗi STT 1 lần / 2 lần, không active); `ConversationRoom.test.tsx` thêm 2 test (trọn luồng nói → chữ → đếm ngược → gửi `inputMode: VOICE`; bật/tắt mic tự động, hộp đồng ý, đổi cách gửi). Client `tsc -b`, `eslint .` sạch, **237/237**; backend `http-security` 10/10, `tsc` đạt.
+
+**Thử thật** (`e2e-insights/gpu-bench/c5-turn-taking.mjs`): bản build production qua backend :3000 (CSP thật), máy GPU Ditto, Edge dùng file WAV làm micro (`make-candidate-wav.mjs`: 12 s im lặng rồi câu trả lời 11,7 s bằng giọng nữ Cloud TTS, nên ứng viên nói chen khi người phỏng vấn còn đang đọc).
+
+| Đo (lần chạy trọn vẹn) | Kết quả |
+|---|---|
+| CSP | Không vi phạm nào về WASM/VAD (chỉ có ảnh `ui-avatars.com` của trang hồ sơ, có từ trước) |
+| Vào phòng → VAD sẵn sàng nghe | 1,0–3,1 s |
+| Ứng viên bắt đầu nói → người phỏng vấn dừng (ngắt lời) | **2,2–2,9 s** (có khử tiếng vọng); **0,43 s** khi ép tắt khử tiếng vọng (chẩn đoán) |
+| Ngừng nói → chữ vào ô | ~3,7 s (1,5 s chờ im lặng + STT) |
+| Chữ vào ô → tự gửi | 3 s đếm ngược |
+| Câu kế tiếp bắt đầu được đọc | ~17 s sau khi ngừng nói (gồm ~7 s backend xử lý lượt) |
+
+**Còn tồn tại, cần chủ dự án quyết:**
+1. **Ngắt lời chậm 2–3 s và có lần mất vài từ đầu:** chẩn đoán cho thấy do bộ khử tiếng vọng của trình duyệt nén mạnh giọng ứng viên khi hai bên cùng nói. Muốn nhanh hơn (~0,4 s) thì ngắt lời ngay khi VAD vừa nghe thấy giọng (chưa chờ đủ 400 ms), đổi lại dễ ngắt nhầm khi loa vọng lại giọng người phỏng vấn.
+2. **Gemini STT chập chờn:** khoảng 3/10 lần treo đủ 20 s rồi lỗi (gọi thẳng `/transcribe` 7 lần: 6 lần 2,5–6,2 s, 1 lần treo). Nghi do model "suy nghĩ" vì STT không đặt `thinkingConfig` (lỗi tương tự phần chấm điểm đã sửa ở Phase 2). Đề xuất: thêm ngân sách suy nghĩ cho STT (vd `STT_THINKING_BUDGET`, mặc định 0 với model flash), có chạy đo lại. Vấn đề của P4-21, chưa sửa.
+3. Chưa thử với micro + loa thật (chỉ thử bằng micro giả).
+
+### CALL-1: STT tắt "suy nghĩ" (08/12/2026)
+
+**Vấn đề:** (mục 2 "còn tồn tại" của C5a) Gemini STT chập chờn và chậm: có lần treo đủ `STT_TIMEOUT_MS` (20 s) rồi lỗi, trung vị 6,5 s. Nguyên nhân: provider STT không đặt `thinkingConfig`, model flash tự "suy nghĩ" trước khi chép lời (cùng loại lỗi phần chấm điểm đã sửa ở Phase 2 bằng `GEMINI_THINKING_BUDGET`).
+
+| File | Thay đổi |
+|---|---|
+| `src/config/env.ts` | Biến mới `STT_THINKING_BUDGET` (số nguyên ≥ 0, mặc định 0). |
+| `src/services/speech/providers/GeminiSpeechToTextProvider.ts` | Gửi `thinkingConfig: { thinkingBudget }`; `maxOutputTokens` = 2048 + ngân sách (token suy nghĩ tính chung, như `GeminiAiProvider`). |
+| `.env.example` | Thêm `STT_THINKING_BUDGET=0` kèm giải thích. |
+| `tests/speech/gemini-stt-provider.unit.test.ts` (mới) | 2 test: ngân sách 0 → gửi `thinkingBudget: 0`, token giữ 2048; ngân sách 256 → cộng vào `maxOutputTokens`. Trước đây provider này chưa có test. |
+| `src/services/project-map/flows/interview/voice-answer.ts` | Cập nhật `does` / `note` ô "Provider STT Gemini", đã chạy `project-map:generate`. |
+
+Prompt chép lời không đổi nên `TRANSCRIBE_PROMPT_VERSION` giữ `STT-v1`.
+
+**Đo thật** (`e2e-insights/gpu-bench/stt-probe.mjs`, gọi thẳng `POST /interviews/:id/transcribe` 10 lần, xen kẽ đoạn 4 s và 13 s giọng ứng viên, model `gemini-3.6-flash`):
+
+| | Thành công | Nhanh nhất | Trung vị | Chậm nhất |
+|---|---|---|---|---|
+| Trước khi sửa | 10/10 (lần đo trước đó có 1/7 lần treo 20 s) | 2,4 s | 6,5 s | 15,2 s |
+| Sau khi sửa (`STT_THINKING_BUDGET=0`) | 10/10 | 1,6 s | **2,9 s** | **4,9 s** |
+
+Chữ chép ra vẫn đủ ý như trước. **Kiểm thử:** `tests/speech` 30/30, `tests/ai/gemini-client` + `ai-provider.contract` pass, `tsc --noEmit` đạt.
+
+### CALL-1 C5b: người phỏng vấn gật đầu khi ứng viên ngừng một ý (08/12/2026)
+
+**Vấn đề:** lúc ứng viên trả lời, người phỏng vấn ảo chỉ "nghe" bằng chuyển động nhẹ do Ditto tự sinh, không có tín hiệu nào cho thấy đang lắng nghe. Yêu cầu: gật đầu khi ứng viên ngừng một ý, có giới hạn tần suất; không cười, không đoán cảm xúc.
+
+**Luồng:** VAD báo ứng viên ngừng nói (im ≥ 1,5 s, đoạn nói ≥ 1 s) → `useTurnTaking.onPause` → `useAvatarCall.nod` (chỉ khi có video thật, người phỏng vấn không nói, cách lần trước ≥ 4 s) → `POST /interviews/:id/avatar/nod` → `AvatarService.nod` (cách ≥ 3 s) → máy GPU `POST /nod` → khung kế tiếp qua khâu `motion_stitch` của Ditto được cộng thêm pitch theo đường cong 0 → 6° → 0 trong 18 khung (0,72 s). Chạy song song với việc chuyển giọng nói thành chữ, không làm chậm lượt trả lời.
+
+| File | Thay đổi |
+|---|---|
+| `scripts/avatar-server/vm/ditto_server.py` | Route `POST /nod`. Bọc khâu `motion_stitch` (như đã bọc warp / decode / putback), cộng `delta_pitch` lên giá trị gốc của cấu hình (`overall_ctrl_info` có sẵn `delta_pitch=2`, đè lên thì đầu giật 2°). Bỏ qua khi đang nói, đang gật hoặc chưa đủ `DITTO_NOD_GAP_S`. Env `DITTO_NOD_DEG` (6), `DITTO_NOD_FRAMES` (18), `DITTO_NOD_GAP_S` (3). `_Proxy` chuyển tiếp cả việc gán thuộc tính (Ditto gán `motion_stitch.d0`). Log `nod #n lag_frames=…`. |
+| `src/services/avatar/providers/*` | `IAvatarRenderer.nod()`; LiveTalking gọi `/nod`; Mock ghi lại; Disabled báo lỗi. |
+| `src/services/avatar/AvatarService.ts` | `nod()`: cách ≥ `NOD_MIN_INTERVAL_MS` (3 s), gọi tối đa 3 s. **Lỗi máy GPU (kể cả bản cũ chưa có `/nod`) trả `nodded: false`, không bật cầu dao, không 503**, vì một cái gật hỏng không đáng làm cả phòng gọi chuyển sang chế độ dự phòng. |
+| `controllers/avatar.controller.ts`, `routes/interview.route.ts` | `POST /:id/avatar/nod`, hạn mức riêng 30 lần/phút (không ăn vào hạn mức đọc câu hỏi). |
+| `docs/openapi.yaml`, `flows/interview/virtual-interviewer.ts` | Mô tả endpoint; nhóm mới "Người phỏng vấn lắng nghe" trên sơ đồ luồng (đã `project-map:generate`). |
+| Client: `avatarApi.ts`, `call/useAvatarCall.ts`, `voice/useTurnTaking.ts`, `ConversationRoom.tsx` | `avatarApi.nod`; `useAvatarCall.nod` (`NOD_GAP_MS` 4 s, lỗi bỏ qua); `useTurnTaking` thêm `onPause` (`PAUSE_MIN_SPEECH_MS` 1 s: "dạ" hay tiếng ho thì không gật); phòng gọi chỉ truyền `onPause` khi `avatarLive`. Không có chữ mới trên giao diện. |
+
+**Lỗi tìm ra khi thử thật, đã sửa:** lần đầu, lúc gật khung hình gần như **đen** suốt 0,7 s. Nguyên nhân: đường cong gật tính bằng numpy ra `np.float64`; cộng vào pitch `float32` của Ditto làm cả mảng thành `float64`, khâu TensorRT phía sau dựng sai. Đổi sang số thực Python (`math.cos`) thì hết. Ngoài ra `writer` của Ditto là proxy bọc `None`, nên việc chuyển tiếp gán thuộc tính phải bỏ qua trường hợp này (server không mở được phiên ở lần nạp đầu).
+
+**Kiểm thử tự động:** backend `tests/avatar` 33/33 (thêm: renderer gọi `/nod`; gật rồi gọi lại ngay thì bỏ qua và không gọi máy GPU; máy GPU lỗi thì 200 `nodded: false` và đọc câu hỏi vẫn chạy; chưa mở video thì 409), `tests/project-map` 25/25, `tsc` đạt. Client `tsc -b`, `eslint` sạch, `features/InterviewRoom` 72/72 (thêm: `useAvatarCall.nod` chỉ khi live + không nói + cách 4 s + lỗi không chuyển dự phòng; `onPause` chỉ với đoạn ≥ 1 s và khi người phỏng vấn không nói).
+
+**Thử thật** (`e2e-insights/gpu-bench/c5b-nod.mjs`, bản build production, máy GPU Ditto, Edge dùng `out/c5/ung-vien.wav` làm micro; đo trong trang bằng độ dịch dọc của vùng mặt so với khung gốc):
+
+| Đo | Kết quả |
+|---|---|
+| Luồng tự nhiên: ứng viên trả lời xong → client tự gọi `/nod` | Có, `nodded: true`; câu trả lời vẫn tự gửi như C5a |
+| Gọi `/nod` 3 lần lúc im lặng (cách 5 s) | Cả 3 `nodded: true`; đầu đi **xuống** ~8 px (khung 720p) rồi về, không khung lỗi |
+| Trễ phía máy GPU (khung đã qua motion_stitch chưa phát) | 5–12 khung = 0,2–0,5 s |
+| Từ lúc gọi đến lúc thấy đầu động (trong trình duyệt) | 0,7–1,5 s (một lần đo 2,1 s, nhiều khả năng do biên độ nhỏ sát ngưỡng phát hiện) |
+
+**Còn tồn tại, cần chủ dự án quyết:**
+1. **Gật hơi muộn:** VAD chờ im 1,5 s mới báo "hết nói", cộng ~1 s đường truyền → đầu gật khoảng 2,5 s sau khi ứng viên ngừng. Người thật thường gật trong vòng ~0,5 s. Muốn sớm hơn thì cho gật khi im ~0,6 s (đọc xác suất từng khung của VAD), nhưng sẽ gật cả ở những chỗ ngắt hơi giữa câu.
+2. **Biên độ 6°** là mức kín đáo; có thể đổi bằng `DITTO_NOD_DEG` mà không cần sửa code. Chưa thử với micro + loa thật.
+3. Thấy khi đọc code, chưa sửa (ngoài phạm vi): trong `_feed_loop` của `ditto_server.py`, vòng `for k in range(CHUNK[1])` dùng lại tên biến `k` của bộ đếm khối nên mốc thời gian nạp bị lệch, tốc độ nạp thực tế do `INFLIGHT_MAX` quyết định. Video vẫn đủ 25 khung/giây nên chưa thấy hậu quả rõ, nhưng có thể là một phần nguyên nhân của độ trễ khi bắt đầu nói. Đề xuất sửa và đo lại riêng.
+
+### CALL-1: sửa lỗi biến `k` trong vòng nạp âm thanh của Ditto (08/12/2026)
+
+**Vấn đề** (mục 3 "còn tồn tại" của C5b): trong `DittoStream._feed_loop` (`scripts/avatar-server/vm/ditto_server.py`), vòng `for k in range(CHUNK[1])` dùng lại tên `k` của bộ đếm khối. Sau mỗi khối, `k` bị kéo về 4, nên mốc đồng hồ `t0 + k·0,2 s − LEAD_S` không bao giờ chặn việc nạp. Tốc độ nạp chỉ còn do `INFLIGHT_MAX` (34 khung) quyết định, tức Ditto luôn giữ ~1,36 s âm thanh chưa ra hình (thiết kế: nạp trước 0,4 s). Giọng nói mới phải xếp sau khoảng đó.
+
+**Sửa:** đổi biến vòng trong thành `j` (kèm chú thích). Thêm log đo trên máy GPU: `speech start latency_ms` = từ lúc nhận giọng nói khi đang im đến lúc khung có giọng nói đầu tiên được phát (không tính khung đã tắt tiếng do ngắt lời).
+
+**Đo** (`e2e-insights/gpu-bench/c4-call-room.mjs`: vào phòng, nghe câu 1, gõ trả lời, nghe câu 2; cùng VM, cùng ngày):
+
+| | Trễ bắt đầu nói (máy GPU, 6 mẫu) | Khung/giây ở trình duyệt | Khung bị bỏ mỗi phiên (~1 phút) | Thiếu khung |
+|---|---|---|---|---|
+| Trước khi sửa | 1,72–1,91 s (trung vị ~1,82) | 24,5–24,75 | 43–48 | 0 |
+| Sau khi sửa | 1,29–1,49 s (trung vị ~1,38) | **25** | 40–62 | 0 |
+
+Giọng nói bắt đầu sớm hơn ~0,43 s. Số khung bị bỏ không giảm (~3–9 %), nên phần đó do độ sâu đường ống của chính Ditto (khối 10 khung, cần nhìn trước), không phải do lỗi này. Phần trễ còn lại ~1,3 s cũng chủ yếu từ đó.
+
+### CALL-1 C6: thử trọn một buổi phỏng vấn trong phòng gọi (08/12/2026)
+
+**Cách thử** (`e2e-insights/gpu-bench/c6-full-call.mjs`): bản build production qua backend :3000 (CSP thật), máy GPU Ditto, Gemini thật. Tạo phiên ADAPTIVE, vào phòng gọi; câu 1 trả lời bằng giọng nói (Edge dùng `out/c5/ung-vien.wav` làm micro, mic tự động + tự gửi), các câu sau gõ phím; chạy đến trang kết quả.
+
+| Đo | Kết quả |
+|---|---|
+| Hoàn tất | 9 lượt (5 câu chính + nối tiếp + câu hỏi của ứng viên), `COMPLETED`, tự sang trang kết quả ~3 phút 10 giây sau khi vào phòng |
+| Video người phỏng vấn | Có suốt buổi, không lần nào chuyển chế độ dự phòng; 9/9 câu được đọc bằng giọng Cloud TTS |
+| Câu kế tiếp bắt đầu đọc | 0,4–4,4 s sau khi gửi (gồm thời gian backend xử lý lượt) |
+| Gật đầu | 1 lần, ở lượt trả lời bằng giọng nói (lượt gõ phím không có VAD nên không gật, đúng thiết kế) |
+| Lỗi | Không lỗi HTTP API, không lỗi trang |
+| Chấm điểm | Câu 1 (giọng nói, đúng chủ đề) 5/10 và 6/10. Các câu gõ sẵn lạc đề bị chấm 0/10 với nhận xét "lạc đề", đúng như mong đợi. Điểm tổng thấp là do bài thử, không phải lỗi chấm |
+
+Lỗi của script thử, đã sửa (không phải lỗi app): danh sách `/roles` phân trang 10 mục nên lần đầu lấy nhầm "Scrum Master"; lần hai regex khớp vào mô tả nên lấy "Fullstack Developer". Nay gọi `?limit=100` và so theo tên. Bộ đếm gật lưu qua `sessionStorage`, vì sang trang kết quả trang được nạp lại.
+
+**Tài liệu:** CLAUDE.md thêm phòng gọi video vào: luồng chính, tech stack, lệnh bật/tắt máy GPU, `services/avatar/`, API `/avatar/*`, phòng gọi phía client, trạng thái, bảng tài liệu. README máy GPU ghi các log đo được.
+
+**Còn tồn tại (đã nêu ở C5a/C5b, chờ chủ dự án quyết):** ngắt lời chậm 2–3 s do khử tiếng vọng; gật hơi muộn (VAD chờ 1,5 s im); chưa thử với micro + loa thật; VM spot có thể bị thu hồi giữa buổi (đã gặp một lần khi thử C5b), khi demo nên dùng `start demo`.
