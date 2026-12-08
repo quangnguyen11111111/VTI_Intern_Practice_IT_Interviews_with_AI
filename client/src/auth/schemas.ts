@@ -1,4 +1,5 @@
-// Tác dụng: Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu).
+// Tác dụng: Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu). Message là KEY
+//   từ điển (`validation.*`, F-13); nơi hiển thị dịch bằng `tKey()`.
 import { z } from 'zod';
 
 const utf8Max72 = (value: string) => new TextEncoder().encode(value).length <= 72;
@@ -7,35 +8,35 @@ export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Email không đúng định dạng')
-  .max(255, 'Email không được vượt quá 255 ký tự');
+  .email('validation.emailInvalid')
+  .max(255, 'validation.emailTooLong');
 
 export const passwordSchema = z
   .string()
-  .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
-  .refine(utf8Max72, 'Mật khẩu không được vượt quá 72 byte');
+  .min(8, 'validation.passwordMin')
+  .refine(utf8Max72, 'validation.passwordMaxBytes');
 
 export const loginSchema = z.object({
   email: emailSchema,
   password: z
     .string()
-    .min(1, 'Mật khẩu là bắt buộc')
-    .refine(utf8Max72, 'Mật khẩu không được vượt quá 72 byte'),
+    .min(1, 'validation.passwordRequired')
+    .refine(utf8Max72, 'validation.passwordMaxBytes'),
 });
 
 export const registerSchema = z
   .object({
     email: emailSchema,
     password: passwordSchema,
-    confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
+    confirmPassword: z.string().min(1, 'validation.passwordRetype'),
     fullName: z
       .string()
       .trim()
-      .min(2, 'Họ và tên phải có ít nhất 2 ký tự')
-      .max(100, 'Họ và tên không được vượt quá 100 ký tự'),
+      .min(2, 'validation.fullNameMin')
+      .max(100, 'validation.fullNameMax'),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'Mật khẩu nhập lại không khớp',
+    message: 'validation.passwordRetypeMismatch',
     path: ['confirmPassword'],
   });
 
@@ -52,13 +53,13 @@ export const resetPasswordSchema = z
     otp: z
       .string()
       .trim()
-      .length(6, 'Mã xác thực phải gồm 6 chữ số')
-      .regex(/^\d{6}$/, 'Mã xác thực chỉ chứa chữ số'),
+      .length(6, 'validation.otpLength')
+      .regex(/^\d{6}$/, 'validation.otpDigits'),
     newPassword: passwordSchema,
-    confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu'),
+    confirmPassword: z.string().min(1, 'validation.passwordConfirmRequired'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Mật khẩu xác nhận không khớp',
+    message: 'validation.passwordConfirmMismatch',
     path: ['confirmPassword'],
   });
 
@@ -66,17 +67,17 @@ export const changePasswordSchema = z
   .object({
     currentPassword: z
       .string()
-      .min(8, 'Mật khẩu hiện tại phải có ít nhất 8 ký tự')
-      .refine(utf8Max72, 'Mật khẩu không được vượt quá 72 byte'),
+      .min(8, 'validation.currentPasswordMin')
+      .refine(utf8Max72, 'validation.passwordMaxBytes'),
     newPassword: passwordSchema,
-    confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu'),
+    confirmPassword: z.string().min(1, 'validation.passwordConfirmRequired'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Mật khẩu xác nhận không khớp',
+    message: 'validation.passwordConfirmMismatch',
     path: ['confirmPassword'],
   })
   .refine((data) => data.currentPassword !== data.newPassword, {
-    message: 'Mật khẩu mới không được trùng với mật khẩu hiện tại',
+    message: 'validation.passwordReused',
     path: ['newPassword'],
   });
 
@@ -105,7 +106,7 @@ export const PROFILE_LEVEL_OPTIONS = [
 const httpUrlSchema = z
   .string()
   .trim()
-  .max(2048, 'URL không được vượt quá 2048 ký tự')
+  .max(2048, 'validation.urlTooLong')
   .refine((value) => {
     try {
       const url = new URL(value);
@@ -113,17 +114,17 @@ const httpUrlSchema = z
     } catch {
       return false;
     }
-  }, 'URL phải là đường dẫn tuyệt đối bắt đầu bằng http:// hoặc https://');
+  }, 'validation.urlAbsolute');
 
 const optionalProfileUrl = z.union([z.literal(''), httpUrlSchema]);
 
 export const profileSchema = z.object({
-  fullName: z.string().trim().min(2, 'Họ và tên phải có ít nhất 2 ký tự').max(100, 'Họ và tên không được vượt quá 100 ký tự'),
+  fullName: z.string().trim().min(2, 'validation.fullNameMin').max(100, 'validation.fullNameMax'),
   avatarUrl: optionalProfileUrl,
   currentLevel: z.union([z.literal(''), z.enum(PROFILE_LEVELS)]),
   githubUrl: optionalProfileUrl,
   linkedinUrl: optionalProfileUrl,
-  bio: z.string().trim().max(500, 'Giới thiệu không được vượt quá 500 ký tự').optional().or(z.literal('')),
+  bio: z.string().trim().max(500, 'validation.bioMax').optional().or(z.literal('')),
 });
 
 export type ProfileFormData = z.infer<typeof profileSchema>;

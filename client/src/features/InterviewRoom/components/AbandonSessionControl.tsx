@@ -2,6 +2,7 @@
 //   thoại đã trả lời ≥ 2 câu chính, kết thúc sớm và chấm phần đã trả lời. Gọi POST /interviews/:id/abandon.
 import React, { useState } from 'react';
 import { interviewApi, type AbandonSessionResult } from '../../../services/api/interviewApi';
+import { localizeThrownError } from '../../../i18n/errorMessages';
 
 // Khop MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION o backend (domain/interview/constants.ts).
 export const MIN_MAIN_ANSWERS_FOR_EARLY_EVALUATION = 2;
@@ -56,7 +57,7 @@ export const AbandonSessionControl: React.FC<Props> = ({ sessionId, version, lan
       setOpen(false);
       onDone(result);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t.failed);
+      setError(localizeThrownError(err, lang) ?? t.failed);
     } finally {
       setBusy(false);
     }

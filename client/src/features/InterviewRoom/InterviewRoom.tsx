@@ -20,6 +20,7 @@ import { QuestionCard } from './components/QuestionCard';
 import { computeSessionTimerSeconds } from './constants';
 import { ConversationRoom } from './ConversationRoom';
 import { AbandonSessionControl } from './components/AbandonSessionControl';
+import { useT } from '../../i18n/translate';
 
 type SessionState = ReturnType<typeof useInterviewSession>;
 
@@ -27,6 +28,7 @@ type SessionState = ReturnType<typeof useInterviewSession>;
 export const InterviewRoom: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
+  const { t } = useT();
   const state = useInterviewSession(sessionId || '');
   const { session, isLoading, isGenerating, error, refetch, replaceSession } = state;
 
@@ -34,7 +36,7 @@ export const InterviewRoom: React.FC = () => {
     return (
       <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
-        <p className="mt-4 text-fg-muted font-medium">Đang tải phòng phỏng vấn...</p>
+        <p className="mt-4 text-fg-muted font-medium">{t('room.loading')}</p>
       </div>
     );
   }
@@ -46,9 +48,9 @@ export const InterviewRoom: React.FC = () => {
           <div className="w-16 h-16 bg-red-500/15 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
           </div>
-          <h2 className="text-xl font-bold text-fg mb-2">Không thể tải dữ liệu</h2>
-          <p className="text-fg-muted mb-6">{error || 'Không tìm thấy phiên phỏng vấn.'}</p>
-          <button onClick={() => navigate('/')} className="px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl w-full">Về trang chủ</button>
+          <h2 className="text-xl font-bold text-fg mb-2">{t('room.loadFailed')}</h2>
+          <p className="text-fg-muted mb-6">{error || t('room.notFound')}</p>
+          <button onClick={() => navigate('/')} className="px-6 py-2.5 bg-primary-600 text-white font-semibold rounded-xl w-full">{t('room.backHome')}</button>
         </div>
       </div>
     );
@@ -77,6 +79,7 @@ export const InterviewRoom: React.FC = () => {
 // Phien bai thi cu: 5 cau hien cung luc, tu luu nhap, nop mot lan.
 const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: () => void }> = ({ sessionId, state, onAbandoned }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t, lang } = useT();
   const {
     session,
     currentQuestion,
@@ -139,7 +142,7 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
 
       if (unansweredIndex !== -1) {
         setCurrentQuestionIndex(unansweredIndex);
-        alert(`Bạn chưa trả lời câu hỏi số ${unansweredIndex + 1}. Vui lòng hoàn thiện nốt trước khi nộp bài.`);
+        alert(t('room.exam.unanswered', { number: unansweredIndex + 1 }));
         return;
       }
     }
@@ -170,14 +173,14 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
         await refetch();
       } catch {
         setIsSubmitting(false);
-        alert('Có lỗi xảy ra khi nộp bài. Vui lòng thử lại.');
+        alert(t('room.exam.submitFailed'));
       }
     };
     submitInFlightRef.current = run().finally(() => {
       submitInFlightRef.current = null;
     });
     return submitInFlightRef.current;
-  }, [session, answeredIndices, stopTimer, forceSave, sessionId, answers, refetch, setCurrentQuestionIndex]);
+  }, [session, answeredIndices, stopTimer, forceSave, sessionId, answers, refetch, setCurrentQuestionIndex, t]);
 
   useEffect(() => {
     submitRef.current = handleSubmit;
@@ -196,7 +199,7 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
           </div>
 
           <div className="flex flex-col items-center w-full sm:w-1/3">
-            <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-1">Thời gian còn lại</span>
+            <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-1">{t('room.exam.timeLeft')}</span>
             <div className={`text-3xl font-black font-mono tracking-tight transition-colors duration-300 ${progressRatio < 0.1 ? 'text-red-600 animate-pulse' : 'text-fg'}`}>
               {formattedTime}
             </div>
@@ -208,19 +211,19 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
             ) : isSaving ? (
               <span className="text-xs font-medium text-fg-subtle flex items-center gap-1">
                 <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                Đang lưu...
+                {t('room.exam.saving')}
               </span>
             ) : (
               <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
                 <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"></path></svg>
-                Đã lưu
+                {t('room.exam.saved')}
               </span>
             )}
             {/* M2: bo phien bai thi (khong cham). Phien bai thi khong co "cham phan da tra loi": nop bai voi cau trong la du. */}
             <AbandonSessionControl
               sessionId={sessionId}
               version={session.version}
-              lang="vi"
+              lang={lang}
               mainAnswered={null}
               disabled={isSubmitting}
               onDone={() => {
@@ -233,7 +236,7 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
               onClick={() => handleSubmit(false)}
               className="px-6 py-2.5 border border-accent-300/70 text-accent-700 hover:bg-accent-300/10 font-bold rounded-xl transition-all shadow-lg shadow-forest-900/10 hover:-translate-y-0.5"
             >
-              Nộp bài
+              {t('room.exam.submit')}
             </button>
           </div>
         </header>
@@ -243,9 +246,9 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
             data-testid="interview-intro"
             className="bg-primary-500/15 border border-primary-400/30 rounded-2xl px-5 py-3 text-sm text-primary-700"
           >
-            Phiên phỏng vấn mô phỏng
-            {session.setupData.targetJobTitle ? ` cho vị trí ${session.setupData.targetJobTitle}` : ''} dựa trên JD và CV của bạn:
-            mở đầu → dự án trong CV → kỹ thuật theo JD → tình huống thực tế.
+            {session.setupData.targetJobTitle
+              ? t('room.exam.introWithTitle', { title: session.setupData.targetJobTitle })
+              : t('room.exam.intro')}
           </div>
         )}
 
@@ -253,7 +256,7 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
         <div className="flex flex-col lg:flex-row gap-6 flex-1">
           {/* Navigator Sidebar */}
           <aside className="w-full lg:w-72 bg-surface rounded-3xl p-6 shadow-sm flex flex-col h-fit">
-            <h3 className="text-sm font-bold text-fg-soft uppercase tracking-wider mb-4">Danh sách câu hỏi</h3>
+            <h3 className="text-sm font-bold text-fg-soft uppercase tracking-wider mb-4">{t('room.exam.questionList')}</h3>
             <QuestionNavigator
               totalQuestions={totalQuestions}
               currentIndex={currentQuestionIndex}
@@ -263,13 +266,13 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
 
             <div className="mt-8 pt-6 border-t border-line flex flex-col gap-3">
               <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
-                <div className="w-3 h-3 rounded-full bg-primary-600 shadow-sm"></div> Đang chọn
+                <div className="w-3 h-3 rounded-full bg-primary-600 shadow-sm"></div> {t('room.exam.current')}
               </div>
               <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
-                <div className="w-3 h-3 rounded-full bg-emerald-500/15 border border-emerald-400/40"></div> Đã trả lời
+                <div className="w-3 h-3 rounded-full bg-emerald-500/15 border border-emerald-400/40"></div> {t('room.exam.answered')}
               </div>
               <div className="flex items-center gap-2 text-sm text-fg-muted font-medium">
-                <div className="w-3 h-3 rounded-full bg-surface border border-line"></div> Chưa trả lời
+                <div className="w-3 h-3 rounded-full bg-surface border border-line"></div> {t('room.exam.notAnswered')}
               </div>
             </div>
           </aside>
@@ -286,7 +289,7 @@ const ExamRoom: React.FC<{ sessionId: string; state: SessionState; onAbandoned: 
               />
             ) : (
               <div className="h-full bg-surface/80 backdrop-blur-xl rounded-3xl border border-line p-8 flex items-center justify-center">
-                <p className="text-fg-muted font-medium">Vui lòng chọn câu hỏi từ danh sách.</p>
+                <p className="text-fg-muted font-medium">{t('room.exam.pickQuestion')}</p>
               </div>
             )}
           </main>

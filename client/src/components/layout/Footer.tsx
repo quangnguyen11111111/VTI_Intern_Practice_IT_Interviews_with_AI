@@ -1,9 +1,11 @@
 // Tác dụng: Chân trang (footer) hiển thị ở mọi trang.
 import React from "react";
 import { Link } from "react-router-dom";
+import { useT } from "../../i18n/translate";
 
 export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const { t } = useT();
 
   return (
     <footer className="bg-surface-2 border-t border-line mt-auto">
@@ -32,15 +34,13 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="text-fg-muted text-sm max-w-sm">
-              Hệ thống mô phỏng phỏng vấn IT thông minh với Trí Tuệ Nhân Tạo.
-              Nâng cao kỹ năng và sự tự tin của bạn trước nhà tuyển dụng thực
-              tế.
+              {t("footer.tagline")}
             </p>
           </div>
 
           <div>
             <h3 className="font-semibold text-fg mb-4">
-              Liên kết nhanh
+              {t("footer.quickLinks")}
             </h3>
             <ul className="space-y-3">
               <li>
@@ -48,7 +48,7 @@ export const Footer: React.FC = () => {
                   to="/"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Trang chủ
+                  {t("nav.home")}
                 </Link>
               </li>
               <li>
@@ -56,7 +56,7 @@ export const Footer: React.FC = () => {
                   to="/setup"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Phỏng vấn ngay
+                  {t("footer.interviewNow")}
                 </Link>
               </li>
               <li>
@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
                   to="/history"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Lịch sử
+                  {t("nav.history")}
                 </Link>
               </li>
               <li>
@@ -72,21 +72,21 @@ export const Footer: React.FC = () => {
                   to="/analytics"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Thống kê
+                  {t("nav.analytics")}
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="font-semibold text-fg mb-4">Hỗ trợ</h3>
+            <h3 className="font-semibold text-fg mb-4">{t("footer.support")}</h3>
             <ul className="space-y-3">
               <li>
                 <a
                   href="#"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Hướng dẫn sử dụng
+                  {t("footer.guide")}
                 </a>
               </li>
               <li>
@@ -94,7 +94,7 @@ export const Footer: React.FC = () => {
                   href="#"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Câu hỏi thường gặp
+                  {t("footer.faq")}
                 </a>
               </li>
               <li>
@@ -102,7 +102,7 @@ export const Footer: React.FC = () => {
                   href="#"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Chính sách bảo mật
+                  {t("footer.privacy")}
                 </a>
               </li>
               <li>
@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
                   href="#"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
-                  Điều khoản dịch vụ
+                  {t("footer.terms")}
                 </a>
               </li>
             </ul>

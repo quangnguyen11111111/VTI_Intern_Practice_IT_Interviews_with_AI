@@ -1,10 +1,13 @@
 // Tác dụng: Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.
 import type { CvContactInfo, TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { cleanLines, contactLine } from './draftOps';
+import { getLanguage, type Lang } from '../../i18n/languageStore';
+import { translate } from '../../i18n/translate';
 
 // Single-column, ATS-friendly layout: plain headings, real bullet lists, no tables/columns/images.
 // The `docx` library is loaded on demand so it does not weigh on the rest of the app.
-export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo): Promise<Blob> {
+// Tieu de muc (Tom tat, Ky nang...) theo ngon ngu giao dien luc xuat (F-13).
+export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo, lang: Lang = getLanguage()): Promise<Blob> {
   const { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
 
   const FONT = 'Calibri';
@@ -29,7 +32,7 @@ export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      children: [new TextRun({ text: contact.fullName.trim() || 'Họ và tên', bold: true, size: 36, font: FONT })],
+      children: [new TextRun({ text: contact.fullName.trim() || translate(lang, 'cv.fullNamePlaceholder'), bold: true, size: 36, font: FONT })],
     })
   );
   if (draft.headline.trim()) {
@@ -48,12 +51,12 @@ export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo
   }
 
   if (draft.summary.trim()) {
-    heading('Tóm tắt');
+    heading(translate(lang, 'cv.section.summary'));
     text(draft.summary.trim());
   }
   const skills = cleanLines(draft.skills);
   if (skills.length) {
-    heading('Kỹ năng');
+    heading(translate(lang, 'cv.section.skills'));
     text(skills.join(', '));
   }
 
@@ -73,12 +76,12 @@ export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo
         })
       );
       const tech = cleanLines(entry.technologies);
-      if (tech.length) text(`Công nghệ: ${tech.join(', ')}`, { italics: true, size: 20 });
+      if (tech.length) text(translate(lang, 'cv.technologiesLine', { list: tech.join(', ') }), { italics: true, size: 20 });
       cleanLines(entry.bullets).forEach(bullet);
     }
   };
-  entries('Kinh nghiệm làm việc', draft.experiences);
-  entries('Dự án', draft.projects);
+  entries(translate(lang, 'cv.section.experiences'), draft.experiences);
+  entries(translate(lang, 'cv.section.projects'), draft.projects);
 
   const list = (title: string, values: string[]) => {
     const clean = cleanLines(values);
@@ -86,10 +89,10 @@ export async function buildCvDocx(draft: TailoredCvDraft, contact: CvContactInfo
     heading(title);
     clean.forEach(bullet);
   };
-  list('Thành tích nổi bật', draft.achievements);
-  list('Học vấn', draft.educations);
-  list('Chứng chỉ', draft.certifications);
-  list('Ngoại ngữ', draft.languages);
+  list(translate(lang, 'cv.section.achievements'), draft.achievements);
+  list(translate(lang, 'cv.section.educations'), draft.educations);
+  list(translate(lang, 'cv.section.certifications'), draft.certifications);
+  list(translate(lang, 'cv.section.languages'), draft.languages);
 
   const doc = new Document({
     creator: 'ME AI Interview',

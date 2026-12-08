@@ -10,8 +10,10 @@ import { QuestionBankFormModal } from '../features/AdminQuestionBank/components/
 import { AiDraftModal } from '../features/AdminQuestionBank/components/AiDraftModal';
 import { ReviewReportModal } from '../features/AdminQuestionBank/components/ReviewReportModal';
 import type { GetQuestionBankParams, QuestionBankItem, QuestionReviewReport } from '../features/AdminQuestionBank/types';
+import { useT } from '../i18n/translate';
 
 const AdminQuestionBankPage: React.FC = () => {
+  const { t } = useT();
   const { items, pagination, loading, error: fetchError, fetchItems } = useQuestionBankList();
   const { roles, levels, technologies, skills } = useTaxonomyOptions();
   const { isMutating, error: mutationError, create, update, aiDraft, review, publish, retire } =
@@ -62,12 +64,12 @@ const AdminQuestionBankPage: React.FC = () => {
   };
 
   const handlePublish = async (item: QuestionBankItem) => {
-    if (!window.confirm(`Publish câu hỏi "${item.code}"?`)) return;
+    if (!window.confirm(t('admin.qb.confirmPublish', { code: item.code }))) return;
     if (await publish(item._id)) reload();
   };
 
   const handleRetire = async (item: QuestionBankItem) => {
-    if (!window.confirm(`Retire câu hỏi "${item.code}"?`)) return;
+    if (!window.confirm(t('admin.qb.confirmRetire', { code: item.code }))) return;
     if (await retire(item._id)) reload();
   };
 
@@ -75,14 +77,14 @@ const AdminQuestionBankPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Quản trị ngân hàng câu hỏi</h1>
-          <p className="text-fg-muted mt-1 text-sm">Soạn, kiểm duyệt và publish câu hỏi dùng cho thuật toán chọn câu (P2).</p>
+          <h1 className="text-2xl font-bold text-fg">{t('admin.qb.title')}</h1>
+          <p className="text-fg-muted mt-1 text-sm">{t('admin.qb.subtitle')}</p>
         </div>
         <Link
           to="/admin/metrics"
           className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
-          ← Về Dashboard
+          {t('admin.backToDashboard')}
         </Link>
       </div>
 
@@ -93,19 +95,19 @@ const AdminQuestionBankPage: React.FC = () => {
           onClick={() => setIsAiDraftOpen(true)}
           className="bg-surface text-primary-600 border border-primary-400/30 px-4 py-2 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
-          Soạn bằng AI
+          {t('admin.qb.aiDraft')}
         </button>
         <button
           onClick={handleCreate}
           className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium text-sm shadow-sm"
         >
-          + Thêm câu hỏi
+          {t('admin.qb.add')}
         </button>
       </div>
 
       {(fetchError || mutationError) && (
         <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
-          <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
+          <p className="text-red-700 font-medium">{t('admin.errorWithMessage', { message: fetchError || mutationError || '' })}</p>
         </div>
       )}
 
@@ -120,24 +122,24 @@ const AdminQuestionBankPage: React.FC = () => {
 
       {pagination && (
         <div className="flex justify-between items-center mt-3">
-          <p className="text-xs text-fg-subtle">Tổng {pagination.total} câu hỏi</p>
+          <p className="text-xs text-fg-subtle">{t('admin.qb.total', { total: pagination.total })}</p>
           <div className="flex gap-2">
             <button
               disabled={pagination.page <= 1}
               onClick={() => setFilters((f) => ({ ...f, page: (f.page ?? 1) - 1 }))}
               className="px-3 py-1.5 text-xs font-medium text-fg-muted border border-line rounded-md disabled:opacity-40"
             >
-              ← Trước
+              ← {t('common.previous')}
             </button>
             <span className="text-xs text-fg-muted py-1.5">
-              Trang {pagination.page}/{pagination.totalPages || 1}
+              {t('admin.page', { page: pagination.page, totalPages: pagination.totalPages || 1 })}
             </span>
             <button
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => setFilters((f) => ({ ...f, page: (f.page ?? 1) + 1 }))}
               className="px-3 py-1.5 text-xs font-medium text-fg-muted border border-line rounded-md disabled:opacity-40"
             >
-              Sau →
+              {t('common.next')} →
             </button>
           </div>
         </div>

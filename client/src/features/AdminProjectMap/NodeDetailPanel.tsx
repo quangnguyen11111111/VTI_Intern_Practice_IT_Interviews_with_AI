@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { LAYER_STYLES, METHOD_STYLES } from './layerStyles';
 import { isFeatureRoot, type MapItem } from './treeUtils';
 import type { ProjectMapFeature } from './types';
+import { useT } from '../../i18n/translate';
 
 /** Đoạn nằm giữa hai dấu backtick hiển thị dạng code (mô tả viết theo kiểu Markdown). */
 const withInlineCode = (text: string) =>
@@ -32,6 +33,7 @@ interface NodeDetailPanelProps {
 }
 
 export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: NodeDetailPanelProps) => {
+  const { t } = useT();
   const current = path[path.length - 1];
   const fileDescription = !isFeatureRoot(current) && current.file ? fileDescriptions[current.file] : undefined;
   const [copied, setCopied] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
   return (
     <div className="flex flex-col gap-5">
-      <nav className="flex flex-wrap items-center gap-1 text-xs text-neutral-500" aria-label="Vị trí trong luồng">
+      <nav className="flex flex-wrap items-center gap-1 text-xs text-neutral-500" aria-label={t('projectMap.detail.breadcrumb')}>
         {path.map((item, index) => (
           <span key={item.id} className="flex items-center gap-1">
             {index > 0 && <span aria-hidden="true">›</span>}
@@ -68,39 +70,39 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
           <h2 className="text-xl font-bold text-neutral-900">{feature.title}</h2>
           <p className="text-sm leading-relaxed text-neutral-700">{withInlineCode(feature.summary)}</p>
           <section className="rounded-lg bg-neutral-50 px-4 py-3">
-            <SectionTitle>Cách đọc sơ đồ</SectionTitle>
+            <SectionTitle>{t('projectMap.detail.howToRead')}</SectionTitle>
             <ol className="list-decimal space-y-1 pl-4 text-sm leading-relaxed text-neutral-700">
-              <li>Đọc từ trái sang phải: mỗi cột sâu hơn là bước được bước bên trái gọi tới.</li>
-              <li>Thường đi theo thứ tự: trang → hook / component → API client → route → controller → service → dữ liệu.</li>
-              <li>Mỗi ô ghi bước đó làm gì; bấm vào ô để mở các bước con và xem giải thích đầy đủ ở khung này; bấm lại ô đó (hoặc ×, Esc) để đóng khung.</li>
-              <li>Ô viền nét đứt là nhánh gom các bước, không phải file.</li>
+              <li>{t('projectMap.detail.read1')}</li>
+              <li>{t('projectMap.detail.read2')}</li>
+              <li>{t('projectMap.detail.read3')}</li>
+              <li>{t('projectMap.detail.read4')}</li>
             </ol>
           </section>
-          <p className="text-xs text-neutral-500">{feature.nodeCount} bước trong chức năng này.</p>
+          <p className="text-xs text-neutral-500">{t('projectMap.detail.nodeCount', { count: feature.nodeCount })}</p>
         </div>
       ) : (
         <div className="space-y-5">
           <div>
             <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${LAYER_STYLES[current.layer].badge}`}>
-              {LAYER_STYLES[current.layer].label}
+              {t(LAYER_STYLES[current.layer].labelKey)}
             </span>
             <h2 className="mt-2 text-lg font-bold leading-snug text-neutral-900">{current.title}</h2>
             <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-              <span className="font-semibold">{LAYER_STYLES[current.layer].label} là gì?</span>{' '}
-              {LAYER_STYLES[current.layer].explain}
+              <span className="font-semibold">{t('projectMap.detail.whatIs', { layer: t(LAYER_STYLES[current.layer].labelKey) })}</span>{' '}
+              {t(LAYER_STYLES[current.layer].explainKey)}
             </p>
           </div>
 
           {current.does && (
             <section>
-              <SectionTitle>Bước này làm gì</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.does')}</SectionTitle>
               <p className="text-[15px] leading-relaxed text-neutral-900">{withInlineCode(current.does)}</p>
             </section>
           )}
 
           {current.how && current.how.length > 0 && (
             <section>
-              <SectionTitle>Làm như thế nào</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.how')}</SectionTitle>
               <ol className="space-y-2 text-sm leading-relaxed text-neutral-700">
                 {current.how.map((line, index) => (
                   <li key={index} className="flex gap-2.5">
@@ -116,14 +118,14 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
           {current.note && (
             <section className="rounded-r-lg border-l-4 border-neutral-900 bg-neutral-50 px-3 py-2">
-              <SectionTitle>Lưu ý</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.note')}</SectionTitle>
               <p className="text-sm leading-relaxed text-neutral-700">{withInlineCode(current.note)}</p>
             </section>
           )}
 
           {current.endpoint && (
             <section>
-              <SectionTitle>Endpoint</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.endpoint')}</SectionTitle>
               <div className="flex items-center gap-2 rounded-lg bg-neutral-50 px-3 py-2">
                 <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${METHOD_STYLES[current.endpoint.method]}`}>
                   {current.endpoint.method}
@@ -135,7 +137,7 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
           {current.file && (
             <section>
-              <SectionTitle>File</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.file')}</SectionTitle>
               <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
                 <code className="min-w-0 flex-1 break-all text-sm text-neutral-900">backend/{current.file}</code>
                 <button
@@ -143,7 +145,7 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
                   onClick={() => void copy(`backend/${current.file}`)}
                   className="shrink-0 rounded border border-neutral-200 bg-white px-2 py-0.5 text-xs font-semibold text-neutral-700 transition-colors duration-200 hover:text-neutral-900"
                 >
-                  {copied === `backend/${current.file}` ? 'Đã chép' : 'Chép'}
+                  {copied === `backend/${current.file}` ? t('projectMap.detail.copied') : t('projectMap.detail.copy')}
                 </button>
               </div>
             </section>
@@ -151,17 +153,17 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
           {current.symbols && current.symbols.length > 0 && (
             <section>
-              <SectionTitle>Hàm / class xử lý</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.symbols')}</SectionTitle>
               <div className="flex flex-wrap gap-1.5">
                 {current.symbols.map((symbol) => (
                   <button
                     key={symbol}
                     type="button"
                     onClick={() => void copy(symbol)}
-                    title="Bấm để chép tên"
+                    title={t('projectMap.detail.copyName')}
                     className="rounded border border-neutral-200 bg-white px-2 py-0.5 font-mono text-xs text-neutral-800 hover:bg-neutral-100"
                   >
-                    {copied === symbol ? 'Đã chép' : symbol}
+                    {copied === symbol ? t('projectMap.detail.copied') : symbol}
                   </button>
                 ))}
               </div>
@@ -170,7 +172,7 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
           {fileDescription && (
             <section>
-              <SectionTitle>Tác dụng chung của file</SectionTitle>
+              <SectionTitle>{t('projectMap.detail.fileDescription')}</SectionTitle>
               <p className="text-sm leading-relaxed text-neutral-600">{withInlineCode(fileDescription)}</p>
             </section>
           )}
@@ -179,7 +181,7 @@ export const NodeDetailPanel = ({ feature, path, fileDescriptions, onSelect }: N
 
       {current.children.length > 0 && (
         <section>
-          <SectionTitle>Bước tiếp theo ({current.children.length})</SectionTitle>
+          <SectionTitle>{t('projectMap.detail.next', { count: current.children.length })}</SectionTitle>
           <ul className="space-y-1">
             {current.children.map((child) => (
               <li key={child.id}>

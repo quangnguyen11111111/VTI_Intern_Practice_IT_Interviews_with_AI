@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authenticatedFetch, googleLogin, login, logout, request } from './apiClient';
 import { setAccessToken, setSessionHint, getAccessToken, hasSessionHint } from './session';
 import { useAuthStore } from './authStore';
+import { useLanguageStore } from '../i18n/languageStore';
 
 const user = { id: '1', email: 'a@example.com', fullName: 'A', role: 'CANDIDATE' as const, status: 'ACTIVE' as const, createdAt: '' };
 const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -143,6 +144,27 @@ describe('api client auth boundaries', () => {
       code: 'VALIDATION_ERROR',
       fieldErrors: { email: 'Email không đúng định dạng' },
       status: 400,
+    });
+  });
+
+  it('F-13: message lỗi dịch theo code và ngôn ngữ giao diện, giữ serverMessage gốc', async () => {
+    const quotaError = () => new Response(JSON.stringify({
+      success: false,
+      message: 'Bạn đã dùng hết lượt tải JD/CV trong hôm nay. Vui lòng thử lại vào ngày mai.',
+      code: 'INTAKE_QUOTA_EXCEEDED',
+    }), { status: 429 });
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => quotaError()).mockImplementationOnce(async () => quotaError());
+
+    useLanguageStore.getState().setLang('en');
+    await expect(request('intake/jd')).rejects.toMatchObject({
+      message: 'You have used all JD/CV uploads for today. Please try again tomorrow.',
+      serverMessage: 'Bạn đã dùng hết lượt tải JD/CV trong hôm nay. Vui lòng thử lại vào ngày mai.',
+      code: 'INTAKE_QUOTA_EXCEEDED',
+    });
+
+    useLanguageStore.getState().setLang('vi');
+    await expect(request('intake/jd')).rejects.toMatchObject({
+      message: 'Bạn đã dùng hết lượt tải JD/CV trong hôm nay. Vui lòng thử lại vào ngày mai.',
     });
   });
 

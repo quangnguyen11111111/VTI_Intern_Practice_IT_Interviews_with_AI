@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminFitPolicyApi, type UpdateFitPolicyPayload } from '../../services/api/adminFitPolicyApi';
 import type { FitPolicy } from '../../types/intake';
+import { translate } from '../../i18n/translate';
+import { getLanguage } from '../../i18n/languageStore';
+import { describeError } from '../../i18n/errorMessages';
 
 export const useAdminFitPolicy = () => {
   const [policies, setPolicies] = useState<FitPolicy[]>([]);
@@ -15,7 +18,7 @@ export const useAdminFitPolicy = () => {
     try {
       setPolicies(await adminFitPolicyApi.list());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách FitPolicy.');
+      setError(describeError(err, 'admin.fitPolicy.error.load'));
     } finally {
       setIsLoading(false);
     }
@@ -33,7 +36,7 @@ export const useAdminFitPolicy = () => {
       await adminFitPolicyApi.createDraft();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tạo bản DRAFT mới.');
+      setError(describeError(err, 'admin.fitPolicy.error.create'));
     } finally {
       setIsMutating(false);
     }
@@ -48,7 +51,7 @@ export const useAdminFitPolicy = () => {
         await load();
         return true;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể lưu FitPolicy.');
+        setError(describeError(err, 'admin.fitPolicy.error.save'));
         return false;
       } finally {
         setIsMutating(false);
@@ -59,7 +62,7 @@ export const useAdminFitPolicy = () => {
 
   const publish = useCallback(
     async (id: string) => {
-      if (!window.confirm('Publish bản FitPolicy này? Phiên bản đang PUBLISHED hiện tại sẽ chuyển sang ARCHIVED.')) return false;
+      if (!window.confirm(translate(getLanguage(), 'admin.fitPolicy.confirmPublish'))) return false;
       setIsMutating(true);
       setError(null);
       try {
@@ -67,7 +70,7 @@ export const useAdminFitPolicy = () => {
         await load();
         return true;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể publish FitPolicy.');
+        setError(describeError(err, 'admin.fitPolicy.error.publish'));
         return false;
       } finally {
         setIsMutating(false);

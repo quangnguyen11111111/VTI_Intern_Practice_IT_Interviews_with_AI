@@ -158,7 +158,7 @@ export const flow: FeatureFlowSpec = {
           does: 'Tạo file Word một cột, dễ đọc với phần mềm lọc CV (ATS): tiêu đề rõ, gạch đầu dòng thật, không bảng / ảnh; rồi tải về.',
           how: [
             'Nạp thư viện `docx` lúc cần (import động) để không làm nặng các trang khác.',
-            'Ghép thông tin liên hệ + từng mục của bản nháp thành các đoạn văn, đóng gói thành Blob.',
+            'Ghép thông tin liên hệ + từng mục của bản nháp thành các đoạn văn, đóng gói thành Blob. Tiêu đề mục (Tóm tắt / Summary...) theo ngôn ngữ giao diện lúc bấm xuất.',
             '`downloadBlob` tạo link tạm và bấm giùm để trình duyệt tải file.'
           ]
         })

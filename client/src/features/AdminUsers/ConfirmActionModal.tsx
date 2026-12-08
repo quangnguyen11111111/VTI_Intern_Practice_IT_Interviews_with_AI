@@ -1,5 +1,6 @@
 // Tác dụng: Hộp thoại xác nhận trước khi khoá / mở khoá tài khoản.
 import type { AdminUser, UserAction } from './types';
+import { useT } from '../../i18n/translate';
 
 interface ConfirmActionModalProps {
   user: AdminUser | null;
@@ -16,6 +17,7 @@ export const ConfirmActionModal = ({
   onConfirm,
   onCancel
 }: ConfirmActionModalProps) => {
+  const { t } = useT();
   if (!user || !action) {
     return null;
   }
@@ -85,14 +87,14 @@ export const ConfirmActionModal = ({
               className="text-xl font-extrabold text-fg"
             >
               {isLock
-                ? 'Lock user?'
-                : 'Unlock user?'}
+                ? t('admin.users.confirmLockTitle')
+                : t('admin.users.confirmUnlockTitle')}
             </h2>
 
             <p className="mt-1 text-sm text-fg-muted">
               {isLock
-                ? 'This user will be prevented from using the account.'
-                : 'This user will be able to use the account again.'}
+                ? t('admin.users.confirmLockBody')
+                : t('admin.users.confirmUnlockBody')}
             </p>
           </div>
         </div>
@@ -114,7 +116,7 @@ export const ConfirmActionModal = ({
             disabled={isLoading}
             className="rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-bold text-fg-soft transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
 
           <button
@@ -128,10 +130,10 @@ export const ConfirmActionModal = ({
             }
           >
             {isLoading
-              ? 'Processing...'
+              ? t('admin.processing')
               : isLock
-                ? 'Lock user'
-                : 'Unlock user'}
+                ? t('admin.users.lockUser')
+                : t('admin.users.unlockUser')}
           </button>
         </div>
       </div>

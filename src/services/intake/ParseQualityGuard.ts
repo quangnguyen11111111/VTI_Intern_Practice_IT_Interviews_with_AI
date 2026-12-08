@@ -42,6 +42,7 @@ export interface GuardResult {
 }
 
 // JD thường ngắn hơn CV (một tin tuyển dụng vài dòng vẫn hợp lệ), nên ngưỡng "có chữ" thấp hơn.
+// Đổi số này thì sửa cùng MIN_PASTED_CHARS ở client/src/features/Intake/pasted-text.ts (chặn sớm ô dán văn bản).
 const MIN_TEXT_CHARS: Record<DocumentKind, number> = { CV: 200, JD: 80 };
 
 const SECTION_HEADINGS = [

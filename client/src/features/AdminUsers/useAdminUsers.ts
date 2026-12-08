@@ -2,6 +2,9 @@
 import { useEffect, useState } from 'react';
 
 import { adminUserApi } from '../../services/api/adminUserApi';
+import { translate } from '../../i18n/translate';
+import { getLanguage } from '../../i18n/languageStore';
+import { describeError } from '../../i18n/errorMessages';
 
 import type {
   AdminUser,
@@ -93,9 +96,7 @@ export const useAdminUsers = () => {
 
         console.error('Failed to fetch users:', err);
 
-        setError(
-          'Không thể tải danh sách người dùng. Vui lòng thử lại.'
-        );
+        setError(describeError(err, 'admin.users.error.load'));
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -161,13 +162,13 @@ export const useAdminUsers = () => {
         await adminUserApi.lockUser(user._id);
 
         setSuccessMessage(
-          `${user.name} đã được khóa.`
+          translate(getLanguage(), 'admin.users.locked', { name: user.name })
         );
       } else {
         await adminUserApi.unlockUser(user._id);
 
         setSuccessMessage(
-          `${user.name} đã được mở khóa.`
+          translate(getLanguage(), 'admin.users.unlocked', { name: user.name })
         );
       }
 
@@ -183,9 +184,7 @@ export const useAdminUsers = () => {
         err
       );
 
-      setError(
-        'Thao tác không thành công. Vui lòng thử lại.'
-      );
+      setError(describeError(err, 'admin.users.error.action'));
     } finally {
       setIsLoading(false);
       setActionLoadingId(null);

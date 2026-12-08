@@ -3,8 +3,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { refreshSession } from './apiClient';
 import { hasSessionHint } from './session';
 import { useAuthStore } from './authStore';
+import { useT } from '../i18n/translate';
 
 export function AuthBootstrap({ children }: { children: ReactNode }) {
+  const { t } = useT();
   const status = useAuthStore((state) => state.bootstrapStatus);
   const started = useRef(false);
 
@@ -28,7 +30,7 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
   }, []);
 
   if (status !== 'ready') {
-    return <div role="status" aria-live="polite">Đang khôi phục phiên…</div>;
+    return <div role="status" aria-live="polite">{t('auth.restoring')}</div>;
   }
 
   return <>{children}</>;

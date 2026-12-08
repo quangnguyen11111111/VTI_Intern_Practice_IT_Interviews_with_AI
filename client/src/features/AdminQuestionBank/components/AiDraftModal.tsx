@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import type { AiDraftRequest } from '../types';
 import type { TaxonomyOption } from '../hooks/useTaxonomyOptions';
+import { useT } from '../../../i18n/translate';
 
 interface AiDraftModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useT();
   const [roleCode, setRoleCode] = useState('');
   const [levelCode, setLevelCode] = useState('');
   const [skillCodes, setSkillCodes] = useState<string[]>([]);
@@ -37,16 +39,16 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl w-full max-w-lg mx-4 p-6">
-        <h2 className="text-lg font-bold text-fg mb-1">Soạn câu hỏi nháp bằng AI</h2>
+        <h2 className="text-lg font-bold text-fg mb-1">{t('admin.qb.aiDraftTitle')}</h2>
         <p className="text-xs text-fg-muted mb-4">
-          AI chỉ tạo bản DRAFT — phải kiểm duyệt và publish thủ công, không tự động vào ngân hàng.
+          {t('admin.qb.aiDraftHint')}
         </p>
 
         <div className="space-y-3">
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Role</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.role')}</label>
             <select className={inputClass} value={roleCode} onChange={(e) => setRoleCode(e.target.value)}>
-              <option value="">— Chọn role —</option>
+              <option value="">{t('admin.pickRole')}</option>
               {roles.map((role) => (
                 <option key={role._id} value={role.code}>
                   {role.name}
@@ -55,9 +57,9 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Level</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.level')}</label>
             <select className={inputClass} value={levelCode} onChange={(e) => setLevelCode(e.target.value)}>
-              <option value="">— Chọn level —</option>
+              <option value="">{t('admin.pickLevel')}</option>
               {levels.map((level) => (
                 <option key={level._id} value={level.code}>
                   {level.name}
@@ -66,7 +68,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Kỹ năng (giữ Ctrl/Cmd để chọn nhiều)</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.qb.skillsMulti')}</label>
             <select
               multiple
               className={`${inputClass} h-28`}
@@ -81,7 +83,7 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Số lượng câu hỏi</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.qb.count')}</label>
             <input
               type="number"
               min={1}
@@ -98,14 +100,14 @@ export const AiDraftModal: React.FC<AiDraftModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-fg-muted border border-line rounded-md hover:bg-surface-2"
           >
-            Huỷ
+            {t('common.cancel')}
           </button>
           <button
             onClick={() => onSubmit({ roleCode, levelCode, skillCodes, count })}
             disabled={!canSubmit || isSubmitting}
             className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
           >
-            {isSubmitting ? 'Đang soạn...' : 'Soạn bằng AI'}
+            {isSubmitting ? t('admin.qb.drafting') : t('admin.qb.aiDraft')}
           </button>
         </div>
       </div>

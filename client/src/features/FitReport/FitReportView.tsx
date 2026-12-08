@@ -2,12 +2,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fitApi } from '../../services/api/fitApi';
-import { FIT_BAND_LABEL, PRACTICE_MODE_LABEL, skillRefId, skillRefLabel } from '../../types/intake';
+import { FIT_BAND_LABEL_KEY, PRACTICE_MODE_LABEL_KEY, skillRefId, skillRefLabel } from '../../types/intake';
 import type { ConfirmationAnswer, FitAssessment, FitBand, IGapAction, JobRequirementProfile } from '../../types/intake';
 import { CvImprovementPanel } from './CvImprovementPanel';
 import { FitComparisonPanel } from './FitComparisonPanel';
 import { buildFitSummary, GROUP_LABEL } from './fitSummary';
 import type { RequirementGroup } from './fitSummary';
+import { useT, type MessageKey } from '../../i18n/translate';
+import { describeError } from '../../i18n/errorMessages';
 
 interface FitReportViewProps {
   assessment: FitAssessment;
@@ -29,32 +31,26 @@ const BAND_STYLES: Record<FitBand, { badge: string; ring: string }> = {
   MISMATCH: { badge: 'bg-rose-500/15 text-rose-700', ring: 'text-rose-600' },
 };
 
-const STAT_ORDER: Array<{ group: RequirementGroup; caption: string }> = [
-  { group: 'MET', caption: 'CV đã thể hiện rõ' },
-  { group: 'NOT_SHOWN', caption: 'Có nhưng CV chưa thể hiện — sửa được ngay' },
-  { group: 'MISSING', caption: 'Còn thiếu — nên luyện thêm' },
+const STAT_ORDER: Array<{ group: RequirementGroup; captionKey: MessageKey }> = [
+  { group: 'MET', captionKey: 'fit.view.stat.MET' },
+  { group: 'NOT_SHOWN', captionKey: 'fit.view.stat.NOT_SHOWN' },
+  { group: 'MISSING', captionKey: 'fit.view.stat.MISSING' },
 ];
 
-const ACTION_HINT: Record<IGapAction['type'], string> = {
-  SURFACE: 'Viết rõ bạn đã dùng nó ở đâu, làm gì',
-  RENAME: 'Dùng đúng tên JD gọi',
-  QUANTIFY: 'Thêm kết quả đo được',
-  CONFIRM: 'CV chưa nhắc tới — bạn có kỹ năng này không?',
-  LEARN: 'Cần học thêm',
-};
-
-const NECESSITY_SHORT = { MUST: 'Bắt buộc', NICE: 'Nên có', PLUS: 'Điểm cộng' } as const;
+const actionHintKey = (type: IGapAction['type']): MessageKey => `fit.view.hint.${type}`;
+const necessityKey = (necessity: IGapAction['necessity']): MessageKey => `fit.view.necessity.${necessity}`;
 
 export const FitReportView: React.FC<FitReportViewProps> = ({
   assessment: assessmentProp,
   jobProfile,
   onContinue,
-  continueLabel = 'Luyện phỏng vấn các điểm này',
+  continueLabel,
   isContinuing,
   onDownloadPdf,
   onAssessmentChange,
 }) => {
   // Without a parent handler, keep confirmation updates locally so the view still reflects them.
+  const { t, lang } = useT();
   const [localAssessment, setLocalAssessment] = useState<FitAssessment | null>(null);
   const assessment =
     !onAssessmentChange && localAssessment?._id === assessmentProp._id ? localAssessment : assessmentProp;
@@ -62,7 +58,8 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
   const [busyReq, setBusyReq] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const summary = buildFitSummary(assessment, jobProfile);
+  const summary = buildFitSummary(assessment, jobProfile, lang);
+  const continueText = continueLabel ?? t('fit.view.defaultContinue');
   const bandStyle = BAND_STYLES[assessment.band];
   const cvBuilderPath = `/fit/${assessment._id}/cv`;
   const circumference = 2 * Math.PI * 52;
@@ -73,7 +70,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
     try {
       handleAssessmentChange(await fitApi.confirmRequirement(assessment._id, requirementId, answer));
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không thể ghi nhận xác nhận.');
+      setActionError(describeError(err, 'fit.error.confirm', lang));
     } finally {
       setBusyReq(null);
     }
@@ -88,16 +85,14 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
         <div className="p-4 rounded-2xl border-2 border-amber-400/40 bg-amber-500/15 flex items-start gap-3" role="alert">
           <span className="text-xl leading-none">⚠️</span>
           <p className="text-sm text-amber-700">
-            <span className="font-semibold">Độ chính xác bị giảm:</span> hệ thống AI tạm thời không khả dụng nên CV
-            hoặc JD được phân tích bằng chế độ dự phòng (trích xuất từ khóa đơn giản). Hãy xem xét kỹ các mục dưới
-            đây và cân nhắc thử lại sau để có kết quả chính xác hơn.
+            <span className="font-semibold">{t('fit.view.degradedTitle')}</span> {t('fit.view.degradedBody')}
           </p>
         </div>
       )}
 
       {/* 1. Kết luận — luôn nằm trong màn hình đầu tiên */}
       <section
-        aria-label="Kết luận"
+        aria-label={t('fit.view.conclusion')}
         className="p-5 sm:p-6 rounded-3xl border border-line bg-gradient-to-br from-surface-2 to-surface space-y-5"
       >
         <div className="flex flex-col sm:flex-row items-center gap-5">
@@ -123,33 +118,31 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
           </div>
           <div className="text-center sm:text-left space-y-2">
             <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${bandStyle.badge}`}>
-              {FIT_BAND_LABEL[assessment.band].title}
+              {t(FIT_BAND_LABEL_KEY[assessment.band])}
             </span>
             <p className="text-fg-soft font-medium" data-testid="fit-verdict">
               {summary.verdict}
             </p>
-            <p className="text-xs text-fg-subtle">
-              Điểm ước tính mức CV thể hiện các yêu cầu của JD — không phải đánh giá cuối cùng về năng lực của bạn.
-            </p>
+            <p className="text-xs text-fg-subtle">{t('fit.scoreDisclaimer')}</p>
           </div>
         </div>
 
         <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle -mb-2">
-          Trên tất cả {summary.rows.length} yêu cầu của JD
-          {summary.counts.INTERVIEW_CHECK > 0 && ` (${summary.counts.INTERVIEW_CHECK} kỹ năng mềm sẽ được kiểm tra khi phỏng vấn)`}
+          {t('fit.view.overAll', { count: summary.rows.length })}
+          {summary.counts.INTERVIEW_CHECK > 0 && t('fit.view.softChecked', { count: summary.counts.INTERVIEW_CHECK })}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {STAT_ORDER.map(({ group, caption }) => (
+          {STAT_ORDER.map(({ group, captionKey }) => (
             <div key={group} className={`px-4 py-3 rounded-2xl border ${GROUP_LABEL[group].className}`}>
               <p className="text-2xl font-extrabold">{summary.counts[group]}</p>
-              <p className="text-xs font-semibold">{caption}</p>
+              <p className="text-xs font-semibold">{t(captionKey)}</p>
             </div>
           ))}
         </div>
 
         {summary.bestGain > 0 && (
           <p className="text-sm text-fg-muted">
-            Sửa CV đúng chỗ có thể tăng điểm: riêng mục đáng sửa nhất đã <strong className="text-emerald-700">+{summary.bestGain} điểm</strong>.
+            {t('fit.view.bestGainBefore')} <strong className="text-emerald-700">{t('fit.view.points', { count: summary.bestGain })}</strong>.
           </p>
         )}
 
@@ -158,7 +151,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
             to={cvBuilderPath}
             className="inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 rounded-2xl text-base font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10 transition-colors"
           >
-            ✍️ Tạo CV theo JD này
+            {t('fit.view.tailorCv')}
           </Link>
           {onContinue && (
             <button
@@ -167,7 +160,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
               disabled={isContinuing}
               className="inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 rounded-2xl text-base font-bold text-primary-700 bg-primary-500/15 border border-primary-400/40 hover:bg-primary-500/25 disabled:opacity-60 transition-colors"
             >
-              {isContinuing ? 'Đang chuẩn bị...' : `🎯 ${continueLabel}`}
+              {isContinuing ? t('fit.view.preparing') : `🎯 ${continueText}`}
             </button>
           )}
         </div>
@@ -177,8 +170,8 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
 
       {/* 2. Việc nên làm ngay */}
       {summary.topActions.length > 0 && (
-        <section aria-label="Việc nên làm ngay" className="space-y-3">
-          <h3 className="font-bold text-fg">Việc nên làm ngay</h3>
+        <section aria-label={t('fit.view.todo')} className="space-y-3">
+          <h3 className="font-bold text-fg">{t('fit.view.todo')}</h3>
           {actionError && (
             <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-sm text-red-700">{actionError}</div>
           )}
@@ -194,11 +187,11 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-fg">{labelOf(action.requirementId)}</p>
                   <p className="text-sm text-fg-muted">
-                    {ACTION_HINT[action.type]} · {NECESSITY_SHORT[action.necessity]}
+                    {t(actionHintKey(action.type))} · {t(necessityKey(action.necessity))}
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-400/40 self-start sm:self-center">
-                  +{action.estimatedGain} điểm
+                  {t('fit.view.points', { count: action.estimatedGain })}
                 </span>
                 <div className="flex gap-2 print:hidden">
                   {action.type === 'CONFIRM' ? (
@@ -209,7 +202,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
                         onClick={() => void confirm(action.requirementId, 'HAVE')}
                         className="px-3 py-1.5 rounded-lg text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50"
                       >
-                        Tôi có
+                        {t('fit.view.iHave')}
                       </button>
                       <button
                         type="button"
@@ -217,7 +210,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
                         onClick={() => void confirm(action.requirementId, 'NOT_HAVE')}
                         className="px-3 py-1.5 rounded-lg text-sm font-bold text-fg-soft bg-surface-3 hover:bg-surface-4 disabled:opacity-50"
                       >
-                        Chưa có
+                        {t('fit.view.notYet')}
                       </button>
                     </>
                   ) : (
@@ -225,7 +218,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
                       to={cvBuilderPath}
                       className="px-3 py-1.5 rounded-lg text-sm font-bold text-primary-700 bg-primary-500/15 border border-primary-400/30 hover:bg-primary-500/25"
                     >
-                      Viết vào CV
+                      {t('fit.view.writeInCv')}
                     </Link>
                   )}
                 </div>
@@ -237,28 +230,28 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
 
       {/* 3. Liên kết với buổi phỏng vấn */}
       {summary.interviewTopics.length > 0 && (
-        <section aria-label="Buổi phỏng vấn sẽ hỏi" className="p-5 rounded-2xl border border-line bg-surface space-y-3">
-          <h3 className="font-bold text-fg">Buổi phỏng vấn sẽ xoáy vào</h3>
+        <section aria-label={t('fit.view.interviewWillAsk')} className="p-5 rounded-2xl border border-line bg-surface space-y-3">
+          <h3 className="font-bold text-fg">{t('fit.view.interviewFocus')}</h3>
           <ul className="flex flex-wrap gap-2">
             {summary.interviewTopics.map((row) => (
               <li
                 key={row.requirement.id}
                 className={`px-3 py-1.5 rounded-xl text-sm border ${GROUP_LABEL[row.group].className}`}
-                title={GROUP_LABEL[row.group].label}
+                title={t(GROUP_LABEL[row.group].labelKey)}
               >
                 {row.requirement.rawLabel}
               </li>
             ))}
           </ul>
           <p className="text-sm text-fg-muted">
-            Chế độ gợi ý: <strong>{PRACTICE_MODE_LABEL[assessment.recommendedMode].title}</strong> —{' '}
-            {PRACTICE_MODE_LABEL[assessment.recommendedMode].description}
+            {t('fit.view.suggestedMode')} <strong>{t(PRACTICE_MODE_LABEL_KEY[assessment.recommendedMode].title)}</strong> —{' '}
+            {t(PRACTICE_MODE_LABEL_KEY[assessment.recommendedMode].description)}
           </p>
           {assessment.learningPlan.length > 0 && (
             <p className="text-sm text-fg-muted">
-              Nên học thêm:{' '}
+              {t('fit.view.learnMore')}{' '}
               {assessment.learningPlan
-                .map((item) => skillRefLabel(item.skillId, ''))
+                .map((item) => skillRefLabel(item.skillId, '', lang))
                 .filter(Boolean)
                 .join(', ')}
             </p>
@@ -269,9 +262,9 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
       {/* 4. Chi tiết — thu gọn mặc định, mỗi yêu cầu một dòng */}
       <details className="group rounded-2xl border border-line bg-surface" open={false}>
         <summary className="cursor-pointer select-none px-5 py-4 font-bold text-fg flex items-center justify-between">
-          Chi tiết từng yêu cầu ({summary.rows.length})
-          <span className="text-fg-subtle text-sm font-medium group-open:hidden">Mở</span>
-          <span className="text-fg-subtle text-sm font-medium hidden group-open:inline">Thu gọn</span>
+          {t('fit.view.details', { count: summary.rows.length })}
+          <span className="text-fg-subtle text-sm font-medium group-open:hidden">{t('fit.view.expand')}</span>
+          <span className="text-fg-subtle text-sm font-medium hidden group-open:inline">{t('fit.view.collapse')}</span>
         </summary>
         <ul className="divide-y divide-line border-t border-line">
           {summary.rows.map((row) => {
@@ -282,16 +275,16 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
                 <details className="group/req">
                   <summary className={`flex items-start gap-3 ${hasActions ? 'cursor-pointer' : 'list-none'}`}>
                     <span className={`flex-shrink-0 px-2 py-0.5 rounded-md text-xs font-bold border ${group.className}`}>
-                      {group.label}
+                      {t(group.labelKey)}
                     </span>
                     <span className="flex-1 text-sm text-fg-soft">
                       <span className="font-semibold">{row.requirement.rawLabel}</span>
-                      <span className="text-fg-subtle"> · {NECESSITY_SHORT[row.requirement.necessity]}</span>
+                      <span className="text-fg-subtle"> · {t(necessityKey(row.requirement.necessity))}</span>
                       {row.item.matchedSkillId && skillRefId(row.item.matchedSkillId) && (
-                        <span className="text-fg-subtle"> · khớp: {skillRefLabel(row.item.matchedSkillId, '')}</span>
+                        <span className="text-fg-subtle">{t('fit.view.matched', { skill: skillRefLabel(row.item.matchedSkillId, '', lang) })}</span>
                       )}
                     </span>
-                    {hasActions && <span className="text-xs font-semibold text-primary-600 print:hidden">Cách sửa</span>}
+                    {hasActions && <span className="text-xs font-semibold text-primary-600 print:hidden">{t('fit.view.howToFix')}</span>}
                   </summary>
                   {hasActions && (
                     <div className="mt-3 print:hidden">
@@ -314,7 +307,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
       {assessment.cvFindings.length > 0 && (
         <details className="rounded-2xl border border-line bg-surface">
           <summary className="cursor-pointer select-none px-5 py-4 font-bold text-fg">
-            Lỗi trình bày CV khác ({assessment.cvFindings.length})
+            {t('fit.view.cvFindings', { count: assessment.cvFindings.length })}
           </summary>
           <ul className="space-y-2 px-5 pb-5">
             {assessment.cvFindings.map((finding) => (
@@ -333,7 +326,7 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
           onClick={onDownloadPdf ?? (() => window.print())}
           className="text-sm font-semibold text-fg-muted hover:text-primary-600 underline underline-offset-2"
         >
-          Tải báo cáo (PDF)
+          {t('fit.view.downloadPdf')}
         </button>
       </div>
     </div>

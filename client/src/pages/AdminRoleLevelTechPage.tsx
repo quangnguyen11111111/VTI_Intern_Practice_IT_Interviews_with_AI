@@ -6,11 +6,12 @@ import { useTaxonomyMutations } from '../features/AdminRoleLevelTech/hooks/useTa
 import { TaxonomyTable } from '../features/AdminRoleLevelTech/components/TaxonomyTable';
 import { TaxonomyFormModal } from '../features/AdminRoleLevelTech/components/TaxonomyFormModal';
 import type { TaxonomyFormValues, TaxonomyItem, TaxonomyResource } from '../features/AdminRoleLevelTech/types';
-import { TAXONOMY_RESOURCE_LABEL } from '../features/AdminRoleLevelTech/types';
+import { useT } from '../i18n/translate';
 
 const RESOURCES: TaxonomyResource[] = ['roles', 'levels', 'technologies'];
 
 const AdminRoleLevelTechPage: React.FC = () => {
+  const { t } = useT();
   const [resource, setResource] = useState<TaxonomyResource>('roles');
   const { items, pagination, loading, error: fetchError, fetchItems } = useTaxonomyList(resource);
   const { createItem, updateItem, deleteItem, isMutating, error: mutationError } = useTaxonomyMutations(resource);
@@ -33,7 +34,7 @@ const AdminRoleLevelTechPage: React.FC = () => {
   };
 
   const handleDelete = async (item: TaxonomyItem) => {
-    if (!window.confirm(`Xoá (vô hiệu hoá) "${item.name}"?`)) return;
+    if (!window.confirm(t('admin.catalog.confirmDelete', { name: item.name }))) return;
     const success = await deleteItem(item._id);
     if (success) fetchItems({ page: 1, limit: 50 });
   };
@@ -50,14 +51,14 @@ const AdminRoleLevelTechPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Quản trị danh mục Taxonomy</h1>
-          <p className="text-fg-muted mt-1 text-sm">Quản lý Role, Level và Technology dùng trong thiết lập phỏng vấn.</p>
+          <h1 className="text-2xl font-bold text-fg">{t('admin.catalog.title')}</h1>
+          <p className="text-fg-muted mt-1 text-sm">{t('admin.catalog.subtitle')}</p>
         </div>
         <Link
           to="/admin/metrics"
           className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
-          ← Về Dashboard
+          {t('admin.backToDashboard')}
         </Link>
       </div>
 
@@ -70,7 +71,7 @@ const AdminRoleLevelTechPage: React.FC = () => {
               resource === r ? 'border-primary-600 text-primary-600' : 'border-transparent text-fg-muted hover:text-fg-soft'
             }`}
           >
-            {TAXONOMY_RESOURCE_LABEL[r].plural}
+            {t(`admin.catalog.${r}.plural`)}
           </button>
         ))}
       </div>
@@ -80,20 +81,20 @@ const AdminRoleLevelTechPage: React.FC = () => {
           onClick={handleCreate}
           className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
         >
-          + Thêm {TAXONOMY_RESOURCE_LABEL[resource].singular}
+          {t('admin.catalog.add', { item: t(`admin.catalog.${resource}.singular`) })}
         </button>
       </div>
 
       {(fetchError || mutationError) && (
         <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
-          <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
+          <p className="text-red-700 font-medium">{t('admin.errorWithMessage', { message: fetchError || mutationError || '' })}</p>
         </div>
       )}
 
       <TaxonomyTable resource={resource} items={items} loading={loading} onEdit={handleEdit} onDelete={handleDelete} />
 
       {pagination && (
-        <p className="text-xs text-fg-subtle mt-3 text-right">Tổng {pagination.total} bản ghi</p>
+        <p className="text-xs text-fg-subtle mt-3 text-right">{t('admin.catalog.total', { total: pagination.total })}</p>
       )}
 
       <TaxonomyFormModal

@@ -1,6 +1,8 @@
 // Tác dụng: Hộp thoại hiển thị kết quả AI rà soát chất lượng câu hỏi.
 import React from 'react';
 import type { QuestionReviewReport, ReviewSeverity } from '../types';
+import type { MessageKey } from '../../../i18n/messages/vi';
+import { useT } from '../../../i18n/translate';
 
 interface ReviewReportModalProps {
   report: QuestionReviewReport | null;
@@ -13,24 +15,26 @@ const severityClass: Record<ReviewSeverity, string> = {
   INFO: 'bg-surface-3 text-fg-muted',
 };
 
-const recommendationLabel: Record<QuestionReviewReport['recommendation'], string> = {
-  APPROVE_SUGGESTED: 'Gợi ý: có thể duyệt',
-  NEEDS_CHANGES: 'Gợi ý: cần sửa trước khi duyệt',
-  REJECT_SUGGESTED: 'Gợi ý: nên từ chối',
+// F-13 đợt 4: nhãn là KEY từ điển; nội dung findings/disclaimer do server sinh nên giữ nguyên.
+const recommendationLabelKey: Record<QuestionReviewReport['recommendation'], MessageKey> = {
+  APPROVE_SUGGESTED: 'admin.qb.review.APPROVE_SUGGESTED',
+  NEEDS_CHANGES: 'admin.qb.review.NEEDS_CHANGES',
+  REJECT_SUGGESTED: 'admin.qb.review.REJECT_SUGGESTED',
 };
 
 export const ReviewReportModal: React.FC<ReviewReportModalProps> = ({ report, onClose }) => {
+  const { t } = useT();
   if (!report) return null;
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl w-full max-w-lg mx-4 p-6">
-        <h2 className="text-lg font-bold text-fg mb-1">Kết quả kiểm duyệt AI</h2>
+        <h2 className="text-lg font-bold text-fg mb-1">{t('admin.qb.reviewTitle')}</h2>
         <p className="text-xs text-fg-muted mb-4">{report.disclaimer}</p>
 
         <div className="mb-3">
           <span className="px-2 py-1 rounded-full text-xs font-medium bg-primary-500/15 text-primary-700">
-            {recommendationLabel[report.recommendation]}
+            {t(recommendationLabelKey[report.recommendation])}
           </span>
         </div>
 
@@ -55,7 +59,7 @@ export const ReviewReportModal: React.FC<ReviewReportModalProps> = ({ report, on
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700"
           >
-            Đóng
+            {t('common.close')}
           </button>
         </div>
       </div>

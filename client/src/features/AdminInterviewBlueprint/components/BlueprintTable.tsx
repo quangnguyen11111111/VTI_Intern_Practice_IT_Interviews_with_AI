@@ -2,6 +2,7 @@
 import React from 'react';
 import type { InterviewBlueprint } from '../types';
 import type { RoleLevelOption } from '../hooks/useRoleLevelOptions';
+import { useT } from '../../../i18n/translate';
 
 interface BlueprintTableProps {
   items: InterviewBlueprint[];
@@ -28,22 +29,23 @@ export const BlueprintTable: React.FC<BlueprintTableProps> = ({
   onPublish,
   onArchive,
 }) => {
+  const { t } = useT();
   const nameOf = (list: RoleLevelOption[], id: string) => list.find((o) => o._id === id)?.name ?? id;
 
-  if (loading) return <div className="py-10 text-center text-fg-muted">Đang tải dữ liệu...</div>;
-  if (items.length === 0) return <div className="py-10 text-center text-fg-muted">Chưa có Blueprint nào.</div>;
+  if (loading) return <div className="py-10 text-center text-fg-muted">{t('common.loading')}</div>;
+  if (items.length === 0) return <div className="py-10 text-center text-fg-muted">{t('admin.bp.empty')}</div>;
 
   return (
     <div className="bg-surface rounded-lg shadow-sm border border-line overflow-x-auto">
       <table className="min-w-full divide-y divide-line text-sm">
         <thead className="bg-surface-2">
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Tên</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Role</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Level</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Số câu</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Trạng thái</th>
-            <th className="px-4 py-3 text-right font-semibold text-fg-muted">Hành động</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.name')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.role')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.level')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.bp.col.count')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.status')}</th>
+            <th className="px-4 py-3 text-right font-semibold text-fg-muted">{t('admin.col.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -65,13 +67,13 @@ export const BlueprintTable: React.FC<BlueprintTableProps> = ({
                       onClick={() => onEdit(item)}
                       className="px-3 py-1.5 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
                     >
-                      Sửa
+                      {t('admin.edit')}
                     </button>
                     <button
                       onClick={() => onPublish(item)}
                       className="px-3 py-1.5 text-xs font-medium text-green-700 border border-green-400/40 rounded-md hover:bg-green-500/15"
                     >
-                      Publish
+                      {t('admin.qb.publish')}
                     </button>
                   </>
                 )}
@@ -80,7 +82,7 @@ export const BlueprintTable: React.FC<BlueprintTableProps> = ({
                     onClick={() => onArchive(item)}
                     className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-400/40 rounded-md hover:bg-red-500/15"
                   >
-                    Archive
+                    {t('admin.bp.archive')}
                   </button>
                 )}
               </td>

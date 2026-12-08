@@ -1,34 +1,36 @@
 // Tác dụng: Màn hình chờ trong lúc hệ thống chuẩn bị câu hỏi.
 import React, { useState, useEffect } from 'react';
+import { useT, type MessageKey } from '../../../i18n/translate';
 
 interface InterviewLoadingScreenProps {
   isEvaluating?: boolean;
 }
 
-const PREPARATION_MESSAGES = [
-  'Đang khởi tạo máy chủ AI...',
-  'Đang phân tích thông tin hồ sơ của bạn...',
-  'Đang nghiên cứu Job Description (JD)...',
-  'Đang soạn bộ câu hỏi phù hợp với năng lực...',
-  'Đang kiểm tra độ khó và phân loại câu hỏi...',
-  'Sắp hoàn tất, vui lòng đợi thêm chút nữa...'
+const PREPARATION_MESSAGES: MessageKey[] = [
+  'room.wait.prepare1',
+  'room.wait.prepare2',
+  'room.wait.prepare3',
+  'room.wait.prepare4',
+  'room.wait.prepare5',
+  'room.wait.prepare6'
 ];
 
-const EVALUATION_MESSAGES = [
-  'Đang khởi tạo bộ chấm điểm AI...',
-  'Đang đọc và phân tích các câu trả lời của bạn...',
-  'Đang đối chiếu với đáp án chuẩn...',
-  'Đang chấm điểm từng tiêu chí...',
-  'Đang tổng hợp nhận xét và đề xuất cải thiện...',
-  'Sắp có kết quả, vui lòng đợi thêm chút nữa...'
+const EVALUATION_MESSAGES: MessageKey[] = [
+  'room.wait.evaluate1',
+  'room.wait.evaluate2',
+  'room.wait.evaluate3',
+  'room.wait.evaluate4',
+  'room.wait.evaluate5',
+  'room.wait.evaluate6'
 ];
 
 export const InterviewLoadingScreen: React.FC<InterviewLoadingScreenProps> = ({ isEvaluating }) => {
+  const { t } = useT();
   const [messageIndex, setMessageIndex] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const messages = isEvaluating ? EVALUATION_MESSAGES : PREPARATION_MESSAGES;
-  const loadingTitle = isEvaluating ? 'Hệ thống AI đang chấm điểm...' : 'Hệ thống AI đang chuẩn bị...';
+  const loadingTitle = isEvaluating ? t('room.wait.evaluatingTitle') : t('room.wait.preparingTitle');
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -61,13 +63,13 @@ export const InterviewLoadingScreen: React.FC<InterviewLoadingScreenProps> = ({ 
       
       <div className="h-12 mb-6">
         <p className="text-primary-600 max-w-md mx-auto text-lg leading-relaxed animate-pulse">
-          {messages[messageIndex]}
+          {t(messages[messageIndex])}
         </p>
       </div>
 
       <div className="bg-surface/60 rounded-full px-4 py-1.5 border border-line">
         <p className="text-sm font-mono text-fg-subtle">
-          Thời gian chờ: {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
+          {t('room.wait.elapsed', { time: `${Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:${(elapsedSeconds % 60).toString().padStart(2, '0')}` })}
         </p>
       </div>
     </div>

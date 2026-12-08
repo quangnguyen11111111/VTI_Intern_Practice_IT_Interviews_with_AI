@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { LAYER_STYLES, METHOD_STYLES } from './layerStyles';
 import { layoutMindMap, type MindMapEdge, type MindMapLayout, type PositionedNode } from './layoutTree';
 import { fileBaseName, isFeatureRoot, type FeatureRootNode, type MapItem } from './treeUtils';
+import { useT } from '../../i18n/translate';
 
 export interface FocusRequest {
   id: string;
@@ -238,6 +239,7 @@ interface MindMapNodeProps {
 }
 
 const MindMapNode = ({ node, leaving, selected, onClick, onToggle }: MindMapNodeProps) => {
+  const { t } = useT();
   const { item } = node;
   const wrapperClass = `absolute animate-map-enter transition-[top,left,opacity,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
     leaving ? 'pointer-events-none scale-90 opacity-0' : 'opacity-100'
@@ -258,7 +260,7 @@ const MindMapNode = ({ node, leaving, selected, onClick, onToggle }: MindMapNode
         >
           <span className="truncate text-[15px] font-bold">{item.title}</span>
           <span className="mt-0.5 line-clamp-2 text-xs leading-4 text-neutral-300">{item.summary}</span>
-          <span className="mt-1 text-[11px] text-neutral-400">{countDescendants(item)} bước · bấm các ô bên phải để xem tiếp</span>
+          <span className="mt-1 text-[11px] text-neutral-400">{t('projectMap.rootHint', { count: countDescendants(item) })}</span>
         </button>
       </div>
     );
@@ -296,7 +298,7 @@ const MindMapNode = ({ node, leaving, selected, onClick, onToggle }: MindMapNode
           ) : item.file ? (
             <span className="truncate font-mono">{fileBaseName(item.file)}</span>
           ) : (
-            <span className="truncate">{style.label}</span>
+            <span className="truncate">{t(style.labelKey)}</span>
           )}
         </span>
       </button>
@@ -305,7 +307,7 @@ const MindMapNode = ({ node, leaving, selected, onClick, onToggle }: MindMapNode
         <button
           type="button"
           onClick={() => onToggle(item.id)}
-          aria-label={node.isExpanded ? `Thu gọn ${item.title}` : `Mở rộng ${item.title}`}
+          aria-label={t(node.isExpanded ? 'projectMap.collapseNode' : 'projectMap.expandNode', { title: item.title })}
           className={`absolute -right-3 top-1/2 flex h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-full border px-1 text-[11px] font-bold transition-colors duration-200 ${
             node.isExpanded
               ? 'border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-100'

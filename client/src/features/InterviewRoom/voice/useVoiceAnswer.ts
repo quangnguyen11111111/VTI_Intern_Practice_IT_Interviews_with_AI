@@ -1,6 +1,7 @@
 // Tác dụng: Hook ghép các bước: ghi âm → gửi lên server chuyển thành chữ → đổ chữ vào ô trả lời.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';
+import { localizeThrownError } from '../../../i18n/errorMessages';
 import { useAudioRecorder, type Recording, type RecorderError } from './useAudioRecorder';
 
 // P4-21: dieu phoi mot lan tra loi bang giong noi: xin dong y -> ghi am -> chuyen chu -> dua vao o nhap.
@@ -73,7 +74,7 @@ export function useVoiceAnswer(params: Params) {
       if (code === 'STT_EMPTY') {
         setError(p.lang === 'vi' ? 'Không nghe rõ lời nói, bạn thử nói lại gần micro hơn.' : 'Could not hear any speech. Try again closer to the mic.');
       } else {
-        setError(err instanceof Error && err.message ? err.message : p.lang === 'vi' ? 'Không chuyển được giọng nói thành chữ.' : 'Transcription failed.');
+        setError(localizeThrownError(err, p.lang) ?? (p.lang === 'vi' ? 'Không chuyển được giọng nói thành chữ.' : 'Transcription failed.'));
       }
     } finally {
       setTranscribing(false);

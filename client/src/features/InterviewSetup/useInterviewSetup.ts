@@ -4,10 +4,13 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { interviewApi, type BaseEntity } from '../../services/api/interviewApi';
+import { useT } from '../../i18n/translate';
+import { describeError } from '../../i18n/errorMessages';
 import { SetupMode, type ManualSetupFormData, type JDUploadFormData, type UseInterviewSetupReturn } from './types';
 
 export const useInterviewSetup = (): UseInterviewSetupReturn => {
   const navigate = useNavigate();
+  const { t } = useT();
   const [activeMode, setActiveMode] = useState<SetupMode>(SetupMode.MANUAL);
 
   const manualForm = useForm<ManualSetupFormData>({
@@ -47,7 +50,7 @@ export const useInterviewSetup = (): UseInterviewSetupReturn => {
         setLevels(fetchedLevels);
       } catch (err) {
         console.error('Lỗi khi lấy dữ liệu cấu hình:', err);
-        setError('Không thể lấy dữ liệu cấu hình. Vui lòng tải lại trang.');
+        setError(describeError(err, 'setup.error.loadConfig'));
       } finally {
         setIsFetchingData(false);
       }
@@ -88,7 +91,7 @@ export const useInterviewSetup = (): UseInterviewSetupReturn => {
   const onSubmitManual = async (data: ManualSetupFormData) => {
     // Validate manually for techStacks since it's a custom field
     if (data.techStacks.length === 0) {
-      setError('Vui lòng chọn ít nhất một công nghệ (Tech Stack).');
+      setError(t('setup.error.techRequired'));
       return;
     }
 
@@ -102,11 +105,11 @@ export const useInterviewSetup = (): UseInterviewSetupReturn => {
       if (id) {
         navigate(`/interview/${id}`);
       } else {
-        throw new Error("Không lấy được ID phiên phỏng vấn.");
+        throw new Error(t('setup.error.noSessionId'));
       }
     } catch (err) {
       console.error('Lỗi thiết lập phỏng vấn:', err);
-      setError('Đã có lỗi xảy ra. Vui lòng thử lại sau.');
+      setError(describeError(err, 'setup.error.createFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -114,7 +117,7 @@ export const useInterviewSetup = (): UseInterviewSetupReturn => {
 
   const onSubmitJd = async (data: JDUploadFormData) => {
     if (!data.jdFile || data.jdFile.length === 0) {
-      setError('Vui lòng chọn file Job Description (JD).');
+      setError(t('setup.error.jdFileRequired'));
       return;
     }
 
@@ -134,11 +137,11 @@ export const useInterviewSetup = (): UseInterviewSetupReturn => {
       if (id) {
         navigate(`/interview/${id}`);
       } else {
-        throw new Error("Không lấy được ID phiên phỏng vấn.");
+        throw new Error(t('setup.error.noSessionId'));
       }
     } catch (err) {
       console.error('Lỗi tải lên JD:', err);
-      setError(err instanceof Error ? err.message : 'Đã có lỗi xảy ra trong quá trình tải lên JD.');
+      setError(describeError(err, 'setup.error.jdUploadFailed'));
     } finally {
       setIsLoading(false);
     }

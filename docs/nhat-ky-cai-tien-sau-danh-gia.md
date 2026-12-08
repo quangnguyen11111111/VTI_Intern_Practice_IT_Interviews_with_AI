@@ -1729,7 +1729,170 @@ Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi 
 
 **Test:** `tests/intake/parse-quality-guard.unit.test.ts` thêm ca F-11 (CV và JD dán → `*_TOO_SHORT`, thông báo không có chữ "scan"; tải file vẫn `*_NO_TEXT_LAYER`).
 
+**Bổ sung phía client (03/12/2026, chưa duyệt):** trước đây ô "Dán văn bản" cho gửi từ 50 ký tự (tính cả khoảng trắng) cho cả CV lẫn JD, nên dán CV 60–199 ký tự vẫn bấm được rồi mới nhận 422. Nay chặn ngay trên giao diện theo đúng ngưỡng server.
+
+| File | Thay đổi |
+|---|---|
+| [`client/src/features/Intake/pasted-text.ts`](../client/src/features/Intake/pasted-text.ts) (mới) | `MIN_PASTED_CHARS = { CV: 200, JD: 80 }` (phải khớp `MIN_TEXT_CHARS` ở `ParseQualityGuard.ts`) và `countNonWhitespace` (đếm như server). Tách file riêng vì eslint `react-refresh/only-export-components` không cho file component export hằng/hàm. |
+| [`client/src/features/Intake/DocumentDropzone.tsx`](../client/src/features/Intake/DocumentDropzone.tsx) | Prop bắt buộc `kind: 'CV' \| 'JD'`; nút "Phân tích tài liệu" chỉ bật khi đủ ngưỡng; bộ đếm "x/200 ký tự tối thiểu (không tính khoảng trắng)" đổi màu cam khi chưa đủ. |
+| `InterviewSetup/steps/Step1UploadJd.tsx`, `Step2UploadCv.tsx`, `pages/CvHubPage.tsx` | Truyền `kind="JD"` / `kind="CV"`. |
+
+Luồng: người dùng dán chữ → `DocumentDropzone` đếm ký tự không tính khoảng trắng → chưa đủ thì nút gửi tắt, không gọi API; đủ thì gửi như cũ, server vẫn kiểm lại (client chỉ là lớp chặn sớm, `CV_TOO_SHORT` vẫn là lớp bảo vệ thật). Validator server (`intake.validator.ts`, `min(50)`) không đổi: ngưỡng 80/200 ký tự không tính khoảng trắng luôn lớn hơn 50.
+
+Test client: `DocumentDropzone.test.tsx` (3 ca: hàm đếm; CV 199 chữ + 199 dấu cách vẫn bị chặn, 200 thì gửi được; JD 79/80). Kiểm chứng: `tsc -b` sạch, eslint sạch trên các file đã sửa, `src/features/Intake` 4/4.
+
+Câu hội đồng có thể hỏi: "Ngưỡng bị viết ở hai nơi, lệch thì sao?" → client chỉ chặn sớm cho UX; nếu lệch, server vẫn trả `CV_TOO_SHORT` với thông báo đúng. Chú thích ở cả hai file nhắc phải sửa cùng nhau.
+
 **Kiểm chứng chung cho 4 mục trên:** `tsc` sạch; `tests/intake`, `tests/project-map`, `tests/interview`, `http-security`: 32 file, 264/264 đạt; sơ đồ sinh lại 29 chức năng, 628 ô, 363 file. Chưa chạy full suite.
+
+### F-13. Song ngữ toàn app: đợt 1/4, nền tảng i18n + lỗi API theo `code` ✅ (03/12/2026, chưa duyệt)
+
+**Vấn đề (báo cáo):** `message` của mọi lỗi API chỉ có tiếng Việt; dòng "Điểm ước tính…" ở báo cáo Fit viết cứng tiếng Việt.
+
+**Hiện trạng tìm thấy khi làm:** client không có hệ i18n. Song ngữ chỉ có cục bộ ở phòng phỏng vấn (`lang` theo phiên) và trang kết quả (nút vi/en riêng, mất khi tải lại trang); ~1.700 dòng chữ tiếng Việt viết cứng ở ~170 file. Thêm một lỗi phụ: nhiều màn hình viết `err instanceof Error ? err.message : '...'`, nhưng `request()` ném object `ApiError` (không phải `Error`) nên thông báo cụ thể của server **chưa bao giờ hiện**, luôn rơi vào câu mặc định.
+
+**Quyết định (chủ dự án chọn 03/12):** làm i18n cho toàn app, **tự viết nhẹ** (không thêm thư viện), chia **4 đợt**, mỗi đợt dừng chờ duyệt: (1) nền tảng + lỗi theo code; (2) luồng chính: auth, setup, intake, Fit, CV theo JD, CV Hub; (3) lịch sử, analytics, profile, phần còn lại của trang kết quả, component chung; (4) admin.
+
+**Đợt 1 đã làm:**
+
+| File | Thay đổi |
+|---|---|
+| [`client/src/i18n/languageStore.ts`](../client/src/i18n/languageStore.ts) (mới) | Store zustand `{ lang, setLang }`, lưu localStorage `ui_language` (mặc định `vi`), đặt `<html lang>`; `getLanguage()` cho code ngoài React. |
+| [`i18n/messages/vi.ts`](../client/src/i18n/messages/vi.ts), [`en.ts`](../client/src/i18n/messages/en.ts) (mới) | Từ điển. `vi.ts` là bản gốc khai báo key; `en.ts` kiểu `Record<MessageKey, string>` nên thiếu key là `tsc` báo lỗi. |
+| [`i18n/translate.ts`](../client/src/i18n/translate.ts) (mới) | `translate(lang, key, params)` (thay `{ten}`), hook `useT()` → `{ t, lang, setLang }`. |
+| [`i18n/errorMessages.ts`](../client/src/i18n/errorMessages.ts) (mới) | Bảng ~110 mã lỗi (lấy bằng cách quét mọi `AppError(..., code)` ở backend + `error.middleware.ts`). Quy tắc `localizeError(code, serverMessage, lang)`: **en** → bản `en`; **vi** → message server (đã là tiếng Việt, cụ thể nhất, vd có số câu tối thiểu), trừ mã mà server trả tiếng Anh / chữ kỹ thuật (`QUOTA_EXCEEDED`, `RATE_LIMIT_EXCEEDED`, `UNSUPPORTED_FILE_TYPE`, `AI_*`, `*_UNAVAILABLE`, `AUTH_UNAUTHORIZED`…) thì dùng bản `vi` của bảng; mã lạ → message server. `localizeThrownError(err, lang)` dịch lại từ `serverMessage` gốc theo ngôn ngữ chỉ định. |
+| [`i18n/LanguageToggle.tsx`](../client/src/i18n/LanguageToggle.tsx) (mới) | Nút VI/EN (`aria-pressed`). |
+| [`auth/apiClient.ts`](../client/src/auth/apiClient.ts) `parseError` | `message` = `localizeError(code, payload.message, getLanguage())`; thêm `serverMessage` (bản gốc). Lỗi "chưa có phiên" khi refresh nay có `code` `AUTH_EXPIRED_REFRESH_TOKEN`. |
+| [`auth/types.ts`](../client/src/auth/types.ts) | `ApiError.serverMessage`; câu mặc định của `toApiError` theo ngôn ngữ. |
+| [`services/api/intakeApi.ts`](../client/src/services/api/intakeApi.ts), [`interviewApi.ts`](../client/src/services/api/interviewApi.ts) (`generate-from-jd`, `transcribe`) | Ba chỗ tự đọc lỗi (multipart, không qua `request`) cũng dịch theo code, kèm `code` + `serverMessage`. |
+| [`components/layout/Header.tsx`](../client/src/components/layout/Header.tsx) | Toàn bộ chữ menu qua `t()`; gắn `LanguageToggle` (desktop + mobile). |
+| [`pages/InterviewResultPage.tsx`](../client/src/pages/InterviewResultPage.tsx) | Nút vi/en cũ nay đọc/ghi store chung (một ngôn ngữ cho cả app, nhớ qua lần tải lại); lỗi chấm lại dịch theo code. |
+| `ConversationRoom.tsx`, `AbandonSessionControl.tsx`, `voice/useVoiceAnswer.ts`, `InterviewResult/components/PracticeTopics.tsx` | Lỗi hiển thị bằng `localizeThrownError(err, lang)`: theo **ngôn ngữ của màn hình đó** (phòng phỏng vấn giữ `lang` riêng theo phiên vì đó là ngôn ngữ luyện nói, không phải ngôn ngữ giao diện); đồng thời sửa lỗi phụ ở trên (giờ hiện đúng thông báo server). |
+| [`features/FitReport/FitReportView.tsx`](../client/src/features/FitReport/FitReportView.tsx) | Dòng "Điểm ước tính…" qua `t('fit.scoreDisclaimer')`. Phần còn lại của trang Fit làm ở đợt 2. |
+| README `i18n/`, `src/`, `auth/`, `components/layout/`; sinh lại sơ đồ luồng | Mô tả thư mục mới, cách thêm chữ / mã lỗi. |
+
+**Luồng mới (lỗi API):** server trả `{ message (vi), code }` → `apiClient.parseError` → `localizeError(code, message, ngôn ngữ chung)` → màn hình in `err.message` như cũ (không phải sửa từng nơi). Đổi ngôn ngữ bằng nút VI/EN → `languageStore.setLang` → localStorage + `<html lang>` → component dùng `useT()` vẽ lại.
+
+**Test:** [`i18n/i18n.test.tsx`](../client/src/i18n/i18n.test.tsx) (8 ca: dịch + tham số; en đủ key; 4 quy tắc `localizeError`; dịch lại theo ngôn ngữ chỉ định; nút EN đổi chữ ngay + lưu localStorage + `<html lang>`), `apiClient.test.ts` thêm 1 ca (cùng lỗi `INTAKE_QUOTA_EXCEEDED`: en → câu tiếng Anh, vi → giữ câu server, `serverMessage` giữ bản gốc). Kiểm chứng: client `tsc -b` sạch, eslint sạch, **202/202**; backend `tests/project-map` 25/25.
+
+**Chưa làm (đợt 2–4):** chữ viết cứng ở các trang còn lại; câu mặc định dạng `'Không thể ...'` trong các hook (đổi khi dịch từng trang). Cân nhắc sau đợt 4: thêm "đổi ngôn ngữ giao diện" vào sơ đồ luồng chức năng.
+
+**Câu hội đồng có thể hỏi:**
+- *Sao không để server trả message theo `Accept-Language`?* Server có ~110 mã lỗi rải ở nhiều service; dịch ở client theo `code` không đụng backend, `code` vốn là hợp đồng ổn định (có trong `openapi.yaml`), còn message là chữ hiển thị.
+- *Sao tiếng Việt lại dùng message server mà không dùng bảng?* Message server cụ thể hơn (có số, có tên trường); bảng chỉ thay khi server trả tiếng Anh/kỹ thuật.
+- *Thêm mã lỗi mới mà quên bảng thì sao?* Hiện message server (tiếng Việt), không vỡ; README `i18n/` ghi quy trình thêm.
+
+### F-13. Song ngữ toàn app: đợt 2/4, luồng chính (auth, setup, intake, Fit, CV theo JD, CV Hub) ✅ (03/12/2026, chưa duyệt)
+
+**Phạm vi:** mọi chữ hiển thị của: đăng nhập / đăng ký / quên & đặt lại / đổi mật khẩu / Google; trang `/setup` (stepper 4 bước + form thủ công); tải JD/CV và rà soát trích xuất; báo cáo Fit `/fit/:id`; "CV theo JD" `/fit/:id/cv` (kể cả bản in PDF và file DOCX); CV Hub `/cv`. Rà lại bằng grep: trong các file này chỉ còn ký hiệu (`→`, `✓`) và `console.error` cho lập trình viên.
+
+**Cách tổ chức từ điển:** một file cho mọi chữ sẽ dài vài nghìn dòng, nên chia `i18n/messages/` theo module (`common`, `auth`, `intake`, `fit`, `setup`, `cv`), mỗi module `{ vi, en }` kiểm bằng `satisfies DictionaryModule<typeof vi>` (thiếu key bản en là `tsc` báo); `vi.ts` / `en.ts` chỉ gộp lại. Tiền tố key = tên module.
+
+**Công cụ thêm vào `i18n/`:**
+
+| Thứ | Để làm gì |
+|---|---|
+| `tKey(value)` (`translateMaybeKey`) | Message của schema zod (`auth/schemas.ts`) và `rules.required` của react-hook-form nay là **key** (`validation.*`, `setup.manual.*`), nơi in lỗi gọi `tKey()`: là key thì dịch theo ngôn ngữ **lúc vẽ** (đổi VI/EN khi đang có lỗi thì lỗi đổi theo), không phải key (lỗi trường do server trả) thì in nguyên văn. |
+| `tRich(key, params)` (`translateRich`) | Câu có phần in đậm giữa câu (vd "Đã trích xuất **3** yêu cầu…", đoạn đồng ý xử lý CV): cả câu nằm trong từ điển, tham số là phần tử React. Tránh cắt câu thành mảnh, vì thứ tự từ tiếng Anh khác tiếng Việt. |
+| `describeError(err, fallbackKey)` | Thay mẫu `err instanceof Error ? err.message : 'Không thể ...'` ở mọi hook trong phạm vi (useFitFlow, useInterviewSetup, Step4, useFitReport, useTailoredCv, useCvHub, CvImprovementPanel, TailoredCvPage...). **Sửa luôn lỗi phụ đã ghi ở đợt 1**: `ApiError` là object thường nên mẫu cũ luôn ra câu mặc định; nay hiện đúng thông báo server (đã dịch theo `code`). |
+| `localeOf(lang)` | Ngày giờ (`toLocaleString`) theo ngôn ngữ giao diện thay vì cứng `vi-VN`. |
+
+**Bảng nhãn cấp module đổi thành bảng KEY** và đổi tên để `tsc` bắt mọi chỗ còn dùng chữ cũ: `PRACTICE_MODE_LABEL` → `PRACTICE_MODE_LABEL_KEY`, `FIT_BAND_LABEL` → `FIT_BAND_LABEL_KEY` (`types/intake.ts`), `SAVE_LABEL` → `SAVE_LABEL_KEY`, `TYPE_LABEL` → `TYPE_LABEL_KEY`, `STEP_TITLES` → `STEP_TITLE_KEYS`; `NECESSITY_LABEL` / `CATEGORY_LABEL` (ExtractionReview) bỏ, dùng `intake.necessity.*` / `intake.category.*`. `skillRefLabel(ref, fallback, lang)` ưu tiên `name[lang]` của kỹ năng; `buildFitSummary(..., lang)` dựng câu kết luận theo ngôn ngữ.
+
+**File đã sửa (nhóm):**
+
+| Nhóm | File |
+|---|---|
+| i18n | `translate.ts` (`tKey`, `tRich`), `errorMessages.ts` (`describeError`), `languageStore.ts` (`localeOf`), `messages/` (mới: `module.ts`, `common.ts`, `auth.ts`, `intake.ts`, `fit.ts`, `setup.ts`, `cv.ts`, `README.md`; `vi.ts`/`en.ts` thành file gộp), `i18n.test.tsx`, `README.md` |
+| Auth | `auth/schemas.ts`, `ProtectedRoute.tsx`, `AuthBootstrap.tsx`, `googleIdentity.ts`; `features/AuthForms/` (AuthForm, GoogleSignInButton, PasswordInput); trang Login / Register / ForgotPassword / ResetPassword / ChangePassword; `ProfilePage.tsx` (chỉ lỗi trường, phần còn lại đợt 3) |
+| Intake | `DocumentDropzone`, `ParseQualityBanner`, `ExtractionReview`, `InterviewInsightsPanel`; `types/intake.ts` |
+| Fit | `fitSummary.ts`, `FitReportView`, `CvImprovementPanel`, `FitComparisonPanel`, `useFitReport`, `pages/FitReportPage.tsx` |
+| Setup | `InterviewSetupForm`, `ModeSelector`, `components/FitReportToggle`, `components/ManualSetupTab`, `steps/Step1..4`, `useFitFlow`, `useInterviewSetup`, `pages/InterviewSetupPage.tsx` |
+| CV theo JD / CV Hub | `CvEditor`, `SuggestionList`, `CvPreview`, `exportDocx.ts`, `useTailoredCv`, `useCvHub`, `pages/TailoredCvPage.tsx`, `pages/CvHubPage.tsx` |
+| Sơ đồ luồng | `flows/user/tailored-cv.ts` (bước xuất DOCX: tiêu đề mục theo ngôn ngữ), sinh lại `project-map.generated.json` (dòng "Tác dụng" của `auth/schemas.ts` đổi); README `auth/` |
+
+**Quyết định nhỏ cần chủ dự án biết:**
+- File DOCX / bản in PDF: **tiêu đề mục** (Tóm tắt / Summary, Kinh nghiệm làm việc / Work experience…) theo ngôn ngữ giao diện lúc bấm xuất; nội dung CV là chữ người dùng viết, không dịch. Ai viết CV tiếng Anh thì chuyển EN trước khi xuất.
+- Tên role / level / công nghệ lấy từ DB là dữ liệu, không dịch. Kỹ năng có `name.en/vi` thì hiện theo ngôn ngữ.
+- Nhãn mức độ "Điểm cộng" ở danh sách gợi ý CV nay dùng chung key `intake.necessity.PLUS` ("Cộng điểm") với bảng rà soát JD, cho thống nhất.
+- Lỗi do hook tự đặt (vd "Vui lòng chọn ít nhất một công nghệ") được dịch lúc xảy ra; đổi ngôn ngữ khi lỗi đang hiện thì câu đó giữ ngôn ngữ cũ tới lần lỗi sau. Lỗi form (zod / rules) thì đổi ngay vì lưu key.
+
+**Test:** `i18n.test.tsx` thêm 4 ca (12): bản en dùng **đúng tên tham số** `{ten}` như bản vi cho mọi key (dịch nhầm `{count}` thành `{so}` là giao diện hiện nguyên `{so}`); `translateRich` giữ phần tử `<strong>`; `translateMaybeKey` (key → dịch, chữ server → giữ); `describeError`. Các test cũ của setup / auth / intake (tìm theo chữ tiếng Việt) vẫn pass vì mặc định `vi`. Kiểm chứng: client `tsc -b` sạch, eslint sạch, vitest 206/206; backend `tests/project-map` 25/25.
+
+**Chưa làm:** đợt 3 (lịch sử, analytics, profile, phần còn lại trang kết quả, component chung), đợt 4 (admin, gồm `CV_RULE_CATALOG`).
+
+**Câu hội đồng có thể hỏi:**
+- *Sao message của zod là key chứ không gọi `t()` trong schema?* Schema tạo một lần ở cấp module, không có hook; lưu key thì lỗi dịch theo ngôn ngữ lúc hiển thị, và schema vẫn là hàm thuần dễ test.
+- *Làm sao biết không sót key bản en?* `satisfies DictionaryModule` (thiếu key → `tsc` lỗi) + test so key và tên tham số giữa hai bản.
+- *Sao không dùng react-i18next?* Đã chốt ở đợt 1: nhu cầu chỉ có tra key + thay tham số + chữ có phần in đậm, ~60 dòng tự viết đủ dùng, không thêm phụ thuộc.
+
+### F-13. Song ngữ toàn app: đợt 3/4, lịch sử, thống kê, hồ sơ, trang kết quả, trang chủ, footer, phòng phỏng vấn ✅ (07/12/2026, chưa duyệt)
+
+**Phạm vi:** `/history`, `/analytics`, `/profile` (kể cả khối xoá tài khoản), các chỗ còn sót của trang kết quả, trang chủ `/`, footer, và khu phòng phỏng vấn (màn hình chờ AI, phòng bài thi 5 câu kiểu cũ, lỗi khi mở phiên). Phòng phỏng vấn không nằm trong danh sách đợt nào lúc chia, nên gom vào đợt này (là phần người dùng thường, không phải admin).
+
+**Hiện trạng tìm thấy:** phòng hội thoại (`ConversationRoom`, `VoiceControls`, `useVoiceAnswer`, `AbandonSessionControl`) và phần lớn component trang kết quả (`EvaluationFailedView`, `FeedbackList`, `SkillEvidenceSummary`, `JdCoverageSummary`, `PracticeTopics`, `TopicProgressChart`) **đã song ngữ sẵn** theo `lang` của phiên / prop `language`, viết dạng `lang === 'vi' ? ... : ...` hoặc bảng `{vi, en}` cục bộ. **Giữ nguyên** các chỗ đó (đang chạy đúng, chuyển sang từ điển chỉ là đổi cách viết, dễ gây lỗi mà không thêm giá trị); chỉ dịch những câu còn sót chưa song ngữ. Grep lại: trong phạm vi đợt 3 chỉ còn các nhánh `vi` của những câu đã song ngữ đó, ký hiệu, và câu cảnh báo `beforeunload` (trình duyệt hiện đại bỏ qua chữ tự đặt, nên không dịch).
+
+**Module từ điển mới** (`i18n/messages/`): `history.ts` (kèm `status.*` 7 trạng thái phiên, dùng chung), `result.ts` (kết quả + thống kê + `dimension.*`), `profile.ts`, `home.ts` (trang chủ + footer), `room.ts`; `common.ts` thêm `common.home/retry/unknown/previous/next`.
+
+**File đã sửa (nhóm):**
+
+| Nhóm | File | Ghi chú |
+|---|---|---|
+| Lịch sử | `pages/InterviewHistoryPage.tsx`, `features/InterviewHistory/HistoryFilters.tsx`, `HistoryTable.tsx`, `useInterviewHistory.ts` | Bảng nhãn trạng thái → key `status.*`; ngày giờ theo `localeOf(lang)` (trước cứng `vi-VN`); dòng "Trang x / y · n phiên" dùng `tRich`. |
+| Thống kê | `pages/InterviewAnalyticsPage.tsx`, `features/InterviewAnalytics/AnalyticsFilters.tsx`, `AnalyticsChart.tsx`, `useInterviewAnalytics.ts` | Tên tiêu chí lấy từ `dimensionLabel` (chú giải, tooltip, bảng cho trình đọc màn hình). |
+| Kết quả | `pages/InterviewResultPage.tsx`, `components/RadarScoreChart.tsx`, `LearningPathView.tsx`, `FeedbackList.tsx` (1 câu); mới `features/InterviewResult/dimensions.ts` | Bảng tên 5 tiêu chí trước đây **chép 2 lần** (radar và thống kê, lệch nhau "Thiết kế Hệ thống" / "Thiết kế hệ thống") → gom về `dimensions.ts`. Radar tiếng Anh nay hiện "Technical depth" thay vì tên thô của server. Nhãn mức ưu tiên lộ trình học (Cao/Trung bình/Thấp) trước chỉ có tiếng Việt. Lỗi tải trang dùng `describeError`. |
+| Hồ sơ | `pages/ProfilePage.tsx`, `features/Profile/DeleteAccountSection.tsx` | Cụm xác nhận `XOA TAI KHOAN` **giữ nguyên** vì server so khớp đúng cụm này. Tên cấp độ (Junior, Senior…) giữ nguyên. |
+| Trang chủ / footer | `pages/HomePage.tsx`, `components/layout/Footer.tsx` | Bảng `features` / `steps` đổi sang key; khung minh hoạ phòng phỏng vấn cũng dịch. |
+| Phòng phỏng vấn | `InterviewRoom.tsx` (ExamRoom), `components/InterviewLoadingScreen.tsx`, `QuestionCard.tsx`, `ProgressBar.tsx`, `QuestionNavigator.tsx`, `hooks/useInterviewSession.ts`, `useInterviewSSE.ts`, `useAutosave.ts`, `ConversationRoom.tsx` (2 câu) | ExamRoom trước truyền cứng `lang="vi"` cho nút kết thúc buổi → nay theo ngôn ngữ giao diện. `useAutosave` trước báo lỗi bằng tiếng Anh cứng ("Saving failed, retrying...") ở giao diện tiếng Việt → nay theo ngôn ngữ. `QuestionCard` giữ nút vi/en riêng để đổi **nội dung câu hỏi**; chữ giao diện quanh thẻ theo ngôn ngữ chung. |
+
+**Quy tắc ngôn ngữ ở khu phỏng vấn:** phòng hội thoại dịch theo `lang` của phiên (ngôn ngữ luyện nói, có thể khác giao diện: hai câu bổ sung dùng `translate(lang, ...)`); màn hình chờ, phòng bài thi kiểu cũ, lỗi khi mở phiên theo ngôn ngữ giao diện (phiên cũ không có `lang` riêng).
+
+**Test:** thêm `features/InterviewResult/dimensions.test.ts` (2 ca: dịch đủ 5 tiêu chí + overall theo vi/en; tên tiêu chí lạ giữ nguyên) và 1 ca trong `InterviewHistoryPage.test.tsx` (chọn EN → nút "View result", trạng thái "Completed" ở cả bộ lọc và bảng, công nghệ không có trong danh mục hiện "Unknown", tiêu đề "Interview history"; sau test trả về `vi`). Kiểm chứng: client `tsc -b` sạch, eslint sạch, vitest **209/209**; backend `project-map:check` khớp, `tests/project-map` 25/25. Có một lần chạy cả bộ, ca "gui cau tra loi, hien cau hoi noi tiep" của `ConversationRoom.test.tsx` fail, chạy riêng 3 lần đều pass và chạy lại cả bộ pass: nghi do hiệu ứng gõ chữ phụ thuộc thời gian khi chạy song song, không liên quan chữ đã dịch (2 câu sửa trong file đó không nằm trong đường đi của ca này). Ghi lại để theo dõi.
+
+**Chưa làm:** đợt 4 (admin, gồm `CV_RULE_CATALOG`). Việc tuỳ chọn sau đợt 4: chuyển các câu `lang === 'vi' ? … : …` của phòng hội thoại / trang kết quả vào từ điển cho đồng nhất.
+
+**Câu hội đồng có thể hỏi:**
+- *Sao phòng phỏng vấn không theo nút VI/EN trên thanh điều hướng?* Ngôn ngữ phòng là ngôn ngữ **luyện phỏng vấn** chọn lúc tạo phiên (câu hỏi, lời dẫn, đọc giọng, chấm điểm đều theo nó); người dùng có thể dùng giao diện tiếng Việt mà luyện phỏng vấn tiếng Anh.
+- *Sao không gom luôn các câu đã song ngữ vào từ điển?* Đang đúng, có test; chuyển cách viết hàng trăm dòng trong đợt này là rủi ro không cần thiết. Quy tắc cho chữ **mới**: luôn thêm vào từ điển.
+
+### F-13. Song ngữ toàn app: đợt 4/4, khu quản trị `/admin` (gồm `CV_RULE_CATALOG`) ✅ (07/12/2026, chưa duyệt)
+
+**Phạm vi:** 10 trang admin và feature đi kèm: người dùng, system prompt, số liệu (metrics), role/level/technology, taxonomy kỹ năng, chính sách Fit (gồm nhãn 11 luật lint CV), ngân hàng câu hỏi, blueprint, sơ đồ luồng chức năng.
+
+**Hiện trạng tìm thấy:** khu admin **lẫn hai thứ tiếng viết cứng**: Users, System Prompts, Metrics (nửa dưới) toàn tiếng Anh; các trang còn lại tiếng Việt. Ở giao diện tiếng Việt, admin thấy nửa trang tiếng Anh, và ngược lại. Ngoài ra **12 hook** báo lỗi bằng mẫu `err instanceof Error ? err.message : '...'` và 2 hook (`useAdminUsers`, `useAdminMetrics`) bỏ qua lỗi, luôn in một câu cố định. Mẫu kia luôn rơi vào câu dự phòng vì `ApiError` không phải `Error` (đã ghi ở đợt 1), nên admin không bao giờ thấy lỗi thật của server (vd "mã đã tồn tại").
+
+**Module từ điển mới:** `i18n/messages/admin.ts` (280 key, tiền tố `admin.*`) và `projectMap.ts` (89 key, `projectMap.*`). Tách riêng sơ đồ luồng vì phần giải thích 19 tầng kiến trúc khá dài và trang này độc lập (giao diện đen trắng, toàn màn hình).
+
+**File đã sửa (nhóm):**
+
+| Nhóm | File | Ghi chú |
+|---|---|---|
+| Người dùng | `pages/AdminUsersPage.tsx`, `features/AdminUsers/AdminUserFilters.tsx`, `AdminUserTable.tsx`, `ConfirmActionModal.tsx`, `useAdminUsers.ts` | Cột trạng thái trước hiện mã thô `ACTIVE`/`LOCKED` → nay hiện nhãn ("Đang hoạt động"…); thêm nhãn cho `INACTIVE` (kiểu có sẵn nhưng chưa có chữ). Thông báo "{name} đã được khoá" dùng `translate(getLanguage(), …)` vì nằm trong hook. |
+| System prompt | `pages/AdminSystemPromptsPage.tsx`, `features/AdminSystemPrompts/components/*` (3 file), `hooks/*` (2 file) | Ghi chú M1 "chưa được dùng khi gọi AI" dùng `tRich` để giữ hai thẻ `<code>`. Ngày cập nhật theo `localeOf(lang)` (trước dùng locale mặc định của trình duyệt). |
+| Số liệu | `pages/AdminMetricsPage.tsx`, `features/AdminMetrics/useAdminMetrics.ts` | 6 thẻ trạng thái phiên dùng lại key `status.*` của đợt 3 (cùng chữ với trang lịch sử); 3 thẻ người dùng dùng lại `admin.users.status.*`. |
+| Role / Level / Tech | `pages/AdminRoleLevelTechPage.tsx`, `features/AdminRoleLevelTech/components/*`, `hooks/*`, `types.ts` | Bỏ bảng chữ `TAXONOMY_RESOURCE_LABEL`, thay bằng key `admin.catalog.<roles|levels|technologies>.<singular|plural>` (template literal, `tsc` vẫn kiểm được). |
+| Taxonomy kỹ năng | `pages/AdminSkillTaxonomyPage.tsx`, `features/AdminSkillTaxonomy/components/*`, `hooks/*` | |
+| Chính sách Fit | `pages/AdminFitPolicyPage.tsx`, `features/AdminFitPolicy/FitPolicyEditor.tsx`, `useAdminFitPolicy.ts`, `types/intake.ts` | `CV_RULE_CATALOG`: trường `label` (chữ Việt) → `labelKey` (key `admin.cvRule.CV-R01..R11`). Ngày publish trước cứng `vi-VN` → `localeOf(lang)`. |
+| Ngân hàng câu hỏi | `pages/AdminQuestionBankPage.tsx`, `features/AdminQuestionBank/components/*` (5 file), `hooks/*` (2 file) | Bảng `recommendationLabel` → `recommendationLabelKey`. Nội dung báo cáo kiểm duyệt (`findings`, `disclaimer`) do server sinh nên giữ nguyên. |
+| Blueprint | `pages/AdminInterviewBlueprintPage.tsx`, `features/AdminInterviewBlueprint/components/*`, `hooks/*` (2 file) | |
+| Sơ đồ luồng | `pages/AdminProjectMapPage.tsx`, `features/AdminProjectMap/FeatureSidebar.tsx`, `DetailPopup.tsx`, `NodeDetailPanel.tsx`, `MindMapCanvas.tsx`, `layerStyles.ts`, `types.ts`, `useProjectMap.ts` | Chỉ dịch **khung giao diện**: thanh công cụ, popup, tìm kiếm, tên 4 nhóm (`FEATURE_GROUP_LABEL` → `FEATURE_GROUP_LABEL_KEY`), nhãn + lời giải thích 19 tầng (`LAYER_STYLES`: `label`/`explain` → `labelKey`/`explainKey`; đường dẫn `where` không dịch). **Nội dung luồng** (`does`/`how`/`note`, tác dụng file) là dữ liệu backend sinh từ `flows/` và dòng "Tác dụng", viết tiếng Việt, **không dịch**. |
+
+Lỗi bắt được ở cả 14 hook (12 + 2 nói trên) chuyển sang `describeError(err, key)`. Hai hook có hàm `run(action, fallbackMessage)` dùng chung đổi tham số thành `fallbackKey: MessageKey`.
+
+**Giữ nguyên có chủ ý:** mã enum hiển thị cho admin (`GENERATION`, `DRAFT`, `PUBLISHED`, `PENDING_REVIEW`, `LANGUAGE`, `STRONG`, `must`…) là mã kỹ thuật admin cần thấy đúng như trong DB / API; ký hiệu (`←`, `✓`, `×`); `console.error` (không phải giao diện).
+
+**Sơ đồ luồng:** câu `does` của ô "Màu / nhãn theo tầng" (`flows/admin/admin-project-map.ts`) và dòng "Tác dụng" của `layerStyles.ts` đổi từ "nhãn tiếng Việt" thành "key từ điển VI/EN" → chạy `project-map:generate`.
+
+**Sự cố lúc làm (đã sửa, ghi để rút kinh nghiệm):** công cụ thay chữ hàng loạt tự viết cho đợt này (script tạm, không nằm trong repo) có hai lần thay nhầm. (1) Thay "Status" kiểu chuỗi con, chạm vào `UserStatus` / `onStatusChange` → sửa tay, và giới hạn công cụ chỉ thay khi chữ chiếm trọn một dòng hoặc nằm giữa thẻ `>…<`. (2) Thay "Sơ đồ luồng chức năng" trong ngoặc kép ở **dòng `// Tác dụng:`** của `AdminProjectMapPage.tsx` → khôi phục, và công cụ bỏ qua dòng comment. Sau cả hai lần: grep toàn bộ comment có `t('` (không còn), `tsc` sạch.
+
+**Test:** thêm 1 ca trong `pages/AdminProjectMapPage.test.tsx`: chọn EN thì tiêu đề "Feature flow map", nhóm "User", nút "Collapse the feature list", popup "Step details" có mục "What this step does" và "What is a Page?", còn **nội dung bước vẫn là tiếng Việt** của dữ liệu. Sau test trả lại `vi`. Các test admin cũ (tiếng Việt) chạy nguyên không cần sửa. Kiểm chứng: client `tsc -b` sạch, eslint sạch, vitest **210/210**; backend `project-map:check` khớp (29 chức năng, 629 ô), `tests/project-map` 25/25.
+
+**F-13 xong cả 4 đợt.** Việc tuỳ chọn còn lại (không bắt buộc): chuyển các câu `lang === 'vi' ? … : …` của phòng hội thoại / trang kết quả vào từ điển cho đồng nhất cách viết.
+
+**Câu hội đồng có thể hỏi:**
+- *Trang admin chỉ người quản trị dùng, dịch làm gì?* Trước đó trang admin lẫn hai thứ tiếng ngay trong một trang, nên dịch để thống nhất. Việc này cũng sửa được lỗi thật: 14 hook nuốt mất thông báo lỗi của server (12 hook vì mẫu `err.message`, 2 hook bỏ qua lỗi hẳn).
+- *Sao sơ đồ luồng không dịch nội dung từng bước?* Nội dung là tài liệu kỹ thuật khai báo tay trong `flows/` (hơn 600 ô), viết cho người đọc code tiếng Việt và có test buộc khớp code. Dịch sẽ phải giữ hai bản song song; chỉ khung giao diện là chữ của ứng dụng.
+- *Sao không dịch mã trạng thái như `DRAFT`, `PUBLISHED`?* Admin đối chiếu các mã này với DB, API và log. Dịch đi thì khó tra cứu, mà người dùng cuối cũng không nhìn thấy chúng.
 
 ### F-15. Coverage đo thêm `conversation/` và `discovery/`, ghi rõ là đo chọn lọc ✅ (03/12/2026, chưa duyệt)
 
@@ -1958,3 +2121,5 @@ Bản dự phòng nay chấm **thấp hơn** nhãn khoảng 12 điểm và khôn
 **Hội đồng có thể hỏi:**
 - *"Prompt mới tốt hơn thật hay chỉ khớp với người chấm của nhóm?"* → Trên cùng model, cùng 40 câu, prompt mới lệch người chấm ít hơn (0,71 → 0,54) và giữ nguyên điểm câu đúng. Nhưng mới có một người chấm, và bộ câu cũng là bộ đã dùng khi sửa prompt. Vì vậy nhóm coi đây là bằng chứng sơ bộ và chưa bật cho đến khi có người chấm thứ hai hoặc bộ câu mới.
 - *"Sao không dùng luôn khi đạt hết điều kiện?"* → Các điều kiện được chốt từ trước là điều kiện **cần**. Luật F-09b cũng ghi nên có ít nhất 2 người chấm trước khi bật. Điều kiện đó chưa có, nên quyết định được để lại cho chủ dự án.
+
+---

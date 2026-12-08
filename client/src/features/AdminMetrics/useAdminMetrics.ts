@@ -7,6 +7,7 @@ import type {
   AdminMetricsData,
   AdminMetricsDateRange
 } from './types';
+import { describeError } from '../../i18n/errorMessages';
 
 const formatDate = (date: Date): string => {
   const year = date.getFullYear();
@@ -73,9 +74,7 @@ export const useAdminMetrics = () => {
         err
       );
 
-      setError(
-        'Không thể tải system metrics. Vui lòng thử lại.'
-      );
+      setError(describeError(err, 'admin.metrics.error.load'));
     } finally {
       setIsLoading(false);
     }

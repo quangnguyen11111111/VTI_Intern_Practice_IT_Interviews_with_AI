@@ -2,6 +2,7 @@
 import React from 'react';
 import type { Question } from '../../InterviewRoom/types';
 import { PHASE_LABEL } from '../../InterviewRoom/constants';
+import { translate } from '../../../i18n/translate';
 
 interface Props {
   questions: Question[];
@@ -83,7 +84,7 @@ const AnswerAndFeedback: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q
 // hien rieng o cuoi, khong cham diem. Phien bai thi cu: danh sach phang nhu truoc.
 export const FeedbackList: React.FC<Props> = ({ questions, language }) => {
   if (questions.length === 0) {
-    return <div className="text-fg-muted text-center">Không có câu hỏi nào.</div>;
+    return <div className="text-fg-muted text-center">{translate(language, 'result.feedback.empty')}</div>;
   }
 
   const sorted = [...questions].sort((a, b) => a.order - b.order);

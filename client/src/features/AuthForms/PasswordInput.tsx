@@ -1,5 +1,6 @@
 // Tác dụng: Ô nhập mật khẩu có nút ẩn/hiện.
 import { forwardRef, useState, type ComponentPropsWithoutRef } from 'react';
+import { useT } from '../../i18n/translate';
 
 interface PasswordInputProps extends Omit<ComponentPropsWithoutRef<'input'>, 'type'> {
   visibilityLabel: string;
@@ -11,8 +12,9 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     { visibilityLabel, wrapperClassName = '', className = '', id, ...inputProps },
     ref,
   ) {
+    const { t } = useT();
     const [isVisible, setIsVisible] = useState(false);
-    const actionLabel = `${isVisible ? 'Ẩn' : 'Hiện'} ${visibilityLabel.toLowerCase()}`;
+    const actionLabel = t(isVisible ? 'auth.password.hide' : 'auth.password.show', { label: visibilityLabel.toLowerCase() });
 
     return (
       <div className={`relative ${wrapperClassName}`}>

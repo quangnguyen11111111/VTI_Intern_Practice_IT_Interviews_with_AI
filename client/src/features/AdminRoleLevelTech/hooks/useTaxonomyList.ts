@@ -1,6 +1,7 @@
 // Tác dụng: Hook tải danh sách vị trí / cấp độ / công nghệ.
 import { useCallback, useState } from 'react';
 import { adminRoleLevelTechApi } from '../../../services/api/adminRoleLevelTechApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { GetTaxonomyParams, TaxonomyItem, TaxonomyPagination, TaxonomyResource } from '../types';
 
 export const useTaxonomyList = (resource: TaxonomyResource) => {
@@ -18,7 +19,7 @@ export const useTaxonomyList = (resource: TaxonomyResource) => {
         setItems(data.items);
         setPagination(data.pagination);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Không tải được danh sách');
+        setError(describeError(err, 'admin.catalog.error.load'));
       } finally {
         setLoading(false);
       }

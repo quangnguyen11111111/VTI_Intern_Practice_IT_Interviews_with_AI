@@ -1,6 +1,8 @@
 // Tác dụng: Kiểu dùng chung cho luồng JD+CV → Fit, mirror model backend.
 // Shared domain types for the P1 "JD + CV → độ phù hợp" flow.
 // Mirrors backend models: CandidateProfile, JobRequirementProfile, FitAssessment, FitPolicy.
+import { getLanguage, type Lang } from '../i18n/languageStore';
+import { translate, type MessageKey } from '../i18n/translate';
 
 export interface IParseQuality {
   charCount: number;
@@ -26,10 +28,16 @@ export const skillRefId = (ref: SkillRef | null | undefined): string | null => {
   return typeof ref === 'string' ? ref : ref._id;
 };
 
-export const skillRefLabel = (ref: SkillRef | null | undefined, fallback = 'Kỹ năng'): string => {
-  if (!ref) return fallback;
-  if (typeof ref === 'string') return fallback;
-  return ref.name.vi || ref.name.en || fallback;
+// F-13: lay ten ky nang theo ngon ngu giao dien (lang), thieu thi lay ngon ngu con lai.
+export const skillRefLabel = (
+  ref: SkillRef | null | undefined,
+  fallback?: string,
+  lang: Lang = getLanguage()
+): string => {
+  const fallbackText = fallback ?? translate(lang, 'intake.skillFallback');
+  if (!ref || typeof ref === 'string') return fallbackText;
+  const other = lang === 'vi' ? 'en' : 'vi';
+  return ref.name[lang] || ref.name[other] || fallbackText;
 };
 
 export type NecessityLevel = 'MUST' | 'NICE' | 'PLUS';
@@ -352,40 +360,34 @@ export interface FitPolicy {
   updatedAt: string;
 }
 
-export const CV_RULE_CATALOG: Array<{ id: string; label: string }> = [
-  { id: 'CV-R01', label: 'Thiếu mục Kỹ năng kỹ thuật rõ ràng' },
-  { id: 'CV-R02', label: 'Ghi kỹ năng nhưng không có bằng chứng đã dùng' },
-  { id: 'CV-R03', label: 'Dưới 30% gạch đầu dòng có số liệu định lượng' },
-  { id: 'CV-R04', label: 'Kỹ năng MUST đã làm thật nhưng không ghi ở mục Kỹ năng' },
-  { id: 'CV-R05', label: 'Tên kỹ năng trong CV lệch với JD' },
-  { id: 'CV-R06', label: 'Có khoảng trống thời gian chưa giải thích' },
-  { id: 'CV-R07', label: 'Vị trí lập trình viên nhưng thiếu link GitHub/portfolio' },
-  { id: 'CV-R08', label: 'File không có text layer (CV dạng ảnh scan)' },
-  { id: 'CV-R09', label: 'JD yêu cầu số năm kinh nghiệm nhưng CV chưa nêu' },
-  { id: 'CV-R10', label: 'CV quá dài so với số năm kinh nghiệm' },
-  { id: 'CV-R11', label: 'Thiếu hơn 60% yêu cầu bắt buộc (MUST-have) của JD' },
+// F-13 đợt 4: nhãn là KEY từ điển (messages/admin.ts, `admin.cvRule.<id>`), nơi hiển thị gọi t(rule.labelKey).
+export const CV_RULE_CATALOG: Array<{ id: string; labelKey: MessageKey }> = [
+  { id: 'CV-R01', labelKey: 'admin.cvRule.CV-R01' },
+  { id: 'CV-R02', labelKey: 'admin.cvRule.CV-R02' },
+  { id: 'CV-R03', labelKey: 'admin.cvRule.CV-R03' },
+  { id: 'CV-R04', labelKey: 'admin.cvRule.CV-R04' },
+  { id: 'CV-R05', labelKey: 'admin.cvRule.CV-R05' },
+  { id: 'CV-R06', labelKey: 'admin.cvRule.CV-R06' },
+  { id: 'CV-R07', labelKey: 'admin.cvRule.CV-R07' },
+  { id: 'CV-R08', labelKey: 'admin.cvRule.CV-R08' },
+  { id: 'CV-R09', labelKey: 'admin.cvRule.CV-R09' },
+  { id: 'CV-R10', labelKey: 'admin.cvRule.CV-R10' },
+  { id: 'CV-R11', labelKey: 'admin.cvRule.CV-R11' },
 ];
 
-export const PRACTICE_MODE_LABEL: Record<InterviewPracticeMode, { title: string; description: string }> = {
-  TARGET: {
-    title: 'Đúng JD',
-    description: 'Câu hỏi bám sát yêu cầu của JD bạn vừa nộp — phù hợp khi độ phù hợp đã tốt.',
-  },
-  CALIBRATED: {
-    title: 'Đúng trình độ hiện tại',
-    description: 'Câu hỏi hiệu chỉnh về đúng trình độ hiện tại của bạn — phù hợp khi JD có vẻ cao hơn năng lực hiện tại.',
-  },
-  GAP_FOCUSED: {
-    title: 'Tập trung phần còn thiếu',
-    description: 'Câu hỏi xoáy vào đúng những phần bạn đang thiếu so với JD, để luyện bù nhanh nhất.',
-  },
+
+// F-13: nhan la KEY tu dien (messages/fit.ts), noi hien thi goi t(...). Doi ten *_KEY de tsc bat cho quen dich.
+export const PRACTICE_MODE_LABEL_KEY: Record<InterviewPracticeMode, { title: MessageKey; description: MessageKey }> = {
+  TARGET: { title: 'fit.mode.TARGET.title', description: 'fit.mode.TARGET.description' },
+  CALIBRATED: { title: 'fit.mode.CALIBRATED.title', description: 'fit.mode.CALIBRATED.description' },
+  GAP_FOCUSED: { title: 'fit.mode.GAP_FOCUSED.title', description: 'fit.mode.GAP_FOCUSED.description' },
 };
 
-export const FIT_BAND_LABEL: Record<FitBand, { title: string }> = {
-  STRONG: { title: 'Rất phù hợp' },
-  MODERATE: { title: 'Khá phù hợp' },
-  STRETCH: { title: 'Cần cố gắng thêm' },
-  MISMATCH: { title: 'Chưa phù hợp' },
+export const FIT_BAND_LABEL_KEY: Record<FitBand, MessageKey> = {
+  STRONG: 'fit.band.STRONG',
+  MODERATE: 'fit.band.MODERATE',
+  STRETCH: 'fit.band.STRETCH',
+  MISMATCH: 'fit.band.MISMATCH',
 };
 
 // "CV theo JD" (backend: services/fit/TailoredCvService.ts).

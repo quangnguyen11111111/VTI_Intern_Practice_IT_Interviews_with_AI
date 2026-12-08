@@ -1,4 +1,7 @@
 // Tác dụng: Tải script Google Identity Services và khởi tạo.
+import { getLanguage } from '../i18n/languageStore';
+import { translate } from '../i18n/translate';
+
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
 let gisLoadPromise: Promise<typeof google.accounts.id> | null = null;
@@ -33,7 +36,7 @@ export const loadGoogleIdentityScript = (): Promise<typeof google.accounts.id> =
       if (script && script.parentNode) {
         script.parentNode.removeChild(script);
       }
-      reject(new Error('Không thể tải thư viện Google Identity Services'));
+      reject(new Error(translate(getLanguage(), 'auth.google.loadFailed')));
     };
 
     if (script) {

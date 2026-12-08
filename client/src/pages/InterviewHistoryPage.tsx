@@ -10,12 +10,14 @@ import { HistoryFilters } from '../features/InterviewHistory/HistoryFilters';
 import { HistoryTable } from '../features/InterviewHistory/HistoryTable';
 import { useInterviewHistory } from '../features/InterviewHistory/useInterviewHistory';
 import { isRetryableFailure } from '../features/InterviewHistory/types';
+import { useT } from '../i18n/translate';
 
 const catalogMap = (items: BaseEntity[]) =>
   new Map(items.map((item) => [item._id, item.name]));
 
 export const InterviewHistoryPage = () => {
   const navigate = useNavigate();
+  const { t, tRich } = useT();
 
   const {
     filters,
@@ -92,7 +94,7 @@ export const InterviewHistoryPage = () => {
                 <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
                 </svg>
-                Trang chủ
+                {t('common.home')}
               </Link>
             </li>
             <li>
@@ -100,7 +102,7 @@ export const InterviewHistoryPage = () => {
                 <svg className="w-5 h-5 text-fg-subtle" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
                 </svg>
-                <span className="ml-1 md:ml-2 text-fg-soft font-semibold">Lịch sử phỏng vấn</span>
+                <span className="ml-1 md:ml-2 text-fg-soft font-semibold">{t('history.title')}</span>
               </div>
             </li>
           </ol>
@@ -113,11 +115,11 @@ export const InterviewHistoryPage = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            Lịch sử phỏng vấn
+            {t('history.title')}
           </h1>
 
           <p className="mt-4 max-w-2xl text-fg-muted text-lg">
-            Xem lại các phiên phỏng vấn của bạn, lọc theo vị trí, cấp độ, công nghệ và trạng thái.
+            {t('history.subtitle')}
           </p>
         </header>
 
@@ -136,7 +138,7 @@ export const InterviewHistoryPage = () => {
                 className="mt-3 text-xs font-medium text-fg-muted"
                 role="status"
               >
-                Đang tải danh mục hiển thị…
+                {t('history.loadingCatalog')}
               </p>
             )}
           </div>
@@ -148,7 +150,7 @@ export const InterviewHistoryPage = () => {
                 role="status"
                 aria-live="polite"
               >
-                Đang tải lịch sử phỏng vấn…
+                {t('history.loading')}
               </div>
             )}
 
@@ -158,7 +160,7 @@ export const InterviewHistoryPage = () => {
                 role="alert"
               >
                 <p className="font-bold text-red-700">
-                  Không thể tải lịch sử phỏng vấn
+                  {t('history.loadFailed')}
                 </p>
 
                 <p className="mt-1 text-sm text-red-700">{error}</p>
@@ -168,7 +170,7 @@ export const InterviewHistoryPage = () => {
                   onClick={retry}
                   className="mt-4 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-500/20"
                 >
-                  Thử lại
+                  {t('common.retry')}
                 </button>
               </div>
             )}
@@ -179,11 +181,11 @@ export const InterviewHistoryPage = () => {
               result.items.length === 0 && (
                 <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-2 px-6 text-center">
                   <h2 className="text-lg font-bold text-fg">
-                    Chưa có phiên phỏng vấn phù hợp
+                    {t('history.emptyTitle')}
                   </h2>
 
                   <p className="mt-1 max-w-md text-sm text-fg-muted">
-                    Hãy thay đổi bộ lọc hoặc bắt đầu một phiên phỏng vấn mới.
+                    {t('history.emptyHint')}
                   </p>
                 </div>
               )}
@@ -205,26 +207,25 @@ export const InterviewHistoryPage = () => {
           {!isLoading && !error && result && (
             <div className="flex flex-col gap-4 border-t border-line px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm font-medium text-fg-muted">
-                Trang{' '}
-                <span className="font-bold text-fg-soft">{page}</span> /{' '}
-                <span className="font-bold text-fg-soft">
-                  {totalPages}
-                </span>{' '}
-                · {result.pagination.total} phiên
+                {tRich('history.pageInfo', {
+                  page: <span className="font-bold text-fg-soft">{page}</span>,
+                  totalPages: <span className="font-bold text-fg-soft">{totalPages}</span>,
+                  total: result.pagination.total,
+                })}
               </p>
 
               <nav
-                aria-label="Phân trang lịch sử phỏng vấn"
+                aria-label={t('history.pagination')}
                 className="flex items-center gap-2"
               >
                 <button
                   type="button"
-                  aria-label="Trang trước"
+                  aria-label={t('history.previousPage')}
                   disabled={!canPrevious}
                   onClick={() => updateFilters({ page: page - 1 })}
                   className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-bold text-fg-soft transition hover:bg-surface-2 focus:outline-none focus:ring-4 focus:ring-primary-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Trước
+                  {t('common.previous')}
                 </button>
 
                 <span
@@ -236,12 +237,12 @@ export const InterviewHistoryPage = () => {
 
                 <button
                   type="button"
-                  aria-label="Trang sau"
+                  aria-label={t('history.nextPage')}
                   disabled={!canNext}
                   onClick={() => updateFilters({ page: page + 1 })}
                   className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-bold text-fg-soft transition hover:bg-surface-2 focus:outline-none focus:ring-4 focus:ring-primary-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Sau
+                  {t('common.next')}
                 </button>
               </nav>
             </div>

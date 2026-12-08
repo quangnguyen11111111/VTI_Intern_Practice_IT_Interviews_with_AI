@@ -43,9 +43,3 @@ export interface TaxonomyFormValues {
   icon?: string;
   roles?: string[];
 }
-
-export const TAXONOMY_RESOURCE_LABEL: Record<TaxonomyResource, { singular: string; plural: string }> = {
-  roles: { singular: 'Role', plural: 'Danh mục Role' },
-  levels: { singular: 'Level', plural: 'Danh mục Level' },
-  technologies: { singular: 'Technology', plural: 'Danh mục Technology' },
-};

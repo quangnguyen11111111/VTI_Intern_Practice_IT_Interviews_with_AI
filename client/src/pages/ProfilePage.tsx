@@ -12,6 +12,8 @@ import {
   type ProfileFormData,
 } from '../auth/schemas';
 import { toApiError, type ApiError } from '../auth/types';
+import { useT } from '../i18n/translate';
+import { localeOf } from '../i18n/languageStore';
 
 const initialsFor = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -21,13 +23,14 @@ const initialsFor = (name: string) => {
 };
 
 function ProfileAvatar({ url, name }: { url: string; name: string }) {
+  const { t } = useT();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   if (url && failedUrl !== url) {
     return (
       <img
         src={url}
-        alt={`Ảnh đại diện của ${name}`}
+        alt={t('profile.avatarAlt', { name })}
         onError={() => setFailedUrl(url)}
         className="h-24 w-24 rounded-full border-4 border-line object-cover shadow-lg"
       />
@@ -38,7 +41,7 @@ function ProfileAvatar({ url, name }: { url: string; name: string }) {
   return (
     <div
       data-testid="avatar-fallback"
-      aria-label={`Ảnh đại diện mặc định ${initials}`}
+      aria-label={t('profile.avatarFallback', { initials })}
       className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-line bg-gradient-to-br from-primary-600 to-forest-600 text-2xl font-bold text-white shadow-lg"
     >
       {initials}
@@ -56,6 +59,8 @@ const emptyProfile: ProfileFormData = {
 };
 
 export function ProfilePage() {
+  // F-13: loi truong tu profileSchema la key tu dien -> dich bang tKey.
+  const { t, tKey, lang } = useT();
   const authUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const navigate = useNavigate();
@@ -181,7 +186,7 @@ export function ProfilePage() {
                   <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
                   </svg>
-                  Trang chủ
+                  {t('common.home')}
                 </Link>
               </li>
               <li>
@@ -189,7 +194,7 @@ export function ProfilePage() {
                   <svg className="w-5 h-5 text-fg-subtle" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
                   </svg>
-                  <span className="ml-1 md:ml-2 text-fg-soft font-semibold">Hồ sơ cá nhân</span>
+                  <span className="ml-1 md:ml-2 text-fg-soft font-semibold">{t('profile.title')}</span>
                 </div>
               </li>
             </ol>
@@ -204,7 +209,7 @@ export function ProfilePage() {
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+            {loggingOut ? t('profile.loggingOut') : t('profile.logout')}
           </button>
         </div>
 
@@ -212,76 +217,76 @@ export function ProfilePage() {
           <header className="flex flex-col items-center gap-4 bg-gradient-to-r from-primary-500/15 to-surface-2 px-6 py-8 text-center sm:flex-row sm:text-left">
             <ProfileAvatar url={typeof avatarUrl === 'string' ? avatarUrl : ''} name={fullName || authUser?.fullName || ''} />
             <div>
-              <h1 id="profile-title" className="text-3xl font-extrabold text-fg">Hồ sơ cá nhân</h1>
-              <p className="mt-1 text-fg-muted">Thông tin dùng để cá nhân hóa trải nghiệm phỏng vấn.</p>
+              <h1 id="profile-title" className="text-3xl font-extrabold text-fg">{t('profile.title')}</h1>
+              <p className="mt-1 text-fg-muted">{t('profile.subtitle')}</p>
             </div>
           </header>
 
           <div className="p-6 sm:p-8">
-            {loading && <div role="status" aria-live="polite" className="py-12 text-center font-semibold text-fg-muted">Đang tải hồ sơ…</div>}
+            {loading && <div role="status" aria-live="polite" className="py-12 text-center font-semibold text-fg-muted">{t('profile.loading')}</div>}
 
             {!loading && loadError && (
               <div role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/15 p-5 text-center text-red-700">
                 <p>{loadError.message}</p>
-                <button type="button" onClick={() => void loadProfile()} className="mt-4 rounded-xl bg-red-700 px-4 py-2 font-bold text-white">Thử lại</button>
+                <button type="button" onClick={() => void loadProfile()} className="mt-4 rounded-xl bg-red-700 px-4 py-2 font-bold text-white">{t('common.retry')}</button>
               </div>
             )}
 
             {!loading && !loadError && (
               <form onSubmit={handleSubmit(submit)} noValidate className="space-y-5">
-                {saved && <div role="status" aria-live="polite" className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-3 font-semibold text-emerald-700">Cập nhật hồ sơ thành công</div>}
+                {saved && <div role="status" aria-live="polite" className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-3 font-semibold text-emerald-700">{t('profile.saved')}</div>}
                 {saveError && <div role="alert" className="rounded-xl border border-red-400/40 bg-red-500/15 p-3 font-semibold text-red-700">{saveError.message}</div>}
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="profile-email" className="text-sm font-semibold text-fg-soft">Email</label>
+                    <label htmlFor="profile-email" className="text-sm font-semibold text-fg-soft">{t('profile.email')}</label>
                     <input id="profile-email" type="email" value={authUser?.email ?? ''} disabled className="mt-1.5 w-full rounded-xl border border-line bg-surface-3 px-4 py-3 text-fg-muted" />
                   </div>
                   <div>
-                    <label htmlFor="profile-role" className="text-sm font-semibold text-fg-soft">Vai trò</label>
+                    <label htmlFor="profile-role" className="text-sm font-semibold text-fg-soft">{t('profile.role')}</label>
                     <input id="profile-role" value={authUser?.role ?? ''} disabled className="mt-1.5 w-full rounded-xl border border-line bg-surface-3 px-4 py-3 text-fg-muted" />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="fullName" className="text-sm font-semibold text-fg-soft">Họ và tên</label>
+                  <label htmlFor="fullName" className="text-sm font-semibold text-fg-soft">{t('profile.fullName')}</label>
                   <input id="fullName" autoComplete="name" {...register('fullName')} aria-invalid={Boolean(errors.fullName)} className={inputClass(Boolean(errors.fullName))} />
-                  {errors.fullName && <p role="alert" className="mt-1 text-sm text-red-700">{errors.fullName.message}</p>}
+                  {errors.fullName && <p role="alert" className="mt-1 text-sm text-red-700">{tKey(errors.fullName.message)}</p>}
                 </div>
 
                 <div>
-                  <label htmlFor="currentLevel" className="text-sm font-semibold text-fg-soft">Trình độ hiện tại</label>
+                  <label htmlFor="currentLevel" className="text-sm font-semibold text-fg-soft">{t('profile.currentLevel')}</label>
                   <select id="currentLevel" {...register('currentLevel')} aria-invalid={Boolean(errors.currentLevel)} className={inputClass(Boolean(errors.currentLevel))}>
-                    <option value="">Chưa chọn</option>
+                    <option value="">{t('profile.levelNotSet')}</option>
                     {PROFILE_LEVEL_OPTIONS.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}
                   </select>
-                  {errors.currentLevel && <p role="alert" className="mt-1 text-sm text-red-700">{errors.currentLevel.message}</p>}
+                  {errors.currentLevel && <p role="alert" className="mt-1 text-sm text-red-700">{tKey(errors.currentLevel.message)}</p>}
                 </div>
 
                 {([
-                  ['avatarUrl', 'Ảnh đại diện (URL)', 'https://example.com/avatar.jpg'],
-                  ['githubUrl', 'GitHub URL', 'https://github.com/username'],
-                  ['linkedinUrl', 'LinkedIn URL', 'https://linkedin.com/in/username'],
-                ] as const).map(([field, label, placeholder]) => (
+                  ['avatarUrl', 'profile.avatarUrl', 'https://example.com/avatar.jpg'],
+                  ['githubUrl', 'profile.githubUrl', 'https://github.com/username'],
+                  ['linkedinUrl', 'profile.linkedinUrl', 'https://linkedin.com/in/username'],
+                ] as const).map(([field, labelKey, placeholder]) => (
                   <div key={field}>
-                    <label htmlFor={field} className="text-sm font-semibold text-fg-soft">{label}</label>
+                    <label htmlFor={field} className="text-sm font-semibold text-fg-soft">{t(labelKey)}</label>
                     <input id={field} type="url" autoComplete="url" placeholder={placeholder} {...register(field)} aria-invalid={Boolean(errors[field])} className={inputClass(Boolean(errors[field]))} />
-                    {errors[field] && <p role="alert" className="mt-1 text-sm text-red-700">{errors[field]?.message}</p>}
+                    {errors[field] && <p role="alert" className="mt-1 text-sm text-red-700">{tKey(errors[field]?.message)}</p>}
                   </div>
                 ))}
 
                 <div>
-                  <label htmlFor="bio" className="text-sm font-semibold text-fg-soft">Giới thiệu bản thân</label>
+                  <label htmlFor="bio" className="text-sm font-semibold text-fg-soft">{t('profile.bio')}</label>
                   <textarea
                     id="bio"
                     rows={3}
-                    placeholder="Ví dụ: 3 năm kinh nghiệm backend, đam mê kiến trúc microservices…"
+                    placeholder={t('profile.bioPlaceholder')}
                     {...register('bio')}
                     aria-invalid={Boolean(errors.bio)}
                     className={`${inputClass(Boolean(errors.bio))} resize-none`}
                   />
-                  {errors.bio && <p role="alert" className="mt-1 text-sm text-red-700">{errors.bio.message}</p>}
-                  <p className="mt-1 text-xs text-fg-subtle">Tối đa 500 ký tự. Hiển thị trong hồ sơ phỏng vấn của bạn.</p>
+                  {errors.bio && <p role="alert" className="mt-1 text-sm text-red-700">{tKey(errors.bio.message)}</p>}
+                  <p className="mt-1 text-xs text-fg-subtle">{t('profile.bioHint')}</p>
                 </div>
 
                 <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
@@ -292,7 +297,7 @@ export function ProfilePage() {
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
-                    Đổi mật khẩu
+                    {t('profile.changePassword')}
                   </Link>
 
                   <button
@@ -300,7 +305,7 @@ export function ProfilePage() {
                     disabled={isSubmitting}
                     className="rounded-xl bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-forest-900/10 transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {isSubmitting ? 'Đang lưu…' : 'Lưu thay đổi'}
+                    {isSubmitting ? t('profile.saving') : t('profile.save')}
                   </button>
                 </div>
               </form>
@@ -309,10 +314,9 @@ export function ProfilePage() {
         </section>
 
         <section className="mt-6 overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-xl shadow-forest-900/10 sm:p-8" aria-labelledby="cv-consent-title">
-          <h2 id="cv-consent-title" className="text-xl font-bold text-fg">Dữ liệu CV &amp; quyền riêng tư</h2>
+          <h2 id="cv-consent-title" className="text-xl font-bold text-fg">{t('profile.consent.title')}</h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Khi bạn đồng ý, hệ thống được xử lý nội dung CV (kỹ năng, kinh nghiệm) để tính độ phù hợp với JD. Thông tin liên hệ nhạy cảm
-            trong CV luôn được ẩn danh hóa trước khi lưu.
+            {t('profile.consent.description')}
           </p>
 
           {consentError &&  <p role="alert" className="mt-3 text-sm text-red-700">{consentError}</p>}
@@ -320,10 +324,10 @@ export function ProfilePage() {
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-fg-soft">
-                {authUser?.cvConsentAt ? 'Đã đồng ý xử lý dữ liệu CV' : 'Chưa đồng ý xử lý dữ liệu CV'}
+                {authUser?.cvConsentAt ? t('profile.consent.granted') : t('profile.consent.notGranted')}
               </p>
               {authUser?.cvConsentAt && (
-                <p className="text-xs text-fg-subtle">Từ: {new Date(authUser.cvConsentAt).toLocaleString('vi-VN')}</p>
+                <p className="text-xs text-fg-subtle">{t('profile.consent.since', { date: new Date(authUser.cvConsentAt).toLocaleString(localeOf(lang)) })}</p>
               )}
             </div>
             {authUser?.cvConsentAt ? (
@@ -333,7 +337,7 @@ export function ProfilePage() {
                 disabled={isTogglingConsent}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-400/40 bg-red-500/15 px-5 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-500/15 disabled:opacity-60"
               >
-                {isTogglingConsent ? 'Đang thu hồi…' : 'Thu hồi đồng ý'}
+                {isTogglingConsent ? t('profile.consent.revoking') : t('profile.consent.revoke')}
               </button>
             ) : (
               <button
@@ -342,7 +346,7 @@ export function ProfilePage() {
                 disabled={isTogglingConsent}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-primary-700 disabled:opacity-60"
               >
-                {isTogglingConsent ? 'Đang lưu…' : 'Đồng ý xử lý dữ liệu CV'}
+                {isTogglingConsent ? t('profile.saving') : t('profile.consent.grant')}
               </button>
             )}
           </div>

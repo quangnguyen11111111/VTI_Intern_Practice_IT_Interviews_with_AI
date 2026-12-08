@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../../../auth/apiClient';
 import { interviewApi } from '../../../services/api/interviewApi';
+import { translate } from '../../../i18n/translate';
+import { getLanguage } from '../../../i18n/languageStore';
 
 export interface InterviewStatusEvent {
   sessionId: string;
@@ -61,7 +63,7 @@ export const useInterviewSSE = (sessionId: string) => {
           updatedAt: persisted.updatedAt
         });
       } catch {
-        setError(new Error('Không thể đồng bộ trạng thái phỏng vấn'));
+        setError(new Error(translate(getLanguage(), 'room.error.syncFailed')));
       }
     };
 
@@ -110,7 +112,7 @@ export const useInterviewSSE = (sessionId: string) => {
           retries += 1;
           retryTimer = setTimeout(() => void connect(), delay);
         } else {
-          setError(new Error('Luồng trạng thái bị ngắt; đang chuyển sang polling'));
+          setError(new Error(translate(getLanguage(), 'room.error.streamFallback')));
           startPolling();
         }
       }

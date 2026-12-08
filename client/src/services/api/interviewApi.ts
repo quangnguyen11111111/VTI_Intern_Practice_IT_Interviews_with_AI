@@ -4,6 +4,8 @@
 import { authenticatedFetch, request } from '../../auth/apiClient';
 import type { InterviewPracticeMode } from '../../types/intake';
 import { fileNameForMime } from '../../features/InterviewRoom/voice/voiceSupport';
+import { getLanguage } from '../../i18n/languageStore';
+import { localizeError } from '../../i18n/errorMessages';
 
 export interface BaseEntity {
   _id: string;
@@ -367,9 +369,12 @@ export const interviewApi = {
         .json()
         .catch(() => ({}));
 
-      throw new Error(
-        errorData.message || 'Failed to upload JD'
-      );
+      // F-13: dich theo code va ngon ngu giao dien.
+      throw Object.assign(new Error(localizeError(errorData.code, errorData.message, getLanguage())), {
+        status: response.status,
+        code: errorData.code,
+        serverMessage: errorData.message,
+      });
     }
 
     const body = await response.json();
@@ -583,9 +588,11 @@ export const interviewApi = {
     const response = await authenticatedFetch(`interviews/${sessionId}/transcribe`, { method: 'POST', body: form });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw Object.assign(new Error(payload.message || 'Không chuyển được giọng nói thành chữ'), {
+      // F-13: giu serverMessage + code de useVoiceAnswer dich theo ngon ngu cua phong phong van.
+      throw Object.assign(new Error(localizeError(payload.code, payload.message, getLanguage())), {
         status: response.status,
         code: payload.code,
+        serverMessage: payload.message,
       });
     }
     return payload.data as TranscribeResult;

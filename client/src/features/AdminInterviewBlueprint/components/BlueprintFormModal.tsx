@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import type { BlueprintFormValues, InterviewBlueprint } from '../types';
 import { difficultyMatrixTotal, emptyBlueprintForm, toBlueprintForm } from '../types';
 import type { RoleLevelOption } from '../hooks/useRoleLevelOptions';
+import { useT } from '../../../i18n/translate';
 
 interface BlueprintFormModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useT();
   const [values, setValues] = useState<BlueprintFormValues>(() => (item ? toBlueprintForm(item) : emptyBlueprintForm()));
 
   if (!isOpen) return null;
@@ -39,11 +41,11 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-surface rounded-lg shadow-xl w-full max-w-xl mx-4 p-6">
-        <h2 className="text-lg font-bold text-fg mb-4">{item ? `Sửa Blueprint "${item.name}"` : 'Tạo Blueprint mới'}</h2>
+        <h2 className="text-lg font-bold text-fg mb-4">{item ? t('admin.bp.editTitle', { name: item.name }) : t('admin.bp.createTitle')}</h2>
 
         <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Tên Blueprint</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.bp.name')}</label>
             <input
               className={inputClass}
               value={values.name}
@@ -52,13 +54,13 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-fg-muted">Role</label>
+              <label className="text-xs font-semibold text-fg-muted">{t('admin.role')}</label>
               <select
                 className={inputClass}
                 value={values.roleId}
                 onChange={(e) => setValues((v) => ({ ...v, roleId: e.target.value }))}
               >
-                <option value="">— Chọn role —</option>
+                <option value="">{t('admin.pickRole')}</option>
                 {roles.map((role) => (
                   <option key={role._id} value={role._id}>
                     {role.name}
@@ -67,13 +69,13 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-fg-muted">Level</label>
+              <label className="text-xs font-semibold text-fg-muted">{t('admin.level')}</label>
               <select
                 className={inputClass}
                 value={values.levelId}
                 onChange={(e) => setValues((v) => ({ ...v, levelId: e.target.value }))}
               >
-                <option value="">— Chọn level —</option>
+                <option value="">{t('admin.pickLevel')}</option>
                 {levels.map((level) => (
                   <option key={level._id} value={level._id}>
                     {level.name}
@@ -84,7 +86,7 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-fg-muted">Tổng số câu hỏi / phiên</label>
+            <label className="text-xs font-semibold text-fg-muted">{t('admin.bp.questionCount')}</label>
             <input
               type="number"
               min={1}
@@ -96,13 +98,13 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
 
           <div>
             <label className="text-xs font-semibold text-fg-muted">
-              Phân phối độ khó (mục tiêu, tổng phải bằng số câu hỏi — hiện tại: {total}/{values.questionCount}
-              {matrixMismatch && <span className="text-red-600"> — không khớp</span>})
+              {t('admin.bp.difficulty', { total, count: values.questionCount })}
+              {matrixMismatch && <span className="text-red-600"> {t('admin.bp.mismatch')}</span>})
             </label>
             <div className="grid grid-cols-5 gap-2 mt-1">
               {([1, 2, 3, 4, 5] as const).map((tier) => (
                 <div key={tier}>
-                  <span className="text-[10px] text-fg-subtle">Bậc {tier}</span>
+                  <span className="text-[10px] text-fg-subtle">{t('admin.bp.tier', { tier })}</span>
                   <input
                     type="number"
                     min={0}
@@ -117,7 +119,7 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-fg-muted">Độ phủ tech tối thiểu (0-1)</label>
+              <label className="text-xs font-semibold text-fg-muted">{t('admin.bp.minTechCoverage')}</label>
               <input
                 type="number"
                 step={0.05}
@@ -129,7 +131,7 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-fg-muted">Cooldown tái lặp (phiên)</label>
+              <label className="text-xs font-semibold text-fg-muted">{t('admin.bp.cooldown')}</label>
               <input
                 type="number"
                 min={0}
@@ -139,7 +141,7 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-fg-muted">Ngân sách AI probe</label>
+              <label className="text-xs font-semibold text-fg-muted">{t('admin.bp.probeBudget')}</label>
               <input
                 type="number"
                 min={0}
@@ -156,14 +158,14 @@ export const BlueprintFormModal: React.FC<BlueprintFormModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-fg-muted border border-line rounded-md hover:bg-surface-2"
           >
-            Huỷ
+            {t('common.cancel')}
           </button>
           <button
             onClick={() => onSubmit(values)}
             disabled={isSubmitting || matrixMismatch || !values.roleId || !values.levelId}
             className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
           >
-            {isSubmitting ? 'Đang lưu...' : 'Lưu'}
+            {isSubmitting ? t('admin.saving') : t('common.save')}
           </button>
         </div>
       </div>

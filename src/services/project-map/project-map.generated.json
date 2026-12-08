@@ -2672,7 +2672,7 @@
               "does": "Tạo file Word một cột, dễ đọc với phần mềm lọc CV (ATS): tiêu đề rõ, gạch đầu dòng thật, không bảng / ảnh; rồi tải về.",
               "how": [
                 "Nạp thư viện `docx` lúc cần (import động) để không làm nặng các trang khác.",
-                "Ghép thông tin liên hệ + từng mục của bản nháp thành các đoạn văn, đóng gói thành Blob.",
+                "Ghép thông tin liên hệ + từng mục của bản nháp thành các đoạn văn, đóng gói thành Blob. Tiêu đề mục (Tóm tắt / Summary...) theo ngôn ngữ giao diện lúc bấm xuất.",
                 "`downloadBlob` tạo link tạm và bấm giùm để trình duyệt tải file."
               ]
             }
@@ -7504,7 +7504,7 @@
                   "symbols": [
                     "LAYER_STYLES"
                   ],
-                  "does": "Bảng tra cho từng tầng (trang, hook, route, service…): nhãn tiếng Việt, nơi nằm trong dự án, giải thích cho người mới, độ đậm vạch trái."
+                  "does": "Bảng tra cho từng tầng (trang, hook, route, service…): key từ điển của nhãn và lời giải thích cho người mới (VI/EN), nơi nằm trong dự án, độ đậm vạch trái."
                 }
               ],
               "file": "client/src/features/AdminProjectMap/MindMapCanvas.tsx",
@@ -8655,14 +8655,14 @@
     }
   ],
   "fileDescriptions": {
-    "client/src/auth/apiClient.ts": "HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}`; hàm login/register/google/logout/password/profile.",
+    "client/src/auth/apiClient.ts": "HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}` (message dịch theo code và ngôn ngữ giao diện, F-13); hàm login/register/google/logout/password/profile.",
     "client/src/auth/AuthBootstrap.tsx": "Khôi phục phiên khi tải trang (gọi refresh nếu tab đang có phiên; refresh token ở cookie HttpOnly).",
     "client/src/auth/authStore.ts": "Zustand store `useAuthStore` (user, bootstrapStatus) + `authBridge` cho code ngoài React.",
     "client/src/auth/googleIdentity.ts": "Tải script Google Identity Services và khởi tạo.",
     "client/src/auth/ProtectedRoute.tsx": "`ProtectedRoute` (kiểm tra đăng nhập + `allowedRoles`) và `GuestRoute`.",
-    "client/src/auth/schemas.ts": "Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu).",
+    "client/src/auth/schemas.ts": "Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu). Message là KEY từ điển (`validation.*`, F-13); nơi hiển thị dịch bằng `tKey()`.",
     "client/src/auth/session.ts": "Access token chỉ giữ trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript không đọc được. `sessionStorage` chỉ giữ CỜ \"tab này đang đăng nhập\" (key `ME_ai_session`) để biết khi tải lại trang có nên gọi /auth/refresh không; cờ không phải bí mật.",
-    "client/src/components/layout/Header.tsx": "Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất.",
+    "client/src/components/layout/Header.tsx": "Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất, nút chuyển ngôn ngữ VI/EN (F-13); chữ lấy từ từ điển i18n.",
     "client/src/features/AdminFitPolicy/FitPolicyEditor.tsx": "Màn hình sửa bộ trọng số chấm độ phù hợp (Fit policy).",
     "client/src/features/AdminFitPolicy/useAdminFitPolicy.ts": "Hook tải và lưu bộ trọng số Fit policy cho trang admin.",
     "client/src/features/AdminInterviewBlueprint/components/BlueprintFormModal.tsx": "Hộp thoại thêm/sửa blueprint phỏng vấn (số câu theo loại, độ khó).",
@@ -8673,7 +8673,7 @@
     "client/src/features/AdminMetrics/useAdminMetrics.ts": "Hook tải số liệu thống kê cho trang admin theo khoảng ngày.",
     "client/src/features/AdminProjectMap/DetailPopup.tsx": "Khung popup nổi (không chặn sơ đồ phía sau) chứa chi tiết của ô đang chọn trên sơ đồ luồng: kéo thả bằng thanh tiêu đề để dời đi chỗ khác (không kéo ra khỏi màn hình), nút × hoặc phím Esc để đóng.",
     "client/src/features/AdminProjectMap/FeatureSidebar.tsx": "Cột trái của trang sơ đồ: ô tìm kiếm (tên bước, file, hàm, endpoint) và danh sách chức năng chia theo nhóm Người dùng / Phỏng vấn / Quản trị / Hệ thống.",
-    "client/src/features/AdminProjectMap/layerStyles.ts": "Nhãn tiếng Việt, giải thích cho người mới (\"tầng này là gì\") và kiểu (lớp Tailwind tĩnh, chỉ đen - trắng - xám) cho từng tầng kiến trúc trên sơ đồ luồng: độ đậm của vạch trái giảm dần từ giao diện → API → xử lý → dữ liệu.",
+    "client/src/features/AdminProjectMap/layerStyles.ts": "Nhãn (key từ điển VI/EN), giải thích cho người mới (\"tầng này là gì\") và kiểu (lớp Tailwind tĩnh, chỉ đen - trắng - xám) cho từng tầng kiến trúc trên sơ đồ luồng: độ đậm của vạch trái giảm dần từ giao diện → API → xử lý → dữ liệu.",
     "client/src/features/AdminProjectMap/layoutTree.ts": "Tính toạ độ cho sơ đồ mind-map nằm ngang (gốc bên trái, nhánh con bên phải, cha căn giữa theo các con) và đường cong nối các ô. Hàm thuần, chỉ tính cho các nhánh đang mở.",
     "client/src/features/AdminProjectMap/MindMapCanvas.tsx": "Vẽ sơ đồ mind-map của một chức năng (đen - trắng): ô chữ nhật theo tầng, đường cong nối cha → con, nút mở / thu gọn nhánh có hiệu ứng (ô mới trượt ra, ô bị thu gọn mờ dần về ô cha, ô còn lại và đường nối di chuyển mượt), kéo nền để di chuyển, phóng to / thu nhỏ, tự cuộn tới ô được chọn.",
     "client/src/features/AdminProjectMap/NodeDetailPanel.tsx": "Nội dung chi tiết của ô đang chọn trên sơ đồ (hiện trong popup kéo thả DetailPopup), viết cho người mới vào dự án: tầng này là gì, bước này làm gì, làm như thế nào (các ý đánh số), lưu ý, rồi đến file (sao chép được), hàm xử lý, endpoint, tác dụng của file (lấy từ dòng \"Tác dụng\") và các bước tiếp theo. Ô gốc: tóm tắt + cách đọc sơ đồ.",
@@ -8711,7 +8711,7 @@
     "client/src/features/FitReport/FitReportView.tsx": "Hiển thị toàn bộ báo cáo độ phù hợp CV ↔ JD (điểm, yêu cầu đạt/thiếu, lỗ hổng, gợi ý).",
     "client/src/features/FitReport/fitSummary.ts": "Gom yêu cầu JD thành nhóm hiển thị, chọn tối đa 3 gap nên sửa trước.",
     "client/src/features/FitReport/useFitReport.ts": "Hook tải báo cáo độ phù hợp và xử lý xác nhận kỹ năng.",
-    "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX) hoặc chọn file đã lưu.",
+    "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
     "client/src/features/Intake/ExtractionReview.tsx": "Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.",
     "client/src/features/Intake/InterviewInsightsPanel.tsx": "Khối gợi ý phỏng vấn rút ra từ JD và CV (điểm cần chú ý).",
     "client/src/features/Intake/ParseQualityBanner.tsx": "Thông báo khi file JD/CV khó đọc (không có lớp chữ, bố cục phức tạp, ...).",

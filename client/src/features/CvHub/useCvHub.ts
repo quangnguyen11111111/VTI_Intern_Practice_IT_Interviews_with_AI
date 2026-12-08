@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';
+import { describeError } from '../../i18n/errorMessages';
 import type { CandidateProfile, TailoredCvListItem } from '../../types/intake';
 
 export const useCvHub = () => {
@@ -28,7 +29,7 @@ export const useCvHub = () => {
       const [data] = await Promise.all([intakeApi.listCandidateProfiles(), loadTailored()]);
       setProfiles(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách CV đã lưu.');
+      setError(describeError(err, 'cvHub.error.load'));
     } finally {
       setIsLoading(false);
     }
@@ -47,7 +48,7 @@ export const useCvHub = () => {
         await intakeApi.createCandidateProfile({ file });
         await load();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể tải lên CV.');
+        setError(describeError(err, 'cvHub.error.upload'));
       } finally {
         setIsUploading(false);
       }
@@ -63,7 +64,7 @@ export const useCvHub = () => {
         await intakeApi.createCandidateProfile({ text });
         await load();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể xử lý nội dung CV.');
+        setError(describeError(err, 'cvHub.error.process'));
       } finally {
         setIsUploading(false);
       }
@@ -80,7 +81,7 @@ export const useCvHub = () => {
         // Deleting a profile cascades to its fit assessments and their tailored CVs.
         await loadTailored();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể xóa CV.');
+        setError(describeError(err, 'cvHub.error.delete'));
       } finally {
         setIsDeleting(null);
       }

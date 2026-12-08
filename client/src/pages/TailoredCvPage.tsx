@@ -1,7 +1,7 @@
 // Tác dụng: Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv).
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FIT_BAND_LABEL } from '../types/intake';
+import { FIT_BAND_LABEL_KEY } from '../types/intake';
 import type { CvContactInfo, TailoredCvInsert } from '../types/intake';
 import { useTailoredCv } from '../features/TailoredCv/useTailoredCv';
 import type { SaveStatus } from '../features/TailoredCv/useTailoredCv';
@@ -10,13 +10,15 @@ import { CvPreview } from '../features/TailoredCv/CvPreview';
 import { SuggestionList } from '../features/TailoredCv/SuggestionList';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
+import { useT, type MessageKey } from '../i18n/translate';
+import { describeError } from '../i18n/errorMessages';
 
-const SAVE_LABEL: Record<SaveStatus, string> = {
-  idle: 'Bản nháp chưa lưu',
-  dirty: 'Đang chờ lưu...',
-  saving: 'Đang lưu...',
-  saved: 'Đã lưu',
-  error: 'Lưu thất bại',
+const SAVE_LABEL_KEY: Record<SaveStatus, MessageKey> = {
+  idle: 'cv.save.idle',
+  dirty: 'cv.save.dirty',
+  saving: 'cv.save.saving',
+  saved: 'cv.save.saved',
+  error: 'cv.save.error',
 };
 
 // Only the CV document is printed when the user picks "Tải PDF".
@@ -28,17 +30,18 @@ const PRINT_CSS = `
   #cv-print { position: absolute; left: 0; top: 0; width: 100%; }
 }`;
 
-const CONTACT_FIELDS: Array<{ key: keyof CvContactInfo; label: string; placeholder: string }> = [
-  { key: 'fullName', label: 'Họ và tên', placeholder: 'Nguyễn Văn A' },
-  { key: 'email', label: 'Email', placeholder: 'ban@email.com' },
-  { key: 'phone', label: 'Số điện thoại', placeholder: '09xx xxx xxx' },
-  { key: 'location', label: 'Địa chỉ', placeholder: 'Hà Nội' },
-  { key: 'links', label: 'GitHub / LinkedIn / Portfolio', placeholder: 'github.com/ten-ban' },
+const CONTACT_FIELDS: Array<{ key: keyof CvContactInfo; labelKey: MessageKey; placeholderKey: MessageKey }> = [
+  { key: 'fullName', labelKey: 'cv.contact.fullName', placeholderKey: 'cv.contact.fullNamePlaceholder' },
+  { key: 'email', labelKey: 'cv.contact.email', placeholderKey: 'cv.contact.emailPlaceholder' },
+  { key: 'phone', labelKey: 'cv.contact.phone', placeholderKey: 'cv.contact.phonePlaceholder' },
+  { key: 'location', labelKey: 'cv.contact.location', placeholderKey: 'cv.contact.locationPlaceholder' },
+  { key: 'links', labelKey: 'cv.contact.links', placeholderKey: 'cv.contact.linksPlaceholder' },
 ];
 
 export const TailoredCvPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const cv = useTailoredCv(id);
+  const { t, tRich, lang } = useT();
   const [highlightKey, setHighlightKey] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export const TailoredCvPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
-        <p className="text-fg-muted font-medium mt-4">Đang dựng bản CV theo JD...</p>
+        <p className="text-fg-muted font-medium mt-4">{t('cv.page.loading')}</p>
       </div>
     );
   }
@@ -55,7 +58,7 @@ export const TailoredCvPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto py-16 px-4">
         <div className="p-5 bg-red-500/15 border border-red-400/40 rounded-2xl text-red-700 font-medium text-center">
-          {cv.error ?? 'Không tìm thấy báo cáo.'}
+          {cv.error ?? t('cv.page.notFound')}
         </div>
       </div>
     );
@@ -78,7 +81,7 @@ export const TailoredCvPage: React.FC = () => {
 
   const confirmExport = () =>
     placeholders.length === 0 ||
-    window.confirm(`CV còn ${placeholders.length} chỗ chưa điền (${placeholders.slice(0, 3).join(', ')}...). Vẫn xuất file?`);
+    window.confirm(t('cv.page.confirmExport', { count: placeholders.length, list: placeholders.slice(0, 3).join(', ') }));
 
   const exportDocx = async () => {
     if (!confirmExport()) return;
@@ -86,9 +89,9 @@ export const TailoredCvPage: React.FC = () => {
     setExportError(null);
     try {
       await cv.saveNow();
-      downloadBlob(await buildCvDocx(draft, cv.contact), cvFileName(cv.contact, cv.jobTitle, 'docx'));
+      downloadBlob(await buildCvDocx(draft, cv.contact, lang), cvFileName(cv.contact, cv.jobTitle, 'docx'));
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Không thể tạo file DOCX.');
+      setExportError(describeError(err, 'cv.page.docxFailed'));
     } finally {
       setIsExporting(false);
     }
@@ -110,39 +113,39 @@ export const TailoredCvPage: React.FC = () => {
 
       <nav className="flex mb-4 text-sm font-medium text-fg-muted" aria-label="Breadcrumb">
         <Link to="/cv" className="hover:text-primary-600">
-          CV của tôi
+          {t('cv.page.breadcrumbMyCv')}
         </Link>
         <span className="mx-2 text-fg-subtle">/</span>
         <Link to={`/fit/${id}`} className="hover:text-primary-600">
-          Báo cáo độ phù hợp
+          {t('cv.page.breadcrumbFit')}
         </Link>
         <span className="mx-2 text-fg-subtle">/</span>
-        <span className="text-fg-soft font-semibold">CV theo JD</span>
+        <span className="text-fg-soft font-semibold">{t('cv.page.breadcrumbTailored')}</span>
       </nav>
 
       {/* Thanh điểm + xuất file */}
       <header className="sticky top-16 z-20 mb-6 p-4 sm:p-5 rounded-3xl border border-line bg-surface/95 backdrop-blur shadow-sm flex flex-col lg:flex-row lg:items-center gap-4">
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-fg truncate">CV theo JD: {cv.jobTitle}</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-fg truncate">{t('cv.page.title', { jobTitle: cv.jobTitle })}</h1>
           <p className="text-xs text-fg-subtle">
-            {SAVE_LABEL[cv.saveStatus]} · Thông tin liên hệ chỉ lưu trên trình duyệt này
+            {t(SAVE_LABEL_KEY[cv.saveStatus])} · {t('cv.page.contactLocalOnly')}
           </p>
         </div>
         <div className="flex items-center gap-3" data-testid="tailored-score">
           <div className="text-center">
-            <p className="text-xs text-fg-subtle">CV gốc</p>
+            <p className="text-xs text-fg-subtle">{t('cv.page.baseScore')}</p>
             <p className="text-2xl font-extrabold text-fg-muted">{projection.baseScore}</p>
           </div>
           <span className="text-fg-subtle text-xl">→</span>
           <div className="text-center">
-            <p className="text-xs text-fg-subtle">CV này (ước tính)</p>
+            <p className="text-xs text-fg-subtle">{t('cv.page.projectedScore')}</p>
             <p className={`text-2xl font-extrabold ${gain > 0 ? 'text-emerald-600' : 'text-fg'}`}>
               {projection.score}
               {gain > 0 && <span className="text-sm font-bold"> (+{gain})</span>}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary-500/15 text-primary-700">
-            {FIT_BAND_LABEL[projection.band].title}
+            {t(FIT_BAND_LABEL_KEY[projection.band])}
           </span>
         </div>
         <div className="flex gap-2">
@@ -152,14 +155,14 @@ export const TailoredCvPage: React.FC = () => {
             disabled={isExporting}
             className="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60"
           >
-            {isExporting ? 'Đang tạo...' : 'Tải DOCX'}
+            {isExporting ? t('cv.page.exporting') : t('cv.page.downloadDocx')}
           </button>
           <button
             type="button"
             onClick={() => void exportPdf()}
             className="px-4 py-2.5 rounded-xl text-sm font-bold text-primary-700 bg-primary-500/15 border border-primary-400/30 hover:bg-primary-500/25"
           >
-            Tải PDF
+            {t('cv.page.downloadPdf')}
           </button>
         </div>
       </header>
@@ -169,15 +172,16 @@ export const TailoredCvPage: React.FC = () => {
       )}
 
       <div className="mb-6 p-4 rounded-2xl border border-amber-400/40 bg-amber-500/10 text-sm text-amber-800">
-        Bản nháp được dựng từ dữ liệu đã phân tích trong CV của bạn. Hệ thống <strong>không lưu nội dung CV gốc</strong>, nên
-        phần <strong>Kinh nghiệm</strong> cần bạn dán lại các gạch đầu dòng hoặc dùng gợi ý bên trái. Điểm chỉ tăng khi câu do bạn
-        viết thật sự thể hiện yêu cầu của JD.
+        {tRich('cv.page.notice', {
+          noStore: <strong>{t('cv.page.noticeNoStore')}</strong>,
+          experience: <strong>{t('cv.page.noticeExperience')}</strong>,
+        })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 print:hidden">
         <aside className="space-y-6 lg:sticky lg:top-56 lg:self-start lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto pr-1">
           <section className="space-y-3">
-            <h2 className="font-bold text-fg">Gợi ý theo JD ({cv.inserts.length})</h2>
+            <h2 className="font-bold text-fg">{t('cv.page.suggestions', { count: cv.inserts.length })}</h2>
             <SuggestionList
               inserts={cv.inserts}
               draft={draft}
@@ -191,14 +195,14 @@ export const TailoredCvPage: React.FC = () => {
           </section>
 
           <section className="p-4 rounded-2xl border border-line bg-surface space-y-2">
-            <h2 className="font-bold text-fg">Thông tin liên hệ (chỉ dùng khi xuất file)</h2>
+            <h2 className="font-bold text-fg">{t('cv.page.contactTitle')}</h2>
             {CONTACT_FIELDS.map((field) => (
               <label key={field.key} className="block">
-                <span className="text-xs font-semibold text-fg-muted">{field.label}</span>
+                <span className="text-xs font-semibold text-fg-muted">{t(field.labelKey)}</span>
                 <input
                   value={cv.contact[field.key]}
                   onChange={(e) => cv.setContact({ ...cv.contact, [field.key]: e.target.value })}
-                  placeholder={field.placeholder}
+                  placeholder={t(field.placeholderKey)}
                   className="mt-0.5 w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/25"
                 />
               </label>
@@ -209,7 +213,7 @@ export const TailoredCvPage: React.FC = () => {
         <main className="p-5 sm:p-6 rounded-3xl border border-line bg-surface/80">
           {placeholders.length > 0 && (
             <p className="mb-4 text-sm text-primary-700">
-              Còn {placeholders.length} chỗ cần điền: {placeholders.slice(0, 4).join(', ')}
+              {t('cv.page.placeholdersLeft', { count: placeholders.length, list: placeholders.slice(0, 4).join(', ') })}
               {placeholders.length > 4 ? '...' : ''}
             </p>
           )}

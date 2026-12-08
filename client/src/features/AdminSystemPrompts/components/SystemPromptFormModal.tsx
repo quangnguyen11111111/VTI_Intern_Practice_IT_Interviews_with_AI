@@ -1,6 +1,7 @@
 // Tác dụng: Hộp thoại tạo/sửa system prompt cho AI.
 import React, { useState, useEffect } from 'react';
 import type { SystemPrompt, CreateSystemPromptDto, PromptType, PromptLanguage } from '../types';
+import { useT } from '../../../i18n/translate';
 
 interface SystemPromptFormModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
   initialData,
   isSubmitting
 }) => {
+  const { t } = useT();
   const [formData, setFormData] = useState<CreateSystemPromptDto>({
     promptKey: '',
     type: 'GENERATION',
@@ -57,7 +59,9 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
       <div className="bg-surface rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
         <div className="p-6 border-b border-line flex justify-between items-center">
           <h2 className="text-xl font-semibold text-fg">
-            {initialData ? `Edit Prompt: ${initialData.promptKey} (v${initialData.version})` : 'Create New Draft'}
+            {initialData
+              ? t('admin.prompts.editTitle', { key: initialData.promptKey, version: initialData.version })
+              : t('admin.prompts.createTitle')}
           </h2>
           <button 
             onClick={onClose}
@@ -71,7 +75,7 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
           <form id="prompt-form" onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-fg-soft mb-1">Prompt Key *</label>
+                <label className="text-sm font-medium text-fg-soft mb-1">{t('admin.prompts.keyLabel')}</label>
                 <input
                   type="text"
                   required
@@ -79,12 +83,12 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
                   value={formData.promptKey}
                   onChange={(e) => setFormData({...formData, promptKey: e.target.value})}
                   className={`border border-line-strong rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${initialData ? 'bg-surface-3 text-fg-muted cursor-not-allowed' : ''}`}
-                  placeholder="e.g. DEFAULT_GENERATION_PROMPT"
+                  placeholder={t('admin.prompts.keyPlaceholder')}
                 />
               </div>
 
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-fg-soft mb-1">Type *</label>
+                <label className="text-sm font-medium text-fg-soft mb-1">{t('admin.prompts.typeLabel')}</label>
                 <select
                   required
                   disabled={!!initialData}
@@ -99,7 +103,7 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
               </div>
 
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-fg-soft mb-1">Language *</label>
+                <label className="text-sm font-medium text-fg-soft mb-1">{t('admin.prompts.languageLabel')}</label>
                 <select
                   required
                   disabled={!!initialData}
@@ -107,23 +111,23 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
                   onChange={(e) => setFormData({...formData, language: e.target.value as PromptLanguage})}
                   className={`border border-line-strong rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${initialData ? 'bg-surface-3 text-fg-muted cursor-not-allowed' : ''}`}
                 >
-                  <option value="EN">English (EN)</option>
-                  <option value="VI">Vietnamese (VI)</option>
+                  <option value="EN">{t('admin.prompts.langEn')}</option>
+                  <option value="VI">{t('admin.prompts.langVi')}</option>
                 </select>
               </div>
             </div>
 
             <div className="flex flex-col h-96">
               <label className="text-sm font-medium text-fg-soft mb-1 flex justify-between">
-                <span>Content (Prompt Template) *</span>
-                <span className="text-xs text-fg-muted">Use {'{{variable}}'} for dynamic data</span>
+                <span>{t('admin.prompts.contentLabel')}</span>
+                <span className="text-xs text-fg-muted">{t('admin.prompts.variableHint', { example: '{{variable}}' })}</span>
               </label>
               <textarea
                 required
                 value={formData.content}
                 onChange={(e) => setFormData({...formData, content: e.target.value})}
                 className="w-full h-full p-4 border border-line-strong rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary-500 bg-surface-2"
-                placeholder="Enter prompt content here..."
+                placeholder={t('admin.prompts.contentPlaceholder')}
               ></textarea>
             </div>
           </form>
@@ -135,7 +139,7 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 border border-line-strong rounded-md text-sm font-medium text-fg-soft hover:bg-surface-3 transition-colors"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -143,7 +147,7 @@ export const SystemPromptFormModal: React.FC<SystemPromptFormModalProps> = ({
             disabled={isSubmitting}
             className="px-4 py-2 bg-primary-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:bg-primary-400 transition-colors shadow-sm"
           >
-            {isSubmitting ? 'Saving Draft...' : 'Save Draft'}
+            {isSubmitting ? t('admin.prompts.savingDraft') : t('admin.prompts.saveDraft')}
           </button>
         </div>
       </div>

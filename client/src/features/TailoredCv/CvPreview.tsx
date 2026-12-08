@@ -2,6 +2,7 @@
 import React from 'react';
 import type { CvContactInfo, TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { cleanLines, contactLine } from './draftOps';
+import { useT } from '../../i18n/translate';
 
 interface CvPreviewProps {
   draft: TailoredCvDraft;
@@ -16,27 +17,28 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 );
 
 const Entries: React.FC<{ title: string; entries: TailoredCvEntry[] }> = ({ title, entries }) => {
+  const { t } = useT();
   const visible = entries.filter((e) => e.title.trim() || cleanLines(e.bullets).length);
   if (!visible.length) return null;
   return (
-    <Section title={title}>
-      {visible.map((entry, index) => (
-        <div key={`${entry.title}-${index}`} className="mb-2 break-inside-avoid">
-          <p className="font-bold text-[12.5px]">
-            {[entry.title, entry.subtitle].filter((v) => v.trim()).join(' — ')}
-            {entry.period.trim() && <span className="font-normal"> ({entry.period})</span>}
-          </p>
-          {cleanLines(entry.technologies).length > 0 && (
-            <p className="italic text-[11.5px]">Công nghệ: {cleanLines(entry.technologies).join(', ')}</p>
-          )}
-          <ul className="list-disc pl-5 text-[12px]">
-            {cleanLines(entry.bullets).map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </Section>
+      <Section title={title}>
+        {visible.map((entry, index) => (
+          <div key={`${entry.title}-${index}`} className="mb-2 break-inside-avoid">
+            <p className="font-bold text-[12.5px]">
+              {[entry.title, entry.subtitle].filter((v) => v.trim()).join(' — ')}
+              {entry.period.trim() && <span className="font-normal"> ({entry.period})</span>}
+            </p>
+            {cleanLines(entry.technologies).length > 0 && (
+              <p className="italic text-[11.5px]">{t('cv.technologiesLine', { list: cleanLines(entry.technologies).join(', ') })}</p>
+            )}
+            <ul className="list-disc pl-5 text-[12px]">
+              {cleanLines(entry.bullets).map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </Section>
   );
 };
 
@@ -52,28 +54,31 @@ const ListSection: React.FC<{ title: string; values: string[] }> = ({ title, val
   ) : null;
 
 /** Print layout of the CV (A4, one column, black on white) — what "Tải PDF" prints. */
-export const CvPreview: React.FC<CvPreviewProps> = ({ draft, contact }) => (
-  <article className="bg-white text-black font-sans leading-snug">
-    <header className="text-center">
-      <h1 className="text-2xl font-bold">{contact.fullName.trim() || 'Họ và tên'}</h1>
-      {draft.headline.trim() && <p className="text-[14px]">{draft.headline}</p>}
-      {contactLine(contact) && <p className="text-[11.5px] mt-0.5">{contactLine(contact)}</p>}
-    </header>
-    {draft.summary.trim() && (
-      <Section title="Tóm tắt">
-        <p className="text-[12px]">{draft.summary}</p>
-      </Section>
-    )}
-    {cleanLines(draft.skills).length > 0 && (
-      <Section title="Kỹ năng">
-        <p className="text-[12px]">{cleanLines(draft.skills).join(', ')}</p>
-      </Section>
-    )}
-    <Entries title="Kinh nghiệm làm việc" entries={draft.experiences} />
-    <Entries title="Dự án" entries={draft.projects} />
-    <ListSection title="Thành tích nổi bật" values={draft.achievements} />
-    <ListSection title="Học vấn" values={draft.educations} />
-    <ListSection title="Chứng chỉ" values={draft.certifications} />
-    <ListSection title="Ngoại ngữ" values={draft.languages} />
-  </article>
-);
+export const CvPreview: React.FC<CvPreviewProps> = ({ draft, contact }) => {
+  const { t } = useT();
+  return (
+    <article className="bg-white text-black font-sans leading-snug">
+      <header className="text-center">
+        <h1 className="text-2xl font-bold">{contact.fullName.trim() || t('cv.fullNamePlaceholder')}</h1>
+        {draft.headline.trim() && <p className="text-[14px]">{draft.headline}</p>}
+        {contactLine(contact) && <p className="text-[11.5px] mt-0.5">{contactLine(contact)}</p>}
+      </header>
+      {draft.summary.trim() && (
+        <Section title={t('cv.section.summary')}>
+          <p className="text-[12px]">{draft.summary}</p>
+        </Section>
+      )}
+      {cleanLines(draft.skills).length > 0 && (
+        <Section title={t('cv.section.skills')}>
+          <p className="text-[12px]">{cleanLines(draft.skills).join(', ')}</p>
+        </Section>
+      )}
+      <Entries title={t('cv.section.experiences')} entries={draft.experiences} />
+      <Entries title={t('cv.section.projects')} entries={draft.projects} />
+      <ListSection title={t('cv.section.achievements')} values={draft.achievements} />
+      <ListSection title={t('cv.section.educations')} values={draft.educations} />
+      <ListSection title={t('cv.section.certifications')} values={draft.certifications} />
+      <ListSection title={t('cv.section.languages')} values={draft.languages} />
+    </article>
+  );
+};

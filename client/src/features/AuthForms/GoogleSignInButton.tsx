@@ -4,6 +4,8 @@ import type { AuthResponse, ApiError } from '../../auth/types';
 import { toApiError } from '../../auth/types';
 import { googleLogin } from '../../auth/apiClient';
 import { initializeGoogleIdentity } from '../../auth/googleIdentity';
+import { translate, useT } from '../../i18n/translate';
+import { getLanguage } from '../../i18n/languageStore';
 
 export interface GoogleSignInButtonProps {
   onSuccess?: (authResponse: AuthResponse) => void;
@@ -43,6 +45,7 @@ export function GoogleSignInButton({
   disabled = false,
   className = '',
 }: GoogleSignInButtonProps) {
+  const { t } = useT();
   const [isLoading, setIsLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [isGisRendered, setIsGisRendered] = useState(false);
@@ -56,13 +59,13 @@ export function GoogleSignInButton({
   }, [onError, onSuccess]);
 
   const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim();
-  const buttonText = mode === 'signup' ? 'Đăng ký bằng Google' : 'Đăng nhập bằng Google';
+  const buttonText = mode === 'signup' ? t('auth.google.signup') : t('auth.google.signin');
 
   const handleCredential = useCallback(
     async (credential: string) => {
       if (!credential) {
         const error: ApiError = {
-          message: 'Không nhận được thông tin xác thực từ Google',
+          message: translate(getLanguage(), 'auth.google.noCredential'),
           status: 400,
         };
         setLocalError(error.message);
@@ -163,7 +166,7 @@ export function GoogleSignInButton({
           disabled
           aria-disabled="true"
           aria-label={buttonText}
-          title="Tính năng đăng nhập Google chưa được cấu hình"
+          title={t('auth.google.notConfigured')}
           className="w-full flex items-center justify-center gap-3 rounded-xl border border-line bg-surface-3 px-4 py-3 text-sm font-semibold text-fg-subtle cursor-not-allowed opacity-60 shadow-sm"
         >
           <GoogleIcon />
@@ -193,7 +196,7 @@ export function GoogleSignInButton({
             }`}
           >
             <GoogleIcon />
-            <span>{isLoading ? 'Đang xử lý…' : buttonText}</span>
+            <span>{isLoading ? t('auth.processing') : buttonText}</span>
           </button>
         )}
       </div>

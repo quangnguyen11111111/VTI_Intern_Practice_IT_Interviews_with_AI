@@ -1,6 +1,7 @@
 // Tác dụng: Hook tạo / kích hoạt / sửa system prompt.
 import { useState } from 'react';
 import { adminSystemPromptApi } from '../../../services/api/adminSystemPromptApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { CreateSystemPromptDto, SystemPrompt } from '../types';
 
 export const usePromptMutations = () => {
@@ -14,7 +15,7 @@ export const usePromptMutations = () => {
       const result = await adminSystemPromptApi.createDraft(payload);
       return result;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create draft');
+      setError(describeError(err, 'admin.prompts.error.create'));
       return null;
     } finally {
       setIsMutating(false);
@@ -28,7 +29,7 @@ export const usePromptMutations = () => {
       const result = await adminSystemPromptApi.publishPrompt(id);
       return result;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to publish prompt');
+      setError(describeError(err, 'admin.prompts.error.publish'));
       return null;
     } finally {
       setIsMutating(false);
@@ -42,7 +43,7 @@ export const usePromptMutations = () => {
       const result = await adminSystemPromptApi.rollbackPrompt(id);
       return result;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to rollback prompt');
+      setError(describeError(err, 'admin.prompts.error.rollback'));
       return null;
     } finally {
       setIsMutating(false);

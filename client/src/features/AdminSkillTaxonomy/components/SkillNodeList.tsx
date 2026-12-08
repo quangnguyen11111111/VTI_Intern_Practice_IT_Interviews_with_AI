@@ -1,6 +1,7 @@
 // Tác dụng: Danh sách kỹ năng trong cây kỹ năng.
 import React from 'react';
 import type { SkillNode } from '../types';
+import { useT } from '../../../i18n/translate';
 
 interface SkillNodeListProps {
   skillNodes: SkillNode[];
@@ -16,12 +17,13 @@ const statusBadge: Record<string, string> = {
 };
 
 export const SkillNodeList: React.FC<SkillNodeListProps> = ({ skillNodes, loading, onEdit, onApprove }) => {
+  const { t } = useT();
   if (loading) {
-    return <div className="py-10 text-center text-fg-muted">Đang tải danh sách SkillNode...</div>;
+    return <div className="py-10 text-center text-fg-muted">{t('admin.skills.loading')}</div>;
   }
 
   if (skillNodes.length === 0) {
-    return <div className="py-10 text-center text-fg-muted">Không có SkillNode phù hợp với bộ lọc.</div>;
+    return <div className="py-10 text-center text-fg-muted">{t('admin.skills.empty')}</div>;
   }
 
   return (
@@ -29,13 +31,13 @@ export const SkillNodeList: React.FC<SkillNodeListProps> = ({ skillNodes, loadin
       <table className="min-w-full divide-y divide-line text-sm">
         <thead className="bg-surface-2">
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Mã</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Tên</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Loại</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Alias</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Trạng thái</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Đề xuất</th>
-            <th className="px-4 py-3 text-right font-semibold text-fg-muted">Hành động</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.col.code')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.name')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.skills.col.kind')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.skills.col.alias')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.status')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.skills.col.proposed')}</th>
+            <th className="px-4 py-3 text-right font-semibold text-fg-muted">{t('admin.col.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -61,14 +63,14 @@ export const SkillNodeList: React.FC<SkillNodeListProps> = ({ skillNodes, loadin
                   onClick={() => onEdit(node)}
                   className="px-3 py-1.5 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
                 >
-                  Sửa alias
+                  {t('admin.skills.editAlias')}
                 </button>
                 {node.status === 'PENDING_REVIEW' && (
                   <button
                     onClick={() => onApprove(node)}
                     className="px-3 py-1.5 text-xs font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700"
                   >
-                    Duyệt
+                    {t('admin.skills.approve')}
                   </button>
                 )}
               </td>

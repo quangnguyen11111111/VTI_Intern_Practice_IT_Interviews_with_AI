@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';
 import type { FitAssessment, JobRequirementProfile } from '../../types/intake';
+import { describeError } from '../../i18n/errorMessages';
 
 export const useFitReport = (id: string | undefined) => {
   const [assessment, setAssessment] = useState<FitAssessment | null>(null);
@@ -20,7 +21,7 @@ export const useFitReport = (id: string | undefined) => {
       setAssessment(fetchedAssessment);
       setJobProfile(jobProfiles.find((item) => item._id === fetchedAssessment.jobProfileId) ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải báo cáo độ phù hợp.');
+      setError(describeError(err, 'fit.error.load'));
     } finally {
       setIsLoading(false);
     }
@@ -38,7 +39,7 @@ export const useFitReport = (id: string | undefined) => {
       const updated = await fitApi.acknowledge(assessment._id);
       setAssessment(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xác nhận báo cáo.');
+      setError(describeError(err, 'fit.error.acknowledge'));
     } finally {
       setIsAcknowledging(false);
     }

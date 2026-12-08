@@ -9,6 +9,7 @@ import {
 import type {
   AdminMetricsDateRange
 } from '../features/AdminMetrics/types';
+import { useT } from '../i18n/translate';
 
 const formatDateForInput = (value: string) => {
   const date = new Date(value);
@@ -37,6 +38,7 @@ const toEndExclusiveIso = (value: string) => {
 };
 
 export const AdminMetricsPage = () => {
+  const { t } = useT();
   const {
     dateRange,
     metrics,
@@ -65,14 +67,14 @@ export const AdminMetricsPage = () => {
   const handleApply = () => {
     if (!from || !to) {
       setValidationError(
-        'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.'
+        t('admin.metrics.error.dateMissing')
       );
       return;
     }
 
     if (from > to) {
       setValidationError(
-        'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.'
+        t('admin.metrics.error.dateOrder')
       );
       return;
     }
@@ -108,29 +110,29 @@ export const AdminMetricsPage = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </span>
-              Dashboard Thống Kê
+              {t('admin.metrics.title')}
             </h1>
-            <p className="mt-2 text-fg-muted font-medium">Tổng quan hệ thống và chỉ số hiệu suất AI</p>
+            <p className="mt-2 text-fg-muted font-medium">{t('admin.metrics.subtitle')}</p>
           </div>
           <div className="flex gap-3">
             <Link to="/admin/system-prompts" className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium shadow hover:bg-primary-700 transition">
-              Quản lý Prompts
+              {t('admin.nav.prompts')}
             </Link>
             <Link to="/admin/users" className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-lg font-medium shadow-sm hover:bg-primary-500/15 transition">
-              Quản lý Users
+              {t('admin.nav.users')}
             </Link>
             <Link to="/admin/skill-taxonomy" className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-lg font-medium shadow-sm hover:bg-primary-500/15 transition">
-              Taxonomy Kỹ Năng
+              {t('admin.nav.skillTaxonomy')}
             </Link>
             <Link to="/admin/taxonomy" className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-lg font-medium shadow-sm hover:bg-primary-500/15 transition">
-              Danh Mục Taxonomy
+              {t('admin.nav.catalog')}
             </Link>
             <button
               onClick={handleReload}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-surface px-5 py-2.5 text-sm font-semibold text-fg-soft shadow-sm ring-1 ring-inset ring-line hover:bg-surface-2 hover:text-primary-600 transition-all active:scale-95"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-              Tải lại
+              {t('admin.reload')}
             </button>
           </div>
         </div>
@@ -145,7 +147,7 @@ export const AdminMetricsPage = () => {
                   htmlFor="metrics-from"
                   className="mb-2 block text-sm font-bold text-fg-soft"
                 >
-                  From
+                  {t('admin.metrics.from')}
                 </label>
 
                 <input
@@ -164,7 +166,7 @@ export const AdminMetricsPage = () => {
                   htmlFor="metrics-to"
                   className="mb-2 block text-sm font-bold text-fg-soft"
                 >
-                  To
+                  {t('admin.metrics.to')}
                 </label>
 
                 <input
@@ -184,7 +186,7 @@ export const AdminMetricsPage = () => {
                 disabled={isLoading}
                 className="self-end rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Apply
+                {t('admin.apply')}
               </button>
             </div>
 
@@ -206,7 +208,7 @@ export const AdminMetricsPage = () => {
 
               {isLoading && !error && (
                 <div className="rounded-2xl border border-primary-400/30 bg-primary-500/15 px-4 py-3 text-sm font-semibold text-primary-700">
-                  Loading system metrics...
+                  {t('admin.metrics.loading')}
                 </div>
               )}
             </div>
@@ -216,7 +218,7 @@ export const AdminMetricsPage = () => {
             {!metrics && !isLoading ? (
               <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
                 <p className="text-sm font-semibold text-fg-muted">
-                  No metrics available for the selected period.
+                  {t('admin.metrics.empty')}
                 </p>
               </div>
             ) : (
@@ -225,32 +227,32 @@ export const AdminMetricsPage = () => {
                 <section>
                   <div className="mb-4">
                     <h2 className="text-xl font-extrabold text-fg">
-                      Users
+                      {t('admin.metrics.users')}
                     </h2>
 
                     <p className="mt-1 text-sm text-fg-muted">
-                      Current user account snapshot.
+                      {t('admin.metrics.usersHint')}
                     </p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
-                      label="Total Users"
+                      label={t('admin.metrics.totalUsers')}
                       value={metrics?.users.total ?? 0}
                     />
 
                     <MetricCard
-                      label="Active"
+                      label={t('admin.users.status.ACTIVE')}
                       value={metrics?.users.active ?? 0}
                     />
 
                     <MetricCard
-                      label="Locked"
+                      label={t('admin.users.status.LOCKED')}
                       value={metrics?.users.locked ?? 0}
                     />
 
                     <MetricCard
-                      label="Inactive"
+                      label={t('admin.users.status.INACTIVE')}
                       value={metrics?.users.inactive ?? 0}
                     />
                   </div>
@@ -260,17 +262,17 @@ export const AdminMetricsPage = () => {
                 <section>
                   <div className="mb-4">
                     <h2 className="text-xl font-extrabold text-fg">
-                      Interviews
+                      {t('admin.metrics.interviews')}
                     </h2>
 
                     <p className="mt-1 text-sm text-fg-muted">
-                      Interview sessions created in the selected period.
+                      {t('admin.metrics.interviewsHint')}
                     </p>
                   </div>
 
                   <div className="mb-4 rounded-2xl border border-line bg-surface-2 p-5">
                     <div className="text-sm font-bold text-fg-muted">
-                      Total Interviews
+                      {t('admin.metrics.totalInterviews')}
                     </div>
 
                     <div className="mt-2 text-3xl font-extrabold text-fg">
@@ -280,7 +282,7 @@ export const AdminMetricsPage = () => {
 
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <StatusCard
-                      label="Pending"
+                      label={t('status.PENDING')}
                       value={
                         metrics?.interviews.byStatus.PENDING ??
                         0
@@ -288,7 +290,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <StatusCard
-                      label="Generating"
+                      label={t('status.GENERATING')}
                       value={
                         metrics?.interviews.byStatus.GENERATING ??
                         0
@@ -296,7 +298,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <StatusCard
-                      label="In Progress"
+                      label={t('status.IN_PROGRESS')}
                       value={
                         metrics?.interviews.byStatus.IN_PROGRESS ??
                         0
@@ -304,7 +306,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <StatusCard
-                      label="Evaluating"
+                      label={t('status.EVALUATING')}
                       value={
                         metrics?.interviews.byStatus.EVALUATING ??
                         0
@@ -312,7 +314,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <StatusCard
-                      label="Completed"
+                      label={t('status.COMPLETED')}
                       value={
                         metrics?.interviews.byStatus.COMPLETED ??
                         0
@@ -320,7 +322,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <StatusCard
-                      label="Failed"
+                      label={t('status.FAILED')}
                       value={
                         metrics?.interviews.byStatus.FAILED ??
                         0
@@ -333,17 +335,17 @@ export const AdminMetricsPage = () => {
                 <section>
                   <div className="mb-4">
                     <h2 className="text-xl font-extrabold text-fg">
-                      AI Token Usage
+                      {t('admin.metrics.tokens')}
                     </h2>
 
                     <p className="mt-1 text-sm text-fg-muted">
-                      Token usage aggregated from interview sessions.
+                      {t('admin.metrics.tokensHint')}
                     </p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-3">
                     <MetricCard
-                      label="Prompt Tokens"
+                      label={t('admin.metrics.promptTokens')}
                       value={
                         metrics?.interviews.promptTokens ??
                         0
@@ -351,7 +353,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <MetricCard
-                      label="Candidate Tokens"
+                      label={t('admin.metrics.candidateTokens')}
                       value={
                         metrics?.interviews
                           .candidatesTokens ?? 0
@@ -359,7 +361,7 @@ export const AdminMetricsPage = () => {
                     />
 
                     <MetricCard
-                      label="Total Tokens"
+                      label={t('admin.metrics.totalTokens')}
                       value={
                         metrics?.interviews.totalTokens ??
                         0

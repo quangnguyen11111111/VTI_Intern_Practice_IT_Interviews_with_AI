@@ -6,6 +6,7 @@ import {
   type InterviewAnalyticsQuery
 } from '../../services/api/interviewApi';
 import type { AnalyticsFilters } from './types';
+import { describeError } from '../../i18n/errorMessages';
 
 const readFilters = (params: URLSearchParams): AnalyticsFilters => ({
   role: params.get('role') || undefined,
@@ -41,11 +42,7 @@ export const useInterviewAnalytics = () => {
       const result = await interviewApi.getAnalytics(query);
       setData(result);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải dữ liệu phân tích.'
-      );
+      setError(describeError(err, 'analytics.error.load'));
     } finally {
       setIsLoading(false);
     }

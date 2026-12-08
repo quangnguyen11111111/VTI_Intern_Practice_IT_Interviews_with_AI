@@ -1,6 +1,8 @@
 // Tác dụng: Hook tự lưu nháp câu trả lời vào sessionStorage.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';
+import { translate } from '../../../i18n/translate';
+import { getLanguage } from '../../../i18n/languageStore';
 import type { AnswerState } from '../types';
 
 
@@ -74,7 +76,7 @@ export const useAutosave = (
       } catch (err) {
         if (!abortController.signal.aborted) {
           console.error('Autosave failed:', err);
-          setSaveError('Saving failed, retrying...');
+          setSaveError(translate(getLanguage(), 'room.error.saveRetrying'));
           setIsSaving(false);
         }
       }
@@ -97,7 +99,7 @@ export const useAutosave = (
       return savedVersion;
     } catch (err) {
       console.error('Force save failed:', err);
-      setSaveError('Failed to save progress.');
+      setSaveError(translate(getLanguage(), 'room.error.saveFailed'));
       throw err;
     } finally {
       setIsSaving(false);

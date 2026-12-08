@@ -1,6 +1,7 @@
 // Tác dụng: Hook tải danh sách kỹ năng theo bộ lọc.
 import { useCallback, useState } from 'react';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { GetSkillNodesParams, SkillNode, SkillNodePagination } from '../types';
 
 export const useSkillNodes = () => {
@@ -17,7 +18,7 @@ export const useSkillNodes = () => {
       setSkillNodes(data.skillNodes);
       setPagination(data.pagination);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được danh sách SkillNode');
+      setError(describeError(err, 'admin.skills.error.load'));
     } finally {
       setLoading(false);
     }

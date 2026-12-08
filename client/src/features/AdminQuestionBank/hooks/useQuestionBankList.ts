@@ -1,6 +1,7 @@
 // Tác dụng: Hook tải danh sách câu hỏi theo bộ lọc và phân trang.
 import { useCallback, useState } from 'react';
 import { adminQuestionBankApi } from '../../../services/api/adminQuestionBankApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { GetQuestionBankParams, QuestionBankItem, QuestionBankPagination } from '../types';
 
 export const useQuestionBankList = () => {
@@ -17,7 +18,7 @@ export const useQuestionBankList = () => {
       setItems(result.items);
       setPagination(result.pagination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách câu hỏi.');
+      setError(describeError(err, 'admin.qb.error.load'));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,8 @@
 // Tác dụng: Các hàm gọi API backend cho tải / xem / sửa / xoá JD và CV.
 import { authenticatedFetch, request } from '../../auth/apiClient';
 import { skillRefId } from '../../types/intake';
+import { getLanguage } from '../../i18n/languageStore';
+import { localizeError } from '../../i18n/errorMessages';
 import type { CandidateProfile, IJobRequirement, ICandidateSkill, JobRequirementProfile } from '../../types/intake';
 
 const toFormData = (file: File, fieldName: string, label?: string): FormData => {
@@ -25,7 +27,12 @@ async function postMultipartOrJson<T>(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || 'Không thể xử lý tài liệu');
+    // F-13: dich theo code; giu code + serverMessage de man hinh khac dich lai neu can.
+    throw Object.assign(new Error(localizeError(errorData.code, errorData.message, getLanguage())), {
+      status: response.status,
+      code: errorData.code,
+      serverMessage: errorData.message,
+    });
   }
 
   const body = await response.json();

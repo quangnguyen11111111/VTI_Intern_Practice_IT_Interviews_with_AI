@@ -10,7 +10,7 @@
 |---|---|
 | [`DetailPopup.tsx`](DetailPopup.tsx) | Khung popup nổi (không chặn sơ đồ phía sau) chứa chi tiết của ô đang chọn trên sơ đồ luồng: kéo thả bằng thanh tiêu đề để dời đi chỗ khác (không kéo ra khỏi màn hình), nút × hoặc phím Esc để đóng. |
 | [`FeatureSidebar.tsx`](FeatureSidebar.tsx) | Cột trái của trang sơ đồ: ô tìm kiếm (tên bước, file, hàm, endpoint) và danh sách chức năng chia theo nhóm Người dùng / Phỏng vấn / Quản trị / Hệ thống. |
-| [`layerStyles.ts`](layerStyles.ts) | Nhãn tiếng Việt, giải thích cho người mới ("tầng này là gì") và kiểu (lớp Tailwind tĩnh, chỉ đen - trắng - xám) cho từng tầng kiến trúc trên sơ đồ luồng: độ đậm của vạch trái giảm dần từ giao diện → API → xử lý → dữ liệu. |
+| [`layerStyles.ts`](layerStyles.ts) | Nhãn (key từ điển VI/EN), giải thích cho người mới ("tầng này là gì") và kiểu (lớp Tailwind tĩnh, chỉ đen - trắng - xám) cho từng tầng kiến trúc trên sơ đồ luồng: độ đậm của vạch trái giảm dần từ giao diện → API → xử lý → dữ liệu. |
 | [`layoutTree.ts`](layoutTree.ts) | Tính toạ độ cho sơ đồ mind-map nằm ngang (gốc bên trái, nhánh con bên phải, cha căn giữa theo các con) và đường cong nối các ô. Hàm thuần, chỉ tính cho các nhánh đang mở. |
 | [`layoutTree.test.ts`](layoutTree.test.ts) | Kiểm thử hàm dàn trang mind-map: chỉ hiện nhánh đang mở, cha căn giữa theo con, cột theo độ sâu, đường nối cha → con. |
 | [`MindMapCanvas.tsx`](MindMapCanvas.tsx) | Vẽ sơ đồ mind-map của một chức năng (đen - trắng): ô chữ nhật theo tầng, đường cong nối cha → con, nút mở / thu gọn nhánh có hiệu ứng (ô mới trượt ra, ô bị thu gọn mờ dần về ô cha, ô còn lại và đường nối di chuyển mượt), kéo nền để di chuyển, phóng to / thu nhỏ, tự cuộn tới ô được chọn. |

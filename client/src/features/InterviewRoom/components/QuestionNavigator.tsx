@@ -1,5 +1,6 @@
 // Tác dụng: Danh sách số câu để chuyển nhanh giữa các câu (phòng phỏng vấn kiểu cũ).
 import React from 'react';
+import { useT } from '../../../i18n/translate';
 
 interface QuestionNavigatorProps {
   totalQuestions: number;
@@ -14,6 +15,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
   onSelectQuestion,
   answeredIndices
 }) => {
+  const { t } = useT();
   return (
     <div className="flex flex-wrap gap-2">
       {Array.from({ length: totalQuestions }).map((_, index) => {
@@ -35,7 +37,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
             key={index}
             onClick={() => onSelectQuestion(index)}
             className={baseClass}
-            aria-label={`Câu hỏi ${index + 1}`}
+            aria-label={t('room.exam.questionTitle', { number: index + 1 })}
           >
             {index + 1}
           </button>

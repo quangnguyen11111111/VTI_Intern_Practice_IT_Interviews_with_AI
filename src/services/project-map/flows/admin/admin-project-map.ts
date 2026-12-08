@@ -39,7 +39,7 @@ export const flow: FeatureFlowSpec = {
             }),
             component('Màu / nhãn theo tầng', 'features/AdminProjectMap/layerStyles.ts', {
               symbols: ['LAYER_STYLES'],
-              does: 'Bảng tra cho từng tầng (trang, hook, route, service…): nhãn tiếng Việt, nơi nằm trong dự án, giải thích cho người mới, độ đậm vạch trái.'
+              does: 'Bảng tra cho từng tầng (trang, hook, route, service…): key từ điển của nhãn và lời giải thích cho người mới (VI/EN), nơi nằm trong dự án, độ đậm vạch trái.'
             })
           ]
         }),

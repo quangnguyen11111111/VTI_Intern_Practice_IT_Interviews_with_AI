@@ -8,6 +8,8 @@ import type {
   JobRequirementProfile,
   NecessityLevel,
 } from '../../types/intake';
+import { getLanguage, type Lang } from '../../i18n/languageStore';
+import { translate, type MessageKey } from '../../i18n/translate';
 
 /** How a requirement reads to the candidate: a CV-writing problem is not the same as a real skill gap. */
 export type RequirementGroup = 'MET' | 'NOT_SHOWN' | 'MISSING' | 'INTERVIEW_CHECK';
@@ -20,11 +22,12 @@ export const GROUP_OF_STATUS: Record<FitBreakdownStatus, RequirementGroup> = {
   UNVERIFIABLE: 'INTERVIEW_CHECK',
 };
 
-export const GROUP_LABEL: Record<RequirementGroup, { label: string; icon: string; className: string }> = {
-  MET: { label: 'Đạt', icon: '✓', className: 'bg-emerald-500/15 text-emerald-700 border-emerald-400/40' },
-  NOT_SHOWN: { label: 'CV chưa thể hiện rõ', icon: '✎', className: 'bg-amber-500/15 text-amber-700 border-amber-400/40' },
-  MISSING: { label: 'Còn thiếu', icon: '!', className: 'bg-rose-500/15 text-rose-700 border-rose-400/40' },
-  INTERVIEW_CHECK: { label: 'Kiểm tra khi phỏng vấn', icon: '?', className: 'bg-surface-3 text-fg-muted border-line' },
+// F-13: labelKey la key tu dien, noi hien thi goi t(labelKey).
+export const GROUP_LABEL: Record<RequirementGroup, { labelKey: MessageKey; icon: string; className: string }> = {
+  MET: { labelKey: 'fit.group.MET', icon: '✓', className: 'bg-emerald-500/15 text-emerald-700 border-emerald-400/40' },
+  NOT_SHOWN: { labelKey: 'fit.group.NOT_SHOWN', icon: '✎', className: 'bg-amber-500/15 text-amber-700 border-amber-400/40' },
+  MISSING: { labelKey: 'fit.group.MISSING', icon: '!', className: 'bg-rose-500/15 text-rose-700 border-rose-400/40' },
+  INTERVIEW_CHECK: { labelKey: 'fit.group.INTERVIEW_CHECK', icon: '?', className: 'bg-surface-3 text-fg-muted border-line' },
 };
 
 export interface RequirementRow {
@@ -48,7 +51,11 @@ export interface FitSummary {
 const NECESSITY_RANK: Record<NecessityLevel, number> = { MUST: 0, NICE: 1, PLUS: 2 };
 const emptyCounts = (): Record<RequirementGroup, number> => ({ MET: 0, NOT_SHOWN: 0, MISSING: 0, INTERVIEW_CHECK: 0 });
 
-export function buildFitSummary(assessment: FitAssessment, jobProfile: JobRequirementProfile | null): FitSummary {
+export function buildFitSummary(
+  assessment: FitAssessment,
+  jobProfile: JobRequirementProfile | null,
+  lang: Lang = getLanguage()
+): FitSummary {
   const requirementById = new Map((jobProfile?.requirements ?? []).map((r) => [r.id, r]));
   const actionsByReq = new Map<string, IGapAction>();
   for (const a of assessment.gapActions ?? []) if (!actionsByReq.has(a.requirementId)) actionsByReq.set(a.requirementId, a);
@@ -75,13 +82,13 @@ export function buildFitSummary(assessment: FitAssessment, jobProfile: JobRequir
 
   const parts: string[] = [];
   if (must.verifiable === 0 || (must.NOT_SHOWN === 0 && must.MISSING === 0)) {
-    parts.push('CV của bạn đáp ứng các yêu cầu bắt buộc có thể kiểm chứng của JD này.');
+    parts.push(translate(lang, 'fit.verdict.allMet'));
   } else {
-    parts.push(`CV thể hiện rõ ${must.MET}/${must.verifiable} yêu cầu bắt buộc.`);
+    parts.push(translate(lang, 'fit.verdict.metOf', { met: must.MET, total: must.verifiable }));
     if (must.NOT_SHOWN > 0) {
-      parts.push(`${must.NOT_SHOWN} yêu cầu bạn có nhưng CV chưa thể hiện rõ — phần này sửa được ngay.`);
+      parts.push(translate(lang, 'fit.verdict.notShown', { count: must.NOT_SHOWN }));
     }
-    if (must.MISSING > 0) parts.push(`${must.MISSING} yêu cầu bạn còn thiếu, nên luyện thêm trước khi phỏng vấn.`);
+    if (must.MISSING > 0) parts.push(translate(lang, 'fit.verdict.missing', { count: must.MISSING }));
   }
 
   const seen = new Set<string>();

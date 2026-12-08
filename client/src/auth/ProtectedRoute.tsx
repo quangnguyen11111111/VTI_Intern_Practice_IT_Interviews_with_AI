@@ -3,8 +3,12 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { Role } from './types';
 import { useAuthStore } from './authStore';
 import { canAccess, roleLanding } from './routePolicy';
+import { useT } from '../i18n/translate';
 
-const BootstrapPending = () => <div role="status" aria-live="polite">Đang xác thực…</div>;
+const BootstrapPending = () => {
+  const { t } = useT();
+  return <div role="status" aria-live="polite">{t('auth.verifying')}</div>;
+};
 
 export function ProtectedRoute({ allowedRoles }: { allowedRoles: Role[] }) {
   const { user, bootstrapStatus } = useAuthStore();

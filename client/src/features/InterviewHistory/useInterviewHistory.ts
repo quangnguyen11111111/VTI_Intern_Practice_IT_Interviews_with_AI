@@ -7,6 +7,7 @@ import {
   type InterviewHistoryStatus,
 } from '../../services/api/interviewApi';
 import type { HistoryFilters } from './types';
+import { describeError } from '../../i18n/errorMessages';
 
 const DEFAULT_FILTERS: HistoryFilters = {
   page: 1,
@@ -169,11 +170,7 @@ export const useInterviewHistory = () => {
         if (cancelled) return;
 
         setResult(null);
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Không thể tải lịch sử phỏng vấn.',
-        );
+        setError(describeError(err, 'history.error.load'));
       })
       .finally(() => {
         if (!cancelled) {

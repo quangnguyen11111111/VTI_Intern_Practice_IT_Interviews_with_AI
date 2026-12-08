@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { FitReportView } from '../../FitReport/FitReportView';
 import type { UseFitFlowReturn } from '../useFitFlow';
+import { useT } from '../../../i18n/translate';
 
 interface Step3FitReportProps {
   flow: UseFitFlowReturn;
@@ -10,6 +11,7 @@ interface Step3FitReportProps {
 export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
   const { fitAssessment, setFitAssessment, jobProfile, isSubmitting, error, computeFitAssessment, acknowledgeFitAssessment, setStep } =
     flow;
+  const { t } = useT();
 
   useEffect(() => {
     if (!fitAssessment && !isSubmitting) {
@@ -23,7 +25,7 @@ export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
     return (
       <div className="flex flex-col items-center justify-center py-16">
         <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
-        <p className="text-fg-muted font-medium mt-4">Đang đối chiếu CV với JD...</p>
+        <p className="text-fg-muted font-medium mt-4">{t('setup.fit.comparing')}</p>
         {error && <p className="mt-4 text-red-600 font-medium">{error}</p>}
       </div>
     );
@@ -46,7 +48,7 @@ export const Step3FitReport: React.FC<Step3FitReportProps> = ({ flow }) => {
         assessment={fitAssessment}
         jobProfile={jobProfile}
         onContinue={() => void continueToPractice()}
-        continueLabel="Luyện phỏng vấn các điểm này"
+        continueLabel={t('setup.fit.continue')}
         isContinuing={isSubmitting}
         onAssessmentChange={setFitAssessment}
       />

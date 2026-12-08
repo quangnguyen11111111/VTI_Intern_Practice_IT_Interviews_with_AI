@@ -21,6 +21,7 @@ import {
 } from '../features/AdminProjectMap/treeUtils';
 import type { FlowLayer } from '../features/AdminProjectMap/types';
 import { useProjectMap } from '../features/AdminProjectMap/useProjectMap';
+import { useT } from '../i18n/translate';
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.5;
@@ -54,6 +55,7 @@ const savePanels = (value: PanelVisibility) => {
 const hiddenPanelProps = (open: boolean) => (open ? {} : { 'aria-hidden': true, inert: true });
 
 export const AdminProjectMapPage = () => {
+  const { t } = useT();
   const { map, isLoading, error, reload } = useProjectMap();
   const [searchParams, setSearchParams] = useSearchParams();
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -169,15 +171,15 @@ export const AdminProjectMapPage = () => {
           to="/admin/metrics"
           className="flex items-center gap-1 rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors duration-200 hover:bg-neutral-100"
         >
-          <span aria-hidden="true">←</span> Quản trị
+          <span aria-hidden="true">←</span> {t('projectMap.backToAdmin')}
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold tracking-tight">Sơ đồ luồng chức năng</h1>
+          <h1 className="truncate text-lg font-bold tracking-tight">{t('projectMap.title')}</h1>
           <p className="truncate text-xs text-neutral-500">
-            Trang giao diện → API → controller → service → dữ liệu. Bấm một ô để mở rộng nhánh và xem chi tiết.
+            {t('projectMap.subtitle')}
             {map && (
               <span className="ml-1 font-semibold text-neutral-700">
-                {map.stats.features} chức năng · {map.stats.nodes} bước · {map.stats.files} file.
+                {t('projectMap.stats', { features: map.stats.features, nodes: map.stats.nodes, files: map.stats.files })}
               </span>
             )}
           </p>
@@ -187,7 +189,7 @@ export const AdminProjectMapPage = () => {
           onClick={() => void reload()}
           className="rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-neutral-700"
         >
-          Tải lại
+          {t('admin.reload')}
         </button>
       </header>
 
@@ -198,13 +200,13 @@ export const AdminProjectMapPage = () => {
 
         {isLoading && !map && (
           <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
-            Đang tải sơ đồ…
+            {t('projectMap.loading')}
           </div>
         )}
 
         {map && features.length === 0 && (
           <p className="rounded-lg border border-dashed border-neutral-300 px-6 py-12 text-center text-sm text-neutral-500">
-            Chưa có chức năng nào được khai báo.
+            {t('projectMap.empty')}
           </p>
         )}
 
@@ -237,13 +239,13 @@ export const AdminProjectMapPage = () => {
                 <ToolbarButton
                   onClick={() => togglePanel('sidebar')}
                   pressed={panels.sidebar}
-                  label={panels.sidebar ? 'Thu gọn danh sách chức năng' : 'Mở danh sách chức năng'}
+                  label={panels.sidebar ? t('projectMap.hideSidebar') : t('projectMap.showSidebar')}
                 >
-                  {panels.sidebar ? '«' : '»'} Danh sách
+                  {panels.sidebar ? '«' : '»'} {t('projectMap.list')}
                 </ToolbarButton>
                 {/* basis nhỏ + flex-1: tiêu đề co lại (cắt "…") trước khi thanh công cụ phải xuống dòng. */}
                 <h2 className="min-w-0 flex-1 basis-24 truncate text-base font-bold">{feature.title}</h2>
-                <ToolbarButton onClick={() => setExpanded(new Set(collectExpandableIds(root)))}>Mở tất cả</ToolbarButton>
+                <ToolbarButton onClick={() => setExpanded(new Set(collectExpandableIds(root)))}>{t('projectMap.expandAll')}</ToolbarButton>
                 <ToolbarButton
                   onClick={() => {
                     setExpanded(new Set());
@@ -251,21 +253,21 @@ export const AdminProjectMapPage = () => {
                     select(feature.id, null, true);
                   }}
                 >
-                  Thu gọn
+                  {t('projectMap.collapseAll')}
                 </ToolbarButton>
                 <div className="flex items-center overflow-hidden rounded-md border border-neutral-300 bg-white">
-                  <button type="button" aria-label="Thu nhỏ" onClick={() => changeZoom(-ZOOM_STEP)} className="px-2.5 py-1.5 text-sm transition-colors duration-200 hover:bg-neutral-100">
+                  <button type="button" aria-label={t('projectMap.zoomOut')} onClick={() => changeZoom(-ZOOM_STEP)} className="px-2.5 py-1.5 text-sm transition-colors duration-200 hover:bg-neutral-100">
                     −
                   </button>
                   <button type="button" onClick={() => setZoom(1)} className="min-w-14 border-x border-neutral-300 px-2 py-1.5 text-xs font-semibold text-neutral-700 transition-colors duration-200 hover:bg-neutral-100">
                     {Math.round(zoom * 100)}%
                   </button>
-                  <button type="button" aria-label="Phóng to" onClick={() => changeZoom(ZOOM_STEP)} className="px-2.5 py-1.5 text-sm transition-colors duration-200 hover:bg-neutral-100">
+                  <button type="button" aria-label={t('projectMap.zoomIn')} onClick={() => changeZoom(ZOOM_STEP)} className="px-2.5 py-1.5 text-sm transition-colors duration-200 hover:bg-neutral-100">
                     +
                   </button>
                 </div>
                 <ToolbarButton onClick={() => setShowLegend((value) => !value)} pressed={showLegend}>
-                  Chú giải
+                  {t('projectMap.legend')}
                 </ToolbarButton>
               </div>
 
@@ -292,8 +294,7 @@ export const AdminProjectMapPage = () => {
                 onToggle={handleToggle}
               />
               <p className="text-xs text-neutral-400">
-                Kéo nền để di chuyển. Bấm ô để xem chi tiết, bấm lại để đóng; kéo thanh tiêu đề popup để dời chỗ.
-                Nút tròn bên phải ô: số bước con (mở) / ‹ (thu gọn). Đường dẫn file tính từ thư mục gốc dự án.
+                {t('projectMap.help')}
               </p>
             </section>
           </div>
@@ -345,17 +346,20 @@ const ToolbarButton = ({
   </button>
 );
 
-const Legend = () => (
-  <ul className="grid gap-x-4 gap-y-1.5 rounded-lg border border-neutral-200 bg-white p-4 text-xs sm:grid-cols-2 xl:grid-cols-3">
-    {(Object.keys(LAYER_STYLES) as FlowLayer[]).map((layer) => (
-      <li key={layer} className="flex items-center gap-2">
-        <span
-          className={`h-3 w-3 shrink-0 rounded-sm border border-neutral-300 ${LAYER_STYLES[layer].bar}`}
-          aria-hidden="true"
-        />
-        <span className="font-semibold text-neutral-800">{LAYER_STYLES[layer].label}</span>
-        <span className="truncate text-neutral-400">{LAYER_STYLES[layer].where}</span>
-      </li>
-    ))}
-  </ul>
-);
+const Legend = () => {
+  const { t } = useT();
+  return (
+    <ul className="grid gap-x-4 gap-y-1.5 rounded-lg border border-neutral-200 bg-white p-4 text-xs sm:grid-cols-2 xl:grid-cols-3">
+      {(Object.keys(LAYER_STYLES) as FlowLayer[]).map((layer) => (
+        <li key={layer} className="flex items-center gap-2">
+          <span
+            className={`h-3 w-3 shrink-0 rounded-sm border border-neutral-300 ${LAYER_STYLES[layer].bar}`}
+            aria-hidden="true"
+          />
+          <span className="font-semibold text-neutral-800">{t(LAYER_STYLES[layer].labelKey)}</span>
+          <span className="truncate text-neutral-400">{LAYER_STYLES[layer].whereKey ? t(LAYER_STYLES[layer].whereKey) : LAYER_STYLES[layer].where}</span>
+        </li>
+      ))}
+    </ul>
+  );
+};

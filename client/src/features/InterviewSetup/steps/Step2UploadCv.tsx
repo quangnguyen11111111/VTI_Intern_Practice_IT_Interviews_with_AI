@@ -7,6 +7,7 @@ import { CvInsightsPanel, LexicalModeNotice } from '../../Intake/InterviewInsigh
 import { useAuthStore } from '../../../auth/authStore';
 import { setCvConsent } from '../../../auth/apiClient';
 import type { UseFitFlowReturn } from '../useFitFlow';
+import { useT } from '../../../i18n/translate';
 
 interface Step2UploadCvProps {
   flow: UseFitFlowReturn;
@@ -28,6 +29,7 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const [isGrantingConsent, setIsGrantingConsent] = useState(false);
+  const { t, tRich } = useT();
   const hasConsent = Boolean(user?.cvConsentAt);
 
   const handleGrantConsent = async () => {
@@ -49,8 +51,8 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
     return (
       <div className="space-y-6">
         <div className="p-4 bg-primary-500/15 border border-primary-400/30 rounded-2xl text-sm text-primary-700">
-          Đã trích xuất <strong>{candidateProfile.skills.length}</strong> kỹ năng từ CV &ldquo;{candidateProfile.label}&rdquo;.
-          Hãy xóa những kỹ năng AI nhận sai, hoặc sửa số năm/độ mạnh nếu cần.
+          {tRich('setup.cv.extracted', { count: <strong>{candidateProfile.skills.length}</strong>, label: candidateProfile.label })}{' '}
+          {t('setup.cv.checkHint')}
         </div>
         <ParseQualityBanner parseQuality={candidateProfile.parseQuality} />
         {candidateProfile.interviewInsights ? (
@@ -65,8 +67,9 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
 
   return (
     <DocumentDropzone
-      title="Bước 2 — Tải CV của bạn"
-      description="Tải file PDF/DOCX, dán văn bản CV, hoặc chọn một CV bạn đã nộp trước đây."
+      kind="CV"
+      title={t('setup.cv.title')}
+      description={t('setup.cv.description')}
       savedOptions={savedCandidateProfiles.map((item) => ({ id: item._id, label: item.label, updatedAt: item.updatedAt }))}
       isLoading={isSubmitting}
       error={error}
@@ -74,7 +77,7 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
       onSubmitText={submitCvText}
       onSelectSaved={selectSavedCandidateProfile}
       submitDisabled={!hasConsent}
-      submitDisabledReason="Cần đồng ý xử lý dữ liệu CV ở trên trước khi tải lên."
+      submitDisabledReason={t('setup.cv.consentRequired')}
       extraNotice={
         <label className="flex items-start gap-3 p-4 rounded-2xl border-2 border-line bg-surface-2/60 cursor-pointer">
           <input
@@ -85,9 +88,7 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
             className="mt-1 h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500"
           />
           <span className="text-sm text-fg-muted">
-            Tôi đồng ý cho hệ thống xử lý dữ liệu cá nhân trong CV (kỹ năng, kinh nghiệm, thông tin liên hệ đã được ẩn danh hóa) để
-            tính độ phù hợp với JD. Bạn có thể thu hồi đồng ý này bất kỳ lúc nào trong trang{' '}
-            <span className="font-semibold">Hồ sơ cá nhân</span>.
+            {tRich('setup.cv.consent', { profile: <span className="font-semibold">{t('setup.cv.profilePage')}</span> })}
           </span>
         </label>
       }

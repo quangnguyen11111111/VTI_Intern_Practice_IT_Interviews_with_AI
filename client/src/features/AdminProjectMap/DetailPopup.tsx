@@ -1,6 +1,7 @@
 // Tác dụng: Khung popup nổi (không chặn sơ đồ phía sau) chứa chi tiết của ô đang chọn trên sơ đồ luồng:
 //   kéo thả bằng thanh tiêu đề để dời đi chỗ khác (không kéo ra khỏi màn hình), nút × hoặc phím Esc để đóng.
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useT } from '../../i18n/translate';
 
 export interface PopupPosition {
   x: number;
@@ -34,6 +35,7 @@ interface DetailPopupProps {
 }
 
 export const DetailPopup = ({ title, position, onMove, onClose, children }: DetailPopupProps) => {
+  const { t } = useT();
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const { x, y } = clamp(position ?? defaultPosition());
 
@@ -65,14 +67,14 @@ export const DetailPopup = ({ title, position, onMove, onClose, children }: Deta
     <div
       role="dialog"
       aria-modal="false"
-      aria-label="Chi tiết bước"
+      aria-label={t('projectMap.popup.label')}
       className="fixed z-50 flex animate-map-fade flex-col overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-2xl"
       style={{ left: x, top: y, width: `min(${DETAIL_POPUP_WIDTH}px, calc(100vw - ${EDGE * 2}px))`, maxHeight: `calc(100vh - ${y + EDGE}px)` }}
     >
       <div
         data-testid="detail-popup-handle"
         className="flex shrink-0 cursor-move touch-none select-none items-center gap-2 border-b border-neutral-200 bg-neutral-50 py-2 pl-4 pr-2"
-        title="Kéo để di chuyển"
+        title={t('projectMap.popup.drag')}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
@@ -85,8 +87,8 @@ export const DetailPopup = ({ title, position, onMove, onClose, children }: Deta
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng chi tiết"
-          title="Đóng (Esc)"
+          aria-label={t('projectMap.popup.close')}
+          title={t('projectMap.popup.closeEsc')}
           className="flex h-7 w-7 items-center justify-center rounded-md text-lg leading-none text-neutral-500 transition-colors duration-200 hover:bg-neutral-200 hover:text-neutral-900"
         >
           ×

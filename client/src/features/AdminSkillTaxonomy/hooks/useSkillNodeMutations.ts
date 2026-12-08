@@ -1,6 +1,7 @@
 // Tác dụng: Hook sửa / duyệt kỹ năng.
 import { useState } from 'react';
 import { adminSkillNodeApi } from '../../../services/api/adminSkillNodeApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { SkillNode, UpdateSkillNodeDto } from '../types';
 
 export const useSkillNodeMutations = () => {
@@ -13,7 +14,7 @@ export const useSkillNodeMutations = () => {
     try {
       return await adminSkillNodeApi.updateSkillNode(id, payload);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không cập nhật được SkillNode');
+      setError(describeError(err, 'admin.skills.error.update'));
       return null;
     } finally {
       setIsMutating(false);
@@ -26,7 +27,7 @@ export const useSkillNodeMutations = () => {
     try {
       return await adminSkillNodeApi.approveSkillNode(id);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không duyệt được SkillNode');
+      setError(describeError(err, 'admin.skills.error.approve'));
       return null;
     } finally {
       setIsMutating(false);

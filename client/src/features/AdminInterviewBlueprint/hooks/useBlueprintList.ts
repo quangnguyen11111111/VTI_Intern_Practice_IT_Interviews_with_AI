@@ -1,6 +1,7 @@
 // Tác dụng: Hook tải danh sách blueprint phỏng vấn.
 import { useCallback, useState } from 'react';
 import { adminInterviewBlueprintApi } from '../../../services/api/adminInterviewBlueprintApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { BlueprintPagination, GetBlueprintParams, InterviewBlueprint } from '../types';
 
 export const useBlueprintList = () => {
@@ -17,7 +18,7 @@ export const useBlueprintList = () => {
       setItems(result.blueprints);
       setPagination(result.pagination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách Blueprint.');
+      setError(describeError(err, 'admin.bp.error.load'));
     } finally {
       setLoading(false);
     }

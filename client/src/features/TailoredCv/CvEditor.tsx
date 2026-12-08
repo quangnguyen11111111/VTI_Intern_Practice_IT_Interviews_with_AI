@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import type { TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import { buildAddedMatcher } from './draftOps';
+import { useT, type MessageKey } from '../../i18n/translate';
 
 interface CvEditorProps {
   draft: TailoredCvDraft;
@@ -100,6 +101,7 @@ const EntryEditor: React.FC<{
   highlighted: boolean;
   isAdded: IsAdded;
 }> = ({ kind, entry, index, onChange, highlighted, isAdded }) => {
+  const { t } = useT();
   const update = (patch: Partial<TailoredCvEntry>) =>
     onChange((prev) => ({ ...prev, [kind]: prev[kind].map((e, i) => (i === index ? { ...e, ...patch } : e)) }));
   const remove = () => onChange((prev) => ({ ...prev, [kind]: prev[kind].filter((_, i) => i !== index) }));
@@ -118,50 +120,50 @@ const EntryEditor: React.FC<{
         <input
           value={entry.title}
           onChange={(e) => update({ title: e.target.value })}
-          placeholder={isExperience ? 'Chức danh' : 'Tên dự án'}
+          placeholder={isExperience ? t('cv.editor.jobTitle') : t('cv.editor.projectName')}
           className={`${inputClass} font-semibold sm:col-span-1`}
         />
         <input
           value={entry.subtitle}
           onChange={(e) => update({ subtitle: e.target.value })}
-          placeholder={isExperience ? 'Công ty' : 'Vai trò'}
+          placeholder={isExperience ? t('cv.editor.company') : t('cv.editor.role')}
           className={inputClass}
         />
         <input
           value={entry.period}
           onChange={(e) => update({ period: e.target.value })}
-          placeholder="Thời gian (vd 2022 – nay)"
+          placeholder={t('cv.editor.period')}
           className={inputClass}
         />
       </div>
       <input
         value={entry.technologies.join(', ')}
-        onChange={(e) => update({ technologies: e.target.value.split(',').map((t) => t.trimStart()) })}
-        placeholder="Công nghệ (ngăn cách bằng dấu phẩy)"
+        onChange={(e) => update({ technologies: e.target.value.split(',').map((item) => item.trimStart()) })}
+        placeholder={t('cv.editor.technologies')}
         className={inputClass}
       />
       {addedCount > 0 && (
         <p className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-300/40 text-amber-800">
-          + {addedCount} dòng mới thêm từ gợi ý theo JD
+          {t('cv.editor.addedCount', { count: addedCount })}
         </p>
       )}
       <HighlightLinesField
-        label="Gạch đầu dòng"
-        hint="Mỗi dòng là một gạch đầu dòng."
+        label={t('cv.editor.bullets')}
+        hint={t('cv.editor.bulletsHint')}
         values={entry.bullets}
         isAdded={isAdded}
         onChange={(bullets) => update({ bullets })}
         placeholder={
           isExperience
-            ? 'Dán các gạch đầu dòng từ CV cũ của bạn, hoặc bấm "Thêm vào CV" ở cột gợi ý.'
-            : 'Mô tả dự án, việc bạn làm, kết quả.'
+            ? t('cv.editor.bulletsPlaceholderExperience')
+            : t('cv.editor.bulletsPlaceholderProject')
         }
       />
       {isExperience && noBullets && (
-        <p className="text-xs text-amber-700">Mục này chưa có nội dung — hệ thống không lưu CV gốc nên bạn cần bổ sung.</p>
+        <p className="text-xs text-amber-700">{t('cv.editor.emptyExperience')}</p>
       )}
       <button type="button" onClick={remove} className="text-xs font-semibold text-rose-600 hover:underline">
-        Xóa mục này
+        {t('cv.editor.removeEntry')}
       </button>
     </div>
   );
@@ -170,14 +172,15 @@ const EntryEditor: React.FC<{
 const emptyEntry = (): TailoredCvEntry => ({ title: '', subtitle: '', period: '', technologies: [], bullets: [] });
 
 export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKey, addedTexts }) => {
+  const { t } = useT();
   const isAdded = useMemo(() => buildAddedMatcher(addedTexts ?? []), [addedTexts]);
   const hasAdded = [...draft.experiences, ...draft.projects].some((e) => e.bullets.some(isAdded));
   const set =<K extends keyof TailoredCvDraft>(key: K, value: TailoredCvDraft[K]) =>
     onChange((prev) => ({ ...prev, [key]: value }));
 
-  const entries = (kind: 'experiences' | 'projects', title: string, addLabel: string) => (
+  const entries = (kind: 'experiences' | 'projects', titleKey: MessageKey, addLabelKey: MessageKey) => (
     <section className="space-y-3">
-      <h3 className="font-bold text-fg">{title}</h3>
+      <h3 className="font-bold text-fg">{t(titleKey)}</h3>
       {draft[kind].map((entry, index) => (
         <EntryEditor
           key={`${kind}-${index}`}
@@ -194,7 +197,7 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
         onClick={() => onChange((prev) => ({ ...prev, [kind]: [...prev[kind], emptyEntry()] }))}
         className="text-sm font-semibold text-primary-600 hover:underline"
       >
-        + {addLabel}
+        + {t(addLabelKey)}
       </button>
     </section>
   );
@@ -203,17 +206,17 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
     <div className="space-y-6">
       {hasAdded && (
         <p className="flex items-center gap-2 text-xs text-fg-muted">
-          <mark className="px-1.5 rounded-sm bg-amber-300/50 text-fg">Dòng tô vàng</mark>
-          là nội dung mới thêm từ gợi ý theo JD (chỉ hiển thị khi soạn, không xuất hiện trong file DOCX/PDF).
+          <mark className="px-1.5 rounded-sm bg-amber-300/50 text-fg">{t('cv.editor.highlightLegend')}</mark>
+          {t('cv.editor.highlightLegendText')}
         </p>
       )}
       <section className="space-y-2">
         <label className="block">
-          <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">Chức danh mong muốn</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">{t('cv.editor.headline')}</span>
           <input value={draft.headline} onChange={(e) => set('headline', e.target.value)} className={`${inputClass} mt-1`} />
         </label>
         <label className="block">
-          <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">Tóm tắt</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">{t('cv.section.summary')}</span>
           <textarea
             value={draft.summary}
             onChange={(e) => set('summary', e.target.value)}
@@ -223,22 +226,22 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
           />
         </label>
         <LinesField
-          label="Kỹ năng"
-          hint="Mỗi dòng một kỹ năng; kỹ năng khớp JD đã được xếp lên đầu."
+          label={t('cv.section.skills')}
+          hint={t('cv.editor.skillsHint')}
           values={draft.skills}
           rows={4}
           onChange={(skills) => set('skills', skills)}
         />
       </section>
 
-      {entries('experiences', 'Kinh nghiệm làm việc', 'Thêm kinh nghiệm')}
-      {entries('projects', 'Dự án', 'Thêm dự án')}
+      {entries('experiences', 'cv.section.experiences', 'cv.editor.addExperience')}
+      {entries('projects', 'cv.section.projects', 'cv.editor.addProject')}
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <LinesField label="Thành tích nổi bật" values={draft.achievements} onChange={(v) => set('achievements', v)} />
-        <LinesField label="Học vấn" values={draft.educations} onChange={(v) => set('educations', v)} />
-        <LinesField label="Chứng chỉ" values={draft.certifications} onChange={(v) => set('certifications', v)} />
-        <LinesField label="Ngoại ngữ" values={draft.languages} onChange={(v) => set('languages', v)} />
+        <LinesField label={t('cv.section.achievements')} values={draft.achievements} onChange={(v) => set('achievements', v)} />
+        <LinesField label={t('cv.section.educations')} values={draft.educations} onChange={(v) => set('educations', v)} />
+        <LinesField label={t('cv.section.certifications')} values={draft.certifications} onChange={(v) => set('certifications', v)} />
+        <LinesField label={t('cv.section.languages')} values={draft.languages} onChange={(v) => set('languages', v)} />
       </section>
     </div>
   );

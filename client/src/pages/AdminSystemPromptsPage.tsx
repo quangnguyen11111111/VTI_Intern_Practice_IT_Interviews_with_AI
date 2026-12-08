@@ -6,8 +6,10 @@ import { SystemPromptFilter } from '../features/AdminSystemPrompts/components/Sy
 import { SystemPromptList } from '../features/AdminSystemPrompts/components/SystemPromptList';
 import { SystemPromptFormModal } from '../features/AdminSystemPrompts/components/SystemPromptFormModal';
 import type { SystemPrompt, CreateSystemPromptDto, PromptType, PromptLanguage, PromptStatus } from '../features/AdminSystemPrompts/types';
+import { useT } from '../i18n/translate';
 
 const AdminSystemPromptsPage: React.FC = () => {
+  const { t, tRich } = useT();
   const { prompts, loading, error: fetchError, fetchPrompts } = useSystemPrompts();
   const { createDraft, publishPrompt, rollbackPrompt, isMutating, error: mutationError } = usePromptMutations();
 
@@ -51,7 +53,7 @@ const AdminSystemPromptsPage: React.FC = () => {
   };
 
   const handlePublish = async (id: string) => {
-    if (!window.confirm('Are you sure you want to publish this prompt version? It will become the active version.')) {
+    if (!window.confirm(t('admin.prompts.confirmPublish'))) {
       return;
     }
     const result = await publishPrompt(id);
@@ -61,7 +63,7 @@ const AdminSystemPromptsPage: React.FC = () => {
   };
 
   const handleRollback = async (id: string) => {
-    if (!window.confirm('Are you sure you want to rollback to this previous version? A new draft will be created from it.')) {
+    if (!window.confirm(t('admin.prompts.confirmRollback'))) {
       return;
     }
     const result = await rollbackPrompt(id);
@@ -82,30 +84,31 @@ const AdminSystemPromptsPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-fg">System Prompts Management</h1>
-          <p className="text-fg-muted mt-1 text-sm">Manage, version, and deploy AI instruction templates.</p>
+          <h1 className="text-2xl font-bold text-fg">{t('admin.prompts.title')}</h1>
+          <p className="text-fg-muted mt-1 text-sm">{t('admin.prompts.subtitle')}</p>
         </div>
         <button
           onClick={handleOpenCreateModal}
           className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
         >
-          + New Prompt Draft
+          {t('admin.prompts.newDraft')}
         </button>
       </div>
 
       {/* M1 (25/11/2026): noi ro cho admin rang prompt o day chua duoc dung khi goi AI (tranh hieu nham). */}
       <div role="note" className="mb-6 rounded-md border-l-4 border-accent-300 bg-accent-300/10 p-4 text-sm text-fg-soft">
-        <p className="font-semibold text-fg">Để tham khảo, chưa được dùng khi gọi AI</p>
+        <p className="font-semibold text-fg">{t('admin.prompts.noteTitle')}</p>
         <p className="mt-1">
-          Prompt AI dùng thật nằm trong mã nguồn (<code>services/ai/*-prompt.ts</code>), mỗi prompt có hằng số phiên bản riêng.
-          Mỗi phiên phỏng vấn ghi lại phiên bản prompt thật đã dùng (<code>aiPromptVersions</code>). Bản soạn ở trang này chỉ
-          được lưu và đánh phiên bản, không thay đổi cách sinh câu hỏi hay chấm điểm.
+          {tRich('admin.prompts.noteBody', {
+            file: <code>services/ai/*-prompt.ts</code>,
+            field: <code>aiPromptVersions</code>,
+          })}
         </p>
       </div>
 
       {(fetchError || mutationError) && (
         <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
-          <p className="text-red-700 font-medium">Error: {fetchError || mutationError}</p>
+          <p className="text-red-700 font-medium">{t('admin.errorWithMessage', { message: fetchError || mutationError || '' })}</p>
         </div>
       )}
 

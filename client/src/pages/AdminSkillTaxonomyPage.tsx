@@ -7,8 +7,10 @@ import { SkillNodeFilter } from '../features/AdminSkillTaxonomy/components/Skill
 import { SkillNodeList } from '../features/AdminSkillTaxonomy/components/SkillNodeList';
 import { SkillNodeEditModal } from '../features/AdminSkillTaxonomy/components/SkillNodeEditModal';
 import type { SkillNode, SkillNodeKind, SkillNodeStatus, UpdateSkillNodeDto } from '../features/AdminSkillTaxonomy/types';
+import { useT } from '../i18n/translate';
 
 const AdminSkillTaxonomyPage: React.FC = () => {
+  const { t, tRich } = useT();
   const { skillNodes, pagination, loading, error: fetchError, fetchSkillNodes } = useSkillNodes();
   const { updateSkillNode, approveSkillNode, isMutating, error: mutationError } = useSkillNodeMutations();
 
@@ -50,7 +52,7 @@ const AdminSkillTaxonomyPage: React.FC = () => {
   };
 
   const handleApprove = async (node: SkillNode) => {
-    if (!window.confirm(`Duyệt "${node.name.en}" thành SkillNode ACTIVE?`)) return;
+    if (!window.confirm(t('admin.skills.confirmApprove', { name: node.name.en }))) return;
     const result = await approveSkillNode(node._id);
     if (result) fetchSkillNodes(cleanFilters());
   };
@@ -59,22 +61,22 @@ const AdminSkillTaxonomyPage: React.FC = () => {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Quản trị Taxonomy kỹ năng</h1>
+          <h1 className="text-2xl font-bold text-fg">{t('admin.skills.title')}</h1>
           <p className="text-fg-muted mt-1 text-sm">
-            Danh sách SkillNode, chỉnh alias và duyệt các đề xuất tự động (PENDING_REVIEW).
+            {t('admin.skills.subtitle')}
           </p>
         </div>
         <Link
           to="/admin/metrics"
           className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-md font-medium text-sm hover:bg-primary-500/15"
         >
-          ← Về Dashboard
+          {t('admin.backToDashboard')}
         </Link>
       </div>
 
       {(fetchError || mutationError) && (
         <div className="bg-red-500/15 border-l-4 border-red-500 p-4 mb-6 rounded-md">
-          <p className="text-red-700 font-medium">Lỗi: {fetchError || mutationError}</p>
+          <p className="text-red-700 font-medium">{t('admin.errorWithMessage', { message: fetchError || mutationError || '' })}</p>
         </div>
       )}
 
@@ -89,17 +91,21 @@ const AdminSkillTaxonomyPage: React.FC = () => {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="px-3 py-1.5 border border-line rounded-md disabled:opacity-40"
           >
-            ← Trước
+            ← {t('common.previous')}
           </button>
           <span>
-            Trang {pagination.page} / {pagination.totalPages} ({pagination.total} SkillNode)
+            {tRich('admin.skills.pageInfo', {
+              page: pagination.page,
+              totalPages: pagination.totalPages,
+              total: pagination.total,
+            })}
           </span>
           <button
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
             className="px-3 py-1.5 border border-line rounded-md disabled:opacity-40"
           >
-            Sau →
+            {t('common.next')} →
           </button>
         </div>
       )}

@@ -9,15 +9,17 @@ import { Step1UploadJd } from './steps/Step1UploadJd';
 import { Step2UploadCv } from './steps/Step2UploadCv';
 import { Step3FitReport } from './steps/Step3FitReport';
 import { Step4ModeAndStart } from './steps/Step4ModeAndStart';
+import { useT, type MessageKey } from '../../i18n/translate';
 
 type TopLevelView = 'STEPPER' | 'MANUAL';
 
-const STEP_TITLES = ['Tải JD', 'Tải CV', 'Báo cáo độ phù hợp', 'Chọn chế độ & bắt đầu'];
+const STEP_TITLE_KEYS: MessageKey[] = ['setup.step.jd', 'setup.step.cv', 'setup.step.fit', 'setup.step.mode'];
 
 export const InterviewSetupForm: React.FC = () => {
   const [view, setView] = useState<TopLevelView>('STEPPER');
   const manualSetup = useInterviewSetup();
   const fitFlow = useFitFlow();
+  const { t } = useT();
 
   if (view === 'MANUAL') {
     const { manualForm, isLoading, isFetchingData, error, roles, levels, technologies, onSubmitManual } = manualSetup;
@@ -33,12 +35,12 @@ export const InterviewSetupForm: React.FC = () => {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Quay lại luồng Đối chiếu CV với JD
+          {t('setup.form.backToFlow')}
         </button>
 
         <div className="mb-10 text-center">
-          <h2 className="text-3xl font-extrabold text-fg tracking-tight">Tùy Chỉnh Thủ Công</h2>
-          <p className="text-fg-muted mt-2 font-medium">Chọn chức danh, trình độ và công nghệ để bắt đầu ngay</p>
+          <h2 className="text-3xl font-extrabold text-fg tracking-tight">{t('setup.form.manualTitle')}</h2>
+          <p className="text-fg-muted mt-2 font-medium">{t('setup.form.manualSubtitle')}</p>
         </div>
 
         {error && (
@@ -48,7 +50,7 @@ export const InterviewSetupForm: React.FC = () => {
         {isFetchingData ? (
           <div className="flex flex-col items-center justify-center py-16">
             <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
-            <p className="text-fg-muted font-medium mt-4">Đang tải cấu hình hệ thống...</p>
+            <p className="text-fg-muted font-medium mt-4">{t('setup.form.loadingConfig')}</p>
           </div>
         ) : (
           <FormProvider {...manualForm}>
@@ -65,26 +67,26 @@ export const InterviewSetupForm: React.FC = () => {
 
       <div className="mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-fg tracking-tight">4 bước, khoảng 3 phút</h2>
-          <p className="text-fg-muted mt-2 font-medium">Bạn nhận báo cáo độ phù hợp, bản CV theo JD để tải về và buổi phỏng vấn luyện tập.</p>
+          <h2 className="text-2xl font-extrabold text-fg tracking-tight">{t('setup.form.flowTitle')}</h2>
+          <p className="text-fg-muted mt-2 font-medium">{t('setup.form.flowSubtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => setView('MANUAL')}
           className="flex-shrink-0 text-sm font-semibold text-fg-muted hover:text-primary-600 underline underline-offset-2"
         >
-          Bỏ qua, chọn thủ công
+          {t('setup.form.skipToManual')}
         </button>
       </div>
 
       <ol className="flex items-center mb-10">
-        {STEP_TITLES.map((title, index) => {
+        {STEP_TITLE_KEYS.map((titleKey, index) => {
           const stepNumber = index + 1;
           const isSkipped = stepNumber === 3 && !fitFlow.fitReportEnabled;
           const isActive = fitFlow.step === stepNumber;
           const isDone = fitFlow.step > stepNumber && !isSkipped;
           return (
-            <li key={title} className="flex-1 flex items-center">
+            <li key={titleKey} className="flex-1 flex items-center">
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${
@@ -100,11 +102,11 @@ export const InterviewSetupForm: React.FC = () => {
                   {isSkipped ? '–' : isDone ? '✓' : stepNumber}
                 </div>
                 <span className={`text-xs font-semibold ${isActive ? 'text-primary-700' : 'text-fg-subtle'} ${isSkipped ? 'line-through' : ''}`}>
-                  {title}
+                  {t(titleKey)}
                 </span>
-                {isSkipped && <span className="text-[10px] text-fg-subtle">Đã tắt</span>}
+                {isSkipped && <span className="text-[10px] text-fg-subtle">{t('setup.step.skipped')}</span>}
               </div>
-              {stepNumber < STEP_TITLES.length && <div className={`flex-1 h-0.5 mx-2 ${fitFlow.step > stepNumber ? 'bg-primary-600' : 'bg-surface-3'}`} />}
+              {stepNumber < STEP_TITLE_KEYS.length && <div className={`flex-1 h-0.5 mx-2 ${fitFlow.step > stepNumber ? 'bg-primary-600' : 'bg-surface-3'}`} />}
             </li>
           );
         })}

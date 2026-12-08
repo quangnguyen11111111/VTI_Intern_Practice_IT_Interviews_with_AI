@@ -14,6 +14,7 @@
 | [`auth/`](auth/README.md) | Phiên đăng nhập phía trình duyệt: gọi API có tự refresh token (apiClient), lưu token, store người dùng, chặn trang theo vai trò, Google Sign-In. |
 | [`components/`](components/README.md) | Component dùng chung cho nhiều trang. |
 | [`features/`](features/README.md) | Các khối giao diện + hook theo TÍNH NĂNG. Tên thư mục trùng với tên trang trong pages/ (ví dụ `features/InterviewHistory` ↔ `pages/InterviewHistoryPage.tsx`). |
+| [`i18n/`](i18n/README.md) | Song ngữ giao diện VI/EN (F-13): store ngôn ngữ chung, từ điển `vi.ts`/`en.ts`, hàm `t()`, bảng dịch lỗi API theo `code`, nút chuyển ngôn ngữ. |
 | [`pages/`](pages/README.md) | Mỗi file là MỘT TRANG ứng với một route trong App.tsx. Trang chỉ ghép các khối từ features/. |
 | [`services/`](services/README.md) | Lớp gọi backend. |
 | [`test/`](test/README.md) | Cấu hình chạy test client (vitest + Testing Library). |

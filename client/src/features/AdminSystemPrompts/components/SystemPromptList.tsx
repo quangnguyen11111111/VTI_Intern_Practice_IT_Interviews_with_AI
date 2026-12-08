@@ -1,6 +1,8 @@
 // Tác dụng: Danh sách system prompt và các phiên bản.
 import React from 'react';
 import type { SystemPrompt } from '../types';
+import { useT } from '../../../i18n/translate';
+import { localeOf } from '../../../i18n/languageStore';
 
 interface SystemPromptListProps {
   prompts: SystemPrompt[];
@@ -17,12 +19,13 @@ export const SystemPromptList: React.FC<SystemPromptListProps> = ({
   onPublishPrompt,
   onRollbackPrompt
 }) => {
+  const { t, lang } = useT();
   if (loading) {
-    return <div className="text-center py-8 text-fg-muted">Loading prompts...</div>;
+    return <div className="text-center py-8 text-fg-muted">{t('admin.prompts.loading')}</div>;
   }
 
   if (prompts.length === 0) {
-    return <div className="text-center py-8 text-fg-muted">No prompts found matching the criteria.</div>;
+    return <div className="text-center py-8 text-fg-muted">{t('admin.prompts.empty')}</div>;
   }
 
   return (
@@ -30,13 +33,13 @@ export const SystemPromptList: React.FC<SystemPromptListProps> = ({
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="bg-surface-2 border-b border-line text-fg-soft">
-            <th className="py-3 px-4 text-sm font-medium">Prompt Key</th>
-            <th className="py-3 px-4 text-sm font-medium">Type</th>
-            <th className="py-3 px-4 text-sm font-medium">Lang</th>
-            <th className="py-3 px-4 text-sm font-medium">Version</th>
-            <th className="py-3 px-4 text-sm font-medium">Status</th>
-            <th className="py-3 px-4 text-sm font-medium">Updated At</th>
-            <th className="py-3 px-4 text-sm font-medium">Actions</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.col.key')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.type')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.col.lang')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.col.version')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.status')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.prompts.col.updatedAt')}</th>
+            <th className="py-3 px-4 text-sm font-medium">{t('admin.col.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -57,8 +60,8 @@ export const SystemPromptList: React.FC<SystemPromptListProps> = ({
               </td>
               <td className="py-3 px-4 text-sm text-fg-muted">
                 {prompt.updatedAt && !isNaN(new Date(prompt.updatedAt).getTime()) 
-                  ? new Date(prompt.updatedAt).toLocaleDateString() 
-                  : 'N/A'}
+                  ? new Date(prompt.updatedAt).toLocaleDateString(localeOf(lang)) 
+                  : t('admin.na')}
               </td>
               <td className="py-3 px-4 text-sm">
                 <div className="flex gap-2">
@@ -66,14 +69,14 @@ export const SystemPromptList: React.FC<SystemPromptListProps> = ({
                     onClick={() => onViewPrompt(prompt)}
                     className="text-primary-600 hover:text-primary-700 font-medium"
                   >
-                    View/Edit
+                    {t('admin.prompts.viewEdit')}
                   </button>
                   {prompt.status === 'DRAFT' && (
                     <button 
                       onClick={() => onPublishPrompt(prompt._id)}
                       className="text-green-700 hover:text-green-700 font-medium"
                     >
-                      Publish
+                      {t('admin.prompts.publish')}
                     </button>
                   )}
                   {prompt.status === 'PUBLISHED' && prompt.version > 1 && (
@@ -81,7 +84,7 @@ export const SystemPromptList: React.FC<SystemPromptListProps> = ({
                       onClick={() => onRollbackPrompt(prompt._id)}
                       className="text-orange-700 hover:text-orange-700 font-medium"
                     >
-                      Rollback
+                      {t('admin.prompts.rollback')}
                     </button>
                   )}
                 </div>

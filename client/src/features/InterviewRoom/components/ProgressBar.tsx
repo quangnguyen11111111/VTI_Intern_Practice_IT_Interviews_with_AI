@@ -1,5 +1,6 @@
 // Tác dụng: Thanh tiến độ số câu đã trả lời.
 import React from 'react';
+import { useT } from '../../../i18n/translate';
 
 interface ProgressBarProps {
   total: number;
@@ -7,12 +8,13 @@ interface ProgressBarProps {
 }
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({ total, completed }) => {
+  const { t } = useT();
   const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-2">
-        <span className="text-sm font-medium text-fg-muted">Tiến trình</span>
+        <span className="text-sm font-medium text-fg-muted">{t('room.exam.progress')}</span>
         <span className="text-sm font-bold text-primary-600">{percentage}%</span>
       </div>
       <div className="w-full bg-surface-4 rounded-full h-2.5 overflow-hidden shadow-inner">

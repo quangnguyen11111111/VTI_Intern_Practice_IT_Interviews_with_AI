@@ -10,6 +10,7 @@ import {
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { InterviewHistoryPage } from './InterviewHistoryPage';
 import { interviewApi } from '../services/api/interviewApi';
+import { useLanguageStore } from '../i18n/languageStore';
 
 vi.mock('../services/api/interviewApi', async () => {
   const actual =
@@ -97,9 +98,22 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useLanguageStore.getState().setLang('vi');
 });
 
 describe('InterviewHistoryPage', () => {
+  it('F-13: ngôn ngữ EN thì trạng thái, nút, tên kỹ năng không xác định hiện tiếng Anh', async () => {
+    useLanguageStore.getState().setLang('en');
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'View result' })).toBeInTheDocument();
+    // Mot o trong bo loc trang thai + mot nhan trang thai trong bang.
+    expect(screen.getByRole('option', { name: 'Completed' })).toBeInTheDocument();
+    expect(screen.getAllByText('Completed')).toHaveLength(2);
+    expect(screen.getByText('Unknown')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Interview history');
+  });
+
   it('loads real history data and maps catalog ids to display names once', async () => {
     renderPage();
 

@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { useCvHub } from '../features/CvHub/useCvHub';
 import { DocumentDropzone } from '../features/Intake/DocumentDropzone';
 import { skillRefId, skillRefLabel } from '../types/intake';
+import { useT } from '../i18n/translate';
+import { localeOf } from '../i18n/languageStore';
 
 const SEVERITY_DOT: Record<string, string> = {
   HIGH: 'bg-rose-500',
@@ -14,9 +16,10 @@ const SEVERITY_DOT: Record<string, string> = {
 export const CvHubPage: React.FC = () => {
   const { profiles, tailoredCvs, isLoading, isUploading, isDeleting, error, uploadFile, uploadText, remove } = useCvHub();
   const [isUploadOpen, setIsUploadOpen] = useState(profiles.length === 0);
+  const { t, lang } = useT();
 
   const handleDelete = async (id: string, label: string) => {
-    if (!window.confirm(`Xóa CV "${label}"? Hành động này không thể hoàn tác.`)) return;
+    if (!window.confirm(t('cvHub.confirmDelete', { label }))) return;
     await remove(id);
   };
 
@@ -24,23 +27,23 @@ export const CvHubPage: React.FC = () => {
     <div className="w-full flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
       <nav className="flex mb-6 text-sm font-medium text-fg-muted" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-primary-600 transition-colors">
-          Trang chủ
+          {t('cvHub.home')}
         </Link>
         <span className="mx-2 text-fg-subtle">/</span>
-        <span className="text-fg-soft font-semibold">CV của tôi</span>
+        <span className="text-fg-soft font-semibold">{t('cvHub.title')}</span>
       </nav>
 
       <header className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">CV của tôi</h1>
-          <p className="mt-2 text-lg text-fg-muted">Quản lý các CV đã tải lên, hồ sơ kỹ năng và lịch sử lint CV.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">{t('cvHub.title')}</h1>
+          <p className="mt-2 text-lg text-fg-muted">{t('cvHub.subtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => setIsUploadOpen((prev) => !prev)}
           className="flex-shrink-0 px-5 py-3 rounded-xl text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10 transition-all"
         >
-          {isUploadOpen ? 'Đóng' : '+ Tải CV mới'}
+          {isUploadOpen ? t('common.close') : t('cvHub.uploadNew')}
         </button>
       </header>
 
@@ -49,8 +52,9 @@ export const CvHubPage: React.FC = () => {
       {isUploadOpen && (
         <div className="mb-8 p-6 sm:p-8 bg-surface/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-line">
           <DocumentDropzone
-            title="Tải CV mới"
-            description="Tải file PDF/DOCX hoặc dán văn bản CV."
+            kind="CV"
+            title={t('cvHub.uploadTitle')}
+            description={t('cvHub.uploadDescription')}
             savedOptions={[]}
             isLoading={isUploading}
             error={null}
@@ -63,7 +67,7 @@ export const CvHubPage: React.FC = () => {
 
       {tailoredCvs.length > 0 && (
         <section className="mb-8">
-          <h2 className="text-lg font-bold text-fg mb-3">CV theo JD ({tailoredCvs.length})</h2>
+          <h2 className="text-lg font-bold text-fg mb-3">{t('cvHub.tailoredTitle', { count: tailoredCvs.length })}</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {tailoredCvs.map((item) => (
               <li key={item.assessmentId}>
@@ -73,9 +77,9 @@ export const CvHubPage: React.FC = () => {
                 >
                   <p className="font-semibold text-fg truncate">{item.jobTitle}</p>
                   <p className="text-sm text-fg-subtle">
-                    Độ phù hợp CV gốc {item.score}/100 · sửa lần cuối {new Date(item.updatedAt).toLocaleString('vi-VN')}
+                    {t('cvHub.tailoredMeta', { score: item.score, date: new Date(item.updatedAt).toLocaleString(localeOf(lang)) })}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-primary-600">Mở để sửa / tải về →</p>
+                  <p className="mt-1 text-sm font-semibold text-primary-600">{t('cvHub.tailoredOpen')}</p>
                 </Link>
               </li>
             ))}
@@ -88,7 +92,7 @@ export const CvHubPage: React.FC = () => {
           <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
         </div>
       ) : profiles.length === 0 ? (
-        <div className="text-center py-16 text-fg-subtle italic">Bạn chưa lưu CV nào.</div>
+        <div className="text-center py-16 text-fg-subtle italic">{t('cvHub.empty')}</div>
       ) : (
         <div className="space-y-4">
           {profiles.map((profile) => {
@@ -101,19 +105,19 @@ export const CvHubPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div>
                     <h3 className="text-lg font-bold text-fg">{profile.label}</h3>
-                    <p className="text-sm text-fg-subtle">Cập nhật: {new Date(profile.updatedAt).toLocaleString('vi-VN')}</p>
+                    <p className="text-sm text-fg-subtle">{t('cvHub.updatedAt', { date: new Date(profile.updatedAt).toLocaleString(localeOf(lang)) })}</p>
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <div className="text-right">
                       <p className="text-2xl font-extrabold text-primary-600">{profile.cvQuality.score}</p>
-                      <p className="text-xs text-fg-subtle">Điểm chất lượng CV</p>
+                      <p className="text-xs text-fg-subtle">{t('cvHub.qualityScore')}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleDelete(profile._id, profile.label)}
                       disabled={isDeleting === profile._id}
                       className="p-2.5 rounded-xl text-rose-600 hover:bg-rose-500/15 transition-colors disabled:opacity-50"
-                      title="Xóa CV"
+                      title={t('cvHub.delete')}
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -128,24 +132,24 @@ export const CvHubPage: React.FC = () => {
                       key={`${skillRefId(skill.skillId) ?? index}`}
                       className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary-500/15 text-primary-700 border border-primary-400/30"
                     >
-                      {skillRefLabel(skill.skillId, 'Kỹ năng')}
+                      {skillRefLabel(skill.skillId, t('intake.skillFallback'), lang)}
                     </span>
                   ))}
                   {profile.skills.length > 8 && (
                     <span className="px-3 py-1 rounded-lg text-xs font-semibold text-fg-subtle">
-                      +{profile.skills.length - 8} kỹ năng khác
+                      {t('cvHub.moreSkills', { count: profile.skills.length - 8 })}
                     </span>
                   )}
                 </div>
 
                 {profile.cvQuality.findings.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-line">
-                    <p className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2">Lịch sử lint CV</p>
+                    <p className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2">{t('cvHub.lintHistory')}</p>
                     <div className="flex items-center gap-4 text-sm text-fg-muted">
                       {Object.entries(severityCounts).map(([severity, count]) => (
                         <span key={severity} className="inline-flex items-center gap-1.5">
                           <span className={`w-2 h-2 rounded-full ${SEVERITY_DOT[severity]}`} />
-                          {count} lỗi {severity}
+                          {t('cvHub.findingCount', { count, severity })}
                         </span>
                       ))}
                     </div>

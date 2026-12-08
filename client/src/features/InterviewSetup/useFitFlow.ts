@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';
+import { describeError } from '../../i18n/errorMessages';
 import type {
   CandidateProfile,
   FitAssessment,
@@ -83,7 +84,7 @@ export const useFitFlow = () => {
     try {
       return await task();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+      setError(describeError(err, 'common.genericError'));
       return null;
     } finally {
       setIsSubmitting(false);

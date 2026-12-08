@@ -10,6 +10,7 @@ import type {
   TailoredCvProjection,
 } from '../../types/intake';
 import { EMPTY_CONTACT } from './draftOps';
+import { describeError } from '../../i18n/errorMessages';
 
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -68,7 +69,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
         setProjection(view.projection);
         setSaveStatus(view.isSaved ? 'saved' : 'idle');
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Không thể tải CV theo JD.');
+        if (!cancelled) setError(describeError(err, 'cv.error.load'));
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -92,7 +93,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
       setSaveStatus(draftRef.current === sent ? 'saved' : 'dirty');
     } catch (err) {
       setSaveStatus('error');
-      setError(err instanceof Error ? err.message : 'Không thể lưu bản nháp.');
+      setError(describeError(err, 'cv.error.save'));
     }
   }, [assessmentId]);
 
@@ -151,7 +152,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
         await fitApi.confirmRequirement(assessmentId, requirementId, answer);
         await saveNow();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể ghi nhận xác nhận.');
+        setError(describeError(err, 'cv.error.confirm'));
       } finally {
         setBusyRequirement(null);
       }
@@ -179,7 +180,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
           );
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể tạo gợi ý bằng AI.');
+        setError(describeError(err, 'cv.error.aiRewrite'));
       } finally {
         setBusyRequirement(null);
       }

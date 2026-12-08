@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { interviewApi, type PracticeTopicsResult } from '../../../services/api/interviewApi';
+import { localizeThrownError } from '../../../i18n/errorMessages';
 
 interface Props {
   sessionId: string;
@@ -74,7 +75,7 @@ export const PracticeTopics: React.FC<Props> = ({ sessionId, language }) => {
       if (!id) throw new Error(t.failed);
       navigate(`/interview/${id}`);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t.failed);
+      setError(localizeThrownError(err, language) ?? t.failed);
       setBusySkill(null);
     }
   };

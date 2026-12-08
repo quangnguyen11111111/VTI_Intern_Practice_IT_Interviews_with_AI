@@ -2,6 +2,8 @@
 import React, { useMemo } from 'react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import type { InterviewSession } from '../../InterviewRoom/types';
+import { translate } from '../../../i18n/translate';
+import { dimensionLabel } from '../dimensions';
 
 interface Props {
   dimensions: NonNullable<InterviewSession['dimensions']>;
@@ -10,23 +12,15 @@ interface Props {
 
 export const RadarScoreChart: React.FC<Props> = ({ dimensions, language }) => {
   const chartData = useMemo(() => {
-    const translations: Record<string, string> = {
-      "Technical Depth": "Chuyên môn",
-      "Problem Solving": "Giải quyết vấn đề",
-      "System Design & Best Practices": "Thiết kế Hệ thống",
-      "Communication": "Giao tiếp",
-      "Practical Experience": "Thực chiến"
-    };
-
     return dimensions.map(d => ({
-      subject: language === 'vi' ? (translations[d.name] || d.name) : d.name,
+      subject: dimensionLabel(d.name, language),
       score: d.score,
       fullMark: 10,
     }));
   }, [dimensions, language]);
 
   if (chartData.length === 0) {
-    return <div className="text-fg-muted text-center py-8">Chưa có dữ liệu đánh giá</div>;
+    return <div className="text-fg-muted text-center py-8">{translate(language, 'result.radar.empty')}</div>;
   }
 
   return (
@@ -38,11 +32,11 @@ export const RadarScoreChart: React.FC<Props> = ({ dimensions, language }) => {
           <PolarRadiusAxis angle={30} domain={[0, 10]} />
           <Tooltip 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            formatter={(value: any) => [`${value} / 10`, 'Điểm trung bình']} 
+            formatter={(value: any) => [`${value} / 10`, translate(language, 'result.radar.average')]} 
             contentStyle={{ borderRadius: '12px', border: '1px solid rgb(12 52 36 / 0.12)', background: '#FFFFFF', color: '#0C2A1E', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.08)' }}
           />
           <Radar
-            name="Ứng viên"
+            name={translate(language, 'result.radar.candidate')}
             dataKey="score"
             stroke="#F97316"
             fill="#22C55E"

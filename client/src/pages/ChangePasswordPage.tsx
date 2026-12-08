@@ -9,8 +9,10 @@ import { clearSession } from '../auth/session';
 import { authBridge } from '../auth/authStore';
 import { toApiError, type ApiError } from '../auth/types';
 import { PasswordInput } from '../features/AuthForms/PasswordInput';
+import { useT } from '../i18n/translate';
 
 export function ChangePasswordPage() {
+  const { t, tKey } = useT();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<ApiError | null>(null);
 
@@ -41,7 +43,7 @@ export function ChangePasswordPage() {
       authBridge.clearAuth();
       navigate('/login', {
         replace: true,
-        state: { message: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.' },
+        state: { message: t('auth.change.successRelogin') },
       });
     } catch (err) {
       const apiError = toApiError(err);
@@ -66,7 +68,7 @@ export function ChangePasswordPage() {
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Quay lại hồ sơ
+          {t('auth.change.backToProfile')}
         </Link>
 
         <section
@@ -75,10 +77,10 @@ export function ChangePasswordPage() {
         >
           <header className="bg-gradient-to-r from-primary-500/15 to-surface-2 px-6 py-8 text-center sm:text-left">
             <h1 id="change-password-title" className="text-3xl font-extrabold text-fg">
-              Đổi mật khẩu
+              {t('auth.change.title')}
             </h1>
             <p className="mt-1 text-fg-muted">
-              Cập nhật mật khẩu để bảo vệ an toàn cho tài khoản của bạn.
+              {t('auth.change.subtitle')}
             </p>
           </header>
 
@@ -100,11 +102,11 @@ export function ChangePasswordPage() {
               <fieldset disabled={isSubmitting} className="space-y-5 disabled:opacity-90">
                 <div>
                   <label htmlFor="currentPassword" className="block text-sm font-semibold text-fg-soft">
-                    Mật khẩu hiện tại
+                    {t('auth.change.currentPassword')}
                   </label>
                   <PasswordInput
                     id="currentPassword"
-                    visibilityLabel="Mật khẩu hiện tại"
+                    visibilityLabel={t('auth.change.currentPassword')}
                     wrapperClassName="mt-1.5"
                     autoComplete="current-password"
                     aria-invalid={Boolean(errors.currentPassword)}
@@ -118,18 +120,18 @@ export function ChangePasswordPage() {
                   />
                   {errors.currentPassword?.message && (
                     <p id="currentPassword-error" role="alert" className="mt-1.5 text-sm text-red-700">
-                      {errors.currentPassword.message}
+                      {tKey(errors.currentPassword.message)}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="newPassword" className="block text-sm font-semibold text-fg-soft">
-                    Mật khẩu mới
+                    {t('auth.reset.newPassword')}
                   </label>
                   <PasswordInput
                     id="newPassword"
-                    visibilityLabel="Mật khẩu mới"
+                    visibilityLabel={t('auth.reset.newPassword')}
                     wrapperClassName="mt-1.5"
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.newPassword)}
@@ -143,18 +145,18 @@ export function ChangePasswordPage() {
                   />
                   {errors.newPassword?.message && (
                     <p id="newPassword-error" role="alert" className="mt-1.5 text-sm text-red-700">
-                      {errors.newPassword.message}
+                      {tKey(errors.newPassword.message)}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="confirmPassword" className="block text-sm font-semibold text-fg-soft">
-                    Xác nhận mật khẩu mới
+                    {t('auth.reset.confirmNewPassword')}
                   </label>
                   <PasswordInput
                     id="confirmPassword"
-                    visibilityLabel="Xác nhận mật khẩu mới"
+                    visibilityLabel={t('auth.reset.confirmNewPassword')}
                     wrapperClassName="mt-1.5"
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.confirmPassword)}
@@ -168,7 +170,7 @@ export function ChangePasswordPage() {
                   />
                   {errors.confirmPassword?.message && (
                     <p id="confirmPassword-error" role="alert" className="mt-1.5 text-sm text-red-700">
-                      {errors.confirmPassword.message}
+                      {tKey(errors.confirmPassword.message)}
                     </p>
                   )}
                 </div>
@@ -179,7 +181,7 @@ export function ChangePasswordPage() {
                     disabled={isSubmitting}
                     className="w-full rounded-xl bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-forest-900/10 transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
-                    {isSubmitting ? 'Đang lưu…' : 'Cập nhật mật khẩu'}
+                    {isSubmitting ? t('auth.change.saving') : t('auth.change.submit')}
                   </button>
                 </div>
               </fieldset>

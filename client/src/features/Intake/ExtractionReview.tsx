@@ -1,19 +1,11 @@
 // Tác dụng: Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.
 import React, { useState } from 'react';
 import { skillRefId, skillRefLabel } from '../../types/intake';
+import { useT } from '../../i18n/translate';
 import type { CandidateProfile, ICandidateSkill, IJobRequirement, JobRequirementProfile, NecessityLevel, RequirementCategory } from '../../types/intake';
 
 const NECESSITY_OPTIONS: NecessityLevel[] = ['MUST', 'NICE', 'PLUS'];
-const NECESSITY_LABEL: Record<NecessityLevel, string> = { MUST: 'Bắt buộc', NICE: 'Nên có', PLUS: 'Cộng điểm' };
 const CATEGORY_OPTIONS: RequirementCategory[] = ['TECH', 'EXPERIENCE', 'EDUCATION', 'SOFT', 'LANGUAGE', 'OTHER'];
-const CATEGORY_LABEL: Record<RequirementCategory, string> = {
-  TECH: 'Công nghệ',
-  EXPERIENCE: 'Kinh nghiệm',
-  EDUCATION: 'Học vấn',
-  SOFT: 'Kỹ năng mềm',
-  LANGUAGE: 'Ngoại ngữ',
-  OTHER: 'Khác',
-};
 
 let requirementCounter = 0;
 const nextRequirementId = () => `req-manual-${Date.now()}-${requirementCounter++}`;
@@ -39,6 +31,7 @@ const numberInputClass =
 const selectClass = numberInputClass + ' appearance-none';
 
 function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
+  const { t } = useT();
   const [rows, setRows] = useState<IJobRequirement[]>(profile.requirements);
 
   const updateRow = (id: string, patch: Partial<IJobRequirement>) => {
@@ -59,11 +52,11 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
         <table className="w-full text-sm">
           <thead className="bg-surface-2 text-fg-muted uppercase text-xs font-bold tracking-wider">
             <tr>
-              <th className="px-4 py-3 text-left">Yêu cầu</th>
-              <th className="px-4 py-3 text-left">Mức độ</th>
-              <th className="px-4 py-3 text-left">Nhóm</th>
-              <th className="px-4 py-3 text-left">Số năm tối thiểu</th>
-              <th className="px-4 py-3 text-left">Trọng số</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.requirement')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.necessity')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.category')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.minYears')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.weight')}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -75,7 +68,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
                     value={row.rawLabel}
                     onChange={(event) => updateRow(row.id, { rawLabel: event.target.value })}
                     className={numberInputClass}
-                    placeholder="Ví dụ: 3 năm kinh nghiệm React"
+                    placeholder={t('intake.review.requirementPlaceholder')}
                   />
                 </td>
                 <td className="px-4 py-2.5">
@@ -86,7 +79,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
                   >
                     {NECESSITY_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {NECESSITY_LABEL[option]}
+                        {t(`intake.necessity.${option}`)}
                       </option>
                     ))}
                   </select>
@@ -99,7 +92,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
                   >
                     {CATEGORY_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {CATEGORY_LABEL[option]}
+                        {t(`intake.category.${option}`)}
                       </option>
                     ))}
                   </select>
@@ -129,7 +122,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
                   />
                 </td>
                 <td className="px-4 py-2.5 text-right">
-                  <button type="button" onClick={() => removeRow(row.id)} className="text-rose-600 hover:text-rose-700" title="Xóa yêu cầu">
+                  <button type="button" onClick={() => removeRow(row.id)} className="text-rose-600 hover:text-rose-700" title={t('intake.review.removeRequirement')}>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -142,7 +135,7 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
       </div>
 
       <button type="button" onClick={addRow} className="text-sm font-semibold text-primary-600 hover:text-primary-700">
-        + Thêm yêu cầu
+        {t('intake.review.addRequirement')}
       </button>
 
       <button
@@ -153,13 +146,14 @@ function JdRequirementsTable({ profile, onConfirm, isSaving }: JdReviewProps) {
           isSaving || rows.length === 0 ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10'
         }`}
       >
-        {isSaving ? 'Đang lưu...' : 'Xác nhận yêu cầu JD'}
+        {isSaving ? t('intake.review.saving') : t('intake.review.confirmJd')}
       </button>
     </div>
   );
 }
 
 function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
+  const { t, lang } = useT();
   const [rows, setRows] = useState<ICandidateSkill[]>(profile.skills);
 
   const updateRow = (index: number, patch: Partial<ICandidateSkill>) => {
@@ -174,11 +168,11 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
         <table className="w-full text-sm">
           <thead className="bg-surface-2 text-fg-muted uppercase text-xs font-bold tracking-wider">
             <tr>
-              <th className="px-4 py-3 text-left">Kỹ năng</th>
-              <th className="px-4 py-3 text-left">Bằng chứng</th>
-              <th className="px-4 py-3 text-left">Số năm</th>
-              <th className="px-4 py-3 text-left">Năm dùng gần nhất</th>
-              <th className="px-4 py-3 text-left">Độ mạnh</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.skill')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.evidence')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.years')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.lastUsedYear')}</th>
+              <th className="px-4 py-3 text-left">{t('intake.review.strength')}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -186,14 +180,14 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
             {rows.map((row, index) => (
               <tr key={`${skillRefId(row.skillId) ?? 'skill'}-${index}`} className="hover:bg-surface-2/60">
                 <td className="px-4 py-2.5 font-semibold text-fg-soft min-w-[160px]">
-                  {skillRefLabel(row.skillId, skillRefId(row.skillId) ?? 'Kỹ năng')}
-                  <span className="block text-xs font-normal text-fg-subtle">{row.mentions} lần xuất hiện</span>
+                  {skillRefLabel(row.skillId, skillRefId(row.skillId) ?? t('intake.skillFallback'), lang)}
+                  <span className="block text-xs font-normal text-fg-subtle">{t('intake.review.mentions', { count: row.mentions })}</span>
                   {row.textVerified === false && (
                     <span
                       className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700"
-                      title="AI ghi kỹ năng này nhưng không tìm thấy tên nó trong CV. Hệ thống đã hạ mức bằng chứng. Nếu bạn thật sự có kỹ năng này, hãy ghi rõ vào CV; nếu không, bấm xoá."
+                      title={t('intake.review.notInCvTitle')}
                     >
-                      Không thấy trong CV
+                      {t('intake.review.notInCv')}
                     </span>
                   )}
                 </td>
@@ -203,8 +197,8 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
                     onChange={(event) => updateRow(index, { evidence: event.target.value as ICandidateSkill['evidence'] })}
                     className={selectClass}
                   >
-                    <option value="EXPLICIT">Ghi rõ</option>
-                    <option value="INFERRED">Suy ra</option>
+                    <option value="EXPLICIT">{t('intake.review.evidence.EXPLICIT')}</option>
+                    <option value="INFERRED">{t('intake.review.evidence.INFERRED')}</option>
                   </select>
                 </td>
                 <td className="px-4 py-2.5 w-24">
@@ -245,7 +239,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
                   />
                 </td>
                 <td className="px-4 py-2.5 text-right">
-                  <button type="button" onClick={() => removeRow(index)} className="text-rose-600 hover:text-rose-700" title="Xóa kỹ năng sai">
+                  <button type="button" onClick={() => removeRow(index)} className="text-rose-600 hover:text-rose-700" title={t('intake.review.removeSkill')}>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -256,7 +250,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-fg-subtle italic">
-                  Không trích xuất được kỹ năng nào từ CV.
+                  {t('intake.review.noSkills')}
                 </td>
               </tr>
             )}
@@ -272,7 +266,7 @@ function CvSkillsTable({ profile, onConfirm, isSaving }: CvReviewProps) {
           isSaving ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-lg shadow-forest-900/10'
         }`}
       >
-        {isSaving ? 'Đang lưu...' : 'Xác nhận kỹ năng CV'}
+        {isSaving ? t('intake.review.saving') : t('intake.review.confirmCv')}
       </button>
     </div>
   );

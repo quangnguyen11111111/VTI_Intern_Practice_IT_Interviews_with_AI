@@ -12,6 +12,7 @@ import type {
   AdminUser,
   UserAction
 } from '../features/AdminUsers';
+import { useT } from '../i18n/translate';
 
 
 export const AdminUsersPage = () => {
@@ -29,6 +30,8 @@ export const AdminUsersPage = () => {
     handlePageChange,
     handleUserAction
   } = useAdminUsers();
+
+  const { t, tRich } = useT();
 
   const [selectedUser, setSelectedUser] =
     useState<AdminUser | null>(null);
@@ -84,15 +87,15 @@ export const AdminUsersPage = () => {
           <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary-500/15 px-3 py-1 text-sm font-bold text-primary-700">
             <span className="h-2 w-2 rounded-full bg-primary-600" />
 
-            Admin
+            {t('admin.badge')}
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">
-            User Management
+            {t('admin.users.title')}
           </h1>
 
           <p className="mt-2 max-w-2xl text-fg-muted">
-            Search, review and manage user accounts.
+            {t('admin.users.subtitle')}
           </p>
         </div>
 
@@ -141,15 +144,11 @@ export const AdminUsersPage = () => {
           {/* Pagination */}
           <div className="flex flex-col gap-4 border-t border-line px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm font-medium text-fg-muted">
-              Showing page{' '}
-              <span className="font-bold text-fg-soft">
-                {pagination.page}
-              </span>{' '}
-              of{' '}
-              <span className="font-bold text-fg-soft">
-                {pagination.totalPages}
-              </span>{' '}
-              ({pagination.total} users)
+              {tRich('admin.users.pageInfo', {
+                page: <span className="font-bold text-fg-soft">{pagination.page}</span>,
+                totalPages: <span className="font-bold text-fg-soft">{pagination.totalPages}</span>,
+                total: pagination.total,
+              })}
             </p>
 
             <div className="flex items-center gap-2">
@@ -166,7 +165,7 @@ export const AdminUsersPage = () => {
                 }
                 className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-bold text-fg-soft transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Previous
+                {t('common.previous')}
               </button>
 
               <div className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-primary-600 px-3 text-sm font-bold text-white">
@@ -187,7 +186,7 @@ export const AdminUsersPage = () => {
                 }
                 className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-bold text-fg-soft transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Next
+                {t('common.next')}
               </button>
             </div>
           </div>

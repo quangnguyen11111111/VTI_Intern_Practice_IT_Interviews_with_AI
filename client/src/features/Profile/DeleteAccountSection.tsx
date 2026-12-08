@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { deleteAccount } from '../../auth/apiClient';
 import { toApiError } from '../../auth/types';
+import { useT } from '../../i18n/translate';
 
 export const ACCOUNT_DELETION_CONFIRMATION = 'XOA TAI KHOAN';
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function DeleteAccountSection({ onDeleted }: Props) {
+  const { t, tRich } = useT();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -39,10 +41,9 @@ export function DeleteAccountSection({ onDeleted }: Props) {
       className="mt-6 overflow-hidden rounded-3xl border border-red-400/40 bg-surface p-6 shadow-xl shadow-forest-900/10 sm:p-8"
       aria-labelledby="delete-account-title"
     >
-      <h2 id="delete-account-title" className="text-xl font-bold text-red-700">Xoá tài khoản</h2>
+      <h2 id="delete-account-title" className="text-xl font-bold text-red-700">{t('profile.delete.title')}</h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Xoá vĩnh viễn tài khoản cùng toàn bộ dữ liệu: CV, JD, báo cáo độ phù hợp, bản CV theo JD, lịch sử và kết quả phỏng vấn.
-        Không thể khôi phục.
+        {t('profile.delete.description')}
       </p>
 
       {!open ? (
@@ -51,12 +52,12 @@ export function DeleteAccountSection({ onDeleted }: Props) {
           onClick={() => setOpen(true)}
           className="mt-4 inline-flex items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 px-5 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-500/25"
         >
-          Tôi muốn xoá tài khoản
+          {t('profile.delete.open')}
         </button>
       ) : (
         <div className="mt-4 space-y-3">
           <label className="block text-sm font-semibold text-fg-soft">
-            Mật khẩu (nếu bạn đăng ký bằng email)
+            {t('profile.delete.password')}
             <input
               type="password"
               autoComplete="current-password"
@@ -66,7 +67,7 @@ export function DeleteAccountSection({ onDeleted }: Props) {
             />
           </label>
           <label className="block text-sm font-semibold text-fg-soft">
-            Hoặc gõ <code className="font-mono">{ACCOUNT_DELETION_CONFIRMATION}</code> (nếu bạn đăng nhập bằng Google)
+            {tRich('profile.delete.confirmation', { phrase: <code className="font-mono">{ACCOUNT_DELETION_CONFIRMATION}</code> })}
             <input
               type="text"
               value={confirmation}
@@ -82,7 +83,7 @@ export function DeleteAccountSection({ onDeleted }: Props) {
               disabled={!canSubmit || isDeleting}
               className="inline-flex items-center justify-center rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isDeleting ? 'Đang xoá…' : 'Xoá vĩnh viễn'}
+              {isDeleting ? t('profile.delete.deleting') : t('profile.delete.submit')}
             </button>
             <button
               type="button"
@@ -90,7 +91,7 @@ export function DeleteAccountSection({ onDeleted }: Props) {
               disabled={isDeleting}
               className="inline-flex items-center justify-center rounded-xl border border-line px-5 py-2.5 text-sm font-bold text-fg-soft"
             >
-              Huỷ
+              {t('common.cancel')}
             </button>
           </div>
         </div>

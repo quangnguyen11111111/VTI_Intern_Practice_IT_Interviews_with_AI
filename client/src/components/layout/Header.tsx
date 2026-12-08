@@ -1,11 +1,15 @@
-// Tác dụng: Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất.
+// Tác dụng: Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất, nút chuyển
+//   ngôn ngữ VI/EN (F-13); chữ lấy từ từ điển i18n.
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../auth/authStore";
 import { logout } from "../../auth/apiClient";
+import { useT } from "../../i18n/translate";
+import { LanguageToggle } from "../../i18n/LanguageToggle";
 
 export const Header: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -14,11 +18,11 @@ export const Header: React.FC = () => {
   const isActive = (path: string) => location.pathname === path;
 
   const navLinks = [
-    { name: "Trang chủ", path: "/" },
-    { name: "Đối chiếu CV & JD", path: "/setup" },
-    { name: "CV của tôi", path: "/cv" },
-    { name: "Lịch sử", path: "/history" },
-    { name: "Thống kê", path: "/analytics" },
+    { name: t("nav.home"), path: "/" },
+    { name: t("nav.setup"), path: "/setup" },
+    { name: t("nav.cv"), path: "/cv" },
+    { name: t("nav.history"), path: "/history" },
+    { name: t("nav.analytics"), path: "/analytics" },
   ];
 
   return (
@@ -72,6 +76,7 @@ export const Header: React.FC = () => {
 
           {/* User Section / Actions */}
           <div className="hidden md:flex items-center space-x-4">
+            <LanguageToggle />
             {user ? (
               <div className="relative">
                 <button
@@ -111,7 +116,7 @@ export const Header: React.FC = () => {
                       onClick={() => setIsUserMenuOpen(false)}
                       className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                     >
-                      Hồ sơ cá nhân
+                      {t("nav.profile")}
                     </Link>
                     {user.role === "ADMIN" && (
                       <>
@@ -121,35 +126,35 @@ export const Header: React.FC = () => {
                           onClick={() => setIsUserMenuOpen(false)}
                           className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                         >
-                          Bảng điều khiển Admin
+                          {t("nav.adminDashboard")}
                         </Link>
                         <Link
                           to="/admin/fit-policy"
                           onClick={() => setIsUserMenuOpen(false)}
                           className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                         >
-                          Quản trị FitPolicy
+                          {t("nav.adminFitPolicy")}
                         </Link>
                         <Link
                           to="/admin/question-bank"
                           onClick={() => setIsUserMenuOpen(false)}
                           className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                         >
-                          Ngân hàng câu hỏi
+                          {t("nav.adminQuestionBank")}
                         </Link>
                         <Link
                           to="/admin/blueprints"
                           onClick={() => setIsUserMenuOpen(false)}
                           className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                         >
-                          Blueprint phỏng vấn
+                          {t("nav.adminBlueprints")}
                         </Link>
                         <Link
                           to="/admin/project-map"
                           onClick={() => setIsUserMenuOpen(false)}
                           className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
                         >
-                          Sơ đồ luồng chức năng
+                          {t("nav.adminProjectMap")}
                         </Link>
                       </>
                     )}
@@ -165,7 +170,7 @@ export const Header: React.FC = () => {
                       }}
                       className="block w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-500/15"
                     >
-                      Đăng xuất
+                      {t("nav.logout")}
                     </button>
                   </div>
                 )}
@@ -176,20 +181,21 @@ export const Header: React.FC = () => {
                   to="/login"
                   className="text-sm font-medium text-fg-muted hover:text-primary-600 transition-colors px-3 py-2"
                 >
-                  Đăng nhập
+                  {t("nav.login")}
                 </Link>
                 <Link
                   to="/register"
                   className="text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 px-4 py-2 rounded-xl shadow-sm shadow-forest-900/10 transition-all hover:-translate-y-0.5"
                 >
-                  Đăng ký miễn phí
+                  {t("nav.registerFree")}
                 </Link>
               </div>
             )}
           </div>
 
           {/* Mobile menu button */}
-          <div className="md:hidden flex items-center">
+          <div className="md:hidden flex items-center gap-2">
+            <LanguageToggle />
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="text-fg-muted hover:text-fg-soft focus:outline-none p-2"
@@ -248,7 +254,7 @@ export const Header: React.FC = () => {
                     onClick={() => setIsMenuOpen(false)}
                     className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                   >
-                    Hồ sơ cá nhân
+                    {t("nav.profile")}
                   </Link>
                   {user.role === "ADMIN" && (
                     <>
@@ -257,35 +263,35 @@ export const Header: React.FC = () => {
                         onClick={() => setIsMenuOpen(false)}
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
-                        Bảng điều khiển Admin
+                        {t("nav.adminDashboard")}
                       </Link>
                       <Link
                         to="/admin/fit-policy"
                         onClick={() => setIsMenuOpen(false)}
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
-                        Quản trị FitPolicy
+                        {t("nav.adminFitPolicy")}
                       </Link>
                       <Link
                         to="/admin/question-bank"
                         onClick={() => setIsMenuOpen(false)}
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
-                        Ngân hàng câu hỏi
+                        {t("nav.adminQuestionBank")}
                       </Link>
                       <Link
                         to="/admin/blueprints"
                         onClick={() => setIsMenuOpen(false)}
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
-                        Blueprint phỏng vấn
+                        {t("nav.adminBlueprints")}
                       </Link>
                       <Link
                         to="/admin/project-map"
                         onClick={() => setIsMenuOpen(false)}
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
-                        Sơ đồ luồng chức năng
+                        {t("nav.adminProjectMap")}
                       </Link>
                     </>
                   )}
@@ -300,7 +306,7 @@ export const Header: React.FC = () => {
                     }}
                     className="block w-full text-left px-3 py-3 rounded-lg text-base font-medium text-red-700 hover:bg-red-500/15"
                   >
-                    Đăng xuất
+                    {t("nav.logout")}
                   </button>
                 </>
               ) : (
@@ -310,14 +316,14 @@ export const Header: React.FC = () => {
                     onClick={() => setIsMenuOpen(false)}
                     className="flex justify-center items-center px-4 py-2 rounded-xl text-sm font-medium border border-line-strong text-fg-soft hover:bg-surface-2"
                   >
-                    Đăng nhập
+                    {t("nav.login")}
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setIsMenuOpen(false)}
                     className="flex justify-center items-center px-4 py-2 rounded-xl text-sm font-medium text-white bg-primary-600 hover:bg-primary-700"
                   >
-                    Đăng ký
+                    {t("nav.register")}
                   </Link>
                 </div>
               )}

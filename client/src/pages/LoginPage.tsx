@@ -9,8 +9,10 @@ import { setAccessToken, setSessionHint } from '../auth/session';
 import { useAuthStore } from '../auth/authStore';
 import { roleLanding } from '../auth/routePolicy';
 import { toApiError, type ApiError, type AuthResponse } from '../auth/types';
+import { useT } from '../i18n/translate';
 
 export function LoginPage() {
+  const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<ApiError | null>(null);
@@ -37,7 +39,7 @@ export function LoginPage() {
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Về trang chủ
+          {t('auth.backHome')}
         </Link>
 
         <section className="relative overflow-hidden rounded-3xl border border-line bg-surface/80 p-7 shadow-xl shadow-forest-900/10 backdrop-blur-xl sm:p-9">
@@ -49,17 +51,17 @@ export function LoginPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
               </svg>
             </div>
-            <h1 id="login-title" className="text-3xl font-extrabold tracking-tight text-fg">Đăng nhập</h1>
-            <p className="mt-2 text-sm font-medium text-fg-muted">Tiếp tục hành trình luyện phỏng vấn cùng AI</p>
+            <h1 id="login-title" className="text-3xl font-extrabold tracking-tight text-fg">{t('auth.login.title')}</h1>
+            <p className="mt-2 text-sm font-medium text-fg-muted">{t('auth.login.subtitle')}</p>
           </header>
 
           <AuthForm<LoginInput>
             schema={loginSchema}
             fields={[
-              { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
-              { name: 'password', label: 'Mật khẩu', type: 'password', autoComplete: 'current-password' },
+              { name: 'email', label: t('auth.email'), type: 'email', autoComplete: 'email' },
+              { name: 'password', label: t('auth.password'), type: 'password', autoComplete: 'current-password' },
             ]}
-            submitLabel="Đăng nhập"
+            submitLabel={t('auth.login.submit')}
             serverError={error}
             onSubmit={async (values) => {
               setError(null);
@@ -79,7 +81,7 @@ export function LoginPage() {
               to="/forgot-password"
               className="text-sm font-semibold text-primary-600 transition hover:text-fg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30"
             >
-              Quên mật khẩu?
+              {t('auth.login.forgot')}
             </Link>
           </div>
 
@@ -88,7 +90,7 @@ export function LoginPage() {
               <div className="w-full border-t border-line" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-surface/80 px-3 font-semibold text-fg-subtle">hoặc</span>
+              <span className="bg-surface/80 px-3 font-semibold text-fg-subtle">{t('auth.or')}</span>
             </div>
           </div>
 
@@ -99,9 +101,9 @@ export function LoginPage() {
           />
 
           <p className="mt-6 border-t border-line pt-6 text-center text-sm font-medium text-fg-muted">
-            Chưa có tài khoản?{' '}
+            {t('auth.login.noAccount')}{' '}
             <Link to="/register" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30">
-              Đăng ký
+              {t('auth.login.registerLink')}
             </Link>
           </p>
         </section>

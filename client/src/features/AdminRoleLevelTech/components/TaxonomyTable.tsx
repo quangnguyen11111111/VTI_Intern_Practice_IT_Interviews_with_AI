@@ -1,6 +1,7 @@
 // Tác dụng: Bảng danh sách vị trí / cấp độ / công nghệ.
 import React from 'react';
 import type { TaxonomyItem, TaxonomyResource } from '../types';
+import { useT } from '../../../i18n/translate';
 
 interface TaxonomyTableProps {
   resource: TaxonomyResource;
@@ -11,12 +12,13 @@ interface TaxonomyTableProps {
 }
 
 export const TaxonomyTable: React.FC<TaxonomyTableProps> = ({ resource, items, loading, onEdit, onDelete }) => {
+  const { t } = useT();
   if (loading) {
-    return <div className="py-10 text-center text-fg-muted">Đang tải dữ liệu...</div>;
+    return <div className="py-10 text-center text-fg-muted">{t('common.loading')}</div>;
   }
 
   if (items.length === 0) {
-    return <div className="py-10 text-center text-fg-muted">Chưa có bản ghi nào.</div>;
+    return <div className="py-10 text-center text-fg-muted">{t('admin.catalog.empty')}</div>;
   }
 
   return (
@@ -24,14 +26,14 @@ export const TaxonomyTable: React.FC<TaxonomyTableProps> = ({ resource, items, l
       <table className="min-w-full divide-y divide-line text-sm">
         <thead className="bg-surface-2">
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Mã</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Tên</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Mô tả</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.col.code')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.name')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.description')}</th>
             {resource === 'technologies' && (
-              <th className="px-4 py-3 text-left font-semibold text-fg-muted">Role liên quan</th>
+              <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.relatedRoles')}</th>
             )}
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Trạng thái</th>
-            <th className="px-4 py-3 text-right font-semibold text-fg-muted">Hành động</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.status')}</th>
+            <th className="px-4 py-3 text-right font-semibold text-fg-muted">{t('admin.col.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -53,7 +55,7 @@ export const TaxonomyTable: React.FC<TaxonomyTableProps> = ({ resource, items, l
                     item.status === 'ACTIVE' ? 'bg-green-500/15 text-green-700' : 'bg-surface-3 text-fg-muted'
                   }`}
                 >
-                  {item.status}
+                  {t(`admin.users.status.${item.status}`)}
                 </span>
               </td>
               <td className="px-4 py-3 text-right space-x-2">
@@ -61,14 +63,14 @@ export const TaxonomyTable: React.FC<TaxonomyTableProps> = ({ resource, items, l
                   onClick={() => onEdit(item)}
                   className="px-3 py-1.5 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
                 >
-                  Sửa
+                  {t('admin.edit')}
                 </button>
                 {item.status === 'ACTIVE' && (
                   <button
                     onClick={() => onDelete(item)}
                     className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-400/40 rounded-md hover:bg-red-500/15"
                   >
-                    Xoá
+                    {t('common.delete')}
                   </button>
                 )}
               </td>

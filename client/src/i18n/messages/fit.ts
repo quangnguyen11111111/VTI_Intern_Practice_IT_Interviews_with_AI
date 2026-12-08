@@ -1,0 +1,273 @@
+// Tác dụng: Chữ của báo cáo độ phù hợp CV ↔ JD (trang /fit/:id, khối gợi ý sửa CV, so sánh hai lần đánh giá, câu
+//   kết luận do fitSummary dựng, nhãn band / chế độ luyện) bản vi + en (F-13 đợt 2).
+import type { DictionaryModule } from './module';
+
+const vi = {
+  'fit.scoreDisclaimer':
+    'Điểm ước tính mức CV thể hiện các yêu cầu của JD — không phải đánh giá cuối cùng về năng lực của bạn.',
+
+  'fit.band.STRONG': 'Rất phù hợp',
+  'fit.band.MODERATE': 'Khá phù hợp',
+  'fit.band.STRETCH': 'Cần cố gắng thêm',
+  'fit.band.MISMATCH': 'Chưa phù hợp',
+
+  'fit.mode.TARGET.title': 'Đúng JD',
+  'fit.mode.TARGET.description': 'Câu hỏi bám sát yêu cầu của JD bạn vừa nộp — phù hợp khi độ phù hợp đã tốt.',
+  'fit.mode.CALIBRATED.title': 'Đúng trình độ hiện tại',
+  'fit.mode.CALIBRATED.description':
+    'Câu hỏi hiệu chỉnh về đúng trình độ hiện tại của bạn — phù hợp khi JD có vẻ cao hơn năng lực hiện tại.',
+  'fit.mode.GAP_FOCUSED.title': 'Tập trung phần còn thiếu',
+  'fit.mode.GAP_FOCUSED.description':
+    'Câu hỏi xoáy vào đúng những phần bạn đang thiếu so với JD, để luyện bù nhanh nhất.',
+
+  'fit.group.MET': 'Đạt',
+  'fit.group.NOT_SHOWN': 'CV chưa thể hiện rõ',
+  'fit.group.MISSING': 'Còn thiếu',
+  'fit.group.INTERVIEW_CHECK': 'Kiểm tra khi phỏng vấn',
+
+  // Câu kết luận (fitSummary)
+  'fit.verdict.allMet': 'CV của bạn đáp ứng các yêu cầu bắt buộc có thể kiểm chứng của JD này.',
+  'fit.verdict.metOf': 'CV thể hiện rõ {met}/{total} yêu cầu bắt buộc.',
+  'fit.verdict.notShown': '{count} yêu cầu bạn có nhưng CV chưa thể hiện rõ — phần này sửa được ngay.',
+  'fit.verdict.missing': '{count} yêu cầu bạn còn thiếu, nên luyện thêm trước khi phỏng vấn.',
+
+  // Trang + khung báo cáo
+  'fit.page.breadcrumbHome': 'Trang chủ',
+  'fit.page.title': 'Báo cáo độ phù hợp',
+  'fit.page.subtitle': 'Bạn đứng ở đâu so với JD, cần sửa gì trong CV và buổi phỏng vấn sẽ hỏi gì.',
+  'fit.page.loading': 'Đang tải báo cáo...',
+  'fit.page.markRead': 'Đánh dấu đã đọc báo cáo',
+  'fit.error.load': 'Không thể tải báo cáo độ phù hợp.',
+  'fit.error.acknowledge': 'Không thể xác nhận báo cáo.',
+  'fit.error.confirm': 'Không thể ghi nhận xác nhận.',
+  'fit.error.rewrite': 'Không thể tạo gợi ý chỉnh sửa.',
+
+  'fit.view.defaultContinue': 'Luyện phỏng vấn các điểm này',
+  'fit.view.degradedTitle': 'Độ chính xác bị giảm:',
+  'fit.view.degradedBody':
+    'hệ thống AI tạm thời không khả dụng nên CV hoặc JD được phân tích bằng chế độ dự phòng (trích xuất từ khóa đơn giản). Hãy xem xét kỹ các mục dưới đây và cân nhắc thử lại sau để có kết quả chính xác hơn.',
+  'fit.view.conclusion': 'Kết luận',
+  'fit.view.overAll': 'Trên tất cả {count} yêu cầu của JD',
+  'fit.view.softChecked': ' ({count} kỹ năng mềm sẽ được kiểm tra khi phỏng vấn)',
+  'fit.view.stat.MET': 'CV đã thể hiện rõ',
+  'fit.view.stat.NOT_SHOWN': 'Có nhưng CV chưa thể hiện — sửa được ngay',
+  'fit.view.stat.MISSING': 'Còn thiếu — nên luyện thêm',
+  'fit.view.bestGainBefore': 'Sửa CV đúng chỗ có thể tăng điểm: riêng mục đáng sửa nhất đã',
+  'fit.view.points': '+{count} điểm',
+  'fit.view.tailorCv': '✍️ Tạo CV theo JD này',
+  'fit.view.preparing': 'Đang chuẩn bị...',
+  'fit.view.todo': 'Việc nên làm ngay',
+  'fit.view.hint.SURFACE': 'Viết rõ bạn đã dùng nó ở đâu, làm gì',
+  'fit.view.hint.RENAME': 'Dùng đúng tên JD gọi',
+  'fit.view.hint.QUANTIFY': 'Thêm kết quả đo được',
+  'fit.view.hint.CONFIRM': 'CV chưa nhắc tới — bạn có kỹ năng này không?',
+  'fit.view.hint.LEARN': 'Cần học thêm',
+  'fit.view.necessity.MUST': 'Bắt buộc',
+  'fit.view.necessity.NICE': 'Nên có',
+  'fit.view.necessity.PLUS': 'Điểm cộng',
+  'fit.view.iHave': 'Tôi có',
+  'fit.view.notYet': 'Chưa có',
+  'fit.view.writeInCv': 'Viết vào CV',
+  'fit.view.interviewWillAsk': 'Buổi phỏng vấn sẽ hỏi',
+  'fit.view.interviewFocus': 'Buổi phỏng vấn sẽ xoáy vào',
+  'fit.view.suggestedMode': 'Chế độ gợi ý:',
+  'fit.view.learnMore': 'Nên học thêm:',
+  'fit.view.details': 'Chi tiết từng yêu cầu ({count})',
+  'fit.view.expand': 'Mở',
+  'fit.view.collapse': 'Thu gọn',
+  'fit.view.matched': ' · khớp: {skill}',
+  'fit.view.howToFix': 'Cách sửa',
+  'fit.view.cvFindings': 'Lỗi trình bày CV khác ({count})',
+  'fit.view.downloadPdf': 'Tải báo cáo (PDF)',
+
+  // Khối gợi ý sửa CV (CvImprovementPanel)
+  'fit.improve.type.SURFACE.title': 'Thể hiện rõ hơn',
+  'fit.improve.type.SURFACE.hint': 'CV chưa cho thấy bạn đã thực sự dùng nó ở đâu. Nêu rõ trong kinh nghiệm/dự án cụ thể.',
+  'fit.improve.type.RENAME.title': 'Dùng đúng tên JD',
+  'fit.improve.type.RENAME.hint':
+    'CV ghi một tên gần đúng. Dùng đúng cách JD gọi để nhà tuyển dụng và hệ thống lọc CV nhận ra ngay.',
+  'fit.improve.type.QUANTIFY.title': 'Bổ sung số liệu',
+  'fit.improve.type.QUANTIFY.hint': 'Kinh nghiệm này dùng kỹ năng bắt buộc nhưng chưa có kết quả đo được.',
+  'fit.improve.type.CONFIRM.title': 'Cần bạn xác nhận',
+  'fit.improve.type.CONFIRM.hint':
+    'CV chưa cho thấy yêu cầu này. Hệ thống chỉ gợi ý thêm vào CV khi bạn xác nhận mình thực sự có.',
+  'fit.improve.type.LEARN.title': 'Cần học thêm',
+  'fit.improve.type.LEARN.hint': 'Không thêm vào CV điều bạn chưa có. Đây là phần nên học và luyện phỏng vấn.',
+  'fit.improve.reason.YEARS_SHORT':
+    'CV ghi số năm ít hơn JD yêu cầu. Nếu thực tế bạn có nhiều hơn, hãy xác nhận để ghi rõ.',
+  'fit.improve.reason.RELATED_ONLY': 'CV có kỹ năng/ngành liên quan, nhưng chưa đúng thứ JD yêu cầu.',
+  'fit.improve.reason.UNVERIFIABLE_SOFT':
+    'Kỹ năng mềm không kiểm chứng được từ CV. Hãy thể hiện qua thành tích hoặc tình huống cụ thể.',
+  'fit.improve.reason.UNMAPPED_SKILL': 'Hệ thống chưa nhận diện được yêu cầu này trong CV.',
+  'fit.improve.reason.YEARS_UNKNOWN': 'CV chưa ghi rõ tổng số năm kinh nghiệm.',
+  'fit.improve.reason.TEXT_MATCH_ONLY': 'CV có nhắc tới nhưng chưa có bằng chứng sử dụng cụ thể.',
+  'fit.improve.reason.LISTED_ONLY':
+    'Kỹ năng này chỉ được liệt kê ở mục Kỹ năng, chưa thấy dùng trong kinh nghiệm hay dự án nào nên chỉ được tính một phần. Nếu đã dùng thật, hãy ghi rõ bạn dùng nó ở đâu, làm gì.',
+  'fit.improve.location.EXPERIENCE': 'Kinh nghiệm',
+  'fit.improve.location.PROJECT': 'Dự án',
+  'fit.improve.location.SKILL_SECTION': 'Mục Kỹ năng',
+  'fit.improve.gainTitle': 'Điểm tối đa nếu yêu cầu này được thể hiện đầy đủ trong CV (tính lại bằng cùng công thức)',
+  'fit.improve.gain': 'tối đa +{gain} điểm → {score} ({band})',
+  'fit.improve.locations': 'Vị trí trong CV:',
+  'fit.improve.confirmQuestion': 'Bạn có thực sự có/đã dùng “{subject}” không?',
+  'fit.improve.yes': 'Có',
+  'fit.improve.no': 'Không',
+  'fit.improve.changeMind': 'Đổi ý: thực ra tôi có “{subject}”',
+  'fit.improve.confirmed': 'Bạn đã xác nhận có “{subject}”.',
+  'fit.improve.undo': 'Hoàn tác',
+  'fit.improve.sourcePlaceholder': '(Không bắt buộc) Dán câu trong CV bạn muốn sửa để nhận gợi ý sát hơn',
+  'fit.improve.generating': 'Đang tạo gợi ý...',
+  'fit.improve.suggestAgain': 'Gợi ý lại',
+  'fit.improve.suggest': 'Gợi ý cách viết',
+  'fit.improve.templateNotice':
+    'Đây là câu mẫu để bạn tự điền (AI tạm không khả dụng hoặc gợi ý của AI không vượt qua bước kiểm tra).',
+  'fit.improve.rejected': 'Đã loại {count} gợi ý chứa số liệu hoặc công nghệ không có trong CV của bạn.',
+  'fit.improve.replacePlaceholders': 'Hãy thay {placeholders} bằng thông tin thật của bạn.',
+  'fit.improve.copied': 'Đã sao chép',
+  'fit.improve.copy': 'Sao chép',
+  'fit.improve.title': 'Gợi ý chỉnh CV theo JD này',
+  'fit.improve.explain':
+    'Điểm chỉ thay đổi khi bạn sửa CV rồi tải lên lại. Số “+điểm” là mức tối đa nếu mục đó được thể hiện đầy đủ; các mục không cộng dồn tuyệt đối.',
+  'fit.improve.improveColumn': '✍️ Cần thể hiện rõ hơn ({count})',
+  'fit.improve.missingColumn': '❓ Còn thiếu / cần bạn xác nhận ({count})',
+  'fit.improve.none': 'Không có mục nào',
+
+  // So sánh (FitComparisonPanel)
+  'fit.compare.title': 'So với lần đánh giá trước',
+  'fit.compare.score': 'Điểm',
+  'fit.compare.noChange': 'Chưa có yêu cầu nào thay đổi trạng thái.',
+} as const;
+
+const en: Record<keyof typeof vi, string> = {
+  'fit.scoreDisclaimer':
+    'This score estimates how well your CV shows the JD requirements. It is not a final judgement of your ability.',
+
+  'fit.band.STRONG': 'Strong fit',
+  'fit.band.MODERATE': 'Good fit',
+  'fit.band.STRETCH': 'Stretch',
+  'fit.band.MISMATCH': 'Not a fit yet',
+
+  'fit.mode.TARGET.title': 'Match the JD',
+  'fit.mode.TARGET.description': 'Questions follow the JD you uploaded closely — best when your fit is already good.',
+  'fit.mode.CALIBRATED.title': 'Match your current level',
+  'fit.mode.CALIBRATED.description':
+    'Questions are calibrated to your current level — best when the JD seems above your current ability.',
+  'fit.mode.GAP_FOCUSED.title': 'Focus on gaps',
+  'fit.mode.GAP_FOCUSED.description': 'Questions target exactly what you are missing for the JD, to close gaps fastest.',
+
+  'fit.group.MET': 'Met',
+  'fit.group.NOT_SHOWN': 'Not clear in CV',
+  'fit.group.MISSING': 'Missing',
+  'fit.group.INTERVIEW_CHECK': 'Checked in interview',
+
+  'fit.verdict.allMet': 'Your CV meets the verifiable must-have requirements of this JD.',
+  'fit.verdict.metOf': 'Your CV clearly shows {met}/{total} must-have requirements.',
+  'fit.verdict.notShown': '{count} requirement(s) you have but your CV does not show clearly — you can fix these now.',
+  'fit.verdict.missing': '{count} requirement(s) you are missing — practise them before the interview.',
+
+  'fit.page.breadcrumbHome': 'Home',
+  'fit.page.title': 'Fit report',
+  'fit.page.subtitle': 'Where you stand against the JD, what to fix in your CV, and what the interview will ask.',
+  'fit.page.loading': 'Loading report...',
+  'fit.page.markRead': 'Mark report as read',
+  'fit.error.load': 'Could not load the fit report.',
+  'fit.error.acknowledge': 'Could not confirm the report.',
+  'fit.error.confirm': 'Could not save your confirmation.',
+  'fit.error.rewrite': 'Could not create a rewrite suggestion.',
+
+  'fit.view.defaultContinue': 'Practise these points',
+  'fit.view.degradedTitle': 'Reduced accuracy:',
+  'fit.view.degradedBody':
+    'the AI service was temporarily unavailable, so the CV or JD was analysed in fallback mode (simple keyword extraction). Review the items below carefully and consider trying again later for more accurate results.',
+  'fit.view.conclusion': 'Conclusion',
+  'fit.view.overAll': 'Across all {count} JD requirements',
+  'fit.view.softChecked': ' ({count} soft skill(s) will be checked in the interview)',
+  'fit.view.stat.MET': 'Clearly shown in CV',
+  'fit.view.stat.NOT_SHOWN': 'You have it but the CV does not show it — fix now',
+  'fit.view.stat.MISSING': 'Missing — practise more',
+  'fit.view.bestGainBefore': 'Fixing the right parts of your CV can raise your score: the top item alone is worth',
+  'fit.view.points': '+{count} points',
+  'fit.view.tailorCv': '✍️ Create a CV for this JD',
+  'fit.view.preparing': 'Preparing...',
+  'fit.view.todo': 'Do this first',
+  'fit.view.hint.SURFACE': 'Say clearly where you used it and what you did',
+  'fit.view.hint.RENAME': 'Use the exact name the JD uses',
+  'fit.view.hint.QUANTIFY': 'Add measurable results',
+  'fit.view.hint.CONFIRM': 'Not mentioned in your CV — do you have this skill?',
+  'fit.view.hint.LEARN': 'Needs more learning',
+  'fit.view.necessity.MUST': 'Must have',
+  'fit.view.necessity.NICE': 'Nice to have',
+  'fit.view.necessity.PLUS': 'Bonus',
+  'fit.view.iHave': 'I have it',
+  'fit.view.notYet': 'Not yet',
+  'fit.view.writeInCv': 'Write it in CV',
+  'fit.view.interviewWillAsk': 'The interview will ask',
+  'fit.view.interviewFocus': 'The interview will focus on',
+  'fit.view.suggestedMode': 'Suggested mode:',
+  'fit.view.learnMore': 'Worth learning:',
+  'fit.view.details': 'Requirement details ({count})',
+  'fit.view.expand': 'Expand',
+  'fit.view.collapse': 'Collapse',
+  'fit.view.matched': ' · matched: {skill}',
+  'fit.view.howToFix': 'How to fix',
+  'fit.view.cvFindings': 'Other CV presentation issues ({count})',
+  'fit.view.downloadPdf': 'Download report (PDF)',
+
+  'fit.improve.type.SURFACE.title': 'Show it more clearly',
+  'fit.improve.type.SURFACE.hint':
+    'Your CV does not show where you actually used it. State it in a specific experience or project.',
+  'fit.improve.type.RENAME.title': 'Use the JD name',
+  'fit.improve.type.RENAME.hint':
+    'Your CV uses a close name. Use the exact name from the JD so recruiters and CV filters recognise it at once.',
+  'fit.improve.type.QUANTIFY.title': 'Add numbers',
+  'fit.improve.type.QUANTIFY.hint': 'This experience uses a must-have skill but has no measurable result.',
+  'fit.improve.type.CONFIRM.title': 'Needs your confirmation',
+  'fit.improve.type.CONFIRM.hint':
+    'Your CV does not show this requirement. We only suggest adding it once you confirm you really have it.',
+  'fit.improve.type.LEARN.title': 'Needs more learning',
+  'fit.improve.type.LEARN.hint': "Don't add what you don't have. This is something to learn and practise for the interview.",
+  'fit.improve.reason.YEARS_SHORT':
+    'Your CV shows fewer years than the JD asks for. If you actually have more, confirm it and state it clearly.',
+  'fit.improve.reason.RELATED_ONLY': 'Your CV has a related skill/field, but not exactly what the JD asks for.',
+  'fit.improve.reason.UNVERIFIABLE_SOFT':
+    'Soft skills cannot be verified from a CV. Show them through achievements or concrete situations.',
+  'fit.improve.reason.UNMAPPED_SKILL': 'This requirement was not recognised in your CV.',
+  'fit.improve.reason.YEARS_UNKNOWN': 'Your CV does not state your total years of experience.',
+  'fit.improve.reason.TEXT_MATCH_ONLY': 'Your CV mentions it but has no concrete evidence of use.',
+  'fit.improve.reason.LISTED_ONLY':
+    'This skill is only listed in the Skills section and not used in any experience or project, so it counts partly. If you really used it, say where and what you did.',
+  'fit.improve.location.EXPERIENCE': 'Experience',
+  'fit.improve.location.PROJECT': 'Project',
+  'fit.improve.location.SKILL_SECTION': 'Skills section',
+  'fit.improve.gainTitle': 'Maximum gain if this requirement is fully shown in the CV (recalculated with the same formula)',
+  'fit.improve.gain': 'up to +{gain} points → {score} ({band})',
+  'fit.improve.locations': 'In your CV:',
+  'fit.improve.confirmQuestion': 'Do you really have / have you used “{subject}”?',
+  'fit.improve.yes': 'Yes',
+  'fit.improve.no': 'No',
+  'fit.improve.changeMind': 'Changed my mind: I do have “{subject}”',
+  'fit.improve.confirmed': 'You confirmed you have “{subject}”.',
+  'fit.improve.undo': 'Undo',
+  'fit.improve.sourcePlaceholder': '(Optional) Paste the CV sentence you want to fix for a closer suggestion',
+  'fit.improve.generating': 'Generating suggestion...',
+  'fit.improve.suggestAgain': 'Suggest again',
+  'fit.improve.suggest': 'Suggest wording',
+  'fit.improve.templateNotice':
+    'This is a template for you to fill in (the AI is unavailable or its suggestion did not pass the check).',
+  'fit.improve.rejected': 'Removed {count} suggestion(s) containing numbers or technologies that are not in your CV.',
+  'fit.improve.replacePlaceholders': 'Replace {placeholders} with your real information.',
+  'fit.improve.copied': 'Copied',
+  'fit.improve.copy': 'Copy',
+  'fit.improve.title': 'CV suggestions for this JD',
+  'fit.improve.explain':
+    'The score only changes when you edit your CV and upload it again. “+points” is the maximum if that item is fully shown; items do not add up exactly.',
+  'fit.improve.improveColumn': '✍️ Show more clearly ({count})',
+  'fit.improve.missingColumn': '❓ Missing / needs your confirmation ({count})',
+  'fit.improve.none': 'Nothing here',
+
+  'fit.compare.title': 'Compared with the previous assessment',
+  'fit.compare.score': 'Score',
+  'fit.compare.noChange': 'No requirement has changed status yet.',
+};
+
+export const fit = { vi, en } satisfies DictionaryModule<typeof vi>;

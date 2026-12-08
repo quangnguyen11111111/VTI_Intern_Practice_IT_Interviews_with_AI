@@ -1,7 +1,8 @@
 // Tác dụng: Khối so sánh điểm phù hợp giữa hai lần đánh giá.
 import React, { useEffect, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
-import { FIT_BAND_LABEL } from '../../types/intake';
+import { FIT_BAND_LABEL_KEY } from '../../types/intake';
+import { useT } from '../../i18n/translate';
 import type { AssessmentComparison, RequirementChangeKind } from '../../types/intake';
 
 interface FitComparisonPanelProps {
@@ -16,6 +17,7 @@ const CHANGE_STYLE: Record<RequirementChangeKind, { icon: string; className: str
 
 // Before/after against the previous assessment of the same JD (e.g. after re-uploading the edited CV).
 export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessmentId }) => {
+  const { t } = useT();
   const [result, setResult] = useState<{ id: string; comparison: AssessmentComparison | null } | null>(null);
 
   useEffect(() => {
@@ -42,9 +44,9 @@ export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessme
 
   return (
     <div className="p-5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 space-y-3">
-      <h3 className="font-bold text-fg">So với lần đánh giá trước</h3>
+      <h3 className="font-bold text-fg">{t('fit.compare.title')}</h3>
       <p className="text-fg-soft">
-        Điểm <strong>{comparison.scoreBefore}</strong> → <strong>{comparison.scoreAfter}</strong>{' '}
+        {t('fit.compare.score')} <strong>{comparison.scoreBefore}</strong> → <strong>{comparison.scoreAfter}</strong>{' '}
         <span className={`font-bold ${deltaClass}`}>
           ({comparison.scoreDelta > 0 ? '+' : ''}
           {comparison.scoreDelta})
@@ -52,7 +54,7 @@ export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessme
         {comparison.bandBefore !== comparison.bandAfter && (
           <>
             {' '}
-            · {FIT_BAND_LABEL[comparison.bandBefore].title} → {FIT_BAND_LABEL[comparison.bandAfter].title}
+            · {t(FIT_BAND_LABEL_KEY[comparison.bandBefore])} → {t(FIT_BAND_LABEL_KEY[comparison.bandAfter])}
           </>
         )}
       </p>
@@ -68,7 +70,7 @@ export const FitComparisonPanel: React.FC<FitComparisonPanelProps> = ({ assessme
           })}
         </ul>
       ) : (
-        <p className="text-sm text-fg-muted">Chưa có yêu cầu nào thay đổi trạng thái.</p>
+        <p className="text-sm text-fg-muted">{t('fit.compare.noChange')}</p>
       )}
     </div>
   );

@@ -3,8 +3,10 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useFitReport } from '../features/FitReport/useFitReport';
 import { FitReportView } from '../features/FitReport/FitReportView';
+import { useT } from '../i18n/translate';
 
 export const FitReportPage: React.FC = () => {
+  const { t } = useT();
   const { id } = useParams<{ id: string }>();
   const { assessment, setAssessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
 
@@ -14,26 +16,26 @@ export const FitReportPage: React.FC = () => {
         <ol className="inline-flex items-center space-x-1 md:space-x-3">
           <li className="inline-flex items-center">
             <Link to="/" className="hover:text-primary-600 transition-colors">
-              Trang chủ
+              {t('fit.page.breadcrumbHome')}
             </Link>
           </li>
           <li className="flex items-center">
             <span className="mx-2 text-fg-subtle">/</span>
-            <span className="text-fg-soft font-semibold">Báo cáo độ phù hợp</span>
+            <span className="text-fg-soft font-semibold">{t('fit.page.title')}</span>
           </li>
         </ol>
       </nav>
 
       <header className="mb-8">
-        <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">Báo cáo độ phù hợp</h1>
-        <p className="mt-2 text-lg text-fg-muted">Bạn đứng ở đâu so với JD, cần sửa gì trong CV và buổi phỏng vấn sẽ hỏi gì.</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">{t('fit.page.title')}</h1>
+        <p className="mt-2 text-lg text-fg-muted">{t('fit.page.subtitle')}</p>
       </header>
 
       <div className="bg-surface/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-line p-6 sm:p-10">
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-16">
             <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin" />
-            <p className="text-fg-muted font-medium mt-4">Đang tải báo cáo...</p>
+            <p className="text-fg-muted font-medium mt-4">{t('fit.page.loading')}</p>
           </div>
         )}
 
@@ -46,7 +48,7 @@ export const FitReportPage: React.FC = () => {
             assessment={assessment}
             jobProfile={jobProfile}
             onContinue={assessment.acknowledgedAt ? undefined : () => void acknowledge()}
-            continueLabel="Đánh dấu đã đọc báo cáo"
+            continueLabel={t('fit.page.markRead')}
             isContinuing={isAcknowledging}
             onAssessmentChange={setAssessment}
           />

@@ -12,6 +12,9 @@ import { SkillEvidenceSummary } from '../features/InterviewResult/components/Ski
 import { EvaluationFailedView } from '../features/InterviewResult/components/EvaluationFailedView';
 import { PracticeTopics } from '../features/InterviewResult/components/PracticeTopics';
 import { TopicProgressChart } from '../features/InterviewResult/components/TopicProgressChart';
+import { translate, useT } from '../i18n/translate';
+import { describeError, localizeThrownError } from '../i18n/errorMessages';
+import { getLanguage } from '../i18n/languageStore';
 
 // C1: trang ket qua hien duoc 3 trang thai: COMPLETED (ket qua that), FAILED do cham diem (diem so bo + cham lai),
 // EVALUATING (dang cham, hoi lai server moi 3 giay). Trang thai khac -> ve phong phong van.
@@ -28,7 +31,8 @@ export const InterviewResultPage: React.FC = () => {
   const [levels, setLevels] = useState<BaseEntity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [language, setLanguage] = useState<'vi' | 'en'>('vi');
+  // F-13: dung ngon ngu giao dien chung (nut vi/en o day va tren thanh dieu huong la mot).
+  const { t, tRich, lang: language, setLang: setLanguage } = useT();
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
 
@@ -40,7 +44,7 @@ export const InterviewResultPage: React.FC = () => {
         const latest = await interviewApi.fetchInterviewSession(sessionId);
         if (latest.status !== 'EVALUATING') {
           setSession(latest);
-          if (isEvaluationFailure(latest)) setRetryError('AI vẫn chưa chấm được. Bạn có thể thử lại sau ít phút.');
+          if (isEvaluationFailure(latest)) setRetryError(translate(getLanguage(), 'result.stillFailed'));
         }
       } catch {
         // Loi mang tam thoi: lan hoi sau se thu lai.
@@ -57,11 +61,13 @@ export const InterviewResultPage: React.FC = () => {
       await interviewApi.retryEvaluation(sessionId, session.version);
       setSession({ ...session, status: 'EVALUATING' });
     } catch (err) {
-      setRetryError((err as { message?: string })?.message || 'Không gửi được yêu cầu chấm lại.');
+      setRetryError(
+        localizeThrownError(err, language) ?? translate(language, 'result.retryFailed')
+      );
     } finally {
       setRetrying(false);
     }
-  }, [sessionId, session]);
+  }, [sessionId, session, language]);
 
   useEffect(() => {
     const fetchResult = async () => {
@@ -81,8 +87,8 @@ export const InterviewResultPage: React.FC = () => {
         setSession(data);
         setRoles(fetchedRoles);
         setLevels(fetchedLevels);
-      } catch {
-        setError('Không thể tải kết quả đánh giá.');
+      } catch (err) {
+        setError(describeError(err, 'result.error.load'));
       } finally {
         setIsLoading(false);
       }
@@ -94,7 +100,7 @@ export const InterviewResultPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
-        <p className="mt-4 text-fg-muted font-medium">Đang tải kết quả đánh giá...</p>
+        <p className="mt-4 text-fg-muted font-medium">{t('result.loading')}</p>
       </div>
     );
   }
@@ -103,9 +109,9 @@ export const InterviewResultPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="bg-surface p-8 rounded-2xl shadow-sm text-center max-w-md w-full">
-          <h2 className="text-xl font-bold text-red-600 mb-2">Lỗi</h2>
+          <h2 className="text-xl font-bold text-red-600 mb-2">{t('result.error.title')}</h2>
           <p className="text-fg-muted mb-6">{error}</p>
-          <Link to="/" className="px-6 py-2 bg-primary-600 text-white rounded-xl">Về trang chủ</Link>
+          <Link to="/" className="px-6 py-2 bg-primary-600 text-white rounded-xl">{t('result.backHome')}</Link>
         </div>
       </div>
     );
@@ -115,8 +121,8 @@ export const InterviewResultPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 text-center" role="status">
         <div className="w-12 h-12 rounded-full border-4 border-primary-400/30 border-t-primary-600 animate-spin"></div>
-        <p className="mt-4 text-fg font-semibold">AI đang chấm điểm buổi phỏng vấn của bạn…</p>
-        <p className="mt-1 text-sm text-fg-muted">Thường mất dưới một phút. Trang sẽ tự cập nhật.</p>
+        <p className="mt-4 text-fg font-semibold">{t('result.evaluating')}</p>
+        <p className="mt-1 text-sm text-fg-muted">{t('result.evaluatingHint')}</p>
       </div>
     );
   }
@@ -126,9 +132,9 @@ export const InterviewResultPage: React.FC = () => {
       <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto space-y-6">
           <div className="flex items-center justify-between gap-4">
-            <h1 className="text-3xl font-black text-fg">Kết quả phỏng vấn</h1>
+            <h1 className="text-3xl font-black text-fg">{t('result.title')}</h1>
             <Link to="/history" className="px-4 py-2 border border-line rounded-xl font-bold text-fg-soft hover:bg-surface-2">
-              Về lịch sử
+              {t('result.backHistory')}
             </Link>
           </div>
           <EvaluationFailedView
@@ -155,15 +161,15 @@ export const InterviewResultPage: React.FC = () => {
         {/* Header Section */}
         <header className="bg-surface rounded-3xl p-8 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
           <div>
-            <h1 className="text-3xl font-black text-fg mb-2">Kết quả phỏng vấn</h1>
+            <h1 className="text-3xl font-black text-fg mb-2">{t('result.title')}</h1>
             <p className="text-fg-muted">
-              Vị trí: <span className="font-semibold text-fg-soft">{roles.find(r => r._id === session.setupData.jobPosition)?.name || 'Không xác định'}</span> - 
-              Level: <span className="font-semibold text-fg-soft">{levels.find(l => l._id === session.setupData.level)?.name || 'Không xác định'}</span>
+              {tRich('result.position', { name: <span className="font-semibold text-fg-soft">{roles.find(r => r._id === session.setupData.jobPosition)?.name || t('common.unknown')}</span> })} -{' '}
+              {tRich('result.level', { name: <span className="font-semibold text-fg-soft">{levels.find(l => l._id === session.setupData.level)?.name || t('common.unknown')}</span> })}
             </p>
           </div>
           
           <div className="flex flex-col items-center">
-            <span className="text-sm font-bold text-fg-subtle uppercase tracking-wider mb-1">Điểm tổng quan</span>
+            <span className="text-sm font-bold text-fg-subtle uppercase tracking-wider mb-1">{t('result.overallScore')}</span>
             <div className="flex items-end gap-1">
               <span className="text-5xl font-black text-primary-600">{session.overallScore ?? 'N/A'}</span>
               <span className="text-xl font-bold text-fg-subtle mb-1">/10</span>
@@ -176,33 +182,32 @@ export const InterviewResultPage: React.FC = () => {
                 onClick={() => setLanguage('vi')}
                 className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'vi' ? 'bg-surface text-primary-600 shadow-sm' : 'text-fg-muted hover:text-fg-soft'}`}
               >
-                Tiếng Việt
+                {t('common.languageName.vi')}
               </button>
               <button 
                 onClick={() => setLanguage('en')}
                 className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${language === 'en' ? 'bg-surface text-primary-600 shadow-sm' : 'text-fg-muted hover:text-fg-soft'}`}
               >
-                English
+                {t('common.languageName.en')}
               </button>
             </div>
             
             <Link to="/" className="px-6 py-3 border border-accent-300/70 text-accent-700 hover:bg-accent-300/10 font-bold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
-              Quay về trang chủ
+              {t('result.backHomeLong')}
             </Link>
           </div>
         </header>
 
         {session.endedEarly && (
           <div data-testid="ended-early-note" className="bg-amber-500/15 border border-amber-400/40 rounded-2xl px-5 py-3 text-sm text-amber-800">
-            Bạn đã kết thúc buổi sớm: điểm chỉ tính trên {resultQuestions.filter((q) => q.kind !== 'CLOSING').length} câu đã trả lời
-            và không đưa vào thống kê xu hướng (không so sánh được với buổi đủ 5 chủ đề).
+            {t('result.endedEarly', { count: resultQuestions.filter((q) => q.kind !== 'CLOSING').length })}
           </div>
         )}
 
         {/* Radar Chart & Learning Path Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="bg-surface rounded-3xl p-6 shadow-sm border border-line flex flex-col">
-            <h3 className="text-xl font-bold text-fg mb-4 text-center">Phân tích năng lực (Radar Chart)</h3>
+            <h3 className="text-xl font-bold text-fg mb-4 text-center">{t('result.radarTitle')}</h3>
             <div className="flex-1 flex items-center justify-center">
               <RadarScoreChart dimensions={session.dimensions || []} language={language} />
             </div>
@@ -233,7 +238,7 @@ export const InterviewResultPage: React.FC = () => {
 
         {/* Detailed Feedback Section */}
         <div>
-          <h3 className="text-2xl font-bold text-fg mb-6">Chi tiết nhận xét (Feedback)</h3>
+          <h3 className="text-2xl font-bold text-fg mb-6">{t('result.feedbackTitle')}</h3>
           <FeedbackList questions={resultQuestions} language={language} />
         </div>
 

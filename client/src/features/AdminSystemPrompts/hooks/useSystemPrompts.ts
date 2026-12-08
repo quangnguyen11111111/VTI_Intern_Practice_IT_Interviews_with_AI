@@ -1,6 +1,7 @@
 // Tác dụng: Hook tải danh sách system prompt theo bộ lọc.
 import { useState, useCallback } from 'react';
 import { adminSystemPromptApi } from '../../../services/api/adminSystemPromptApi';
+import { describeError } from '../../../i18n/errorMessages';
 import type { SystemPrompt, GetSystemPromptsParams } from '../types';
 
 export const useSystemPrompts = () => {
@@ -15,7 +16,7 @@ export const useSystemPrompts = () => {
       const data = await adminSystemPromptApi.getPrompts(params);
       setPrompts(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch prompts');
+      setError(describeError(err, 'admin.prompts.error.load'));
     } finally {
       setLoading(false);
     }

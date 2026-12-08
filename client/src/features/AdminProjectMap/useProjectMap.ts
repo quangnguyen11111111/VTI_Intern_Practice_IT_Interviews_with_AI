@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { adminProjectMapApi } from '../../services/api/adminProjectMapApi';
+import { describeError } from '../../i18n/errorMessages';
 import type { ProjectMap } from './types';
 
-const toMessage = (err: unknown) =>
-  err instanceof Error ? err.message : 'Không tải được sơ đồ luồng chức năng.';
+const toMessage = (err: unknown) => describeError(err, 'projectMap.error.load');
 
 export const useProjectMap = () => {
   const [map, setMap] = useState<ProjectMap | null>(null);

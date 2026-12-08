@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { CV_RULE_CATALOG } from '../../types/intake';
 import type { FitPolicy } from '../../types/intake';
 import type { UpdateFitPolicyPayload } from '../../services/api/adminFitPolicyApi';
+import { useT } from '../../i18n/translate';
 
 interface FitPolicyEditorProps {
   policy: FitPolicy;
@@ -16,6 +17,7 @@ const sliderClass = 'w-full accent-primary-600';
 const BAND_PREVIEW_SAMPLES = [90, 70, 50, 30, 10];
 
 export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMutating, onSave, onPublish }) => {
+  const { t } = useT();
   const [groupWeights, setGroupWeights] = useState(policy.groupWeights);
   const [bands, setBands] = useState(policy.bands);
   const [blockerWeightThreshold, setBlockerWeightThreshold] = useState(policy.blockerWeightThreshold);
@@ -51,7 +53,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="font-bold text-fg mb-3">Trọng số nhóm yêu cầu (phải tổng bằng 1.0)</h3>
+        <h3 className="font-bold text-fg mb-3">{t('admin.fitPolicy.groupWeights')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {(['must', 'nice', 'domain'] as const).map((key) => (
             <div key={key}>
@@ -70,12 +72,13 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
           ))}
         </div>
         <p className={`mt-2 text-sm font-semibold ${groupWeightValid ? 'text-emerald-700' : 'text-rose-700'}`}>
-          Tổng: {groupWeightSum.toFixed(2)} {groupWeightValid ? '✓' : '— phải bằng 1.00'}
+          {t('admin.fitPolicy.sum', { sum: groupWeightSum.toFixed(2) })}{' '}
+          {groupWeightValid ? '✓' : t('admin.fitPolicy.sumMustBeOne')}
         </p>
       </div>
 
       <div>
-        <h3 className="font-bold text-fg mb-3">Ngưỡng xếp loại (band)</h3>
+        <h3 className="font-bold text-fg mb-3">{t('admin.fitPolicy.bands')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {(['STRONG', 'MODERATE', 'STRETCH'] as const).map((key) => (
             <div key={key}>
@@ -93,10 +96,10 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
             </div>
           ))}
         </div>
-        {!bandsValid && <p className="mt-2 text-sm font-semibold text-rose-700">Phải giảm dần: STRONG &gt; MODERATE &gt; STRETCH</p>}
+        {!bandsValid && <p className="mt-2 text-sm font-semibold text-rose-700">{t('admin.fitPolicy.bandsOrder')}</p>}
 
         <div className="mt-4 p-4 rounded-2xl bg-surface-2 border border-line">
-          <p className="text-xs font-bold uppercase text-fg-muted mb-2">Xem trước band theo điểm mẫu</p>
+          <p className="text-xs font-bold uppercase text-fg-muted mb-2">{t('admin.fitPolicy.bandPreview')}</p>
           <div className="flex flex-wrap gap-3">
             {BAND_PREVIEW_SAMPLES.map((score) => (
               <span key={score} className="text-sm px-3 py-1.5 rounded-xl bg-surface border border-line font-semibold text-fg-soft">
@@ -108,7 +111,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
       </div>
 
       <div>
-        <h3 className="font-bold text-fg mb-3">Ngưỡng blocker (MUST trọng số cao mà điểm = 0)</h3>
+        <h3 className="font-bold text-fg mb-3">{t('admin.fitPolicy.blocker')}</h3>
         <input
           type="range"
           min={0}
@@ -122,7 +125,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
       </div>
 
       <div>
-        <h3 className="font-bold text-fg mb-3">Luật lint CV đang bật ({enabledCvRules.length}/{CV_RULE_CATALOG.length})</h3>
+        <h3 className="font-bold text-fg mb-3">{t('admin.fitPolicy.cvRules', { enabled: enabledCvRules.length, total: CV_RULE_CATALOG.length })}</h3>
         <div className="space-y-2">
           {CV_RULE_CATALOG.map((rule) => (
             <label key={rule.id} className="flex items-center gap-3 p-3 rounded-xl border border-line hover:bg-surface-2 cursor-pointer">
@@ -133,7 +136,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
                 className="h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500"
               />
               <span className="text-sm font-semibold text-fg-soft">{rule.id}</span>
-              <span className="text-sm text-fg-muted">{rule.label}</span>
+              <span className="text-sm text-fg-muted">{t(rule.labelKey)}</span>
             </label>
           ))}
         </div>
@@ -146,7 +149,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
           onClick={() => void handleSave()}
           className="px-5 py-3 rounded-xl text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:bg-forest-400 disabled:cursor-not-allowed transition-colors"
         >
-          {isMutating ? 'Đang lưu...' : 'Lưu thay đổi (DRAFT)'}
+          {isMutating ? t('admin.saving') : t('admin.fitPolicy.save')}
         </button>
         <button
           type="button"
@@ -154,7 +157,7 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
           onClick={onPublish}
           className="px-5 py-3 rounded-xl text-sm font-bold text-emerald-700 bg-emerald-500/15 border border-emerald-400/40 hover:bg-emerald-500/15 disabled:opacity-50 transition-colors"
         >
-          Publish phiên bản v{policy.version}
+          {t('admin.fitPolicy.publish', { version: policy.version })}
         </button>
       </div>
     </div>

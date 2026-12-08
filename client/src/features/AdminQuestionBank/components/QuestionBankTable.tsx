@@ -1,6 +1,7 @@
 // Tác dụng: Bảng danh sách câu hỏi trong ngân hàng câu hỏi.
 import React from 'react';
 import type { QuestionBankItem } from '../types';
+import { useT } from '../../../i18n/translate';
 
 interface QuestionBankTableProps {
   items: QuestionBankItem[];
@@ -26,21 +27,22 @@ export const QuestionBankTable: React.FC<QuestionBankTableProps> = ({
   onPublish,
   onRetire,
 }) => {
-  if (loading) return <div className="py-10 text-center text-fg-muted">Đang tải dữ liệu...</div>;
-  if (items.length === 0) return <div className="py-10 text-center text-fg-muted">Chưa có câu hỏi nào khớp bộ lọc.</div>;
+  const { t } = useT();
+  if (loading) return <div className="py-10 text-center text-fg-muted">{t('common.loading')}</div>;
+  if (items.length === 0) return <div className="py-10 text-center text-fg-muted">{t('admin.qb.empty')}</div>;
 
   return (
     <div className="bg-surface rounded-lg shadow-sm border border-line overflow-x-auto">
       <table className="min-w-full divide-y divide-line text-sm">
         <thead className="bg-surface-2">
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Mã</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Nội dung (EN)</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Loại</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Độ khó</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Nguồn</th>
-            <th className="px-4 py-3 text-left font-semibold text-fg-muted">Trạng thái</th>
-            <th className="px-4 py-3 text-right font-semibold text-fg-muted">Hành động</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.col.code')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.qb.col.contentEn')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.qb.col.type')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.qb.col.difficulty')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.qb.col.source')}</th>
+            <th className="px-4 py-3 text-left font-semibold text-fg-muted">{t('admin.catalog.status')}</th>
+            <th className="px-4 py-3 text-right font-semibold text-fg-muted">{t('admin.col.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -65,19 +67,19 @@ export const QuestionBankTable: React.FC<QuestionBankTableProps> = ({
                       onClick={() => onEdit(item)}
                       className="px-3 py-1.5 text-xs font-medium text-primary-600 border border-primary-400/30 rounded-md hover:bg-primary-500/15"
                     >
-                      Sửa
+                      {t('admin.edit')}
                     </button>
                     <button
                       onClick={() => onReview(item)}
                       className="px-3 py-1.5 text-xs font-medium text-amber-700 border border-amber-400/40 rounded-md hover:bg-amber-500/15"
                     >
-                      Kiểm duyệt AI
+                      {t('admin.qb.aiReview')}
                     </button>
                     <button
                       onClick={() => onPublish(item)}
                       className="px-3 py-1.5 text-xs font-medium text-green-700 border border-green-400/40 rounded-md hover:bg-green-500/15"
                     >
-                      Publish
+                      {t('admin.qb.publish')}
                     </button>
                   </>
                 )}
@@ -86,7 +88,7 @@ export const QuestionBankTable: React.FC<QuestionBankTableProps> = ({
                     onClick={() => onRetire(item)}
                     className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-400/40 rounded-md hover:bg-red-500/15"
                   >
-                    Retire
+                    {t('admin.qb.retire')}
                   </button>
                 )}
               </td>

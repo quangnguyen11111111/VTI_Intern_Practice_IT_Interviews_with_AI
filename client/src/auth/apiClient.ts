@@ -1,6 +1,6 @@
 // Tác dụng: HTTP client dựa trên `fetch`: ghép `VITE_API_URL` + `/api/v1`, gắn Bearer token, tự
-//   refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}`; hàm
-//   login/register/google/logout/password/profile.
+//   refresh khi 401 (gộp request refresh đồng thời), parse lỗi `{message, code, fieldErrors}` (message dịch
+//   theo code và ngôn ngữ giao diện, F-13); hàm login/register/google/logout/password/profile.
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được dùng bởi: mọi file services/api/*Api.ts (hàm `request`) và các trang đăng nhập / hồ sơ.
@@ -11,6 +11,8 @@
 import type { ApiError, AuthResponse, User } from './types';
 import { clearSession, getAccessToken, hasSessionHint, setAccessToken, setSessionHint } from './session';
 import { authBridge } from './authStore';
+import { getLanguage } from '../i18n/languageStore';
+import { localizeError } from '../i18n/errorMessages';
 
 const configuredBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 const apiRoot = configuredBase.endsWith('/api/v1') ? configuredBase : `${configuredBase}/api/v1`;
@@ -46,9 +48,13 @@ const parseError = async (response: Response): Promise<ApiError> => {
     return result;
   }, {});
 
+  const serverMessage = typeof payload?.message === 'string' ? payload.message : undefined;
+  const code = typeof payload?.code === 'string' ? payload.code : undefined;
   return {
-    message: payload?.message ?? 'Yêu cầu thất bại',
-    code: payload?.code,
+    // F-13: message hien thi dich theo code va ngon ngu giao dien; serverMessage giu ban goc de dich lai neu can.
+    message: localizeError(code, serverMessage, getLanguage()),
+    serverMessage,
+    code,
     fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
     status: response.status,
   };
@@ -56,7 +62,13 @@ const parseError = async (response: Response): Promise<ApiError> => {
 
 const refresh = async (): Promise<AuthResponse> => {
   try {
-    if (!hasSessionHint()) throw { message: 'Phiên đăng nhập đã hết hạn', status: 401 } satisfies ApiError;
+    if (!hasSessionHint()) {
+      throw {
+        message: localizeError('AUTH_EXPIRED_REFRESH_TOKEN', undefined, getLanguage()),
+        code: 'AUTH_EXPIRED_REFRESH_TOKEN',
+        status: 401,
+      } satisfies ApiError;
+    }
 
     const response = await fetch(endpoint('auth/refresh'), {
       method: 'POST',

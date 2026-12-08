@@ -11,29 +11,15 @@ import {
   YAxis
 } from 'recharts';
 import type { InterviewAnalyticsSeriesPoint } from '../../services/api/interviewApi';
-
-const DIMENSIONS = [
-  'Technical Depth',
-  'Problem Solving',
-  'System Design & Best Practices',
-  'Communication',
-  'Practical Experience'
-] as const;
-
-const labels: Record<string, string> = {
-  overall: 'Tổng thể',
-  'Technical Depth': 'Chuyên môn',
-  'Problem Solving': 'Giải quyết vấn đề',
-  'System Design & Best Practices': 'Thiết kế hệ thống',
-  Communication: 'Giao tiếp',
-  'Practical Experience': 'Thực chiến'
-};
+import { DIMENSIONS, dimensionLabel } from '../InterviewResult/dimensions';
+import { useT } from '../../i18n/translate';
 
 interface Props {
   series: InterviewAnalyticsSeriesPoint[];
 }
 
 export const AnalyticsChart = ({ series }: Props) => {
+  const { t, lang } = useT();
   const chartData = useMemo(
     () =>
       series.map((point) => {
@@ -56,7 +42,7 @@ export const AnalyticsChart = ({ series }: Props) => {
   return (
     <div
       className="w-full"
-      aria-label="Biểu đồ xu hướng điểm phỏng vấn theo thời gian"
+      aria-label={t('analytics.chartLabel')}
     >
       <div className="h-80 w-full sm:h-96">
         <ResponsiveContainer width="100%" height="100%">
@@ -84,12 +70,12 @@ export const AnalyticsChart = ({ series }: Props) => {
             <Tooltip
               formatter={(value, name) => [
                 typeof value === 'number' ? `${value} / 10` : '—',
-                labels[String(name)] ?? String(name)
+                dimensionLabel(String(name), lang)
               ]}
             />
 
             <Legend
-              formatter={(value) => labels[value] ?? value}
+              formatter={(value) => dimensionLabel(String(value), lang)}
             />
 
             <Line
@@ -126,16 +112,16 @@ export const AnalyticsChart = ({ series }: Props) => {
 
       <table className="sr-only">
         <caption>
-          Dữ liệu xu hướng điểm theo ngày
+          {t('analytics.tableCaption')}
         </caption>
 
         <thead>
           <tr>
-            <th>Ngày</th>
-            <th>Tổng thể</th>
+            <th>{t('analytics.date')}</th>
+            <th>{t('dimension.overall')}</th>
 
             {DIMENSIONS.map((name) => (
-              <th key={name}>{labels[name]}</th>
+              <th key={name}>{dimensionLabel(name, lang)}</th>
             ))}
           </tr>
         </thead>
@@ -150,7 +136,7 @@ export const AnalyticsChart = ({ series }: Props) => {
                 <td key={name}>
                   {point.dimensions.find(
                     (dimension) => dimension.name === name
-                  )?.score ?? 'Không có dữ liệu'}
+                  )?.score ?? t('analytics.noData')}
                 </td>
               ))}
             </tr>

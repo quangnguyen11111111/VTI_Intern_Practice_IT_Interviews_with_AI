@@ -7,8 +7,10 @@ import { resetPasswordSchema, type ResetPasswordInput } from '../auth/schemas';
 import { resetPassword } from '../auth/apiClient';
 import { toApiError, type ApiError } from '../auth/types';
 import { PasswordInput } from '../features/AuthForms/PasswordInput';
+import { useT } from '../i18n/translate';
 
 export function ResetPasswordPage() {
+  const { t, tKey } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const initialEmail = (location.state as { email?: string } | null)?.email ?? '';
@@ -67,7 +69,7 @@ export function ResetPasswordPage() {
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Quay lại đăng nhập
+          {t('auth.backToLogin')}
         </Link>
 
         <section className="relative overflow-hidden rounded-3xl border border-line bg-surface/80 p-7 shadow-xl shadow-forest-900/10 backdrop-blur-xl sm:p-9">
@@ -79,8 +81,8 @@ export function ResetPasswordPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </div>
-            <h1 id="reset-title" className="text-3xl font-extrabold tracking-tight text-fg">Đặt lại mật khẩu</h1>
-            <p className="mt-2 text-sm font-medium text-fg-muted">Nhập mã OTP 6 chữ số và mật khẩu mới của bạn</p>
+            <h1 id="reset-title" className="text-3xl font-extrabold tracking-tight text-fg">{t('auth.reset.title')}</h1>
+            <p className="mt-2 text-sm font-medium text-fg-muted">{t('auth.reset.subtitle')}</p>
           </header>
 
           {isSuccess ? (
@@ -94,7 +96,7 @@ export function ResetPasswordPage() {
                   <svg className="h-6 w-6 shrink-0 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  <p>Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.</p>
+                  <p>{t('auth.reset.success')}</p>
                 </div>
               </div>
 
@@ -103,7 +105,7 @@ export function ResetPasswordPage() {
                 onClick={() => navigate('/login')}
                 className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-forest-900/10 transition hover:-translate-y-0.5 hover:from-primary-600 hover:to-primary-700"
               >
-                Đăng nhập ngay
+                {t('auth.reset.loginNow')}
                 <svg className="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -127,7 +129,7 @@ export function ResetPasswordPage() {
               <fieldset disabled={isSubmitting} className="space-y-5 disabled:opacity-90">
                 <div>
                   <label htmlFor="email" className="mb-2 block text-sm font-semibold text-fg-soft">
-                    Email
+                    {t('auth.email')}
                   </label>
                   <input
                     id="email"
@@ -146,14 +148,14 @@ export function ResetPasswordPage() {
                   {errors.email?.message && (
                     <p id="email-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                      {errors.email.message}
+                      {tKey(errors.email.message)}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-fg-soft">
-                    Mã xác thực (OTP)
+                    {t('auth.reset.otp')}
                   </label>
                   <input
                     id="otp"
@@ -174,18 +176,18 @@ export function ResetPasswordPage() {
                   {errors.otp?.message && (
                     <p id="otp-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                      {errors.otp.message}
+                      {tKey(errors.otp.message)}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="newPassword" className="mb-2 block text-sm font-semibold text-fg-soft">
-                    Mật khẩu mới
+                    {t('auth.reset.newPassword')}
                   </label>
                   <PasswordInput
                     id="newPassword"
-                    visibilityLabel="Mật khẩu mới"
+                    visibilityLabel={t('auth.reset.newPassword')}
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.newPassword)}
                     aria-describedby={errors.newPassword ? 'newPassword-error' : undefined}
@@ -199,18 +201,18 @@ export function ResetPasswordPage() {
                   {errors.newPassword?.message && (
                     <p id="newPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                      {errors.newPassword.message}
+                      {tKey(errors.newPassword.message)}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-fg-soft">
-                    Xác nhận mật khẩu mới
+                    {t('auth.reset.confirmNewPassword')}
                   </label>
                   <PasswordInput
                     id="confirmPassword"
-                    visibilityLabel="Xác nhận mật khẩu mới"
+                    visibilityLabel={t('auth.reset.confirmNewPassword')}
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.confirmPassword)}
                     aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
@@ -224,7 +226,7 @@ export function ResetPasswordPage() {
                   {errors.confirmPassword?.message && (
                     <p id="confirmPassword-error" role="alert" className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                      {errors.confirmPassword.message}
+                      {tKey(errors.confirmPassword.message)}
                     </p>
                   )}
                 </div>
@@ -244,11 +246,11 @@ export function ResetPasswordPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                       </svg>
-                      Đang xử lý…
+                      {t('auth.processing')}
                     </>
                   ) : (
                     <>
-                      Đặt lại mật khẩu
+                      {t('auth.reset.submit')}
                       <svg className="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                       </svg>
@@ -261,10 +263,10 @@ export function ResetPasswordPage() {
 
           <div className="mt-6 flex items-center justify-between border-t border-line pt-6 text-sm font-medium text-fg-muted">
             <Link to="/login" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline">
-              ← Đăng nhập
+              {t('auth.loginLink')}
             </Link>
             <Link to="/forgot-password" className="font-bold text-primary-600 transition hover:text-fg-muted hover:underline">
-              Chưa nhận được mã?
+              {t('auth.reset.noCode')}
             </Link>
           </div>
         </section>

@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AdminProjectMapPage } from './AdminProjectMapPage';
 import { adminProjectMapApi } from '../services/api/adminProjectMapApi';
 import type { ProjectMap } from '../features/AdminProjectMap/types';
+import { useLanguageStore } from '../i18n/languageStore';
 
 vi.mock('../services/api/adminProjectMapApi', () => ({
   adminProjectMapApi: { getProjectMap: vi.fn() }
@@ -104,6 +105,7 @@ describe('AdminProjectMapPage', () => {
     cleanup();
     vi.clearAllMocks();
     window.localStorage.clear();
+    useLanguageStore.getState().setLang('vi');
   });
 
   it('thu gọn / mở lại cột danh sách, nhớ lựa chọn khi vào lại trang', async () => {
@@ -253,5 +255,21 @@ describe('AdminProjectMapPage', () => {
     vi.mocked(adminProjectMapApi.getProjectMap).mockRejectedValue(new Error('Bạn không có quyền'));
     renderPage();
     expect(await screen.findByText('Bạn không có quyền')).toBeInTheDocument();
+  });
+
+  it('F-13: giao diện tiếng Anh dịch khung trang, nội dung luồng do backend sinh giữ nguyên', async () => {
+    useLanguageStore.getState().setLang('en');
+    renderPage();
+    await screen.findByTestId('mindmap-canvas');
+
+    expect(screen.getByRole('heading', { name: 'Feature flow map' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'User' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse the feature list' })).toBeInTheDocument();
+
+    fireEvent.click(canvas().getByText('Trang đăng nhập'));
+    const popup = within(screen.getByRole('dialog', { name: 'Step details' }));
+    expect(popup.getByText('What this step does')).toBeInTheDocument();
+    expect(popup.getByText('What is a Page?')).toBeInTheDocument();
+    expect(popup.getByText('Hiện form đăng nhập và lưu token.')).toBeInTheDocument();
   });
 });

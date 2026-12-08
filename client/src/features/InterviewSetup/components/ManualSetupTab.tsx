@@ -3,6 +3,7 @@ import React from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
 import type { BaseEntity } from '../../../services/api/interviewApi';
 import type { ManualSetupFormData } from '../types';
+import { useT } from '../../../i18n/translate';
 
 interface ManualSetupTabProps {
   isLoading: boolean;
@@ -20,6 +21,7 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
   onSubmit,
 }) => {
   const form = useFormContext<ManualSetupFormData>();
+  const { t, tKey } = useT();
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 animate-in fade-in duration-300">
@@ -27,16 +29,16 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
       {/* Job Position (Role) */}
       <div className="group">
         <label htmlFor="jobPosition" className="block text-sm font-bold text-fg-soft mb-2 uppercase tracking-wider">
-          Chức danh ứng tuyển
+          {t('setup.manual.position')}
         </label>
         <div className="relative">
           <select
             id="jobPosition"
-            {...form.register('jobPosition', { required: 'Vui lòng chọn chức danh' })}
+            {...form.register('jobPosition', { required: 'setup.manual.positionRequired' })}
             className="w-full px-5 py-4 rounded-2xl border-2 border-line bg-surface-2 hover:bg-surface-3/50 focus:bg-surface text-fg-soft font-medium focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 transition-all shadow-sm outline-none appearance-none cursor-pointer"
             disabled={isLoading}
           >
-            <option value="" disabled className="text-fg-subtle">-- Click để chọn chức danh của bạn --</option>
+            <option value="" disabled className="text-fg-subtle">{t('setup.manual.positionPlaceholder')}</option>
             {roles?.map((role) => (
               <option key={role._id} value={role._id}>
                 {role.name}
@@ -49,7 +51,7 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
         </div>
         {form.formState.errors.jobPosition && (
           <p className="mt-2 text-sm text-red-600 font-medium flex items-center gap-1">
-            <span className="w-1 h-1 rounded-full bg-red-500"></span> {form.formState.errors.jobPosition.message}
+            <span className="w-1 h-1 rounded-full bg-red-500"></span> {tKey(form.formState.errors.jobPosition.message)}
           </p>
         )}
       </div>
@@ -57,12 +59,12 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
       {/* Level */}
       <div>
         <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">
-          Trình độ chuyên môn
+          {t('setup.manual.level')}
         </label>
         <Controller
           name="level"
           control={form.control}
-          rules={{ required: 'Vui lòng chọn cấp độ' }}
+          rules={{ required: 'setup.manual.levelRequired' }}
           render={({ field }) => (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {levels?.length > 0 ? levels.map((level) => {
@@ -100,14 +102,14 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
                   </label>
                 );
               }) : (
-                <p className="text-sm text-fg-subtle italic">Dữ liệu cấp độ trống.</p>
+                <p className="text-sm text-fg-subtle italic">{t('setup.manual.levelEmpty')}</p>
               )}
             </div>
           )}
         />
         {form.formState.errors.level && (
           <p className="mt-2 text-sm text-red-600 font-medium flex items-center gap-1">
-            <span className="w-1 h-1 rounded-full bg-red-500"></span> {form.formState.errors.level.message}
+            <span className="w-1 h-1 rounded-full bg-red-500"></span> {tKey(form.formState.errors.level.message)}
           </p>
         )}
       </div>
@@ -116,9 +118,9 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
       <div>
         <div className="flex items-center justify-between mb-3">
           <label className="block text-sm font-bold text-fg-soft uppercase tracking-wider">
-            Bộ kỹ năng & Công nghệ
+            {t('setup.manual.tech')}
           </label>
-          <span className="text-xs font-medium px-2 py-1 bg-surface-3 text-fg-muted rounded-md">Chọn nhiều</span>
+          <span className="text-xs font-medium px-2 py-1 bg-surface-3 text-fg-muted rounded-md">{t('setup.manual.multiSelect')}</span>
         </div>
         
         <Controller
@@ -155,7 +157,7 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-fg-subtle space-y-2 py-4">
                   <svg className="w-8 h-8 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
-                  <p className="text-sm font-medium">Vui lòng chọn chức danh để xem công nghệ tương ứng</p>
+                  <p className="text-sm font-medium">{t('setup.manual.pickPositionFirst')}</p>
                 </div>
               )}
             </div>
@@ -184,11 +186,11 @@ export const ManualSetupTab: React.FC<ManualSetupTabProps> = ({
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              Đang thiết lập...
+              {t('setup.manual.starting')}
             </>
           ) : (
             <>
-              Bắt Đầu Phỏng Vấn Ngay
+              {t('setup.manual.start')}
               <svg className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
             </>
           )}

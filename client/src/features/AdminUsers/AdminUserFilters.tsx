@@ -1,5 +1,6 @@
 // Tác dụng: Thanh lọc danh sách người dùng (vai trò, trạng thái, từ khoá).
 import type { UserStatus } from './types';
+import { useT } from '../../i18n/translate';
 
 interface AdminUserFiltersProps {
   search: string;
@@ -18,6 +19,7 @@ export const AdminUserFilters = ({
   onSearchChange,
   onStatusChange
 }: AdminUserFiltersProps) => {
+  const { t } = useT();
   return (
     <div className="flex flex-col gap-4 md:flex-row">
       {/* Search */}
@@ -26,7 +28,7 @@ export const AdminUserFilters = ({
           htmlFor="user-search"
           className="mb-2 block text-sm font-semibold text-fg-soft"
         >
-          Search user
+          {t('admin.users.search')}
         </label>
 
         <div className="relative">
@@ -47,7 +49,7 @@ export const AdminUserFilters = ({
           <input
             id="user-search"
             type="text"
-            placeholder="Search by name or email..."
+            placeholder={t('admin.users.searchPlaceholder')}
             value={search}
             onChange={(event) =>
               onSearchChange(event.target.value)
@@ -63,7 +65,7 @@ export const AdminUserFilters = ({
           htmlFor="user-status"
           className="mb-2 block text-sm font-semibold text-fg-soft"
         >
-          Status
+          {t('admin.users.status')}
         </label>
 
         <select
@@ -84,15 +86,15 @@ export const AdminUserFilters = ({
           className="w-full cursor-pointer rounded-xl border border-line bg-surface px-4 py-3 text-fg-soft outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-500/25"
         >
           <option value="">
-            All statuses
+            {t('admin.users.allStatuses')}
           </option>
 
           <option value="ACTIVE">
-            Active
+            {t('admin.users.status.ACTIVE')}
           </option>
 
           <option value="LOCKED">
-            Locked
+            {t('admin.users.status.LOCKED')}
           </option>
         </select>
       </div>

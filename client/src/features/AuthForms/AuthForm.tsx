@@ -11,6 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { ZodType } from 'zod';
 import { toApiError, type ApiError } from '../../auth/types';
 import { PasswordInput } from './PasswordInput';
+import { useT } from '../../i18n/translate';
 
 interface AuthField<T extends FieldValues> {
   name: FieldPath<T>;
@@ -34,6 +35,7 @@ export function AuthForm<T extends FieldValues>({
   onSubmit,
   serverError,
 }: Props<T>) {
+  const { t, tKey } = useT();
   const [loading, setLoading] = useState(false);
   const {
     register: registerField,
@@ -135,7 +137,7 @@ export function AuthForm<T extends FieldValues>({
                   className="mt-2 flex items-center gap-2 text-sm font-medium text-red-700"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                  {String(fieldError.message)}
+                  {tKey(String(fieldError.message))}
                 </p>
               )}
             </div>
@@ -162,7 +164,7 @@ export function AuthForm<T extends FieldValues>({
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              Đang xử lý…
+              {t('auth.processing')}
             </>
           ) : (
             <>

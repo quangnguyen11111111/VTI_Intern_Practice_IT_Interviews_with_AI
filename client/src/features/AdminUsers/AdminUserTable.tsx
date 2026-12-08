@@ -1,5 +1,6 @@
 // Tác dụng: Bảng danh sách người dùng kèm nút khoá / mở khoá.
 import type { AdminUser } from './types';
+import { useT } from '../../i18n/translate';
 
 interface AdminUserTableProps {
   users: AdminUser[];
@@ -17,6 +18,7 @@ export const AdminUserTable = ({
   onLock,
   onUnlock
 }: AdminUserTableProps) => {
+  const { t } = useT();
   if (isLoading) {
     return (
       <div className="flex min-h-64 items-center justify-center">
@@ -24,7 +26,7 @@ export const AdminUserTable = ({
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-400/30 border-t-primary-600" />
 
           <p className="text-sm font-medium text-fg-muted">
-            Loading users...
+            {t('admin.users.loading')}
           </p>
         </div>
       </div>
@@ -51,11 +53,11 @@ export const AdminUserTable = ({
         </div>
 
         <h3 className="font-bold text-fg">
-          No users found
+          {t('admin.users.empty')}
         </h3>
 
         <p className="mt-1 text-sm text-fg-muted">
-          Try changing your search or filter.
+          {t('admin.users.emptyHint')}
         </p>
       </div>
     );
@@ -67,23 +69,23 @@ export const AdminUserTable = ({
         <thead>
           <tr className="border-b border-line bg-surface-2">
             <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-fg-muted">
-              User
+              {t('admin.users.col.user')}
             </th>
 
             <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-fg-muted">
-              Email
+              {t('admin.users.col.email')}
             </th>
 
             <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-fg-muted">
-              Role
+              {t('admin.users.col.role')}
             </th>
 
             <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-fg-muted">
-              Status
+              {t('admin.users.col.status')}
             </th>
 
             <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-fg-muted">
-              Action
+              {t('admin.users.col.action')}
             </th>
           </tr>
         </thead>
@@ -138,7 +140,7 @@ export const AdminUserTable = ({
                         : 'inline-flex rounded-full bg-red-500/15 px-3 py-1 text-xs font-bold text-red-700'
                     }
                   >
-                    {user.status}
+                    {t(`admin.users.status.${user.status}`)}
                   </span>
                 </td>
 
@@ -152,8 +154,8 @@ export const AdminUserTable = ({
                       className="inline-flex min-w-22 items-center justify-center rounded-xl bg-red-500/15 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isActionLoading
-                        ? 'Processing...'
-                        : 'Lock'}
+                        ? t('admin.processing')
+                        : t('admin.users.lock')}
                     </button>
                   ) : (
                     <button
@@ -163,8 +165,8 @@ export const AdminUserTable = ({
                       className="inline-flex min-w-22 items-center justify-center rounded-xl bg-primary-500/15 px-4 py-2 text-sm font-bold text-primary-600 transition hover:bg-primary-500/15 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isActionLoading
-                        ? 'Processing...'
-                        : 'Unlock'}
+                        ? t('admin.processing')
+                        : t('admin.users.unlock')}
                     </button>
                   )}
                 </td>

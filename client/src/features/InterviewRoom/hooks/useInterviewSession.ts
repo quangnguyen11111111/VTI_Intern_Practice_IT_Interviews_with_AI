@@ -12,6 +12,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { interviewApi } from '../../../services/api/interviewApi';
 import type { InterviewSession, AnswerState } from '../types';
 import { useInterviewSSE } from './useInterviewSSE';
+import { translate } from '../../../i18n/translate';
+import { getLanguage } from '../../../i18n/languageStore';
 
 const getApiErrorDetails = (error: unknown): { message?: string; code?: string } => {
   if (error instanceof Error) {
@@ -64,9 +66,10 @@ export const useInterviewSession = (sessionId: string) => {
         } catch (genErr) {
           console.error('Failed to generate questions:', genErr);
           const details = getApiErrorDetails(genErr);
+          const lang = getLanguage();
           const message = details.code === 'QUOTA_EXCEEDED'
-            ? 'Bạn đã hết lượt tạo phỏng vấn trong ngày. Vui lòng thử lại vào ngày mai.'
-            : details.message || 'Không thể khởi tạo câu hỏi phỏng vấn bằng AI.';
+            ? translate(lang, 'room.error.quotaExceeded')
+            : details.message || translate(lang, 'room.error.generateFailed');
           throw new Error(message, { cause: genErr });
         }
       }
@@ -87,14 +90,12 @@ export const useInterviewSession = (sessionId: string) => {
           window.location.href = `/interview/${sessionId}/result`;
           return;
         }
-        throw new Error('Lỗi trong quá trình xử lý bằng AI.');
+        throw new Error(translate(getLanguage(), 'room.error.aiFailed'));
       }
       if (data.status === 'ABANDONED') {
         // M2: phien da bo (nguoi dung bo hoac qua lau khong hoat dong) -> khong mo lai duoc.
         throw new Error(
-          data.abandonReason === 'INACTIVE'
-            ? 'Phiên này đã tự đóng vì quá lâu không hoạt động. Hãy tạo phiên mới.'
-            : 'Bạn đã bỏ phiên này. Hãy tạo phiên mới để luyện tiếp.'
+          translate(getLanguage(), data.abandonReason === 'INACTIVE' ? 'room.error.autoClosed' : 'room.error.abandoned')
         );
       }
 
@@ -138,7 +139,7 @@ export const useInterviewSession = (sessionId: string) => {
     } catch (err: any) {
       console.error('Failed to load session:', err);
       setIsGenerating(false);
-      setError(err.message || 'Không thể tải phiên phỏng vấn. Vui lòng kiểm tra kết nối.');
+      setError(err.message || translate(getLanguage(), 'room.error.load'));
     } finally {
       setIsLoading(false);
     }

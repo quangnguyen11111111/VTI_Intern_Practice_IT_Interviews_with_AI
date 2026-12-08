@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { ModeSelector } from '../ModeSelector';
 import { interviewApi, type BaseEntity } from '../../../services/api/interviewApi';
 import type { UseFitFlowReturn } from '../useFitFlow';
+import { useT } from '../../../i18n/translate';
+import { describeError } from '../../../i18n/errorMessages';
 
 interface Step4ModeAndStartProps {
   flow: UseFitFlowReturn;
@@ -12,6 +14,7 @@ interface Step4ModeAndStartProps {
 export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) => {
   const { fitAssessment, mode, setMode, fitReportEnabled, setFitReportEnabled, setStep } = flow;
   const navigate = useNavigate();
+  const { t } = useT();
 
   const [roles, setRoles] = useState<BaseEntity[]>([]);
   const [levels, setLevels] = useState<BaseEntity[]>([]);
@@ -94,10 +97,10 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
         ...(fitReportEnabled ? {} : { skipFitReport: true }),
       });
       const id = (session as { _id?: string; id?: string })._id ?? (session as { id?: string }).id;
-      if (!id) throw new Error('Không lấy được ID phiên phỏng vấn.');
+      if (!id) throw new Error(t('setup.error.noSessionId'));
       navigate(`/interview/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+      setError(describeError(err, 'common.genericError'));
     } finally {
       setIsStarting(false);
     }
@@ -110,7 +113,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-line bg-surface-2/60 text-sm text-fg-muted"
           data-testid="fit-report-skipped-notice"
         >
-          <span>Bạn đã tắt báo cáo độ phù hợp. Câu hỏi phỏng vấn vẫn được chọn theo JD và CV đã tải.</span>
+          <span>{t('setup.start.fitDisabled')}</span>
           <button
             type="button"
             onClick={() => {
@@ -119,41 +122,42 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
             }}
             className="flex-shrink-0 font-semibold text-primary-600 hover:text-primary-700 underline underline-offset-2"
           >
-            Xem báo cáo độ phù hợp
+            {t('setup.start.viewFit')}
           </button>
         </div>
       )}
 
       <div>
-        <h3 className="text-lg font-bold text-fg mb-3">Bước 4 — Chọn chế độ luyện tập</h3>
+        <h3 className="text-lg font-bold text-fg mb-3">{t('setup.start.modeTitle')}</h3>
         <ModeSelector value={mode} onChange={setMode} recommendedMode={fitAssessment.recommendedMode} />
         <p className="mt-3 text-xs text-fg-subtle">
-          * Buổi phỏng vấn mô phỏng đi theo trình tự: giới thiệu bản thân → dự án trong CV của bạn → câu hỏi kỹ thuật theo yêu cầu JD →
-          tình huống thực tế. Chế độ luyện tập quyết định câu hỏi kỹ thuật xoáy vào kỹ năng bạn đã có hay phần còn thiếu so với JD.
+          {t('setup.start.modeNote')}
         </p>
       </div>
 
       <div className="border-t border-line pt-6 space-y-6">
         <div>
-          <h3 className="text-lg font-bold text-fg">Xác nhận công nghệ sẽ luyện tập</h3>
+          <h3 className="text-lg font-bold text-fg">{t('setup.start.techTitle')}</h3>
           <p className="mt-1 text-sm text-fg-muted" data-testid="setup-suggestion-hint">
             {isSuggesting
-              ? 'Đang gợi ý từ JD của bạn...'
+              ? t('setup.start.suggesting')
               : hasSuggestion
-                ? `Đã điền sẵn theo JD${jobTitle ? ` (${jobTitle})` : ''}. Bạn có thể chỉnh lại nếu cần.`
-                : 'Chọn chức danh, trình độ và công nghệ phù hợp với JD của bạn.'}
+                ? jobTitle
+                  ? t('setup.start.prefilledWithTitle', { title: jobTitle })
+                  : t('setup.start.prefilled')
+                : t('setup.start.pickManually')}
           </p>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-fg-soft mb-2 uppercase tracking-wider">Chức danh</label>
+          <label className="block text-sm font-bold text-fg-soft mb-2 uppercase tracking-wider">{t('setup.start.position')}</label>
           <select
             value={jobPosition}
             onChange={(event) => setJobPosition(event.target.value)}
             className="w-full px-5 py-3.5 rounded-2xl border-2 border-line bg-surface-2 text-fg-soft font-medium outline-none focus:border-primary-500"
           >
             <option value="" disabled>
-              -- Chọn chức danh --
+              {t('setup.start.positionPlaceholder')}
             </option>
             {roles.map((role) => (
               <option key={role._id} value={role._id}>
@@ -164,7 +168,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">Trình độ</label>
+          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">{t('setup.start.level')}</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {levels.map((levelOption) => (
               <label
@@ -181,7 +185,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">Công nghệ</label>
+          <label className="block text-sm font-bold text-fg-soft mb-3 uppercase tracking-wider">{t('setup.start.tech')}</label>
           <div className="p-4 border-2 border-line rounded-2xl bg-surface-2/50 min-h-[80px]">
             {technologies.length > 0 ? (
               <div className="flex flex-wrap gap-2.5">
@@ -202,7 +206,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
                 })}
               </div>
             ) : (
-              <p className="text-sm text-fg-subtle italic">Chọn chức danh để xem danh sách công nghệ.</p>
+              <p className="text-sm text-fg-subtle italic">{t('setup.start.pickPositionFirst')}</p>
             )}
           </div>
         </div>
@@ -218,7 +222,7 @@ export const Step4ModeAndStart: React.FC<Step4ModeAndStartProps> = ({ flow }) =>
           !canStart ? 'bg-forest-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 shadow-xl shadow-forest-900/10'
         }`}
       >
-        {isStarting ? 'Đang khởi tạo phòng phỏng vấn...' : 'Bắt đầu phỏng vấn'}
+        {isStarting ? t('setup.start.starting') : t('setup.start.start')}
       </button>
     </div>
   );
