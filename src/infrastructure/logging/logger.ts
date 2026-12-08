@@ -25,6 +25,8 @@ export const events = [
   'interview.abandoned', 'interview.inactivity_sweep', 'interview.inactivity_sweep_failed',
   // P4-21: chuyen giong noi thanh chu — chi so do, khong bao gio co noi dung loi noi.
   'stt.transcribed', 'stt.suspect_output', 'stt.failed',
+  // CALL-1 C3: nguoi phong van ao — chi so do + ma loi, khong ghi van ban cau hoi hay SDP.
+  'avatar.session_opened', 'avatar.session_closed', 'avatar.spoke', 'avatar.failed',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';
@@ -89,7 +91,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       promptHash: /^[a-f0-9]{64}$/,
       reasonCode: /^[A-Z][A-Z0-9_]{0,59}$/,
       schemaPath: /^[a-zA-Z0-9_.]{1,120}$/,
-      provider: /^(gemini|whisper|mock|disabled)$/,
+      provider: /^(gemini|whisper|mock|disabled|livetalking|google-cloud-tts)$/,
       promptVersion: /^[A-Z0-9]{1,12}-v[0-9]{1,4}$/,
       textHash: /^[a-f0-9]{16,64}$/,
     };

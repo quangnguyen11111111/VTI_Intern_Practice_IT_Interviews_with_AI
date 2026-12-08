@@ -27,5 +27,6 @@
 | [`quota/`](quota/README.md) | Hạn mức sử dụng mỗi ngày: số phiên phỏng vấn, số lần tải JD/CV, số lần chuyển giọng nói thành chữ (giữ chỗ → xác nhận → hoàn lại). |
 | [`retention/`](retention/README.md) | Dọn dữ liệu cũ theo chính sách lưu trữ (mặc định tắt, bật bằng RETENTION_MUTATION_ENABLED). |
 | [`selection/`](selection/README.md) | CHỌN CÂU HỎI cho phiên phỏng vấn: lọc ngân hàng câu hỏi theo JD/CV, xếp hạng, lập kế hoạch 5 giai đoạn, lập lại kế hoạch theo câu trả lời, câu hỏi dự phòng khi AI lỗi. |
+| [`avatar/`](avatar/README.md) | Người phỏng vấn ảo cho phòng gọi video (CALL-1): kết nối WebRTC tới máy GPU (Ditto, API kiểu LiveTalking), đọc câu đang hỏi bằng Cloud TTS để avatar nhép môi, gật đầu khi ứng viên ngừng ý. |
 | [`speech/`](speech/README.md) | Phỏng vấn bằng GIỌNG NÓI: chuyển file ghi âm thành chữ (không lưu audio, không log bản chữ). |
 | [`taxonomy/`](taxonomy/README.md) | CÂY KỸ NĂNG: chuẩn hoá tên kỹ năng (bí danh, gõ sai), quản lý kỹ năng. |

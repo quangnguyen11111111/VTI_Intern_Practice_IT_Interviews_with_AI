@@ -25,5 +25,6 @@
 | [`level.controller.ts`](level.controller.ts) | Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá). |
 | [`profile.controller.ts`](profile.controller.ts) | Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent). |
 | [`role.controller.ts`](role.controller.ts) | Nhận request API danh mục vị trí công việc (xem; admin thêm/sửa/xoá). |
+| [`avatar.controller.ts`](avatar.controller.ts) | `/interviews/:id/avatar/*` (người phỏng vấn ảo, CALL-1 C3): GET status, POST/DELETE session (SDP), POST speak (đọc câu hiện tại), POST interrupt, POST nod (gật đầu khi ứng viên ngừng ý, C5b; lỗi trả `nodded:false`). Gọi AvatarService; không đổi trạng thái phiên phỏng vấn. |
 | [`speech.controller.ts`](speech.controller.ts) | `POST /interviews/:id/transcribe`: gọi TranscriptionService, trả bản chữ; không đổi trạng thái phiên. |
 | [`technology.controller.ts`](technology.controller.ts) | Nhận request API danh mục công nghệ (xem; admin thêm/sửa/xoá). |

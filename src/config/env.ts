@@ -553,6 +553,23 @@ const envSchema = z
     WHISPER_SERVICE_URL: z.string().trim().optional().default(""),
     WHISPER_SERVICE_TOKEN: z.string().trim().optional().default(""),
 
+    // CALL-1 C3: nguoi phong van ao (Ditto hoac LiveTalking + MuseTalk tren VM GPU, cung API). disabled = client dung che do du phong
+    // (anh tinh + giong trinh duyet). VM chi bat khi code/demo: xem scripts/avatar-server/README.md.
+    AVATAR_PROVIDER: z.enum(["livetalking", "disabled"]).default("disabled"),
+    AVATAR_SERVER_URL: z.string().trim().optional().default(""),
+    // Trung noi dung file ~/.config/avatar-server/api-token (avatar-server.sh tu sinh); gui trong header X-Avatar-Token.
+    AVATAR_SERVER_TOKEN: z.string().trim().optional().default(""),
+    AVATAR_TIMEOUT_MS: intEnvSchema("AVATAR_TIMEOUT_MS", "10000", 1000),
+    // Giong doc cau hoi (Google Cloud Text-to-Speech). Mac dinh giong nam Charon, khop nguoi phong van interviewer_lead_m.
+    AVATAR_TTS_VOICE_VI: z.string().trim().min(1).default("vi-VN-Chirp3-HD-Charon"), // giọng nam: người phỏng vấn interviewer_lead_m (07/12/2026)
+    AVATAR_TTS_VOICE_EN: z.string().trim().min(1).default("en-US-Chirp3-HD-Charon"),
+    // De trong thi dung VERTEX_KEY_FILE / VERTEX_PROJECT_ID (cung service account voi Gemini Vertex).
+    AVATAR_TTS_KEY_FILE: z.string().trim().optional().default(""),
+    AVATAR_TTS_PROJECT_ID: z.string().trim().optional().default(""),
+    AVATAR_MAX_SPEAK_CHARS: intEnvSchema("AVATAR_MAX_SPEAK_CHARS", "1500", 100),
+    RATE_LIMIT_AVATAR_MAX: intEnvSchema("RATE_LIMIT_AVATAR_MAX", "30", 1),
+    RATE_LIMIT_AVATAR_WINDOW_MS: intEnvSchema("RATE_LIMIT_AVATAR_WINDOW_MS", "60000", 1000),
+
     // P1-26: Document intake (JD/CV upload, fit assessment creation)
     RATE_LIMIT_INTAKE_MAX: z
       .string()
@@ -583,6 +600,20 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ["RETENTION_APPROVAL_ID"],
         message: "Approved Product/Legal policy reference required",
+      });
+    }
+    if (data.AVATAR_PROVIDER === "livetalking" && !/^https?:\/\/.+/.test(data.AVATAR_SERVER_URL)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["AVATAR_SERVER_URL"],
+        message: "AVATAR_PROVIDER=livetalking requires AVATAR_SERVER_URL (http://<IP tĩnh>:8010)",
+      });
+    }
+    if (data.AVATAR_PROVIDER === "livetalking" && data.AVATAR_SERVER_TOKEN.length < 16) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["AVATAR_SERVER_TOKEN"],
+        message: "AVATAR_PROVIDER=livetalking requires AVATAR_SERVER_TOKEN (~/.config/avatar-server/api-token)",
       });
     }
     if (data.GEMINI_BACKEND === "vertex" && !data.VERTEX_PROJECT_ID) {
@@ -884,6 +915,18 @@ export interface AppEnv {
   RATE_LIMIT_STT_WINDOW_MS: number;
   WHISPER_SERVICE_URL: string;
   WHISPER_SERVICE_TOKEN: string;
+
+  AVATAR_PROVIDER: "livetalking" | "disabled";
+  AVATAR_SERVER_URL: string;
+  AVATAR_SERVER_TOKEN: string;
+  AVATAR_TIMEOUT_MS: number;
+  AVATAR_TTS_VOICE_VI: string;
+  AVATAR_TTS_VOICE_EN: string;
+  AVATAR_TTS_KEY_FILE: string;
+  AVATAR_TTS_PROJECT_ID: string;
+  AVATAR_MAX_SPEAK_CHARS: number;
+  RATE_LIMIT_AVATAR_MAX: number;
+  RATE_LIMIT_AVATAR_WINDOW_MS: number;
 }
 
 let dotenvLoaded = false;

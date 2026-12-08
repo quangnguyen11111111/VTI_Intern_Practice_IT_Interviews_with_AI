@@ -1,7 +1,8 @@
 // Tác dụng: Container tsyringe: đăng ký repository/service theo token chuỗi (`IRoleRepository`,
 //   `IAiProvider`…), chọn AI provider (test→Mock, `AI_PROVIDER=ollama`→Ollama, mặc định Gemini) và STT
-//   provider (`STT_PROVIDER`: gemini/disabled; whisper ném lỗi khi khởi động), singleton cho scheduler,
-//   outbox, processor, event bus.
+//   provider (`STT_PROVIDER`: gemini/disabled; whisper ném lỗi khi khởi động), người phỏng vấn ảo
+//   (`AVATAR_PROVIDER`: livetalking/disabled + Cloud TTS; test→Mock), singleton cho scheduler, outbox,
+//   processor, event bus.
 import { container } from 'tsyringe';
 import { getEnv } from './env';
 import { AgendaJobScheduler } from '../infrastructure/jobs/AgendaJobScheduler';
@@ -93,6 +94,11 @@ import { MockAiProvider } from '../services/ai/providers/MockAiProvider';
 import { MockSpeechToTextProvider } from '../services/speech/providers/MockSpeechToTextProvider';
 import { DisabledSpeechToTextProvider } from '../services/speech/providers/DisabledSpeechToTextProvider';
 import { GeminiSpeechToTextProvider } from '../services/speech/providers/GeminiSpeechToTextProvider';
+import { LiveTalkingAvatarRenderer } from '../services/avatar/providers/LiveTalkingAvatarRenderer';
+import { DisabledAvatarRenderer } from '../services/avatar/providers/DisabledAvatarRenderer';
+import { MockAvatarRenderer } from '../services/avatar/providers/MockAvatarRenderer';
+import { GoogleCloudTextToSpeechProvider } from '../services/avatar/tts/GoogleCloudTextToSpeechProvider';
+import { MockTextToSpeechProvider } from '../services/avatar/tts/MockTextToSpeechProvider';
 
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
 import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
@@ -204,6 +210,19 @@ if (env.NODE_ENV === 'test') {
   throw new Error('STT_PROVIDER=whisper chưa được hỗ trợ (đợt 2 của kế hoạch P4-21). Dùng gemini hoặc disabled.');
 } else {
   container.register('ISpeechToTextProvider', { useClass: GeminiSpeechToTextProvider });
+}
+
+// CALL-1 C3: nguoi phong van ao, chon may dung hinh theo AVATAR_PROVIDER; giong doc cau hoi = Cloud TTS.
+if (env.NODE_ENV === 'test') {
+  container.register('IAvatarRenderer', { useClass: MockAvatarRenderer });
+  container.register('ITextToSpeechProvider', { useClass: MockTextToSpeechProvider });
+} else {
+  if (env.AVATAR_PROVIDER === 'livetalking') {
+    container.register('IAvatarRenderer', { useClass: LiveTalkingAvatarRenderer });
+  } else {
+    container.register('IAvatarRenderer', { useClass: DisabledAvatarRenderer });
+  }
+  container.register('ITextToSpeechProvider', { useClass: GoogleCloudTextToSpeechProvider });
 }
 
 // Background Jobs

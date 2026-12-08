@@ -24,6 +24,7 @@
 | [`question-bank/`](question-bank/README.md) | Test ngân hàng câu hỏi. |
 | [`security/`](security/README.md) | Test bảo mật: header, rate limit, hạn mức, log, biến môi trường, CI. |
 | [`selection/`](selection/README.md) | Test chọn câu hỏi và lập kế hoạch phỏng vấn. |
+| [`avatar/`](avatar/README.md) | Test người phỏng vấn ảo (CALL-1 C3). |
 | [`speech/`](speech/README.md) | Test phỏng vấn bằng giọng nói. |
 | [`taxonomy/`](taxonomy/README.md) | Test cây kỹ năng và danh mục. |
 

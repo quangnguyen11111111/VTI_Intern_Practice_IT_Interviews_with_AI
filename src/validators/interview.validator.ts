@@ -164,6 +164,34 @@ export const interviewTranscribeSchema = z.object({
   query: emptyQuerySchema,
 });
 
+// CALL-1 C3: nguoi phong van ao. SDP offer cua trinh duyet (backend chuyen sang may dung hinh, khong luu).
+export const AVATAR_SDP_MAX_LENGTH = 20_000;
+export const avatarStatusSchema = z.object({
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+});
+export const avatarOpenSchema = z.object({
+  body: z
+    .object({
+      type: z.literal('offer'),
+      sdp: z.string().min(10).max(AVATAR_SDP_MAX_LENGTH).startsWith('v=0'),
+    })
+    .strict(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+});
+// Trinh duyet chi gui questionId; van ban cau hoi backend tu lay tu DB (khong cho gui van ban tuy y len avatar).
+export const avatarSpeakSchema = z.object({
+  body: z.object({ questionId: objectIdSchema, language: z.enum(['VI', 'EN']).optional() }).strict(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+});
+export const avatarEmptyBodySchema = z.object({
+  body: z.object({}).strict().optional(),
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+});
+
 // C1: cham lai phien da cham loi. Bat buoc Idempotency-Key + expectedVersion; khong nhan cau tra loi moi.
 export const interviewRetryEvaluationSchema = z.object({
   body: z.object({ expectedVersion: z.number().int().nonnegative() }).strict(),

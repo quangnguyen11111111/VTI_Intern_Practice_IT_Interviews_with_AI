@@ -44,7 +44,9 @@ export const createApp = (env: AppEnv = getEnv(), output: Logger = logger) => {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "https://accounts.google.com/gsi/client"],
+          // 'wasm-unsafe-eval': CALL-1 C5, Silero VAD chạy bằng ONNX Runtime WebAssembly (tài nguyên tự host /vad/).
+          // Chỉ cho biên dịch WebAssembly, KHÔNG cho eval() JavaScript.
+          scriptSrc: ["'self'", "'wasm-unsafe-eval'", "https://accounts.google.com/gsi/client"],
           frameSrc: ["'self'", "https://accounts.google.com/gsi/"],
           connectSrc: ["'self'", "https://accounts.google.com/gsi/"],
           styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],

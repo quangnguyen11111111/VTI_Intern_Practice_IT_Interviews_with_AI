@@ -2,7 +2,9 @@
 //   (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET
 //   /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST
 //   /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry ·
-//   POST /:id/abandon · GET /:id/practice-topics · GET /:id/topic-progress
+//   POST /:id/abandon · GET /:id/practice-topics · GET /:id/topic-progress · GET /:id/avatar/status ·
+//   POST|DELETE /:id/avatar/session · POST /:id/avatar/speak · POST /:id/avatar/interrupt ·
+//   POST /:id/avatar/nod
 import { Router } from 'express';
 import {
   authenticate,
@@ -14,6 +16,10 @@ import { container } from '../config/di';
 import { uploadMiddleware, verifyDocumentSignature } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import {
+  avatarEmptyBodySchema,
+  avatarOpenSchema,
+  avatarSpeakSchema,
+  avatarStatusSchema,
   interviewAbandonSchema,
   interviewActionSchema,
   interviewAnalyticsQuerySchema,
@@ -30,6 +36,7 @@ import {
 } from '../validators/interview.validator';
 import { audioUploadSingle } from '../middlewares/upload.middleware';
 import { SpeechController } from '../controllers/speech.controller';
+import { AvatarController } from '../controllers/avatar.controller';
 import { InterviewSessionModel } from '../models/interview-session.model';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { InterviewQuotaMiddleware } from '../middlewares/interview-quota.middleware';
@@ -130,6 +137,32 @@ const sttRateLimit =
   });
 
 const speechController = container.resolve(SpeechController);
+
+// C5b: gat dau khong goi TTS, rat nhe; han muc rieng de khong an vao han muc speak. Service con chan 1 lan / 3 giay.
+const avatarNodRateLimit =
+  rateLimitMiddleware.create({
+    keyPrefix: 'interview:avatar-nod',
+    limit: 30,
+    windowMs: 60_000,
+    keyGenerator: (req) =>
+      req.user
+        ? req.user._id.toString()
+        : req.ip || 'unknown'
+  });
+
+// CALL-1 C3: nguoi phong van ao — moi lan speak la 1 lan goi Cloud TTS + GPU, han muc rieng.
+const avatarRateLimit =
+  rateLimitMiddleware.create({
+    keyPrefix: 'interview:avatar',
+    limit: env.RATE_LIMIT_AVATAR_MAX,
+    windowMs: env.RATE_LIMIT_AVATAR_WINDOW_MS,
+    keyGenerator: (req) =>
+      req.user
+        ? req.user._id.toString()
+        : req.ip || 'unknown'
+  });
+
+const avatarController = container.resolve(AvatarController);
 
 const interviewQuotaMiddleware =
   container
@@ -264,6 +297,62 @@ router.post(
   audioUploadSingle('audio'),
   validate(interviewTranscribeSchema),
   speechController.transcribe
+);
+
+// CALL-1 C3: nguoi phong van ao (video WebRTC tu may dung hinh LiveTalking). Khong doi trang thai phien.
+// status khong tinh vao han muc (client hoi khi vao phong); cac lenh con lai dung avatarRateLimit.
+router.get(
+  '/:id/avatar/status',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  validate(avatarStatusSchema),
+  avatarController.status
+);
+router.post(
+  '/:id/avatar/session',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  avatarRateLimit,
+  validate(avatarOpenSchema),
+  avatarController.open
+);
+router.delete(
+  '/:id/avatar/session',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  validate(avatarEmptyBodySchema),
+  avatarController.close
+);
+router.post(
+  '/:id/avatar/speak',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  avatarRateLimit,
+  validate(avatarSpeakSchema),
+  avatarController.speak
+);
+router.post(
+  '/:id/avatar/interrupt',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  avatarRateLimit,
+  validate(avatarEmptyBodySchema),
+  avatarController.interrupt
+);
+
+router.post(
+  '/:id/avatar/nod',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  requireInterviewOwner,
+  avatarNodRateLimit,
+  validate(avatarEmptyBodySchema),
+  avatarController.nod
 );
 
 router.post(

@@ -636,9 +636,9 @@ paths:
                   default: false
       responses:
         "200":
-          description: Đã bỏ phiên (`{status: ABANDONED, version, endedEarly: false, replayed}`; gửi lại cùng khoá → `replayed = true`)
+          description: "Đã bỏ phiên (`{status: ABANDONED, version, endedEarly: false, replayed}`; gửi lại cùng khoá → `replayed = true`)"
         "202":
-          description: Đã nhận lệnh chấm phần đã trả lời (`{status: EVALUATING, version, endedEarly: true, operationId, replayed}`)
+          description: "Đã nhận lệnh chấm phần đã trả lời (`{status: EVALUATING, version, endedEarly: true, operationId, replayed}`)"
         "400":
           description: Thiếu Idempotency-Key hoặc body sai
         "403":
@@ -747,6 +747,156 @@ paths:
         "409":
           description: Sai trạng thái/phiên bản, câu hỏi không phải lượt hiện tại, hoặc không phải phiên hội thoại
 
+  /interviews/{id}/avatar/status:
+    get:
+      summary: (CALL-1 C3) Trạng thái người phỏng vấn ảo
+      description: |
+        Cho phòng gọi biết có video người phỏng vấn không. `available=false` (AVATAR_PROVIDER=disabled, máy GPU tắt,
+        cầu dao `avatar` mở) thì client dùng chế độ dự phòng: ảnh tĩnh + giọng trình duyệt. Health được cache 15 giây.
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Trạng thái
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      provider: { type: string, enum: [livetalking, disabled] }
+                      available: { type: boolean }
+                      connected: { type: boolean, description: Phiên đã có kết nối video đang mở }
+                      iceServers:
+                        type: array
+                        items: { type: object, properties: { urls: { type: string } } }
+  /interviews/{id}/avatar/session:
+    post:
+      summary: (CALL-1 C3) Mở kết nối video với người phỏng vấn ảo
+      description: |
+        Backend chuyển SDP offer của trình duyệt sang máy dựng hình (LiveTalking) và trả SDP answer; trình duyệt nhận
+        video/audio qua WebRTC. Chỉ cho phiên hội thoại (strategy ADAPTIVE) ở PENDING / GENERATING / IN_PROGRESS.
+        Mở mới thì kết nối cũ của phiên và của người dùng bị đóng. Không đổi trạng thái phiên.
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, sdp]
+              properties:
+                type: { type: string, enum: [offer] }
+                sdp: { type: string, maxLength: 20000, description: Bắt đầu bằng "v=0" }
+      responses:
+        "200":
+          description: SDP answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      answer:
+                        type: object
+                        properties:
+                          type: { type: string, enum: [answer] }
+                          sdp: { type: string }
+        "409": { description: Phiên không phải hội thoại hoặc đã kết thúc (STATE_CONFLICT) }
+        "503": { description: "AVATAR_UNAVAILABLE (máy GPU tắt / lỗi) hoặc AVATAR_BUSY (hết chỗ): dùng chế độ dự phòng" }
+    delete:
+      summary: (CALL-1 C3) Đóng kết nối video
+      description: Gọi khi rời phòng (cả khi đóng tab, dùng fetch keepalive). Gọi lại khi đã đóng trả `closed=false`.
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { type: object, properties: { closed: { type: boolean } } }
+  /interviews/{id}/avatar/speak:
+    post:
+      summary: (CALL-1 C3) Người phỏng vấn đọc câu đang hỏi
+      description: |
+        Trình duyệt chỉ gửi `questionId`; backend tự lấy văn bản = lời dẫn + câu hỏi theo ngôn ngữ (giống chữ trên màn
+        hình), đọc bằng Google Cloud TTS (giọng AVATAR_TTS_VOICE_VI/EN) rồi gửi cho máy dựng hình nhép môi.
+        Không nhận văn bản tuỳ ý. Log chỉ có độ dài + hash văn bản.
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [questionId]
+              properties:
+                questionId: { type: string, description: Phải là conversation.currentQuestionId }
+                language: { type: string, enum: [VI, EN], description: Mặc định theo setupData.language }
+      responses:
+        "200":
+          description: Đã gửi giọng cho người phỏng vấn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { type: object, properties: { durationMs: { type: integer, description: Độ dài giọng đọc } } }
+        "409": { description: "STATE_CONFLICT (không phải câu đang hỏi) hoặc AVATAR_SESSION_NOT_OPEN (mở lại kết nối)" }
+        "503": { description: AVATAR_UNAVAILABLE, client đọc bằng giọng trình duyệt }
+  /interviews/{id}/avatar/interrupt:
+    post:
+      summary: (CALL-1 C3) Người phỏng vấn dừng nói (ứng viên nói chen)
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Đã ngắt }
+        "409": { description: AVATAR_SESSION_NOT_OPEN }
+  /interviews/{id}/avatar/nod:
+    post:
+      summary: (CALL-1 C5b) Người phỏng vấn gật đầu một lần (ứng viên ngừng một ý)
+      description: |
+        Cử chỉ phụ. Gọi lại trong 3 giây hoặc khi máy GPU đang nói / vừa gật thì trả `nodded: false`.
+        Lỗi máy GPU cũng trả 200 `nodded: false` (không 503, không bật cầu dao). Hạn mức riêng 30 lần/phút.
+      tags: [Interview]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: "`data: { nodded: boolean }`"
+        "409": { description: AVATAR_SESSION_NOT_OPEN }
   /interviews/{id}/transcribe:
     post:
       summary: (P4-21) Chuyển lời nói thành chữ cho câu hỏi hiện tại

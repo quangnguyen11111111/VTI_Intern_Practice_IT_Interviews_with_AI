@@ -30,6 +30,10 @@ describe('AIP-52 HTTP security controls', () => {
 
     expect(response.headers['x-request-id']).toMatch(uuidPattern);
     expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+    // CALL-1 C5: VAD (ONNX Runtime WebAssembly) cần biên dịch WASM, nhưng vẫn cấm eval() JavaScript
+    const scriptSrc = /script-src ([^;]*)/.exec(response.headers['content-security-policy'] as string)?.[1] ?? '';
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'");
+    expect(scriptSrc).not.toMatch(/'unsafe-eval'/);
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-powered-by']).toBeUndefined();
     expect(response.headers['strict-transport-security']).toBeUndefined();
