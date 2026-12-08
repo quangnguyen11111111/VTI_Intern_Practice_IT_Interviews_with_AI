@@ -91,6 +91,20 @@ const NEGATIONS = new Set([
   'no', 'isnt', 'arent', 'avoid', 'mask', 'redact',
 ]);
 const NEGATION_PHRASES = ['thay vi', 'thay cho', 'instead of', 'rather than'];
+// F-01 phan 3 (08/12/2026): "dung" / "cho" CO DAU la phu dinh, nhung bo dau thi trung "dung" / "cho"
+//   ("đừng" vs "dùng") nen phai doi thanh "khong" TRUOC khi bo dau (literalWords).
+const DIACRITIC_NEGATIONS = /(^|[^\p{L}])(đừng|chớ)(?![\p{L}])/gu;
+// F-01 phan 3: KHUNG PHAN BAC trong cung mot CAU. Ung vien nhac lai cach sai de bac bo thi khong tinh la noi sai.
+//   (1) Tu GOI TEN cai sai ("anti pattern la shared database", "tang sleep la cach sai", "cam bay: ..."): du mot
+//       minh, tru khi chinh no bi phu dinh ("khong phai sai lam").
+//   (2) Gan cho NGUOI KHAC ("nhieu nguoi nghi ...") chi tinh khi cau co them tu phan bac ("nhung", "thuc ra").
+//       "Nhieu nguoi nghi X va dung la vay" van la noi sai.
+const WRONG_LABELS = [
+  'anti pattern', 'antipattern', 'sai lam', 'cach sai', 'la sai', 'hieu lam', 'hieu sai', 'lam tuong', 'nham tuong',
+  'ngo nhan', 'cam bay', 'mistake', 'misconception', 'myth', 'pitfall', 'wrong',
+];
+const OTHERS_FRAMES = ['nhieu nguoi', 'nguoi ta', 'co nguoi', 'many people', 'some people', 'people often', 'people think'];
+const REBUTTALS = ['nhung', 'thuc ra', 'that ra', 'but', 'actually', 'however'];
 // H1: cau hoi ve ban than: so lieu + "toi/minh/I/we" la dau hieu cau tra loi cu the. O cau ly thuyet thi khong.
 const PERSONAL_PHASES = new Set(['OPENING', 'CV_DEEP_DIVE']);
 
@@ -167,6 +181,24 @@ interface Clause {
   inStatement: boolean;
   // Menh de chi gom tu cua alias / cau hoi ("pham vi khoi"): khong dung duong "tu khoa cua nhan".
   aliasOnly: boolean;
+  // F-01 phan 3: ca CAU chua menh de nay la loi phan bac cach sai (xem WRONG_LABELS / OTHERS_FRAMES) ->
+  //   misconception trong cau nay khong tinh.
+  rebuttal: boolean;
+}
+
+// F-01 phan 3: cum co trong day tu, va (neu can) 2 tu dung ngay truoc no khong phai tu phu dinh.
+function hasPhrase(words: string[], phrase: string, notNegated: boolean): boolean {
+  const part = phrase.split(' ');
+  for (let at = 0; at + part.length <= words.length; at++) {
+    if (!part.every((w, i) => words[at + i] === w)) continue;
+    if (!notNegated || !words.slice(Math.max(0, at - 2), at).some((w) => NEGATIONS.has(w))) return true;
+  }
+  return false;
+}
+
+function isRebuttal(sentenceWords: string[]): boolean {
+  if (WRONG_LABELS.some((label) => hasPhrase(sentenceWords, label, true))) return true;
+  return OTHERS_FRAMES.some((frame) => hasPhrase(sentenceWords, frame, false)) && REBUTTALS.some((r) => hasPhrase(sentenceWords, r, false));
 }
 
 const MIN_STATEMENT_WORDS = 5;
@@ -175,7 +207,9 @@ const MIN_STATEMENT_WORDS = 5;
 //   "+" va "#"), bo dau cham cuoi tu.
 export function literalWords(text: string): string[] {
   return text
+    .normalize('NFC')
     .toLowerCase()
+    .replace(DIACRITIC_NEGATIONS, '$1khong')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/đ/g, 'd')
@@ -202,9 +236,10 @@ function clausesOf(raw: string, aliasVocabulary: Set<string>, question: Question
     const aliasOnly = parts.filter((p) => p.split(' ').every(borrowed)).length;
     const keywordList = aliasOnly >= 2 && aliasOnly * 2 >= parts.length;
     const inStatement = !keywordList && ownWords >= MIN_STATEMENT_WORDS;
+    const rebuttal = isRebuttal(literalWords(sentence));
     for (const [text, rawPart] of pairs) {
       const words = text.split(' ');
-      clauses.push({ text, literal: literalWords(rawPart), tokens: new Set(words), inStatement, aliasOnly: words.every(borrowed) });
+      clauses.push({ text, literal: literalWords(rawPart), tokens: new Set(words), inStatement, aliasOnly: words.every(borrowed), rebuttal });
     }
   }
   return clauses;
@@ -269,6 +304,7 @@ function keyPointVerdict(clauses: Clause[], kp: AssessKeyPoint, question: Questi
   const misconceptions = kp.misconceptions ?? [];
   if (misconceptions.length > 0) {
     for (const clause of clauses) {
+      if (clause.rebuttal) continue;
       if (misconceptions.some((m) => misconceptionIn(clause.literal, m))) return 'WRONG';
     }
   }

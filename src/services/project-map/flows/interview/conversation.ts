@@ -78,7 +78,7 @@ export const flow: FeatureFlowSpec = {
                         'So theo từng mệnh đề: một ý chỉ "trúng" khi từ khoá đứng cạnh một dấu hiệu khác hoặc nằm trong một câu nói thật; liệt kê từ khoá rời rạc không được tính.',
                         'Từ đã có sẵn trong câu hỏi không được tính (nhắc lại câu hỏi không "trúng" ý nào); câu kỹ thuật không trúng ý nào → WEAK dù nói dài; câu dưới 12 từ không được STRONG.',
                         'Câu nói thật (không phải danh sách từ khoá) chỉ cần ≥ 2 từ khoá của nhãn ý chính và ≥ 1/3 số từ đó, để câu đúng diễn đạt khác vẫn được tính.',
-                        'Mỗi ý chính có danh sách "phát biểu sai hay gặp" (`misconceptions`, cụm "a + b" cùng mệnh đề, có phủ định thì bỏ qua). Trúng → ý đó không tính, độ phủ chặn ở 0,45 (vùng xám, được hỏi nối tiếp).'
+                        'Mỗi ý chính có danh sách "phát biểu sai hay gặp" (`misconceptions`, cụm "a + b" cùng mệnh đề, có phủ định thì bỏ qua, kể cả "đừng / chớ"). Câu đang phản bác cách sai ("anti-pattern là…", "… là cách sai", "nhiều người nghĩ … nhưng thực ra …") cũng bỏ qua. Trúng → ý đó không tính, độ phủ chặn ở 0,45 (vùng xám, được hỏi nối tiếp).'
                       ],
                       note: 'Chỉ bắt được những phát biểu sai đã soạn sẵn cho 45 câu C2 (`seeds/question-bank-misconceptions.data.ts`); câu sai kiểu khác vẫn có thể lọt. Số liệu và "tôi/mình/I/we" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY).'
                     }),

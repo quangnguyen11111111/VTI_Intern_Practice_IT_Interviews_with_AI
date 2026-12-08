@@ -8,6 +8,8 @@
  * Cú pháp mỗi mục: các cụm KHÔNG DẤU nối bằng " + ". Các cụm phải xuất hiện THEO THỨ TỰ trong CÙNG một mệnh đề
  *   (câu tách bởi . ! ? xuống dòng, mệnh đề tách bởi , ;), cách nhau tối đa 5 từ. Có từ phủ định (khong, chua,
  *   not, never…) chen giữa các cụm hoặc ngay trước cụm đầu thì KHÔNG tính ("không được sửa props" là câu đúng).
+ *   F-01 phần 3 (08/12/2026): "đừng / chớ" có dấu cũng là phủ định; cả câu đang phản bác ("anti-pattern là…",
+ *   "… là cách sai", "nhiều người nghĩ … nhưng thực ra …") thì bỏ qua. Vẫn tránh cụm một từ quá rộng (vd "ky luat").
  * Quy tắc soạn: chỉ ghi phát biểu SAI rõ ràng, độ chính xác cao; thà bỏ sót còn hơn bắt nhầm câu đúng. Test
  *   tests/interview/answer-assessor-misconception.unit.test.ts bắt buộc: không đáp án mẫu (vi/en) nào trúng.
  * Trạng thái: CHỜ CHỦ DỰ ÁN DUYỆT (cùng đợt duyệt nội dung C2).
@@ -210,7 +212,8 @@ export const CURATED_MISCONCEPTIONS: Record<string, Record<number, string[]>> = 
   },
   'QC-QA-SENIOR-04': {
     0: ['khong thong bao + khach hang', 'hide + from + customers'],
-    1: ['ai gay loi + ky luat', 'tim nguoi + chiu trach nhiem', 'ky luat', 'who to blame'],
+    // F-01 phan 3 (08/12/2026): bo 'ky luat' dung mot minh (bat nham "chu dung tim nguoi ... de ky luat").
+    1: ['ai gay loi + ky luat', 'tim nguoi + chiu trach nhiem', 'can ky luat', 'phai ky luat', 'nen ky luat', 'ky luat + nguoi', 'who to blame'],
   },
   'QC-QA-SENIOR-05': {
     0: ['coverage 100 + khong con bug', 'coverage + 100 + no bugs'],

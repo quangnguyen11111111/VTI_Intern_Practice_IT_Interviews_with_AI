@@ -2765,3 +2765,44 @@ Lỗi của script thử, đã sửa (không phải lỗi app): danh sách `/rol
 **Hội đồng có thể hỏi:**
 - *"Ai duyệt ngân hàng câu hỏi, duyệt khi nào?"* → Claude soạn (25/11), chủ dự án duyệt nội dung 08/12/2026; ngày duyệt lưu ở `reviewedAt` của từng câu. Test dữ liệu tự động chặn lỗi cơ học (alias lặp câu hỏi, alias không khớp được, đáp án mẫu không trúng ý chính của chính nó).
 - *"Sao prompt v5 tốt hơn mà không bật?"* → Mới có 1 người chấm, và 40 câu dùng để chứng minh cũng là 40 câu đã dùng khi sửa prompt. Nhóm chọn kiểm thêm trên bộ câu độc lập trước khi đổi prompt production.
+
+### F-01 phần 3. Câu trả lời đúng có phản bác cách sai không còn bị đánh "nói sai" ✅ (08/12/2026, chờ duyệt)
+
+Nhánh `bugfix/REVIEW-6-f01-bat-nham-phan-bac` (tách từ `main` sau khi gộp).
+
+**Vấn đề** (phát hiện khi soát C2, mục "Duyệt 08/12/2026"): 4 câu trả lời ĐÚNG bị `AnswerAssessor` đánh "nói sai" ở một ý chính, vì ứng viên nhắc lại cách sai để bác bỏ nó:
+
+| Câu | Câu trả lời đúng | Vì sao trước đây bị bắt |
+|---|---|---|
+| `QC-FE-SENIOR-04` KP2 | "Nhiều người nghĩ localStorage an toàn hơn nhưng thực ra script độc đọc được…" | Chỉ nhận phủ định bằng từ ("không", "tránh"), không nhận kiểu "người khác nghĩ X, nhưng thực ra" |
+| `QC-BE-SENIOR-04` KP3 | "Anti-pattern hay gặp là shared database…" | Không biết "anti-pattern" là gọi X là sai |
+| `QC-QA-JUNIOR-01` KP1 | "Nhiều người hay tăng sleep lên nhưng đó là cách sai…" | Như dòng 1 |
+| `QC-QA-SENIOR-04` KP2 | "…chứ đừng tìm người chịu trách nhiệm để kỷ luật" | "đừng" bỏ dấu thành "dung", trùng "dùng", nên không có trong danh sách phủ định; mẫu `ky luat` đứng một mình quá rộng |
+
+**Đã đổi** ([`src/services/conversation/AnswerAssessor.ts`](../src/services/conversation/AnswerAssessor.ts)):
+
+| Chỗ | Thay đổi |
+|---|---|
+| `DIACRITIC_NEGATIONS` + `literalWords` | "đừng", "chớ" (CÓ DẤU) đổi thành "khong" **trước** khi bỏ dấu, nên được tính là phủ định như "không". Viết không dấu ("dung") thì không đoán được, vẫn như cũ. |
+| `WRONG_LABELS`, `OTHERS_FRAMES`, `REBUTTALS`, `isRebuttal`, `hasPhrase` | **Khung phản bác** xét trên cả câu (tách bởi `. ! ?`, không tách bởi dấu phẩy, vì "Nhiều người nghĩ X, nhưng thực ra…" có dấu phẩy): (1) câu có từ gọi tên cái sai (anti pattern, sai lầm, cách sai, là sai, hiểu lầm, hiểu sai, lầm tưởng, nhầm tưởng, ngộ nhận, cạm bẫy, mistake, misconception, myth, pitfall, wrong) → phản bác, **trừ khi** chính từ đó bị phủ định ở 2 từ ngay trước ("không phải sai lầm"); (2) câu gán cho người khác (nhiều người, người ta, có người, many/some people…) **và** có từ phản bác (nhưng, thực ra, thật ra, but, actually, however) → phản bác. Chỉ có (2) mà không có từ phản bác ("Nhiều người nghĩ X và đúng là vậy") thì vẫn là nói sai. |
+| `Clause.rebuttal` + `keyPointVerdict` | Mỗi mệnh đề mang cờ `rebuttal` của câu chứa nó; mệnh đề có cờ thì bỏ qua khi kiểm misconception (vẫn được tính "trúng ý" như thường). |
+
+Dữ liệu ([`src/seeds/question-bank-misconceptions.data.ts`](../src/seeds/question-bank-misconceptions.data.ts)): `QC-QA-SENIOR-04` KP2 bỏ `ky luat` đứng một mình, thay bằng `can ky luat`, `phai ky luat`, `nen ky luat`, `ky luat + nguoi` (giữ `ai gay loi + ky luat`, `tim nguoi + chiu trach nhiem`). Áp vào DB đang có bằng `npm run db:apply-curated-bank -- --apply`: câu này tăng `version` (phiên cũ giữ bản sao nên không đổi).
+
+Sơ đồ luồng: bước "1. Đánh giá câu trả lời" ở [`flows/interview/conversation.ts`](../src/services/project-map/flows/interview/conversation.ts) thêm "đừng / chớ" và câu phản bác; đã chạy `npm run project-map:generate`.
+
+**Test** ([`tests/interview/answer-assessor-misconception.unit.test.ts`](../tests/interview/answer-assessor-misconception.unit.test.ts), khối "F-01 phần 3", 15 test mới):
+- 8 câu đúng có phản bác → không ý nào bị đánh dấu nói sai: 4 câu gốc + biến thể có dấu phẩy, tiếng Anh ("Many people think… but…"), "Cạm bẫy hay gặp là để access token sống thật lâu", "Chớ tăng sleep".
+- 7 câu nói sai thật → vẫn bị bắt: nói thẳng ("localStorage an toàn hơn cookie"), gán người khác mà không phản bác ("…và đúng là vậy"), "Nên kỷ luật người gây lỗi", "Tăng sleep lên **không phải sai lầm**", "Em **dùng** shared database" ("dùng" không bị hiểu nhầm thành "đừng").
+- Test có sẵn vẫn pass: 45 đáp án mẫu (vi/en) + 45 câu diễn đạt khác không bị bắt nhầm; 45 câu "đáp án mẫu + phát biểu sai" vẫn bị nhận ra.
+
+**Kiểm chứng:** `tsc` sạch; backend **1118/1118** (103 file); `tests/project-map` 25/25.
+
+**Giới hạn (nói thật khi bảo vệ):**
+- Khung phản bác xét cả câu. Câu vừa nói sai vừa có một từ như "sai lầm" ở chỗ khác ("Props sửa được, nếu không sẽ là sai lầm") sẽ được bỏ qua: bỏ sót, nhưng an toàn hơn bắt nhầm câu đúng (đúng quy tắc soạn của file dữ liệu: "thà bỏ sót còn hơn bắt nhầm").
+- Viết không dấu "dung" không phân biệt được "đừng" với "dùng".
+- Vẫn là so từ 0 token; điểm chính thức do AI chấm cuối buổi, không bị ảnh hưởng.
+
+**Hội đồng có thể hỏi:**
+- *"Ứng viên nói 'nhiều người nghĩ X nhưng sai' thì hệ thống có trừ điểm không?"* → Không. Phát biểu sai chỉ bị tính khi ứng viên tự khẳng định nó; nếu trong cùng câu ứng viên gọi nó là sai (anti-pattern, cách sai, hiểu lầm…) hoặc gán cho người khác rồi phản bác ("nhưng thực ra"), hệ thống bỏ qua. Có test cho cả hai chiều.
+- *"Sao không dùng AI để hiểu phủ định?"* → Bước này chạy mỗi lượt để quyết định hỏi nối tiếp, cần 0 token và tức thì. AI vẫn chấm toàn bộ cuối buổi.

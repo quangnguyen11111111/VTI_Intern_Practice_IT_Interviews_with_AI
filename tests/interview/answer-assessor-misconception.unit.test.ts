@@ -114,3 +114,39 @@ describe('AnswerAssessor: câu đúng diễn đạt khác đáp án mẫu (F-01)
     expect(failed).toEqual([]);
   });
 });
+
+// F-01 phần 3 (08/12/2026): ứng viên nhắc lại cách sai để BÁC BỎ thì không bị tính là nói sai.
+describe('AnswerAssessor: câu phản bác cách sai không bị bắt nhầm (F-01 phần 3)', () => {
+  const wrongKps = (code: string, answer: string) =>
+    reportQ(question(code), answer).flatMap((item, i) => (item.misconception ? [`KP${i + 1}`] : []));
+
+  it.each([
+    // 4 trường hợp phát hiện khi duyệt C2 ngày 08/12/2026
+    ['QC-FE-SENIOR-04', 'Nhiều người nghĩ localStorage an toàn hơn nhưng thực ra script độc đọc được, nên dùng cookie HttpOnly.'],
+    ['QC-BE-SENIOR-04', 'Anti-pattern hay gặp là shared database, nên mỗi service sở hữu dữ liệu riêng.'],
+    ['QC-QA-JUNIOR-01', 'Nhiều người hay tăng sleep lên nhưng đó là cách sai, nên dùng explicit wait.'],
+    ['QC-QA-SENIOR-04', 'Mục tiêu là sửa quy trình chứ đừng tìm người chịu trách nhiệm để kỷ luật.'],
+    // Biến thể: dấu phẩy tách mệnh đề, tiếng Anh, "cạm bẫy", "chớ"
+    ['QC-FE-SENIOR-04', 'Nhiều người nghĩ localStorage an toàn hơn, nhưng thực ra mọi script trên trang đều đọc được.'],
+    ['QC-FE-SENIOR-04', 'Many people think localStorage is safe, but any injected script can read it.'],
+    ['QC-BE-JUNIOR-04', 'Cạm bẫy hay gặp là để access token sống thật lâu cho tiện.'],
+    ['QC-QA-JUNIOR-01', 'Chớ tăng sleep, hãy dùng WebDriverWait.'],
+  ])('%s: "%s" → không ý nào bị đánh dấu nói sai', (code, answer) => {
+    expect(wrongKps(code, answer)).toEqual([]);
+  });
+
+  it.each([
+    // Nói sai thật vẫn bị bắt
+    ['QC-FE-SENIOR-04', 'localStorage an toàn hơn cookie nên em lưu token ở đó.', 'KP2'],
+    ['QC-FE-SENIOR-04', 'Nhiều người nghĩ localStorage an toàn hơn và đúng là vậy.', 'KP2'],
+    ['QC-BE-SENIOR-04', 'Các service dùng chung một database cho đơn giản.', 'KP3'],
+    ['QC-QA-JUNIOR-01', 'Em sẽ tăng sleep lên 10 giây là hết lỗi.', 'KP1'],
+    ['QC-QA-SENIOR-04', 'Nên kỷ luật người gây lỗi để lần sau cẩn thận hơn.', 'KP2'],
+    // Từ "sai lầm" bị phủ định thì không còn là phản bác
+    ['QC-QA-JUNIOR-01', 'Tăng sleep lên không phải sai lầm, cứ làm vậy là ổn.', 'KP1'],
+    // "dùng" (không phải "đừng") không được tính là phủ định
+    ['QC-BE-SENIOR-04', 'Em dùng shared database cho mọi service.', 'KP3'],
+  ])('%s: "%s" → vẫn đánh dấu %s nói sai', (code, answer, kp) => {
+    expect(wrongKps(code, answer)).toContain(kp);
+  });
+});
