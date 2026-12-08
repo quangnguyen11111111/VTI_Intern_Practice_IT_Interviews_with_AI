@@ -270,7 +270,7 @@ Client: useInterviewSession thấy FAILED + EVALUATION → chuyển /interview/:
 
 ## Phase 2 (nhánh `feature/REVIEW-2-chat-luong-ai`)
 
-### C2. Ngân hàng câu hỏi biên soạn thay câu sinh bằng template ✅ (⏳ chờ chủ dự án duyệt nội dung)
+### C2. Ngân hàng câu hỏi biên soạn thay câu sinh bằng template ✅ (đã duyệt 08/12/2026)
 
 **Vấn đề.** 150 câu cũ ở `question-bank.seed.ts` sinh bằng ghép chuỗi (3 role × 3 level × 5 stack × vài khuôn câu): câu na ná nhau, chỉ đổi tên công nghệ; ý chính là nhãn chung chung ("Explains the core concept"…) nên `AnswerAssessor` và prompt chấm điểm không có rubric chuyên môn thật. Seed còn gắn `status: PUBLISHED` + `reviewedAt: new Date()` dù chưa ai duyệt.
 
@@ -737,7 +737,7 @@ Trang kết quả của phiên có setupData.focusSkillIds → TopicProgressChar
 
 ## Sau báo cáo kiểm thử 26/11/2026 (`BAO_CAO_KIEM_THU_2026-11-26.md`, workspace root)
 
-### F-10. Test `google-identity` #3 viết sai làm CI đỏ ✅ (phần push: ⏳ chờ chủ dự án đồng ý)
+### F-10. Test `google-identity` #3 viết sai làm CI đỏ ✅ (đã push 08/12/2026)
 
 **Vấn đề:** test số 3 trong `tests/auth/google-identity.unit.test.ts` kỳ vọng email trả về là `corp@ME.com.vn`. Code chuẩn hoá email về chữ thường ([`GoogleIdentityService.ts:250`](../src/services/auth/GoogleIdentityService.ts#L250): `payload.email.trim().toLowerCase()`), nên kết quả là `corp@me.com.vn` và test fail. Lỗi có từ commit đổi tên VTI → ME: lệnh thay chữ thay cả trong dữ liệu test. CI chạy `npm run test:coverage` ([`.github/workflows/ci.yml:61`](../.github/workflows/ci.yml#L61)) nên sẽ đỏ ngay khi push. Báo cáo 25/11 có nêu (H5) nhưng chưa sửa.
 
@@ -1065,7 +1065,7 @@ Tôi không làm cách báo cáo gợi ý là "chỉ khớp khi viết hoa đún
 - *"Ngữ cảnh ±3 từ lấy ở đâu?"* → Chọn theo các ví dụ thật: "backend services written in Go", "Built REST APIs with Node" đều có từ ngữ cảnh trong 3 từ. Rộng hơn thì dễ dính từ ngữ cảnh của kỹ năng khác trong cùng câu dài.
 - *"Sao fuzzy là 7 ký tự?"* → Hai lỗi của báo cáo đều ở alias 5 ký tự. Với alias ngắn, sửa 2 ký tự đã ra một từ tiếng Anh khác. Gõ sai tên dài như "kubernets", "javascrip", "postgress" vẫn được sửa (có test).
 
-### F-06. Câu nối tiếp bám ý còn thiếu, AI probe thật sự chạy, đào sâu người giỏi, lời dẫn đúng sự thật ✅ (⏳ bảng gắn ý của 90 câu nối tiếp chờ chủ dự án duyệt cùng C2)
+### F-06. Câu nối tiếp bám ý còn thiếu, AI probe thật sự chạy, đào sâu người giỏi, lời dẫn đúng sự thật ✅ (bảng gắn ý 90 câu nối tiếp: đã duyệt 08/12/2026)
 
 **Vấn đề (báo cáo kiểm thử 26/11):**
 - Câu nối tiếp luôn là câu cố định trong kho, chọn theo ngưỡng độ phủ, không theo ý ứng viên còn thiếu. Ví dụ: P2 trả lời "GET lấy dữ liệu và an toàn" thì được hỏi "Người dùng bấm Thanh toán hai lần…".
@@ -1361,7 +1361,7 @@ Cookie `me_refresh_token` có `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`
   5. Thử nói quá 3 phút: phải tự dừng và vẫn giữ bản chữ.
   6. Ghi lại trình duyệt, kết quả, thời gian chuyển chữ.
 
-### VERTEX-1. Gọi Gemini qua AI Studio hoặc Vertex AI, đổi bằng một dòng `.env` 🔄 (03/12/2026, chờ kiểm chứng credit)
+### VERTEX-1. Gọi Gemini qua AI Studio hoặc Vertex AI, đổi bằng một dòng `.env` ✅ (03/12/2026, đã chạy thật ở VERTEX-1b, đã duyệt 08/12/2026)
 
 **Nhánh:** `feature/VERTEX-1-gemini-qua-vertex-ai` (tách từ `feature/REVIEW-4-trai-nghiem-vong-luyen-tap`, chưa commit).
 
@@ -1438,7 +1438,7 @@ Kiểm tra: `tsc` sạch; `tests/ai` + `tests/speech` + `tests/project-map` + `h
 
 **Còn chờ:** sau vài giờ, xem Billing → Reports (dịch vụ Vertex AI / Agent Platform) để xác nhận chi phí được credit dùng thử bù và số dư ₫150.000 AI Studio không đổi.
 
-### F-20.1. F5 đúng lúc đang làm mới phiên thì bị đăng xuất → 10 giây ân hạn cho refresh token 🔄 (03/12/2026, chờ duyệt)
+### F-20.1. F5 đúng lúc đang làm mới phiên thì bị đăng xuất → 10 giây ân hạn cho refresh token ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề (phát hiện 1 khi chạy F-20).** Mở lại trang, app gọi `POST /auth/refresh` bằng cookie T0. Nếu người dùng F5 đúng lúc request đó đang chạy:
 1. Trình duyệt huỷ phản hồi, nên không nhận được cookie mới T1.
@@ -1603,7 +1603,7 @@ CV gốc tăng 36 → 42 vì bản LEXICAL giờ đọc được câu kinh nghi�
 - *"Sao blocker vẫn giữ khi đã có tên kỹ năng?"* → Blocker nghĩa là "yêu cầu bắt buộc chưa có bằng chứng". Liệt kê tên chưa phải bằng chứng, nên không được gỡ blocker. Nếu gỡ, chỉ cần gõ thêm một từ là band tăng, đúng lỗi báo cáo chỉ ra.
 - *"Người dùng thật sự biết Docker nhưng quên ghi vào kinh nghiệm thì sao?"* → Báo cáo hiện lý do `LISTED_ONLY` kèm gợi ý "ghi rõ bạn dùng nó ở đâu". Tính năng CV theo JD gợi ý đúng việc đó (hành động SURFACE). Điểm ước tính tăng lại khi người dùng viết câu có kỹ năng vào kinh nghiệm, vì `withRequirementFixed` coi kỹ năng đã được chứng minh.
 
-### F-20.3. Bước 4 không tự điền công nghệ khi JD bóc tách bằng LEXICAL 🔄 (03/12/2026, chờ duyệt)
+### F-20.3. Bước 4 không tự điền công nghệ khi JD bóc tách bằng LEXICAL ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Hiện tượng (phát hiện 3 của F-20):** phiên FE chạy qua Vertex được điền sẵn chức danh và trình độ nhưng **không có công nghệ nào**, nên nút "Bắt đầu phỏng vấn" bị khoá. Phiên BE và QA thì đủ cả ba ô.
 
@@ -1635,7 +1635,7 @@ CV gốc tăng 36 → 42 vì bản LEXICAL giờ đọc được câu kinh nghi�
 
 **Để riêng, chưa xử lý:** Gemini (Vertex `gemini-3.8-flash`) thỉnh thoảng trả JSON bóc tách JD không đọc được, 1/3 JD trong lần chạy này. Nghi bị cắt do `maxOutputTokens` hoặc token suy nghĩ, giống lỗi đã gặp ở C3. Cần một vấn đề riêng.
 
-### F-20.4. Gemini (Vertex) trả JSON bóc tách JD thiếu dấu `"` ở tên khoá → JD rơi về LEXICAL 🔄 (03/12/2026, chờ duyệt)
+### F-20.4. Gemini (Vertex) trả JSON bóc tách JD thiếu dấu `"` ở tên khoá → JD rơi về LEXICAL ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Hiện tượng (từ F-20.3):** khi chạy F-20, JD FE bị `ai.output_rejected` `OUTPUT_JSON_PARSE_FAILED` (3.080 ký tự) → bóc tách LEXICAL → không có tóm tắt AI.
 
@@ -1680,7 +1680,7 @@ Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi 
 - *Sao không gọi lại AI?* Tốn thêm một lần gọi (khoảng 8 giây, khoảng 1.000 token). Lỗi lại lặp đúng chỗ cũ khá thường xuyên, nên gọi lại vẫn có thể hỏng.
 - *Cách triệt để hơn?* Bật structured output (`responseSchema` / `responseJsonSchema`) để Gemini bị ràng buộc sinh JSON đúng schema. Phải viết schema cho từng loại request, và hai SDK (AI Studio và Vertex) xử lý khác nhau, nên để làm sau.
 
-### F-08. Lời dẫn không khen chê giữa buổi ✅ (03/12/2026, làm tự động theo yêu cầu, chưa duyệt)
+### F-08. Lời dẫn không khen chê giữa buổi ✅ (03/12/2026, làm tự động theo yêu cầu, đã duyệt 08/12/2026)
 
 **Vấn đề:** sau câu trả lời được độ phủ 0 token xếp STRONG, người phỏng vấn nói "Rất tốt, mình đã nắm được ý của bạn", kể cả với persona nhồi từ khoá P5. Người phỏng vấn thật cũng không chấm từng câu ngay trong buổi.
 
@@ -1690,7 +1690,7 @@ Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi 
 
 **Hội đồng có thể hỏi:** *"Sao không khen để động viên?"* → Lời khen dựa trên độ phủ 0 token có thể sai (F-01), nên khen nhầm còn hại hơn không khen. Nhận xét chính thức nằm ở trang kết quả, do AI chấm một lần cuối buổi.
 
-### F-07. Câu mở đầu không còn kéo độ khó xuống; "nâng / hạ độ khó" chỉ nói khi đúng ✅ (03/12/2026, chưa duyệt)
+### F-07. Câu mở đầu không còn kéo độ khó xuống; "nâng / hạ độ khó" chỉ nói khi đúng ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề:** (1) sinh viên giới thiệu bằng "đồ án", "em phụ trách" thì không khớp alias nào của câu mở đầu, độ phủ 0,4, nên người giỏi bị hạ độ khó ngay sau câu đầu; (2) lời dẫn nói "Mình sẽ nâng độ khó lên một chút" khi độ lệch chỉ quay từ −1 về 0 và câu kế tiếp vẫn cùng độ khó.
 
@@ -1707,7 +1707,7 @@ Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi 
 
 **Hạn chế:** chưa chạy lại probe persona (`e2e-insights/out/probes/persona.probe.test.ts`) để đo P1 trước/sau. Câu mở đầu vẫn được chấm độ phủ cho việc hỏi nối tiếp, chỉ không tính vào đổi độ khó.
 
-### F-12. `authenticate` đứng trước `validate` ✅ (03/12/2026, chưa duyệt)
+### F-12. `authenticate` đứng trước `validate` ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề:** `GET /roles/not-an-id` không có token trả 400 `VALIDATION_ERROR` thay vì 401, lộ cấu trúc tham số cho người chưa đăng nhập.
 
@@ -1715,7 +1715,7 @@ Không sửa prompt nên không tăng phiên bản prompt. Áp dụng cho mọi 
 
 **Test:** `tests/security/http-security.integration.test.ts`: test cũ "validates params, query, and body before controllers run" kiểm đúng hành vi lỗi (400 khi chưa đăng nhập), nay thay bằng "rejects unauthenticated calls with 401 before validating…" (8 lời gọi, đều 401 `AUTH_UNAUTHORIZED`). Phần validate cho người đã đăng nhập vẫn có ở `request-validation.unit.test.ts`.
 
-### F-11. Văn bản dán quá ngắn không còn bị báo "ảnh scan" ✅ (03/12/2026, chưa duyệt)
+### F-11. Văn bản dán quá ngắn không còn bị báo "ảnh scan" ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề:** dán CV khoảng 250 ký tự → 422 `CV_NO_TEXT_LAYER` "File là ảnh scan…", trong khi người dùng dán chữ, không tải file.
 
@@ -1745,7 +1745,7 @@ Câu hội đồng có thể hỏi: "Ngưỡng bị viết ở hai nơi, lệch 
 
 **Kiểm chứng chung cho 4 mục trên:** `tsc` sạch; `tests/intake`, `tests/project-map`, `tests/interview`, `http-security`: 32 file, 264/264 đạt; sơ đồ sinh lại 29 chức năng, 628 ô, 363 file. Chưa chạy full suite.
 
-### F-13. Song ngữ toàn app: đợt 1/4, nền tảng i18n + lỗi API theo `code` ✅ (03/12/2026, chưa duyệt)
+### F-13. Song ngữ toàn app: đợt 1/4, nền tảng i18n + lỗi API theo `code` ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề (báo cáo):** `message` của mọi lỗi API chỉ có tiếng Việt; dòng "Điểm ước tính…" ở báo cáo Fit viết cứng tiếng Việt.
 
@@ -1782,7 +1782,7 @@ Câu hội đồng có thể hỏi: "Ngưỡng bị viết ở hai nơi, lệch 
 - *Sao tiếng Việt lại dùng message server mà không dùng bảng?* Message server cụ thể hơn (có số, có tên trường); bảng chỉ thay khi server trả tiếng Anh/kỹ thuật.
 - *Thêm mã lỗi mới mà quên bảng thì sao?* Hiện message server (tiếng Việt), không vỡ; README `i18n/` ghi quy trình thêm.
 
-### F-13. Song ngữ toàn app: đợt 2/4, luồng chính (auth, setup, intake, Fit, CV theo JD, CV Hub) ✅ (03/12/2026, chưa duyệt)
+### F-13. Song ngữ toàn app: đợt 2/4, luồng chính (auth, setup, intake, Fit, CV theo JD, CV Hub) ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Phạm vi:** mọi chữ hiển thị của: đăng nhập / đăng ký / quên & đặt lại / đổi mật khẩu / Google; trang `/setup` (stepper 4 bước + form thủ công); tải JD/CV và rà soát trích xuất; báo cáo Fit `/fit/:id`; "CV theo JD" `/fit/:id/cv` (kể cả bản in PDF và file DOCX); CV Hub `/cv`. Rà lại bằng grep: trong các file này chỉ còn ký hiệu (`→`, `✓`) và `console.error` cho lập trình viên.
 
@@ -1826,7 +1826,7 @@ Câu hội đồng có thể hỏi: "Ngưỡng bị viết ở hai nơi, lệch 
 - *Làm sao biết không sót key bản en?* `satisfies DictionaryModule` (thiếu key → `tsc` lỗi) + test so key và tên tham số giữa hai bản.
 - *Sao không dùng react-i18next?* Đã chốt ở đợt 1: nhu cầu chỉ có tra key + thay tham số + chữ có phần in đậm, ~60 dòng tự viết đủ dùng, không thêm phụ thuộc.
 
-### F-13. Song ngữ toàn app: đợt 3/4, lịch sử, thống kê, hồ sơ, trang kết quả, trang chủ, footer, phòng phỏng vấn ✅ (07/12/2026, chưa duyệt)
+### F-13. Song ngữ toàn app: đợt 3/4, lịch sử, thống kê, hồ sơ, trang kết quả, trang chủ, footer, phòng phỏng vấn ✅ (07/12/2026, đã duyệt 08/12/2026)
 
 **Phạm vi:** `/history`, `/analytics`, `/profile` (kể cả khối xoá tài khoản), các chỗ còn sót của trang kết quả, trang chủ `/`, footer, và khu phòng phỏng vấn (màn hình chờ AI, phòng bài thi 5 câu kiểu cũ, lỗi khi mở phiên). Phòng phỏng vấn không nằm trong danh sách đợt nào lúc chia, nên gom vào đợt này (là phần người dùng thường, không phải admin).
 
@@ -1855,7 +1855,7 @@ Câu hội đồng có thể hỏi: "Ngưỡng bị viết ở hai nơi, lệch 
 - *Sao phòng phỏng vấn không theo nút VI/EN trên thanh điều hướng?* Ngôn ngữ phòng là ngôn ngữ **luyện phỏng vấn** chọn lúc tạo phiên (câu hỏi, lời dẫn, đọc giọng, chấm điểm đều theo nó); người dùng có thể dùng giao diện tiếng Việt mà luyện phỏng vấn tiếng Anh.
 - *Sao không gom luôn các câu đã song ngữ vào từ điển?* Đang đúng, có test; chuyển cách viết hàng trăm dòng trong đợt này là rủi ro không cần thiết. Quy tắc cho chữ **mới**: luôn thêm vào từ điển.
 
-### F-13. Song ngữ toàn app: đợt 4/4, khu quản trị `/admin` (gồm `CV_RULE_CATALOG`) ✅ (07/12/2026, chưa duyệt)
+### F-13. Song ngữ toàn app: đợt 4/4, khu quản trị `/admin` (gồm `CV_RULE_CATALOG`) ✅ (07/12/2026, đã duyệt 08/12/2026)
 
 **Phạm vi:** 10 trang admin và feature đi kèm: người dùng, system prompt, số liệu (metrics), role/level/technology, taxonomy kỹ năng, chính sách Fit (gồm nhãn 11 luật lint CV), ngân hàng câu hỏi, blueprint, sơ đồ luồng chức năng.
 
@@ -1894,7 +1894,7 @@ Lỗi bắt được ở cả 14 hook (12 + 2 nói trên) chuyển sang `describ
 - *Sao sơ đồ luồng không dịch nội dung từng bước?* Nội dung là tài liệu kỹ thuật khai báo tay trong `flows/` (hơn 600 ô), viết cho người đọc code tiếng Việt và có test buộc khớp code. Dịch sẽ phải giữ hai bản song song; chỉ khung giao diện là chữ của ứng dụng.
 - *Sao không dịch mã trạng thái như `DRAFT`, `PUBLISHED`?* Admin đối chiếu các mã này với DB, API và log. Dịch đi thì khó tra cứu, mà người dùng cuối cũng không nhìn thấy chúng.
 
-### F-15. Coverage đo thêm `conversation/` và `discovery/`, ghi rõ là đo chọn lọc ✅ (03/12/2026, chưa duyệt)
+### F-15. Coverage đo thêm `conversation/` và `discovery/`, ghi rõ là đo chọn lọc ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề:** `vitest.config.ts` chỉ đo một danh sách file chọn sẵn. Hai module lõi của phỏng vấn theo lượt (`services/conversation/`, `services/discovery/`) không được đo, nên câu "coverage đạt ngưỡng" dễ bị hiểu là cả dự án.
 
@@ -1927,7 +1927,7 @@ Toàn danh sách đo: dòng 93,3%, nhánh 81,2%.
 
 **Hội đồng có thể hỏi:** *"Coverage của dự án bao nhiêu?"* → Đo chọn lọc trên các module lõi (danh sách trong `vitest.config.ts`): dòng 93%, nhánh 81%; mỗi module có ngưỡng riêng đặt theo số thật. Các module phụ (giọng nói, quota, admin) chưa đưa vào đo, có test nhưng chưa chịu ngưỡng.
 
-### F-17. Hiệu chuẩn điểm Fit trên 18 cặp JD–CV; tách số token theo lần gọi / theo phiên 🔄 (03/12/2026, chờ duyệt; ⏳ nhãn người; 10 phiên token: xong)
+### F-17. Hiệu chuẩn điểm Fit trên 18 cặp JD–CV; tách số token theo lần gọi / theo phiên ✅ (03/12/2026, đã duyệt 08/12/2026; ⏳ nhãn người; 10 phiên token: xong)
 
 **Vấn đề (báo cáo kiểm thử 26/11):** điểm Fit chưa từng được so với đánh giá của người (chỉ có file ví dụ `fit-calibration-pairs.example.json`); `token-baseline.md` chưa có baseline 10 phiên.
 
@@ -1986,7 +1986,7 @@ Toàn danh sách đo: dòng 93,3%, nhánh 81,2%.
 - *"Sao không dùng CV thật?"* → CV thật là dữ liệu cá nhân (chính sách không lưu CV thô). Bộ mẫu cố định giúp chạy lại được sau mỗi lần sửa engine để so trước – sau; người chấm mù vẫn cho nhãn độc lập.
 - *"Bộ hiệu chuẩn có tìm ra lỗi gì không?"* → Có hai lỗi thật: JD không có MUST thì cho không 70 điểm (bản dự phòng), và đường AI bỏ kỹ năng AI ghi bằng tên (Kafka) nên ứng viên mạnh bị hạ band.
 
-### F-17.1. JD không có MUST không còn cho không 70 điểm; bản dự phòng đọc được mục "Yêu cầu bắt buộc:" ✅ (03/12/2026, chờ duyệt)
+### F-17.1. JD không có MUST không còn cho không 70 điểm; bản dự phòng đọc được mục "Yêu cầu bắt buộc:" ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề (phát hiện 1 của F-17):** ở bản LEXICAL, JD viết kiểu tiêu đề "Yêu cầu bắt buộc:" rồi gạch đầu dòng bị gắn toàn NICE; `FitEngine` coi nhóm MUST rỗng là phủ đủ (= 1) nên mọi CV được 70 điểm. Dev Java backend: 81 STRONG cho JD Senior Frontend; sinh viên mới ra trường: 82 STRONG cho JD Senior Java.
 
@@ -2034,7 +2034,7 @@ Bản dự phòng nay chấm **thấp hơn** nhãn khoảng 12 điểm và khôn
 
 **Hội đồng có thể hỏi:** *"JD không ghi rõ yêu cầu bắt buộc thì chấm thế nào?"* → Chấm theo những yêu cầu JD có ghi: trọng số nhóm bắt buộc dồn sang nhóm ưu tiên. Trước đây nhóm bắt buộc rỗng bị coi là "đáp ứng đủ" nên ai cũng được 70 điểm; bộ hiệu chuẩn F-17 phát hiện ra lỗi này.
 
-### F-17.2. Kỹ năng AI ghi bằng tên ("Kafka", "RabbitMQ") không còn bị bỏ ✅ (03/12/2026, chờ duyệt)
+### F-17.2. Kỹ năng AI ghi bằng tên ("Kafka", "RabbitMQ") không còn bị bỏ ✅ (03/12/2026, đã duyệt 08/12/2026)
 
 **Vấn đề (phát hiện 2 của F-17):** FC10 (8 năm Java + Kafka, ứng viên gần hoàn hảo cho JD Senior Java) bị blocker "message queue" và chỉ hiện MODERATE. Lần chạy gỡ lỗi cho thấy Gemini để "Kafka", "RabbitMQ" ở `unmappedTerms` của cả CV lẫn JD, dù cả hai là alias của `MESSAGE_QUEUE` trong seed.
 
@@ -2075,7 +2075,7 @@ Bản dự phòng nay chấm **thấp hơn** nhãn khoảng 12 điểm và khôn
 
 **Hội đồng có thể hỏi:** *"AI trả về tên công nghệ không có trong danh mục thì sao?"* → Hệ thống thử khớp tên đó với bí danh của các kỹ năng có sẵn (Kafka, RabbitMQ → hàng đợi tin nhắn) bằng so khớp đúng chữ, 0 token. Khớp được thì dùng như kỹ năng bình thường, nguồn bằng chứng lấy theo vị trí trong CV; không khớp mới được gom lại để admin xem có nên thêm kỹ năng mới.
 
-### F-09e. Chạy thử bản nháp SEC03-v5 trên Gemini: đạt cả 4 điều kiện bật, **chưa bật** ⏳ chờ duyệt (03/12/2026)
+### F-09e. Chạy thử bản nháp SEC03-v5 trên Gemini: đạt cả 4 điều kiện bật, **chưa bật** (03/12/2026; 08/12: chủ dự án chọn hướng (c), viết bộ câu kiểm độc lập trước khi quyết)
 
 **Đã làm:** `npm run metrics:scoring-eval -- --prompt v5-draft --runs 3` lúc 15:12 ngày 03/12. Lần chạy đi qua **Vertex** (`gemini-3.8-flash`, mục VERTEX-1b), nhiệt độ 0,5. Kết quả: **24/24 lần gọi xong, 0 lỗi, lần nào cũng thành công ngay lần thử đầu.** Không sửa code, không sửa prompt. Báo cáo: [`scoring-eval.gemini-3.8-flash.v5-draft.md`](metrics/scoring-eval.gemini-3.8-flash.v5-draft.md), kết quả thô: `scoring-eval-results.gemini-3.8-flash.v5-draft.json`. Ba lần gọi cũ của v5-draft trên 3.6 (`scoring-eval-results.v5-draft.json`) không trộn vào vì khác model.
 
@@ -2217,7 +2217,7 @@ GPU ở mức 100% gần như suốt thời gian chạy, VRAM dùng ~7,4GB. **Ng
 - *"Sao không gọi thẳng dịch vụ avatar có sẵn (HeyGen, D-ID)?"* → Đó là dịch vụ đóng, trả phí theo phút. Nhóm dùng mã nguồn mở (LiveTalking Apache-2.0, MuseTalk MIT), tự chạy trên GPU thuê theo giờ, kiểm soát được dữ liệu và giải thích được từng thành phần.
 - *"Độ trễ bao nhiêu?"* → Từ lúc có audio đến khi môi động là ~1 giây. Cộng thời gian tạo giọng (2,5 giây, có thể giảm bằng cách tách câu hoặc stream) thì tổng khoảng 3–4 giây sau khi ứng viên trả lời xong. Khoảng này tương đương một người thật ngừng suy nghĩ trước câu hỏi tiếp, và giao diện hiển thị trạng thái "đang suy nghĩ" trong lúc chờ.
 
-### CALL-1 C2: Hạ tầng bật/tắt GPU bằng script (07/12/2026), chờ duyệt
+### CALL-1 C2: Hạ tầng bật/tắt GPU bằng script (07/12/2026), đã duyệt 08/12/2026
 
 **Vì sao:** GPU L4 tốn ~0,85 USD/giờ (spot) đến ~1,2 USD/giờ (standard). Đồ án chỉ cần GPU lúc code và lúc demo, nên cần 1 lệnh bật, 1 lệnh tắt và cơ chế tự tắt để không quên máy chạy.
 
@@ -2267,7 +2267,7 @@ GPU ở mức 100% gần như suốt thời gian chạy, VRAM dùng ~7,4GB. **Ng
   - Trường hợp tệ nhất tốn ~7 USD.
 - *"Máy GPU đang tắt thì ứng dụng chạy thế nào?"* → Backend thấy avatar server không phản hồi thì chuyển sang ảnh tĩnh + giọng của trình duyệt (làm ở C3/C4). Buổi phỏng vấn vẫn chạy bình thường.
 
-### CALL-1 C1: Khuôn mặt người phỏng vấn, người hư cấu do AI tạo (07/12/2026), chờ duyệt
+### CALL-1 C1: Khuôn mặt người phỏng vấn, người hư cấu do AI tạo (07/12/2026), đã duyệt 08/12/2026
 
 **Quyết định của chủ dự án:** dùng người **hư cấu do AI tạo**. Không dùng video người thật tìm trên mạng: người trong video chưa đồng ý cho dùng mặt họ làm người phỏng vấn biết nói, như vậy là deepfake người thật. Chủ dự án chọn người nữ, bản `veo-out3/interviewer_f`.
 
@@ -2313,7 +2313,7 @@ GPU ở mức 100% gần như suốt thời gian chạy, VRAM dùng ~7,4GB. **Ng
 - *"Mặt này là của ai?"* → Không của ai cả. Người hư cấu do Veo 3.1 tạo, có watermark ẩn SynthID của Google. Giao diện ghi "Người phỏng vấn do AI tạo". Nhóm cố ý không dùng mặt người thật khi chưa có đồng ý.
 - *"Sao lúc nghe người phỏng vấn không mấp máy môi?"* → Video nguồn có mấp máy. Nhóm chạy MuseTalk một lần với âm thanh câm để vẽ lại miệng ngậm cho toàn bộ khung hình, rồi dùng bộ khung đó làm nền.
 
-### CALL-1 C3: Backend người phỏng vấn ảo `services/avatar/` (07/12/2026), chờ duyệt
+### CALL-1 C3: Backend người phỏng vấn ảo `services/avatar/` (07/12/2026), đã duyệt 08/12/2026
 
 **Làm gì:**
 - **Backend mới:**
@@ -2483,7 +2483,7 @@ Theo kế hoạch mục 9 (đã duyệt hướng). Mục tiêu: có chớp mắt
 - `emo` 0–7 (`ditto-cam-xuc.png`): khác nhau ít, không nhãn nào cười rõ; vẻ mặt chủ yếu theo ảnh nguồn → muốn thân thiện phải sửa ảnh nguồn (hơi mỉm cười).
 - Chưa làm: server WebRTC cho Ditto (LiveTalking không hỗ trợ), bỏ khung khi chậm, ảnh nguồn mỉm cười, đồng bộ môi đo bằng `lipsync-measure`. **Chờ duyệt hướng đi.**
 
-### CALL-1 Ditto D1 (07/12/2026): server Ditto thay LiveTalking, người phỏng vấn nam vai trưởng nhóm, chờ duyệt
+### CALL-1 Ditto D1 (07/12/2026): server Ditto thay LiveTalking, người phỏng vấn nam vai trưởng nhóm, đã duyệt 08/12/2026
 
 **Server** `scripts/avatar-server/vm/ditto_server.py` (aiohttp + aiortc 1.15, venv `~/ditto`), **cùng API với LiveTalking** nên backend C3 (`LiveTalkingAvatarRenderer`), `warmup.py`, `idle_watch.sh` dùng nguyên: `/offer`, `/humanaudio`, `/interrupt_talk`, `/is_speaking`, `/close_session`, `GET /api/admin/sessions` (có `speaking`), header `X-Avatar-Token`, lỗi `{code:-1,msg}` ("session not found", "reached maximum session"). Vai DTLS server như `run_livetalking.py`.
 - Luồng: thread nạp âm thanh **liên tục** theo đồng hồ thật (khối 200 ms: giọng nói nếu có, không thì im) → Ditto online (`N_d=-1`, chớp mắt ngẫu nhiên 2,4–4 s, chạy vô hạn) → mỗi khung ra ghép đúng 40 ms âm thanh đã sinh ra nó → bộ phát 25 khung/giây → 2 track WebRTC. Lúc im = trạng thái NGHE tự nhiên (không cần clip trạng thái của A2).
@@ -2508,7 +2508,7 @@ Theo kế hoạch mục 9 (đã duyệt hướng). Mục tiêu: có chớp mắt
 
 Chưa làm: đưa Ditto vào `startup.sh` / `avatar-server.sh` (thay LiveTalking, ảnh nguồn qua metadata), dựng lại image GCP, thử qua backend + giao diện thật, tài liệu `avatars/README.md` cho ảnh mới.
 
-### CALL-1 Ditto D2 (07/12/2026): Ditto thành mặc định trên VM, người phỏng vấn `interviewer_lead_m`, giọng nam, chờ duyệt
+### CALL-1 Ditto D2 (07/12/2026): Ditto thành mặc định trên VM, người phỏng vấn `interviewer_lead_m`, giọng nam, đã duyệt 08/12/2026
 
 - Chủ dự án chọn ảnh `m2_0` → `scripts/avatar-server/avatars/interviewer_lead_m.png` (nguồn gốc: `avatars/README.md`).
 - `vm/startup.sh`: metadata `renderer` = `ditto` (chạy `ditto_server.py` với `~/ditto/avatars/<avatar-id>.png`; thiếu ảnh → cờ FAILED) hoặc `livetalking` (như cũ; VM tạo từ script cũ không có metadata này thì mặc định livetalking). Unit systemd giữ tên `livetalking` để `logs`/`bake-image` không đổi.
@@ -2530,7 +2530,7 @@ Chưa làm: đưa Ditto vào `startup.sh` / `avatar-server.sh` (thay LiveTalking
 - Image GCP mới chụp bằng `bake-image` (có `~/ditto` + engine L4 + ảnh); `start` lần sau chạy Ditto luôn.
 - Chưa làm: giao diện phòng gọi (C4/A3) nên chưa xem được trong app; ngắt lời bằng giọng ứng viên (A4); TURN.
 
-### CALL-1 C4 (07/12/2026): phòng gọi video kiểu Meet phía client, chờ duyệt
+### CALL-1 C4 (07/12/2026): phòng gọi video kiểu Meet phía client, đã duyệt 08/12/2026
 
 **Vấn đề:** backend và máy GPU (C3, Ditto D2) đã sẵn sàng nhưng trong app chưa có chỗ nào để xem người phỏng vấn ảo: phòng hội thoại vẫn chỉ là khung chat.
 
@@ -2595,7 +2595,7 @@ Chưa làm: đưa Ditto vào `startup.sh` / `avatar-server.sh` (thay LiveTalking
 - `bake-image` → image **`livetalking-20261208-0841`** (đã ghim kernel 1074, tắt tự nâng cấp). `start` từ image mới: kernel `6.8.0-1074-gcp`, `NVIDIA L4, 580.178.04`, Ditto chạy (cổng 8010 trả 401 khi thiếu token), `unattended-upgrades` disabled, bộ tự tắt bản mới ghi `down_min=0 down_limit=15`. Sau đó `stop`: VM đã xoá.
 - Còn image cũ `livetalking-20261207-1719` (mang lỗi kernel) trong họ `livetalking`; `start` luôn lấy image mới nhất nên không ảnh hưởng, có thể xoá để tiết kiệm phí lưu trữ.
 
-### CALL-1 C5a (08/12/2026): thay phiên nói tự động + ngắt lời ở phòng gọi, chờ duyệt
+### CALL-1 C5a (08/12/2026): thay phiên nói tự động + ngắt lời ở phòng gọi, đã duyệt 08/12/2026
 
 **Vấn đề:** trong phòng gọi, ứng viên vẫn phải bấm nút mic, bấm dừng, rồi bấm gửi, không giống nói chuyện. Người phỏng vấn ảo đang đọc thì không nói chen được.
 
@@ -2726,3 +2726,42 @@ Lỗi của script thử, đã sửa (không phải lỗi app): danh sách `/rol
 **Tài liệu:** CLAUDE.md thêm phòng gọi video vào: luồng chính, tech stack, lệnh bật/tắt máy GPU, `services/avatar/`, API `/avatar/*`, phòng gọi phía client, trạng thái, bảng tài liệu. README máy GPU ghi các log đo được.
 
 **Còn tồn tại (đã nêu ở C5a/C5b, chờ chủ dự án quyết):** ngắt lời chậm 2–3 s do khử tiếng vọng; gật hơi muộn (VAD chờ 1,5 s im); chưa thử với micro + loa thật; VM spot có thể bị thu hồi giữa buổi (đã gặp một lần khi thử C5b), khi demo nên dùng `start demo`.
+
+---
+
+## Duyệt 08/12/2026: chốt các mục đang chờ và gộp vào `main`
+
+**Chủ dự án quyết định (08/12/2026):**
+
+| Mục | Quyết định |
+|---|---|
+| C2: 45 câu biên soạn | **Đã duyệt.** Phiếu đọc: `PHIEU_DUYET_NGAN_HANG_2026-12-08.md` (workspace root, sinh từ file dữ liệu) |
+| F-06: bảng gắn ý 90 câu nối tiếp | **Đã duyệt** cùng C2 |
+| SEC03-v5 (F-09b..e) | **Chưa bật.** Hướng (c): viết thêm 10–15 câu kiểm độc lập (chưa ai nhìn khi sửa prompt), chạy cả v4 và v5 rồi mới quyết. Production giữ `SEC03-v4` |
+| F-07, F-08, F-11, F-12, F-13 (4 đợt), F-15, F-17, F-17.1, F-17.2, F-20.1, F-20.3, F-20.4, VERTEX-1, CALL-1 (C1–C5) | **Đã duyệt tất cả** |
+| Git | Fast-forward `main` lên nhánh `feature/REVIEW-5-sau-bao-cao-kiem-thu`, push `main` và các nhánh REVIEW lên origin (push `main` kích hoạt `deploy.yml`) |
+
+**Đã đổi để ghi nhận việc duyệt C2:**
+
+| File | Thay đổi |
+|---|---|
+| [`src/seeds/question-bank-curated.data.ts`](../src/seeds/question-bank-curated.data.ts) | Hằng `CURATED_REVIEWED_AT = 08/12/2026`; chú thích đầu file đổi từ "CHỜ DUYỆT" sang "ĐÃ DUYỆT", ghi rõ sửa câu sau ngày này thì phải duyệt lại (và đổi hằng này). |
+| [`src/seeds/question-bank-curated.seed.ts`](../src/seeds/question-bank-curated.seed.ts) | Câu tạo mới ghi `reviewedAt = CURATED_REVIEWED_AT` (trước là `null`). Câu đã có trong DB mà nội dung không đổi, chưa có ngày duyệt → **chỉ gắn ngày duyệt, không tăng `version`** (phiên cũ và mới hỏi cùng một nội dung). Áp vào DB đang có: `npm run db:apply-curated-bank -- --apply`. |
+| [`tests/question-bank/question-bank-curated-seed.integration.test.ts`](../tests/question-bank/question-bank-curated-seed.integration.test.ts) (mới) | 2 test trên mongodb-memory-server: câu mới có đúng ngày duyệt; câu cũ `reviewedAt: null` được gắn ngày mà `version` giữ nguyên, `updated = 0`. |
+
+**Soát của Claude trước khi chủ dự án duyệt** (đọc đủ 45 câu + chạy thử bộ so khớp 0 token):
+- Kiến thức đúng, đúng cấp độ; câu nối tiếp nhắm đúng ý chính được gắn.
+- **Phát hiện, chưa sửa (sẽ làm thành mục riêng "F-01 phần 3"):** câu trả lời ĐÚNG mà nhắc tới cách sai để phản bác bị đánh "nói sai" ở ý đó. Chạy thử 19 câu đúng có phủ định: 15 đúng, **4 bắt nhầm**:
+  - `QC-FE-SENIOR-04` KP2: "Nhiều người nghĩ localStorage an toàn hơn nhưng thực ra script độc đọc được…"
+  - `QC-BE-SENIOR-04` KP3: "Anti-pattern hay gặp là shared database…" (mẫu `shared database` đứng một mình quá rộng)
+  - `QC-QA-JUNIOR-01` KP1: "Nhiều người hay tăng sleep lên nhưng đó là cách sai…"
+  - `QC-QA-SENIOR-04` KP2: "…chứ đừng tìm người chịu trách nhiệm để kỷ luật" ("đừng" bỏ dấu thành "dung", trùng "dùng", nên không có trong danh sách từ phủ định)
+
+  Ảnh hưởng: ý đó bị tính "nói sai" ở `keyPointReview` và trần coverage 0,45 (có thể hỏi nối tiếp thừa). **Không** ảnh hưởng điểm AI chấm cuối buổi.
+- Ghi nhận: 3 câu có cả 2 câu nối tiếp đều là ĐÀO SÂU (`QC-FE-JUNIOR-01`, `QC-BE-SENIOR-02`, `QC-QA-JUNIOR-01`), nên khi trả lời yếu thì chỉ có AI probe (≤ 2/phiên) hoặc sang câu mới. Chấp nhận được, không sửa.
+
+**Kiểm chứng trước khi gộp:** backend `tsc` sạch, **1101/1101** test (102 file); client `tsc -b` + `eslint` sạch, **239/239** test ở lần chạy lại. Lần chạy đầu client có 1 test fail, log bị cắt nên không biết tên; chạy lại pass. Coi là flaky, cần theo dõi. Sau khi sửa seed: `tests/question-bank` 21/21.
+
+**Hội đồng có thể hỏi:**
+- *"Ai duyệt ngân hàng câu hỏi, duyệt khi nào?"* → Claude soạn (25/11), chủ dự án duyệt nội dung 08/12/2026; ngày duyệt lưu ở `reviewedAt` của từng câu. Test dữ liệu tự động chặn lỗi cơ học (alias lặp câu hỏi, alias không khớp được, đáp án mẫu không trúng ý chính của chính nó).
+- *"Sao prompt v5 tốt hơn mà không bật?"* → Mới có 1 người chấm, và 40 câu dùng để chứng minh cũng là 40 câu đã dùng khi sửa prompt. Nhóm chọn kiểm thêm trên bộ câu độc lập trước khi đổi prompt production.

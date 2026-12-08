@@ -12,7 +12,9 @@ import Level from '../models/level.model';
 import Technology from '../models/technology.model';
 import SkillNode from '../models/skill-node.model';
 import QuestionBankItem from '../models/question-bank-item.model';
-import { CURATED_QUESTIONS, CuratedFollowUp, CuratedQuestion, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS } from './question-bank-curated.data';
+import {
+  CURATED_QUESTIONS, CURATED_REVIEWED_AT, CuratedFollowUp, CuratedQuestion, DISCOVERY_KEY_POINTS, DISCOVERY_QUESTIONS,
+} from './question-bank-curated.data';
 
 
 export const curatedEstimatedSeconds = (difficulty: number) => 90 + difficulty * 45;
@@ -128,9 +130,9 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
   let updated = 0;
   let unchanged = 0;
   for (const doc of docs) {
-    const existing = await QuestionBankItem.findOne({ code: doc.code }).select('content expectedKeyPoints followUps status version').lean();
+    const existing = await QuestionBankItem.findOne({ code: doc.code }).select('content expectedKeyPoints followUps status version reviewedAt').lean();
     if (!existing) {
-      await QuestionBankItem.create({ ...doc, version: 1, reviewedAt: null });
+      await QuestionBankItem.create({ ...doc, version: 1, reviewedAt: CURATED_REVIEWED_AT });
       inserted += 1;
       continue;
     }
@@ -143,10 +145,15 @@ export async function seedCuratedQuestionBank(): Promise<CuratedSeedResult> {
         JSON.stringify(doc.followUps.map((f: any) => [f.text, f.purpose, f.targetKeyPointId])) &&
       existing.status === 'PUBLISHED';
     if (same) {
+      // Duyet 08/12/2026: cau da co trong DB ma chua co ngay duyet thi chi gan ngay duyet, khong tang version
+      // (noi dung khong doi nen phien cu va moi giong nhau).
+      if (!existing.reviewedAt) {
+        await QuestionBankItem.updateOne({ _id: existing._id }, { $set: { reviewedAt: CURATED_REVIEWED_AT } });
+      }
       unchanged += 1;
       continue;
     }
-    await QuestionBankItem.updateOne({ _id: existing._id }, { $set: doc, $inc: { version: 1 } });
+    await QuestionBankItem.updateOne({ _id: existing._id }, { $set: { ...doc, reviewedAt: CURATED_REVIEWED_AT }, $inc: { version: 1 } });
     updated += 1;
   }
   return { inserted, updated, unchanged, skipped };

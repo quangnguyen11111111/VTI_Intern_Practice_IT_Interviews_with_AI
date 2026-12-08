@@ -11,7 +11,8 @@
  * Alias nên có cả cách nói tự nhiên của sinh viên ("vẽ lại", "không được thay"), không chỉ thuật ngữ (F-01, 30/11/2026).
  * Quy tắc viết alias: là THUẬT NGỮ người trả lời phải tự đưa ra (không lặp từ đã có trong câu hỏi), viết được
  *   không dấu hoặc có dấu (normalize bỏ dấu), dài ≥ 3 ký tự sau khi bỏ ký tự đặc biệt.
- * Trạng thái: CHỜ CHỦ DỰ ÁN DUYỆT nội dung chuyên môn (xem docs/nhat-ky-cai-tien-sau-danh-gia.md mục C2).
+ * Trạng thái: chủ dự án ĐÃ DUYỆT nội dung chuyên môn 45 câu + bảng gắn ý 90 câu nối tiếp ngày 08/12/2026
+ *   (xem docs/nhat-ky-cai-tien-sau-danh-gia.md mục "Duyệt 08/12/2026"). Sửa câu sau ngày này thì phải duyệt lại.
  */
 
 import { CURATED_MISCONCEPTIONS } from './question-bank-misconceptions.data';
@@ -55,6 +56,9 @@ export interface CuratedQuestion {
   followUps: [CuratedFollowUp, CuratedFollowUp];
   answer: { en: string; vi: string };
 }
+
+// Ngay chu du an duyet noi dung (45 cau + bang gan y cau noi tiep). Seed ghi vao QuestionBankItem.reviewedAt.
+export const CURATED_REVIEWED_AT = new Date('2026-12-08T00:00:00+07:00');
 
 const kp = (en: string, vi: string, weight: number, aliases: string[]): CuratedKeyPoint => ({ en, vi, weight, aliases, misconceptions: [] });
 const fu = (en: string, vi: string, target: CuratedFollowUpTarget): CuratedFollowUp => ({ en, vi, target });
