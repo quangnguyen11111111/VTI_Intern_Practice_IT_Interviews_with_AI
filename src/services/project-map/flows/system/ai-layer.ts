@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Lớp gọi AI" trên sơ đồ: hợp đồng IAiProvider và 3 provider, các lớp bảo vệ (bọc prompt, kiểm tra
 //   output, thử lại, phân loại lỗi, cầu dao, ghi token) và danh sách prompt kèm hằng số phiên bản.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, domain, group, model, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

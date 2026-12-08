@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: vị trí / cấp độ / công nghệ" trên sơ đồ: trang /admin/taxonomy thêm / sửa / xoá danh mục;
 //   ba bộ API /roles, /levels, /technologies dùng chung một khuôn (xem ai cũng được, ghi chỉ ADMIN, xoá mềm, có audit).
-import { FeatureFlowSpec, FlowStepSpec } from '../../flow-spec';
+import { FeatureFlowSpec, FlowStepSpec } from '../../flow-types';
 import { apiClient, component, controller, group, hook, model, page, repository, route, service, validator } from '../helpers';
 
 /** Ba file route danh mục có cùng hình dạng: GET / (danh sách) + các route ghi cho ADMIN. */

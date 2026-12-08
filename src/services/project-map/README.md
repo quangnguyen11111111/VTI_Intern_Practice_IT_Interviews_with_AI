@@ -23,7 +23,7 @@
 
 | File | Tác dụng |
 |---|---|
-| [`flow-spec.ts`](flow-spec.ts) | Kiểu dữ liệu của "Sơ đồ luồng chức năng" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`. |
+| [`flow-types.ts`](flow-types.ts) | Kiểu dữ liệu của "Sơ đồ luồng chức năng" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`. |
 | [`project-map-builder.ts`](project-map-builder.ts) | Dựng sơ đồ luồng chức năng từ khai báo viết tay: gán id cho từng ô, giữ mô tả does / how / note, đọc dòng `// Tác dụng:` của file làm mô tả, kiểm tra file / hàm / endpoint còn tồn tại và mỗi bước có `does` hợp lệ (trả danh sách lỗi). Hàm thuần, việc đọc file được truyền vào nên test được không cần ổ đĩa. |
 | [`project-map-source.ts`](project-map-source.ts) | Dựng sơ đồ luồng từ mã nguồn trên ổ đĩa (đọc file thật trong thư mục backend/) và đường dẫn file JSON đã sinh. Chỉ dùng lúc phát triển (script generate + test đồng bộ), không dùng khi server chạy. |
 | [`project-map.generated.json`](project-map.generated.json) | File SINH TỰ ĐỘNG bởi `npm run project-map:generate`, không sửa tay. |

@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Hồ sơ cá nhân" trên sơ đồ: xem / sửa thông tin cá nhân và bật / tắt đồng ý cho hệ thống
 //   xử lý CV. Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, controller, model, page, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

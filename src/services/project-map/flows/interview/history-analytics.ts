@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Lịch sử & thống kê cá nhân" trên sơ đồ: trang /history (lọc, sắp xếp, phân trang các phiên)
 //   và /analytics (điểm theo thời gian, trung bình theo tiêu chí). Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, page, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

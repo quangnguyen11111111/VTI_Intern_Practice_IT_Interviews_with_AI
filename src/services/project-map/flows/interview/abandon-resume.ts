@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Bỏ dở / kết thúc sớm / tiếp tục phiên" trên sơ đồ (M2): nút "Kết thúc buổi" trong phòng phỏng vấn,
 //   POST /interviews/:id/abandon (bỏ phiên hoặc chấm phần đã trả lời), job đóng phiên quá lâu không hoạt động, nút "Tiếp tục" ở lịch sử.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, domain, hook, job, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

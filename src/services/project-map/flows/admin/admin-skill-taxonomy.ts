@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: cây kỹ năng" trên sơ đồ: trang /admin/skill-taxonomy tìm, sửa, duyệt kỹ năng; service ghi
 //   audit và làm mới cache của SkillNormalizer; job 24h đề xuất kỹ năng mới từ các từ không khớp trong CV / JD.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, job, model, page, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Người phỏng vấn ảo (gọi video)" trên sơ đồ: backend chuyển SDP sang máy dựng hình LiveTalking
 //   trên VM GPU, đọc câu đang hỏi bằng Cloud TTS rồi gửi giọng cho avatar nhép môi; máy tắt thì client dùng dự phòng.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { config, controller, group, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

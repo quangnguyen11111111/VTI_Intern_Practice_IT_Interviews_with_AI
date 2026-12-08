@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "CV theo JD" trên sơ đồ: dựng bản nháp CV từ hồ sơ + báo cáo Fit, chèn gợi ý, nhờ AI viết lại
 //   có kiểm tra bịa đặt, tính điểm ước tính 0 token, tự lưu, xuất DOCX / PDF.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, hook, page, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

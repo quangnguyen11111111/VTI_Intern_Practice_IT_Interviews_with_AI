@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: system prompt cho AI" trên sơ đồ: trang /admin/system-prompts lọc, tạo bản nháp, công bố,
 //   quay lại bản cũ; service quản lý phiên bản prompt. Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, model, page, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

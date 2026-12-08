@@ -1,6 +1,6 @@
 // Tác dụng: Danh sách luồng các chức năng QUẢN TRỊ (người dùng, số liệu, prompt, cây kỹ năng, danh mục, Fit policy, ngân hàng câu hỏi, blueprint, sơ đồ luồng).
 //   Mỗi chức năng một file trong thư mục `admin/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ.
-import { FeatureFlowSpec } from '../flow-spec';
+import { FeatureFlowSpec } from '../flow-types';
 import { flow as adminUsers } from './admin/admin-users';
 import { flow as adminMetrics } from './admin/admin-metrics';
 import { flow as adminSystemPrompts } from './admin/admin-system-prompts';

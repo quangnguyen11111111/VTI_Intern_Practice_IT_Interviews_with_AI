@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Chuẩn bị & tạo phiên phỏng vấn" trên sơ đồ: trang /setup (stepper JD → CV → Fit → chế độ hoặc
 //   tab thủ công), tạo phiên PENDING, rồi vào phòng phỏng vấn và gửi lệnh sinh câu hỏi có chống trùng.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, group, hook, middleware, model, page, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

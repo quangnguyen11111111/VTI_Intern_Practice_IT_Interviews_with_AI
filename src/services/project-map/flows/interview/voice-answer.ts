@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Trả lời bằng giọng nói" trên sơ đồ: đọc to câu hỏi, ghi âm câu trả lời, gửi lên server chuyển
 //   thành chữ (kiểm định dạng, hạn mức, cầu dao, hậu xử lý) rồi đổ chữ vào ô trả lời để người dùng sửa.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, group, hook, middleware, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

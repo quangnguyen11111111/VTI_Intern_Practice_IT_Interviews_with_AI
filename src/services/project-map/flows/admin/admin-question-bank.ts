@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: ngân hàng câu hỏi" trên sơ đồ: trang /admin/question-bank thêm / sửa câu hỏi song ngữ, AI soạn
 //   nháp, AI rà soát 5 tiêu chí, công bố (kiểm tra điều kiện) và cho nghỉ; mọi thao tác ghi có audit log.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, hook, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

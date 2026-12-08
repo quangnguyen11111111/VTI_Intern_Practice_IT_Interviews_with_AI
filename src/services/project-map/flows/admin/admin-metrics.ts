@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: số liệu thống kê" trên sơ đồ: trang /admin/metrics xem số người dùng theo trạng thái,
 //   số phiên theo trạng thái và lượng token AI trong một khoảng ngày.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, controller, hook, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Phỏng vấn hội thoại theo lượt" trên sơ đồ: phòng chat, gửi từng câu trả lời, chấm độ phủ 0 token,
 //   quyết định hỏi nối tiếp / sang chủ đề mới / câu kết / kết thúc, đổi độ khó, và đưa lệnh chấm điểm vào Outbox.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, domain, group, hook, page, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

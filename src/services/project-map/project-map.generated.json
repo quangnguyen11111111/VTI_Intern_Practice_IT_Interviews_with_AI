@@ -7891,7 +7891,7 @@
                   "title": "Kiểu dữ liệu sơ đồ",
                   "layer": "service",
                   "children": [],
-                  "file": "src/services/project-map/flow-spec.ts",
+                  "file": "src/services/project-map/flow-types.ts",
                   "symbols": [
                     "FLOW_LAYERS"
                   ],
@@ -9202,7 +9202,7 @@
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",
     "src/services/interview/practice-topics.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): từ một phiên đã chấm xong, tìm các kỹ năng làm kém (điểm trung bình các câu trong kho gắn kỹ năng đó < WEAK_TOPIC_SCORE), đếm số câu còn trong kho, gợi ý chủ đề gần khi không đủ câu.",
     "src/services/interview/topic-progress.ts": "So điểm chủ đề giữa các lần luyện (4.4, Phase 4): với phiên \"Luyện chủ đề này\" đã chấm xong, tính điểm TB của từng kỹ năng trọng tâm ở phiên này và ở các phiên đã chấm trước đó của cùng người dùng (tối đa MAX_POINTS lần gần nhất).",
-    "src/services/project-map/flow-spec.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
+    "src/services/project-map/flow-types.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
     "src/services/project-map/flows/index.ts": "Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`.",
     "src/services/project-map/project-map-builder.ts": "Dựng sơ đồ luồng chức năng từ khai báo viết tay: gán id cho từng ô, giữ mô tả does / how / note, đọc dòng `// Tác dụng:` của file làm mô tả, kiểm tra file / hàm / endpoint còn tồn tại và mỗi bước có `does` hợp lệ (trả danh sách lỗi). Hàm thuần, việc đọc file được truyền vào nên test được không cần ổ đĩa.",
     "src/services/project-map/ProjectMapService.ts": "Trả sơ đồ luồng chức năng cho trang admin. Dữ liệu là file JSON đã sinh sẵn lúc phát triển (import tĩnh nên được tsc chép vào dist/, server production không cần đọc mã nguồn).",

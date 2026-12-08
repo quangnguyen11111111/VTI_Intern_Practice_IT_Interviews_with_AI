@@ -17,5 +17,5 @@
 | [`NodeDetailPanel.tsx`](NodeDetailPanel.tsx) | Nội dung chi tiết của ô đang chọn trên sơ đồ (hiện trong popup kéo thả DetailPopup), viết cho người mới vào dự án: tầng này là gì, bước này làm gì, làm như thế nào (các ý đánh số), lưu ý, rồi đến file (sao chép được), hàm xử lý, endpoint, tác dụng của file (lấy từ dòng "Tác dụng") và các bước tiếp theo. Ô gốc: tóm tắt + cách đọc sơ đồ. |
 | [`treeUtils.ts`](treeUtils.ts) | Hàm thuần thao tác trên cây sơ đồ: biến chức năng thành nút gốc, tìm đường đi từ gốc tới một ô, lấy mọi id có con (để mở tất cả), tìm kiếm theo tên bước / file / hàm / mô tả. |
 | [`treeUtils.test.ts`](treeUtils.test.ts) | Kiểm thử tiện ích cây sơ đồ: tìm đường đi, lấy id mở được, tìm kiếm không dấu theo file / hàm / mô tả. |
-| [`types.ts`](types.ts) | Kiểu dữ liệu sơ đồ luồng chức năng (bản sao của backend services/project-map/flow-spec.ts, phần trả về client). |
+| [`types.ts`](types.ts) | Kiểu dữ liệu sơ đồ luồng chức năng (bản sao của backend services/project-map/flow-types.ts, phần trả về client). |
 | [`useProjectMap.ts`](useProjectMap.ts) | Hook tải sơ đồ luồng chức năng từ API admin (trạng thái tải, lỗi, tải lại). |

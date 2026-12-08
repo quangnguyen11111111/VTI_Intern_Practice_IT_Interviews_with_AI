@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: bộ trọng số Fit" trên sơ đồ: trang /admin/fit-policy sửa trọng số chấm độ phù hợp và bật / tắt
 //   luật lint CV theo vòng DRAFT → PUBLISHED → ARCHIVED; bản đang công bố được dùng mỗi lần chấm Fit.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, model, page, repository, route, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

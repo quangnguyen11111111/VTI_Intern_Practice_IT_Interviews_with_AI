@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: quản lý người dùng" trên sơ đồ: trang /admin/users xem danh sách tài khoản (tìm kiếm,
 //   lọc, phân trang), khoá / mở khoá có hộp thoại xác nhận và ghi audit log trong cùng transaction.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

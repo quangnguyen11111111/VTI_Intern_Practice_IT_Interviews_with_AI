@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Outbox & job nền" trên sơ đồ: vì sao và bằng cách nào việc tốn thời gian (sinh câu hỏi, chấm điểm)
 //   được ghi thành lệnh trong transaction, chuyển qua Outbox → Agenda → worker có lease / thử lại, rồi báo về client.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { domain, infra, job, model, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

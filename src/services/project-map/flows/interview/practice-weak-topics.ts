@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Luyện chủ đề yếu" trên sơ đồ (4.4): trang kết quả lấy các kỹ năng làm kém của phiên, nút
 //   "Luyện chủ đề này" tạo phiên mới kèm focusSkillIds, bộ chọn câu ưu tiên câu thuộc kỹ năng đó.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, domain, page, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

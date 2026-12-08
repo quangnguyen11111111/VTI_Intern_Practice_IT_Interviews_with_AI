@@ -3,7 +3,7 @@
 //   tồn tại hoặc bước thiếu / quá dài mô tả does.
 import { describe, expect, it } from 'vitest';
 
-import { DOES_MAX_LENGTH, FeatureFlowSpec } from '../../src/services/project-map/flow-spec';
+import { DOES_MAX_LENGTH, FeatureFlowSpec } from '../../src/services/project-map/flow-types';
 import {
   buildProjectMap,
   hasRouteDeclaration,

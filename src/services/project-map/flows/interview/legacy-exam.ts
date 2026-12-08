@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Phỏng vấn kiểu bài thi (5 câu, nộp một lần)" trên sơ đồ: phòng thi 5 câu, tự lưu nháp,
 //   nộp một lần qua Outbox, và vòng đời trạng thái phiên (CAS theo version). Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, domain, hook, model, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

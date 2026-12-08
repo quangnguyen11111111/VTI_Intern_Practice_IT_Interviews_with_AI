@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Chuỗi bảo vệ request" trên sơ đồ: các middleware dùng chung đặt trước controller (xác thực, phân quyền,
 //   chủ sở hữu, validate, giới hạn tần suất, hạn mức ngày), cách xử lý lỗi thống nhất và audit log.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { group, middleware, model, repository, service, util } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

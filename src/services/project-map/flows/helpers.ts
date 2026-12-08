@@ -1,6 +1,6 @@
 // Tác dụng: Hàm viết tắt để khai báo luồng cho gọn: mỗi hàm tạo một bước (FlowStepSpec) theo tầng
 //   (trang, hook, API client, route, controller, service, model...). Đường dẫn tính từ thư mục backend/.
-import { FlowLayer, FlowStepSpec, HttpMethod } from '../flow-spec';
+import { FlowLayer, FlowStepSpec, HttpMethod } from '../flow-types';
 
 /** Phần mô tả cho người đọc: làm gì (does, bắt buộc), làm như thế nào (how), lưu ý (note). */
 export interface StepText {

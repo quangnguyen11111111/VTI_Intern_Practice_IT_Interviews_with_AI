@@ -1,6 +1,6 @@
 // Tác dụng: Danh sách luồng các chức năng phía NGƯỜI DÙNG (tài khoản, hồ sơ, tải JD/CV, báo cáo độ phù hợp, CV theo JD, CV Hub).
 //   Mỗi chức năng một file trong thư mục `user/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ.
-import { FeatureFlowSpec } from '../flow-spec';
+import { FeatureFlowSpec } from '../flow-types';
 import { flow as auth } from './user/auth';
 import { flow as profile } from './user/profile';
 import { flow as intake } from './user/intake';

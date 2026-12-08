@@ -10,7 +10,7 @@ import {
   ProjectMapFeature,
   ProjectMapNode,
   ProjectMapProblem
-} from './flow-spec';
+} from './flow-types';
 
 /** Trả nội dung file (đường dẫn tương đối với `backend/`) hoặc `null` nếu không có. */
 export type ReadSourceFile = (relativePath: string) => string | null;

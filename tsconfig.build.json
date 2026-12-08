@@ -1,0 +1,5 @@
+{
+  "//": "Chi dung cho `npm run build` (ban production). Bo src/scripts (chay bang tsx, khong vao dist): script import seeds/ nen neu build ca script thi tsc keo seed vao dist va buoc verify-artifacts cua CI/deploy chan. `npx tsc --noEmit` van dung tsconfig.json nen script van duoc kiem kieu.",
+  "extends": "./tsconfig.json",
+  "exclude": ["node_modules", "dist", "src/seeds", "src/scripts", "src/**/*.test.ts", "src/**/__tests__/**"]
+}

@@ -2766,7 +2766,7 @@ Lỗi của script thử, đã sửa (không phải lỗi app): danh sách `/rol
 - *"Ai duyệt ngân hàng câu hỏi, duyệt khi nào?"* → Claude soạn (25/11), chủ dự án duyệt nội dung 08/12/2026; ngày duyệt lưu ở `reviewedAt` của từng câu. Test dữ liệu tự động chặn lỗi cơ học (alias lặp câu hỏi, alias không khớp được, đáp án mẫu không trúng ý chính của chính nó).
 - *"Sao prompt v5 tốt hơn mà không bật?"* → Mới có 1 người chấm, và 40 câu dùng để chứng minh cũng là 40 câu đã dùng khi sửa prompt. Nhóm chọn kiểm thêm trên bộ câu độc lập trước khi đổi prompt production.
 
-### F-01 phần 3. Câu trả lời đúng có phản bác cách sai không còn bị đánh "nói sai" ✅ (08/12/2026, chờ duyệt)
+### F-01 phần 3. Câu trả lời đúng có phản bác cách sai không còn bị đánh "nói sai" ✅ (08/12/2026, đã duyệt 08/12/2026)
 
 Nhánh `bugfix/REVIEW-6-f01-bat-nham-phan-bac` (tách từ `main` sau khi gộp).
 
@@ -2806,3 +2806,25 @@ Sơ đồ luồng: bước "1. Đánh giá câu trả lời" ở [`flows/intervi
 **Hội đồng có thể hỏi:**
 - *"Ứng viên nói 'nhiều người nghĩ X nhưng sai' thì hệ thống có trừ điểm không?"* → Không. Phát biểu sai chỉ bị tính khi ứng viên tự khẳng định nó; nếu trong cùng câu ứng viên gọi nó là sai (anti-pattern, cách sai, hiểu lầm…) hoặc gán cho người khác rồi phản bác ("nhưng thực ra"), hệ thống bỏ qua. Có test cho cả hai chiều.
 - *"Sao không dùng AI để hiểu phủ định?"* → Bước này chạy mỗi lượt để quyết định hỏi nối tiếp, cần 0 token và tức thì. AI vẫn chấm toàn bộ cuối buổi.
+
+### CI-1. CI và deploy của `main` đỏ ở bước kiểm tra gói build ✅ (08/12/2026)
+
+Nhánh `bugfix/REVIEW-7-ci-loai-seed-khoi-ban-build` (tách từ nhánh F-01 phần 3).
+
+**Vấn đề.** Lần push `main` đầu tiên (08/12, `59a43f9`) làm cả workflow **CI** lẫn **Deploy** fail ở bước `node .github/scripts/verify-artifacts.mjs dist client/dist`. Script này chặn mọi file trong thư mục `seeds/` và mọi file tên `*-spec.*` / `*.test.*` trong gói build. Hai nguyên nhân:
+1. `tsconfig.json` loại `src/seeds` nhưng **build cả `src/scripts`**; các script (`apply-curated-question-bank`, `scoring-eval`, `fit-calibration`, `fix-question-bank-wording`) import file seed, nên `tsc` biên dịch luôn seed vào `dist/seeds/` (khai báo `exclude` không cản file được import).
+2. File `src/services/project-map/flow-spec.ts` biên dịch thành `flow-spec.js`, trùng luật cấm `-spec.js` (dùng để chặn file test).
+
+Bước kiểm tra nằm **trước** bước copy lên VPS, nên server không bị đụng tới (vẫn chạy bản cũ của `main`).
+
+**Đã đổi:**
+
+| File | Thay đổi |
+|---|---|
+| [`tsconfig.build.json`](../tsconfig.build.json) (mới) | Kế thừa `tsconfig.json`, thêm `src/scripts` vào `exclude`. Chỉ dùng khi build production. |
+| [`package.json`](../package.json) | `"build": "tsc -p tsconfig.build.json"`. Script vẫn chạy bằng `tsx` như cũ; `npx tsc --noEmit` vẫn dùng `tsconfig.json` nên script và seed **vẫn được kiểm kiểu**. |
+| `src/services/project-map/flow-spec.ts` → [`flow-types.ts`](../src/services/project-map/flow-types.ts) | Đổi tên (nội dung giữ nguyên); sửa import ở 39 file `flows/`, builder, service, test, 2 README và chú thích `client/src/features/AdminProjectMap/types.ts`; chạy `npm run project-map:generate`. |
+
+**Kiểm chứng (tái hiện đúng bước CI trên máy):** xoá `dist`, `npm run build`, `npm run build --prefix client`, `node .github/scripts/verify-artifacts.mjs dist client/dist` → "Production artifact contents passed"; `dist/` không còn `seeds/`, `scripts/`. Nạp thử `dist/app.js` (biến môi trường test, không đọc `.env`) → không thiếu module. `tsc --noEmit` sạch, `project-map:check` khớp, `tests/project-map` 25/25, client `tsc -b` sạch.
+
+**Hội đồng có thể hỏi:** *"Seed và script có lên server production không?"* → Không. Bản build production bỏ cả hai (`tsconfig.build.json`), và CI có bước tự động chặn nếu gói build chứa seed, test, log hay `.env`. Muốn seed DB thì chạy `npm run db:seed` / `db:apply-curated-bank` bằng `tsx` từ mã nguồn.

@@ -2,7 +2,7 @@
 //   (import tĩnh nên được tsc chép vào dist/, server production không cần đọc mã nguồn).
 import { injectable } from 'tsyringe';
 
-import { ProjectMap } from './flow-spec';
+import { ProjectMap } from './flow-types';
 import generatedMap from './project-map.generated.json';
 
 @injectable()

@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Tải & bóc tách JD / CV" trên sơ đồ: giao diện bước 1–2 của /setup, nhận file, đọc file
 //   trong worker cô lập, chặn file đổi đuôi / CV-JD xấu hoặc tải nhầm ô, bóc tách bằng AI (hoặc dự phòng không AI), chuẩn hoá kỹ năng, sửa / xoá.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, group, hook, middleware, model, repository, route, service, util, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

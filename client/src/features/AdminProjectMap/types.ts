@@ -1,4 +1,4 @@
-// Tác dụng: Kiểu dữ liệu sơ đồ luồng chức năng (bản sao của backend services/project-map/flow-spec.ts,
+// Tác dụng: Kiểu dữ liệu sơ đồ luồng chức năng (bản sao của backend services/project-map/flow-types.ts,
 //   phần trả về client).
 import type { MessageKey } from '../../i18n/messages/vi';
 export type FlowLayer =

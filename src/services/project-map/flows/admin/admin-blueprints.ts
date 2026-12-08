@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: blueprint phỏng vấn" trên sơ đồ: trang /admin/blueprints tạo / sửa / công bố / lưu trữ
 //   "khung đề" theo vị trí + cấp độ; bản đã công bố được bộ chọn câu hỏi của phiên thủ công đọc.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, hook, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

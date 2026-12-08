@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "CV Hub" trên sơ đồ: trang /cv liệt kê CV đã tải và các bản CV theo JD đã lưu, cho tải thêm
 //   và xoá CV. Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, controller, hook, page, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

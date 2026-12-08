@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Khởi động server & app Express" trên sơ đồ: server.ts (env, MongoDB, DI, job, outbox, tắt êm)
 //   và app.ts (chuỗi middleware chung, gắn route /api/v1, xử lý lỗi), cùng logger có cấu trúc.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { config, infra, middleware, util } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

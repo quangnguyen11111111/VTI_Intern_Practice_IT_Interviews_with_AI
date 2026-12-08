@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Chấm điểm & xem kết quả" trên sơ đồ: worker nền gọi AI chấm cả buổi một lần, kiểm tra kết quả,
 //   lưu và chuyển phiên COMPLETED, rồi trang kết quả hiển thị điểm, radar, nhận xét, lộ trình học, mục theo JD.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, domain, group, infra, job, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

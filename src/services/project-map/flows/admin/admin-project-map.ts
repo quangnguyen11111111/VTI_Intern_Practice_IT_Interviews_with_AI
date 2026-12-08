@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Admin: sơ đồ luồng chức năng" trên sơ đồ (chính trang này): giao diện mind-map, API trả JSON
 //   đã sinh sẵn, và quy trình sinh / kiểm tra dữ liệu sơ đồ lúc phát triển.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, group, hook, page, route, script, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
@@ -115,7 +115,7 @@ export const flow: FeatureFlowSpec = {
                 'Viết bước bằng các hàm ngắn trong `helpers.ts` (`page`, `route`, `service`…), mỗi bước bắt buộc có `does`, nên có `how`.'
               ]
             }),
-            service('Kiểu dữ liệu sơ đồ', 'services/project-map/flow-spec.ts', {
+            service('Kiểu dữ liệu sơ đồ', 'services/project-map/flow-types.ts', {
               symbols: ['FLOW_LAYERS'],
               does: 'Định nghĩa danh sách tầng, nhóm chức năng, kiểu của một bước khai báo (title, file, symbols, does, how, note…) và kiểu sơ đồ trả cho client.'
             })

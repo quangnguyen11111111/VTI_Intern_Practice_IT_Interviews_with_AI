@@ -1,6 +1,6 @@
 // Tác dụng: Danh sách luồng các chức năng PHỎNG VẤN (chuẩn bị phiên, sinh câu hỏi, hội thoại theo lượt, giọng nói, người phỏng vấn ảo, chấm điểm, lịch sử, luồng bài thi cũ).
 //   Mỗi chức năng một file trong thư mục `interview/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ.
-import { FeatureFlowSpec } from '../flow-spec';
+import { FeatureFlowSpec } from '../flow-types';
 import { flow as interviewSetup } from './interview/interview-setup';
 import { flow as questionGeneration } from './interview/question-generation';
 import { flow as conversation } from './interview/conversation';

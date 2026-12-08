@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Báo cáo độ phù hợp CV ↔ JD" trên sơ đồ: giao diện báo cáo, tạo đánh giá (chấm điểm 0 token,
 //   phân loại lỗ hổng, lint CV), xem, xác nhận đã đọc, xác nhận có / không có kỹ năng và so sánh với lần trước.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, group, hook, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

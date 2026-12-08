@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Tài khoản & đăng nhập" trên sơ đồ: đăng nhập email, đăng ký, đăng nhập Google, giữ phiên
 //   bằng refresh token, quên / đặt lại / đổi mật khẩu và đăng xuất. Mỗi bước có mô tả làm gì, làm thế nào.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, group, middleware, model, page, route, service, util, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

@@ -1,6 +1,6 @@
 // Tác dụng: Luồng "Sinh câu hỏi cho phiên" trên sơ đồ: worker nền lấy lệnh từ Outbox, chọn câu hỏi (ngân hàng
 //   câu hỏi + AI cá nhân hoá / dự phòng), lưu câu hỏi, chuyển phiên sang IN_PROGRESS và báo client qua SSE.
-import { FeatureFlowSpec } from '../../flow-spec';
+import { FeatureFlowSpec } from '../../flow-types';
 import { ai, component, controller, domain, group, hook, infra, job, model, repository, route, service } from '../helpers';
 
 export const flow: FeatureFlowSpec = {

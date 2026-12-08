@@ -1,6 +1,6 @@
 // Tác dụng: Danh sách luồng các phần HỆ THỐNG chạy ngầm (khởi động, lớp bảo vệ request, outbox + job nền, lớp AI, script bảo trì).
 //   Mỗi chức năng một file trong thư mục `system/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ.
-import { FeatureFlowSpec } from '../flow-spec';
+import { FeatureFlowSpec } from '../flow-types';
 import { flow as startup } from './system/startup';
 import { flow as requestGuards } from './system/request-guards';
 import { flow as outboxJobs } from './system/outbox-jobs';
