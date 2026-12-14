@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "stats": {
-    "features": 30,
-    "nodes": 652,
-    "files": 371
+    "features": 31,
+    "nodes": 674,
+    "files": 383
   },
   "features": [
     {
@@ -1096,10 +1096,137 @@
       ]
     },
     {
+      "id": "cv-jd-match",
+      "title": "Đối chiếu CV & JD",
+      "group": "USER",
+      "summary": "Trang /fit (menu \"Đối chiếu CV & JD\", thay trang \"CV của tôi\" /cv cũ từ 08/12/2026): người dùng tải JD rồi tải CV, hệ thống tính độ phù hợp và mở trang báo cáo /fit/:id; từ báo cáo có thể tạo CV theo JD hoặc sang \"Trải nghiệm phỏng vấn\". Cuối trang liệt kê các bản CV theo JD đã soạn để mở lại.",
+      "nodeCount": 9,
+      "children": [
+        {
+          "id": "cv-jd-match.0",
+          "title": "Trang /fit",
+          "layer": "page",
+          "children": [
+            {
+              "id": "cv-jd-match.0.0",
+              "title": "Stepper JD → CV → báo cáo",
+              "layer": "component",
+              "children": [
+                {
+                  "id": "cv-jd-match.0.0.0",
+                  "title": "Thanh các bước",
+                  "layer": "component",
+                  "children": [],
+                  "file": "client/src/features/InterviewSetup/components/StepIndicator.tsx",
+                  "symbols": [
+                    "StepIndicator"
+                  ],
+                  "does": "Vẽ vòng số + tên từng bước, bước xong có dấu ✓; dùng chung với stepper của /setup."
+                },
+                {
+                  "id": "cv-jd-match.0.0.1",
+                  "title": "State machine dùng chung",
+                  "layer": "hook",
+                  "children": [],
+                  "file": "client/src/features/InterviewSetup/useFitFlow.ts",
+                  "symbols": [
+                    "useFitFlow"
+                  ],
+                  "does": "Giữ bước hiện tại (1 JD, 2 CV, 3 đã tính Fit), JD / CV đang chọn và gọi API tải / sửa / tính Fit."
+                }
+              ],
+              "file": "client/src/features/CvJdMatch/CvJdMatchForm.tsx",
+              "symbols": [
+                "CvJdMatchForm"
+              ],
+              "does": "Ba bước: tải JD, tải CV, rồi tính độ phù hợp và chuyển sang trang báo cáo /fit/:id.",
+              "how": [
+                "Dùng lại nguyên `useFitFlow` và `Step1UploadJd` / `Step2UploadCv` của trang /setup, nên tải và bóc tách JD / CV đi đúng luồng \"Tải & bóc tách JD / CV\".",
+                "Xác nhận kỹ năng CV xong, `Step2UploadCv` gọi `computeFitAssessment` (POST /fit-assessments, 0 token).",
+                "Có `fitAssessment` thì `navigate(\"/fit/<id>\", { replace: true })`: bấm Back không quay lại stepper đã xong."
+              ],
+              "note": "Báo cáo chỉ hiện ở trang này (/fit/:id). Trang /setup \"Trải nghiệm phỏng vấn\" vẫn tính Fit nhưng không hiện báo cáo."
+            },
+            {
+              "id": "cv-jd-match.0.1",
+              "title": "CV theo JD đã soạn",
+              "layer": "component",
+              "children": [
+                {
+                  "id": "cv-jd-match.0.1.0",
+                  "title": "Danh sách CV theo JD",
+                  "layer": "api-client",
+                  "children": [
+                    {
+                      "id": "cv-jd-match.0.1.0.0",
+                      "title": "GET /api/v1/fit-assessments/tailored-cvs",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "cv-jd-match.0.1.0.0.0",
+                          "title": "Liệt kê CV theo JD",
+                          "layer": "controller",
+                          "children": [
+                            {
+                              "id": "cv-jd-match.0.1.0.0.0.0",
+                              "title": "Gom bản nháp đã lưu",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/fit/TailoredCvService.ts",
+                              "symbols": [
+                                "list"
+                              ],
+                              "does": "Tìm tối đa 50 báo cáo Fit có bản CV theo JD (mới sửa nhất trước), ghép tên vị trí từ JD tương ứng, trả về id, tên vị trí, điểm, ngày sửa.",
+                              "note": "Bản CV theo JD không phải collection riêng: nó nằm trong trường `tailoredCv` của `FitAssessment`, nên mở lại bằng đường dẫn /fit/<id báo cáo>/cv."
+                            }
+                          ],
+                          "file": "src/controllers/fit.controller.ts",
+                          "symbols": [
+                            "listTailoredCvs"
+                          ],
+                          "does": "Gọi `tailoredCvService.list(userId)` và trả danh sách."
+                        }
+                      ],
+                      "file": "src/routes/fit.route.ts",
+                      "endpoint": {
+                        "method": "GET",
+                        "path": "/tailored-cvs",
+                        "fullPath": "/api/v1/fit-assessments/tailored-cvs"
+                      },
+                      "does": "Cửa vào liệt kê các bản CV theo JD của người dùng.",
+                      "note": "Khai báo TRƯỚC route `/:id` trong file, nếu không Express sẽ hiểu \"tailored-cvs\" là một id."
+                    }
+                  ],
+                  "file": "client/src/services/api/fitApi.ts",
+                  "symbols": [
+                    "listTailoredCvs"
+                  ],
+                  "does": "Gọi GET /fit-assessments/tailored-cvs lấy các bản CV theo JD đã lưu."
+                }
+              ],
+              "file": "client/src/features/CvJdMatch/TailoredCvList.tsx",
+              "symbols": [
+                "TailoredCvList"
+              ],
+              "does": "Liệt kê các bản CV theo JD đã lưu (tên vị trí, điểm, ngày sửa) với hai lối mở lại: báo cáo /fit/:id và trình soạn /fit/:id/cv.",
+              "how": [
+                "Danh sách phụ: lỗi khi tải hoặc chưa có bản nào thì ẩn cả khối, stepper vẫn dùng được."
+              ]
+            }
+          ],
+          "file": "client/src/pages/CvJdMatchPage.tsx",
+          "symbols": [
+            "CvJdMatchPage"
+          ],
+          "does": "Khung trang \"Đối chiếu CV & JD\": breadcrumb, tiêu đề, stepper đối chiếu và danh sách CV theo JD đã soạn."
+        }
+      ]
+    },
+    {
       "id": "intake",
       "title": "Tải & bóc tách JD / CV",
       "group": "USER",
-      "summary": "Bước 1–2 của trang /setup: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.",
+      "summary": "Bước 1–2 của trang /setup (Trải nghiệm phỏng vấn) và /fit (Đối chiếu CV & JD), dùng chung component: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.",
       "nodeCount": 56,
       "children": [
         {
@@ -1132,11 +1259,11 @@
               "symbols": [
                 "Step2UploadCv"
               ],
-              "does": "Bước 2: tải / dán CV hoặc chọn CV đã lưu; bóc tách xong thì hiện bảng kỹ năng để sửa, rồi bấm tính độ phù hợp.",
+              "does": "Bước 2: tải / dán CV hoặc chọn CV đã lưu; bóc tách xong thì hiện bảng kỹ năng để sửa, rồi bấm tính độ phù hợp (dùng chung cho /setup và /fit).",
               "how": [
                 "Nếu người dùng chưa bật \"đồng ý xử lý CV\" trong hồ sơ thì khoá nút gửi và giải thích lý do.",
                 "Có CV: hiện cảnh báo chất lượng, gợi ý phỏng vấn từ CV (`CvInsightsPanel`) và bảng kỹ năng (`ExtractionReview`).",
-                "Xác nhận gọi `confirmCvSkills` rồi `computeFitAssessment` để sang bước 3 (báo cáo Fit)."
+                "Xác nhận gọi `confirmCvSkills` rồi `computeFitAssessment`; lỗi lưu / tính Fit hiện ngay tại bước này. Tính xong: /setup sang bước chọn chế độ, /fit mở báo cáo."
               ]
             },
             {
@@ -1203,12 +1330,12 @@
               "symbols": [
                 "useFitFlow"
               ],
-              "does": "Bộ não của trang /setup: giữ bước hiện tại (1 → 4), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.",
+              "does": "Bộ não của stepper /setup và /fit: giữ bước hiện tại (1 JD → 2 CV → 3 đã tính Fit), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.",
               "how": [
                 "Khi mở trang tải danh sách JD và CV đã lưu.",
                 "`submitJdFile` / `submitJdText` → `intakeApi.createJobProfile`; `submitCvFile` / `submitCvText` → `intakeApi.createCandidateProfile`.",
                 "`confirmJdRequirements` / `confirmCvSkills` → `intakeApi.update*` để lưu chỉnh sửa.",
-                "Nhớ công tắc \"xem báo cáo độ phù hợp\" trong localStorage; tắt thì vẫn tính Fit ngầm nhưng bỏ qua bước 3."
+                "Xác nhận kỹ năng CV → `computeFitAssessment` (POST /fit-assessments) rồi sang bước 3: /setup hiện bước chọn chế độ, /fit chuyển sang báo cáo /fit/:id."
               ]
             }
           ],
@@ -1893,8 +2020,8 @@
       "id": "fit-report",
       "title": "Báo cáo độ phù hợp CV ↔ JD",
       "group": "USER",
-      "summary": "Bước 3 của /setup và trang /fit/:id: so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 36,
+      "summary": "Trang /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
+      "nodeCount": 35,
       "children": [
         {
           "id": "fit-report.0",
@@ -1903,26 +2030,11 @@
           "children": [
             {
               "id": "fit-report.0.0",
-              "title": "Bước 3 của /setup",
-              "layer": "component",
-              "children": [],
-              "file": "client/src/features/InterviewSetup/steps/Step3FitReport.tsx",
-              "symbols": [
-                "Step3FitReport"
-              ],
-              "does": "Bước 3 của stepper: tự tính đánh giá nếu chưa có, hiện báo cáo, và có nút xác nhận đã đọc để sang bước chọn chế độ.",
-              "how": [
-                "Khi bước này mở mà chưa có đánh giá thì gọi `computeFitAssessment()` một lần.",
-                "Hiện `FitReportView`; nút tiếp tục gọi `acknowledgeFitAssessment` rồi chuyển sang bước 4."
-              ]
-            },
-            {
-              "id": "fit-report.0.1",
               "title": "Trang báo cáo /fit/:id",
               "layer": "page",
               "children": [
                 {
-                  "id": "fit-report.0.1.0",
+                  "id": "fit-report.0.0.0",
                   "title": "Tải báo cáo, xác nhận",
                   "layer": "hook",
                   "children": [],
@@ -1937,12 +2049,12 @@
                   ]
                 },
                 {
-                  "id": "fit-report.0.1.1",
+                  "id": "fit-report.0.0.1",
                   "title": "Hiển thị báo cáo",
                   "layer": "component",
                   "children": [
                     {
-                      "id": "fit-report.0.1.1.0",
+                      "id": "fit-report.0.0.1.0",
                       "title": "Gom nhóm yêu cầu, chọn 3 gap ưu tiên",
                       "layer": "component",
                       "children": [],
@@ -1953,7 +2065,7 @@
                       "does": "Hàm thuần: ghép từng dòng chấm điểm với tên yêu cầu trong JD, chia nhóm theo trạng thái, xếp MUST trước, chọn tối đa 3 lỗ hổng nên sửa trước."
                     },
                     {
-                      "id": "fit-report.0.1.1.1",
+                      "id": "fit-report.0.0.1.1",
                       "title": "Gợi ý sửa CV",
                       "layer": "component",
                       "children": [],
@@ -1969,7 +2081,7 @@
                       ]
                     },
                     {
-                      "id": "fit-report.0.1.1.2",
+                      "id": "fit-report.0.0.1.2",
                       "title": "So sánh hai lần chấm",
                       "layer": "component",
                       "children": [],
@@ -1997,10 +2109,14 @@
               "symbols": [
                 "FitReportPage"
               ],
-              "does": "Trang xem lại một báo cáo đã tạo (mở từ lịch sử / CV Hub) bằng id trên URL."
+              "does": "Trang báo cáo theo id trên URL: mở ngay sau stepper /fit, hoặc từ danh sách \"CV theo JD đã soạn\".",
+              "how": [
+                "Breadcrumb: Trang chủ / Đối chiếu CV & JD (/fit) / Báo cáo độ phù hợp.",
+                "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup."
+              ]
             }
           ],
-          "does": "Phần người dùng nhìn thấy: báo cáo ở bước 3 của /setup và ở trang riêng /fit/:id."
+          "does": "Phần người dùng nhìn thấy: báo cáo ở trang /fit/:id (trang /setup không hiện báo cáo)."
         },
         {
           "id": "fit-report.1",
@@ -2262,7 +2378,7 @@
                         "acknowledge"
                       ],
                       "does": "Kiểm tra báo cáo thuộc người dùng rồi đặt `acknowledgedAt` = thời điểm hiện tại.",
-                      "note": "Khi tạo phiên phỏng vấn có `fitAssessmentId`, server kiểm tra trường này (`assertFitAssessmentAcknowledged`), trừ khi người dùng đã tắt báo cáo Fit (`skipFitReport`)."
+                      "note": "Server vẫn có cổng kiểm tra trường này khi tạo phiên có `fitAssessmentId` (`assertFitAssessmentAcknowledged`), nhưng từ 08/12/2026 trang /setup không hiện báo cáo nên luôn gửi `skipFitReport: true` để bỏ qua cổng đó."
                     }
                   ],
                   "file": "src/controllers/fit.controller.ts",
@@ -2278,7 +2394,7 @@
                 "path": "/:id/acknowledge",
                 "fullPath": "/api/v1/fit-assessments/:id/acknowledge"
               },
-              "does": "Cửa vào \"tôi đã đọc báo cáo\". Phiên phỏng vấn dựa trên báo cáo này chỉ tạo được sau bước xác nhận (trừ khi đã tắt báo cáo Fit)."
+              "does": "Cửa vào \"tôi đã đọc báo cáo\": trang /fit/:id gọi khi người dùng bấm \"Luyện phỏng vấn\" để sang /setup."
             },
             {
               "id": "fit-report.2.1",
@@ -2691,156 +2807,10 @@
       ]
     },
     {
-      "id": "cv-hub",
-      "title": "CV Hub",
-      "group": "USER",
-      "summary": "Trang /cv (\"CV của tôi\"): một nơi xem lại mọi CV đã tải lên và mọi bản \"CV theo JD\" đã soạn, tải thêm CV mới, xoá CV cũ, và mở lại bản CV theo JD để sửa tiếp.",
-      "nodeCount": 10,
-      "children": [
-        {
-          "id": "cv-hub.0",
-          "title": "Trang /cv",
-          "layer": "page",
-          "children": [
-            {
-              "id": "cv-hub.0.0",
-              "title": "Tải danh sách, thêm, xoá",
-              "layer": "hook",
-              "children": [
-                {
-                  "id": "cv-hub.0.0.0",
-                  "title": "Danh sách CV",
-                  "layer": "api-client",
-                  "children": [
-                    {
-                      "id": "cv-hub.0.0.0.0",
-                      "title": "GET /api/v1/intake/candidate-profiles",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "cv-hub.0.0.0.0.0",
-                          "title": "Liệt kê CV",
-                          "layer": "controller",
-                          "children": [
-                            {
-                              "id": "cv-hub.0.0.0.0.0.0",
-                              "title": "CV đang hoạt động của user",
-                              "layer": "repository",
-                              "children": [],
-                              "file": "src/repositories/candidate-profile.repository.ts",
-                              "symbols": [
-                                "findActiveForUser"
-                              ],
-                              "does": "Lấy mọi CV `ACTIVE` của người dùng, mới sửa gần nhất lên đầu, gắn sẵn tên kỹ năng để hiển thị."
-                            }
-                          ],
-                          "file": "src/controllers/intake.controller.ts",
-                          "symbols": [
-                            "listCandidateProfiles"
-                          ],
-                          "does": "Gọi repository lấy CV đang hoạt động của người dùng và trả về."
-                        }
-                      ],
-                      "file": "src/routes/intake.route.ts",
-                      "endpoint": {
-                        "method": "GET",
-                        "path": "/candidate-profiles",
-                        "fullPath": "/api/v1/intake/candidate-profiles"
-                      },
-                      "does": "Cửa vào lấy danh sách CV của người đang đăng nhập."
-                    }
-                  ],
-                  "file": "client/src/services/api/intakeApi.ts",
-                  "symbols": [
-                    "listCandidateProfiles",
-                    "createCandidateProfile",
-                    "deleteCandidateProfile"
-                  ],
-                  "does": "Gọi API intake: liệt kê CV, tải CV mới, xoá CV.",
-                  "note": "Tải và xoá CV đi đúng luồng đã mô tả trong chức năng \"Tải & bóc tách JD / CV\" (xoá CV kéo theo xoá các báo cáo Fit của CV đó)."
-                },
-                {
-                  "id": "cv-hub.0.0.1",
-                  "title": "Danh sách CV theo JD",
-                  "layer": "api-client",
-                  "children": [
-                    {
-                      "id": "cv-hub.0.0.1.0",
-                      "title": "GET /api/v1/fit-assessments/tailored-cvs",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "cv-hub.0.0.1.0.0",
-                          "title": "Liệt kê CV theo JD",
-                          "layer": "controller",
-                          "children": [
-                            {
-                              "id": "cv-hub.0.0.1.0.0.0",
-                              "title": "Gom bản nháp đã lưu",
-                              "layer": "service",
-                              "children": [],
-                              "file": "src/services/fit/TailoredCvService.ts",
-                              "symbols": [
-                                "list"
-                              ],
-                              "does": "Tìm tối đa 50 báo cáo Fit có bản CV theo JD (mới sửa nhất trước), ghép tên vị trí từ JD tương ứng, trả về id, tên vị trí, điểm, ngày sửa.",
-                              "note": "Bản CV theo JD không phải collection riêng: nó nằm trong trường `tailoredCv` của `FitAssessment`, nên mở lại bằng đường dẫn /fit/<id báo cáo>/cv."
-                            }
-                          ],
-                          "file": "src/controllers/fit.controller.ts",
-                          "symbols": [
-                            "listTailoredCvs"
-                          ],
-                          "does": "Gọi `tailoredCvService.list(userId)` và trả danh sách."
-                        }
-                      ],
-                      "file": "src/routes/fit.route.ts",
-                      "endpoint": {
-                        "method": "GET",
-                        "path": "/tailored-cvs",
-                        "fullPath": "/api/v1/fit-assessments/tailored-cvs"
-                      },
-                      "does": "Cửa vào liệt kê các bản CV theo JD của người dùng.",
-                      "note": "Khai báo TRƯỚC route `/:id` trong file, nếu không Express sẽ hiểu \"tailored-cvs\" là một id."
-                    }
-                  ],
-                  "file": "client/src/services/api/fitApi.ts",
-                  "symbols": [
-                    "listTailoredCvs"
-                  ],
-                  "does": "Gọi GET /fit-assessments/tailored-cvs lấy các bản CV theo JD đã lưu."
-                }
-              ],
-              "file": "client/src/features/CvHub/useCvHub.ts",
-              "symbols": [
-                "useCvHub"
-              ],
-              "does": "Tải danh sách CV và danh sách CV theo JD, cung cấp hàm tải CV (file / chữ) và xoá CV, tự tải lại danh sách sau mỗi thao tác.",
-              "how": [
-                "Danh sách CV là chính: lỗi thì hiện thông báo lỗi.",
-                "Danh sách CV theo JD là phụ: lỗi thì coi như rỗng, trang vẫn dùng được.",
-                "Tải CV mới dùng chung API với bước 2 của /setup (`createCandidateProfile`)."
-              ]
-            }
-          ],
-          "file": "client/src/pages/CvHubPage.tsx",
-          "symbols": [
-            "CvHubPage"
-          ],
-          "does": "Màn hình CV Hub: danh sách CV (kèm kỹ năng), danh sách CV theo JD (kèm điểm), khung tải CV mới và nút xoá có hỏi xác nhận.",
-          "how": [
-            "Lấy dữ liệu và thao tác từ `useCvHub`.",
-            "Chưa có CV nào thì mở sẵn khung tải lên.",
-            "Xoá hỏi lại bằng `window.confirm` (\"không thể hoàn tác\") rồi mới gọi `remove(id)`."
-          ]
-        }
-      ]
-    },
-    {
       "id": "interview-setup",
       "title": "Chuẩn bị & tạo phiên phỏng vấn",
       "group": "INTERVIEW",
-      "summary": "Trang /setup là nơi bắt đầu một buổi phỏng vấn. Cách chính: đi 4 bước JD → CV → báo cáo Fit → chọn chế độ luyện tập; cách phụ: tab thủ công tự chọn vị trí / cấp độ / công nghệ. Bấm bắt đầu thì server tạo phiên ở trạng thái PENDING, trình duyệt chuyển sang phòng phỏng vấn và gửi lệnh sinh câu hỏi.",
+      "summary": "Trang /setup (menu \"Trải nghiệm phỏng vấn\") là nơi bắt đầu một buổi phỏng vấn. Cách chính: đi 3 bước JD → CV → chọn chế độ luyện tập (Fit được tính ngầm để chọn câu hỏi, không hiện báo cáo; báo cáo nằm ở \"Đối chiếu CV & JD\"); cách phụ: tab thủ công tự chọn vị trí / cấp độ / công nghệ. Bấm bắt đầu thì server tạo phiên ở trạng thái PENDING, trình duyệt chuyển sang phòng phỏng vấn và gửi lệnh sinh câu hỏi.",
       "nodeCount": 36,
       "children": [
         {
@@ -2855,27 +2825,26 @@
               "children": [
                 {
                   "id": "interview-setup.0.0.0",
-                  "title": "Công tắc tắt báo cáo Fit",
+                  "title": "Thanh các bước",
                   "layer": "component",
                   "children": [],
-                  "file": "client/src/features/InterviewSetup/components/FitReportToggle.tsx",
+                  "file": "client/src/features/InterviewSetup/components/StepIndicator.tsx",
                   "symbols": [
-                    "FitReportToggle"
+                    "StepIndicator"
                   ],
-                  "does": "Công tắc \"xem báo cáo độ phù hợp\": tắt thì sau khi xác nhận CV đi thẳng tới bước chọn chế độ.",
-                  "note": "Tắt chỉ ẩn bước 3; Fit vẫn được tính ngầm (0 token) để làm ngữ cảnh chọn câu hỏi. Lựa chọn được nhớ trong localStorage."
+                  "does": "Vẽ 3 bước Tải JD → Tải CV → Chọn chế độ & bắt đầu; dùng chung với stepper của /fit."
                 },
                 {
                   "id": "interview-setup.0.0.1",
-                  "title": "Stepper JD → CV → Fit → mode",
+                  "title": "Stepper JD → CV → mode",
                   "layer": "hook",
                   "children": [],
                   "file": "client/src/features/InterviewSetup/useFitFlow.ts",
                   "symbols": [
                     "useFitFlow"
                   ],
-                  "does": "Giữ trạng thái của cả stepper: đang ở bước nào, JD / CV / báo cáo đang dùng, chế độ đã chọn, và các hàm chuyển bước.",
-                  "note": "Chi tiết các bước 1–3 xem ở chức năng \"Tải & bóc tách JD / CV\" và \"Báo cáo độ phù hợp\"."
+                  "does": "Giữ trạng thái của cả stepper: đang ở bước nào, JD / CV / kết quả Fit đang dùng, chế độ đã chọn, và các hàm chuyển bước.",
+                  "note": "Bước 1–2 xem ở chức năng \"Tải & bóc tách JD / CV\". 08/12/2026: bỏ bước báo cáo Fit và công tắc bật/tắt báo cáo khỏi trang này."
                 }
               ],
               "file": "client/src/features/InterviewSetup/InterviewSetupForm.tsx",
@@ -2897,12 +2866,12 @@
         },
         {
           "id": "interview-setup.1",
-          "title": "Bước 4: chọn chế độ & bắt đầu (JD + CV)",
+          "title": "Bước 3: chọn chế độ & bắt đầu (JD + CV)",
           "layer": "group",
           "children": [
             {
               "id": "interview-setup.1.0",
-              "title": "Bước 4",
+              "title": "Bước 3",
               "layer": "component",
               "children": [
                 {
@@ -2940,7 +2909,9 @@
                               "file": "src/services/selection/InterviewSetupSuggestionService.ts",
                               "symbols": [
                                 "suggest",
-                                "guessRoleCode"
+                                "guessRoleCode",
+                                "resolveTechnologyIds",
+                                "techIdsBySkill"
                               ],
                               "does": "Từ báo cáo Fit + JD + CV, đoán vị trí công việc, cấp độ, danh sách công nghệ và chế độ luyện tập phù hợp.",
                               "how": [
@@ -2948,7 +2919,8 @@
                                 "Vị trí: dùng `roleId` của JD nếu có; không thì `guessRoleCode` dò từ khoá trong tên vị trí, nhãn JD, lĩnh vực / chức danh trong CV.",
                                 "Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.",
                                 "Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).",
-                                "Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có). Tối đa 10."
+                                "Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có).",
+                                "Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn \"CV chưa có\". Không thêm công nghệ chỉ có trong CV."
                               ],
                               "note": "F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút \"Bắt đầu\" bị khoá."
                             }
@@ -3057,15 +3029,15 @@
                   "does": "Gửi POST /interviews với cấu hình phiên; tự thêm `strategy: \"ADAPTIVE\"` (phỏng vấn hội thoại theo lượt) nếu không ghi khác."
                 }
               ],
-              "file": "client/src/features/InterviewSetup/steps/Step4ModeAndStart.tsx",
+              "file": "client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx",
               "symbols": [
-                "Step4ModeAndStart"
+                "Step3ModeAndStart"
               ],
               "does": "Bước cuối của stepper: tự điền sẵn vị trí / cấp độ / công nghệ đoán từ JD + CV, cho chọn chế độ luyện tập, rồi tạo phiên và vào phòng.",
               "how": [
                 "Gọi `fetchSetupSuggestion(fitAssessmentId)` để điền sẵn form; người dùng vẫn sửa được.",
                 "Hiện `ModeSelector`, đánh dấu chế độ mà báo cáo Fit gợi ý.",
-                "Bấm bắt đầu: gọi `setupInterview({ …, fitAssessmentId, mode, skipFitReport })` rồi chuyển tới `/interview/<id phiên>`."
+                "Bấm bắt đầu: gọi `setupInterview({ …, fitAssessmentId, mode, skipFitReport: true })` rồi chuyển tới `/interview/<id phiên>`. `skipFitReport` luôn bật vì trang này không hiện báo cáo nên không có bước \"đã đọc\"."
               ]
             }
           ],
@@ -3727,7 +3699,7 @@
       "title": "Phỏng vấn hội thoại theo lượt",
       "group": "INTERVIEW",
       "summary": "Phiên mặc định (strategy ADAPTIVE) diễn ra như một cuộc chat: hệ thống hỏi một câu, người dùng trả lời, server chấm nhanh độ phủ ý chính (0 token) rồi quyết định hỏi nối tiếp, sang chủ đề kế tiếp (có thể tăng / giảm độ khó), hỏi câu kết hay kết thúc. Giới hạn: 5 câu chính, tối đa 3 câu nối tiếp, AI viết câu nối tiếp tối đa 2 lần / phiên. Điểm chính thức chỉ chấm MỘT lần ở cuối buổi.",
-      "nodeCount": 34,
+      "nodeCount": 39,
       "children": [
         {
           "id": "conversation.0",
@@ -3896,6 +3868,48 @@
                         },
                         {
                           "id": "conversation.1.0.1.0.1",
+                          "title": "0b. Kéo ứng viên về câu hỏi khi trả lời lạc đề",
+                          "layer": "group",
+                          "children": [
+                            {
+                              "id": "conversation.1.0.1.0.1.0",
+                              "title": "Lọc và quyết định kéo lại",
+                              "layer": "service",
+                              "children": [
+                                {
+                                  "id": "conversation.1.0.1.0.1.0.0",
+                                  "title": "AI xác nhận lạc đề",
+                                  "layer": "ai",
+                                  "children": [],
+                                  "file": "src/services/ai/interview-relevance-prompt.ts",
+                                  "symbols": [
+                                    "judgeRelevanceSafely",
+                                    "INTERVIEW_RELEVANCE_PROMPT_VERSION"
+                                  ],
+                                  "does": "AI chỉ trả một nhãn: ON_TOPIC / PARTIAL / OFF_TOPIC; sai, nông, thiếu ý nhưng đúng chủ đề vẫn là ON_TOPIC.",
+                                  "note": "Circuit `AI_RELEVANCE`, không suy nghĩ (như câu nối tiếp), chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_RELEVANCE_PROMPT_VERSION` (hiện `IRELEVANCE-v1`)."
+                                }
+                              ],
+                              "file": "src/services/conversation/off-topic-redirect.ts",
+                              "symbols": [
+                                "offTopicCandidate",
+                                "checkOffTopic",
+                                "redirectLine"
+                              ],
+                              "does": "Câu trả lời dài mà không trúng ý chính nào thì nhờ AI xác nhận lạc đề; lạc đề thật thì người phỏng vấn nhắc lại câu hỏi, câu hỏi giữ nguyên.",
+                              "how": [
+                                "Lọc 0 token: câu chính / câu nối tiếp (bỏ câu mở đầu và câu kết), ≥ 25 từ, không phải \"không biết\", không trúng ý chính nào, không nói sai ý nào (nói sai vẫn là đúng chủ đề).",
+                                "Không xét khi ứng viên bấm \"Giữ nguyên câu trả lời này\" (`intent` ANSWER) hoặc câu đã bị kéo lại; mỗi câu 1 lần, mỗi phiên 3 lần.",
+                                "Chỉ AI trả OFF_TOPIC mới kéo lại; ON_TOPIC / PARTIAL / AI lỗi / quá 12 giây → lượt đi tiếp như thường (không chắc thì không kéo lại).",
+                                "Lời kéo lại là câu mẫu trích lại câu hỏi (0 token, không thể lộ đáp án); lưu vào `clarifications` với outcome REDIRECTED, ghi bằng cùng transaction của lượt hỏi lại, không tính lượt hỏi lại."
+                              ],
+                              "note": "AI lỗi ghi log `ai.redirect_check_failed` (mã lý do, thời gian chờ). Lần trả lời sau khi bị kéo lại mới được lưu và chấm."
+                            }
+                          ],
+                          "does": "Ứng viên trả lời sang chuyện khác: người phỏng vấn kéo lại một lần như phỏng vấn thật, thay vì lặng lẽ chuyển câu."
+                        },
+                        {
+                          "id": "conversation.1.0.1.0.2",
                           "title": "1. Chấm độ phủ ý chính (0 token)",
                           "layer": "service",
                           "children": [],
@@ -3916,7 +3930,7 @@
                           "note": "Chỉ bắt được những phát biểu sai đã soạn sẵn cho 45 câu C2 (`seeds/question-bank-misconceptions.data.ts`); câu sai kiểu khác vẫn có thể lọt. Số liệu và \"tôi/mình/I/we\" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY)."
                         },
                         {
-                          "id": "conversation.1.0.1.0.2",
+                          "id": "conversation.1.0.1.0.3",
                           "title": "2. Quyết định bước tiếp",
                           "layer": "service",
                           "children": [],
@@ -3937,17 +3951,17 @@
                           "note": "Trả lời quá kém (< 20%) hoặc \"không biết\" thì không hỏi nối tiếp: hỏi thêm cũng không giúp gì. Từ F-06 (30/11) trả lời tốt được hỏi đào sâu, giống người phỏng vấn thật tìm giới hạn của người giỏi."
                         },
                         {
-                          "id": "conversation.1.0.1.0.3",
+                          "id": "conversation.1.0.1.0.4",
                           "title": "FOLLOW_UP: hỏi nối tiếp",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.3.0",
+                              "id": "conversation.1.0.1.0.4.0",
                               "title": "Dựng câu nối tiếp",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.3.0.0",
+                                  "id": "conversation.1.0.1.0.4.0.0",
                                   "title": "Câu nối tiếp có sẵn trong ngân hàng",
                                   "layer": "service",
                                   "children": [],
@@ -3964,7 +3978,7 @@
                                   "note": "Gắn ý nằm ở dữ liệu C2 (`question-bank-curated.data.ts`, tham số thứ 3 của `fu(...)`), lưu vào `purpose` + `targetKeyPointId`."
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.3.0.1",
+                                  "id": "conversation.1.0.1.0.4.0.1",
                                   "title": "AI probe (≤ 2 / phiên)",
                                   "layer": "ai",
                                   "children": [],
@@ -3992,17 +4006,17 @@
                           "does": "Câu trả lời còn thiếu ý: hỏi thêm về đúng chỗ thiếu. Trả lời tốt: hỏi một câu đào sâu."
                         },
                         {
-                          "id": "conversation.1.0.1.0.4",
+                          "id": "conversation.1.0.1.0.5",
                           "title": "NEXT: sang câu chính kế tiếp",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.4.0",
+                              "id": "conversation.1.0.1.0.5.0",
                               "title": "Chọn câu kế tiếp",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.4.0.0",
+                                  "id": "conversation.1.0.1.0.5.0.0",
                                   "title": "Lập lại kế hoạch, đổi độ khó",
                                   "layer": "service",
                                   "children": [],
@@ -4018,12 +4032,12 @@
                                   ]
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.4.0.1",
+                                  "id": "conversation.1.0.1.0.5.0.1",
                                   "title": "Chọn trễ một câu trong kho",
                                   "layer": "service",
                                   "children": [
                                     {
-                                      "id": "conversation.1.0.1.0.4.0.1.0",
+                                      "id": "conversation.1.0.1.0.5.0.1.0",
                                       "title": "Bộ chọn theo lượt",
                                       "layer": "service",
                                       "children": [],
@@ -4047,7 +4061,7 @@
                                   "does": "Hai điểm vào cho phiên hội thoại: chọn một câu ngân hàng cho lượt kế tiếp, và tải sẵn các câu nối tiếp soạn sẵn của câu đó. 0 token."
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.4.0.2",
+                                  "id": "conversation.1.0.1.0.5.0.2",
                                   "title": "Câu dự phòng theo giai đoạn",
                                   "layer": "service",
                                   "children": [],
@@ -4073,7 +4087,7 @@
                               ]
                             },
                             {
-                              "id": "conversation.1.0.1.0.4.1",
+                              "id": "conversation.1.0.1.0.5.1",
                               "title": "Lời dẫn chuyển chủ đề en/vi",
                               "layer": "service",
                               "children": [],
@@ -4093,7 +4107,7 @@
                           "does": "Câu trả lời đủ (hoặc đã hỏi nối tiếp rồi): chuyển sang chủ đề chính tiếp theo trong kế hoạch."
                         },
                         {
-                          "id": "conversation.1.0.1.0.5",
+                          "id": "conversation.1.0.1.0.6",
                           "title": "Dò kỹ năng được nhắc",
                           "layer": "service",
                           "children": [],
@@ -4109,7 +4123,7 @@
                           "note": "Chỉ nhắc tên KHÔNG đủ để xác nhận kỹ năng; việc phân loại làm ở bước sau, khi đã biết chất lượng câu trả lời."
                         },
                         {
-                          "id": "conversation.1.0.1.0.6",
+                          "id": "conversation.1.0.1.0.7",
                           "title": "Phân loại kỹ năng theo câu trả lời",
                           "layer": "service",
                           "children": [],
@@ -4127,12 +4141,48 @@
                           "note": "Vẫn là so từ khoá 0 token: câu nói sai kiểu chưa có trong danh sách \"phát biểu sai hay gặp\" vẫn có thể được tính là đạt."
                         },
                         {
-                          "id": "conversation.1.0.1.0.7",
+                          "id": "conversation.1.0.1.0.8",
                           "title": "FINISH: kết thúc",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.7.0",
+                              "id": "conversation.1.0.1.0.8.0",
+                              "title": "Trả lời câu hỏi của ứng viên và chào kết",
+                              "layer": "service",
+                              "children": [
+                                {
+                                  "id": "conversation.1.0.1.0.8.0.0",
+                                  "title": "AI trả lời câu hỏi cuối buổi",
+                                  "layer": "ai",
+                                  "children": [],
+                                  "file": "src/services/ai/interview-closing-prompt.ts",
+                                  "symbols": [
+                                    "answerClosingSafely",
+                                    "compactFacts",
+                                    "INTERVIEW_CLOSING_PROMPT_VERSION"
+                                  ],
+                                  "does": "AI xác định có câu hỏi thật không và trả lời ngắn ≤ 80 từ mỗi ngôn ngữ, chỉ từ thông tin JD; cấm bịa thông tin công ty và nhận xét kết quả.",
+                                  "note": "Circuit `AI_CLOSING`, không suy nghĩ, chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_CLOSING_PROMPT_VERSION` (hiện `ICLOSING-v1`)."
+                                }
+                              ],
+                              "file": "src/services/conversation/closing-responder.ts",
+                              "symbols": [
+                                "respondToClosing",
+                                "hasNoQuestion",
+                                "ungroundedReply",
+                                "FAREWELL"
+                              ],
+                              "does": "Ứng viên có hỏi thì người phỏng vấn trả lời dựa trên JD rồi chào kết; không hỏi gì thì chỉ chào kết.",
+                              "how": [
+                                "Bấm \"Không có câu hỏi\" hoặc tin nhắn ngắn kiểu \"không ạ\", \"dạ hết rồi, cảm ơn anh\" → chỉ chào kết (0 token).",
+                                "Còn lại → AI trả lời CHỈ từ thông tin JD (chức danh, cấp độ, kỹ năng bắt buộc, trách nhiệm, phúc lợi, địa điểm, hình thức); JD không nói thì AI nói thẳng là chưa có thông tin và gợi ý hỏi nhà tuyển dụng.",
+                                "Hậu kiểm 0 token: lời AI có con số không có trong JD / câu hỏi (lương, quy mô đội bịa ra) hoặc nói về điểm số / đậu trượt → bỏ, dùng câu mẫu \"chưa có thông tin\". AI lỗi / quá 12 giây cũng vậy.",
+                                "Lời cuối = [trả lời] + câu chào kết mẫu, lưu vào `interviewerReply` của câu kết (cùng transaction của lượt cuối) và trả `closingReply` cho client."
+                              ],
+                              "note": "Phòng phỏng vấn hiện và đọc lời cuối (người phỏng vấn ảo đọc qua `part: FAREWELL`) rồi mới sang màn hình chờ chấm. Lỗi / bị chặn ghi log `ai.closing_reply_failed` (chỉ mã lý do)."
+                            },
+                            {
+                              "id": "conversation.1.0.1.0.8.1",
                               "title": "Đưa lệnh chấm điểm vào Outbox",
                               "layer": "service",
                               "children": [],
@@ -4148,10 +4198,10 @@
                               "note": "Câu kết (CLOSING) không được chấm. Phần chấm điểm xem ở chức năng \"Chấm điểm & xem kết quả\"."
                             }
                           ],
-                          "does": "Trả lời xong câu kết: khoá phiên lại và gửi đi chấm điểm."
+                          "does": "Trả lời xong câu kết: người phỏng vấn trả lời câu hỏi của ứng viên (nếu có) và chào kết, rồi khoá phiên lại và gửi đi chấm điểm."
                         },
                         {
-                          "id": "conversation.1.0.1.0.8",
+                          "id": "conversation.1.0.1.0.9",
                           "title": "Bản tóm tắt an toàn trả client",
                           "layer": "service",
                           "children": [],
@@ -4163,7 +4213,7 @@
                           "note": "Cố ý KHÔNG gửi kế hoạch, bản nháp câu sau, ý chính mong đợi: người dùng không thể xem trước đáp án."
                         },
                         {
-                          "id": "conversation.1.0.1.0.9",
+                          "id": "conversation.1.0.1.0.10",
                           "title": "Kiểu trạng thái hội thoại",
                           "layer": "domain",
                           "children": [],
@@ -4680,6 +4730,7 @@
                 "open: phiên phải là hội thoại (ADAPTIVE) chưa kết thúc; đóng kết nối cũ của phiên / người dùng trước khi mở mới để máy GPU không giữ phiên \"ma\".",
                 "speak: `questionId` phải là `conversation.currentQuestionId`; văn bản = lời dẫn + câu hỏi theo ngôn ngữ (giống chữ trên màn hình), giọng được cache theo văn bản.",
                 "speak với `part: CLARIFICATION` (CLARIFY-1): đọc lời làm rõ mới nhất của câu đang hỏi, cũng lấy từ DB; câu chưa có lần hỏi lại → 409.",
+                "speak với `part: FAREWELL` (CLOSE-1): đọc lời cuối đã lưu ở câu kết vừa trả lời; phiên lúc này đã EVALUATING nên không đòi IN_PROGRESS, chỉ đòi câu kết của chính phiên, trả lời trong 5 phút.",
                 "Máy GPU không gọi được → 503 `AVATAR_UNAVAILABLE` + ghi lỗi cho cầu dao `avatar`; máy GPU mất phiên → 409 `AVATAR_SESSION_NOT_OPEN`; client nhận lỗi thì chuyển dự phòng (ảnh tĩnh + giọng trình duyệt).",
                 "nod: cách nhau ≥ 3 giây (`NOD_MIN_INTERVAL_MS`); lỗi máy GPU (kể cả bản cũ chưa có /nod) trả `nodded: false`, không bật cầu dao và không 503, vì cái gật chỉ là phụ.",
                 "Log chỉ ghi độ dài + hash văn bản, thời lượng audio; không ghi câu hỏi hay SDP."
@@ -7753,6 +7804,232 @@
       ]
     },
     {
+      "id": "admin-avatar-server",
+      "title": "Admin: máy GPU người phỏng vấn ảo",
+      "group": "ADMIN",
+      "summary": "Người phỏng vấn ảo (phòng gọi video) chạy trên một máy GPU L4 thuê theo giờ trên Google Cloud. Máy là MỘT VM cố định: Tắt chỉ dừng máy (giữ đĩa, IP tĩnh), Bật mở lại đúng máy đó. Admin bấm Bật / Tắt ngay trên trang web: backend gọi Compute Engine API bằng service account riêng chỉ có quyền xem / bật / tắt. Bật mất vài phút nên chạy nền, giao diện hỏi lại trạng thái. Quên tắt thì máy vẫn tự dừng sau 30 phút không nói, chậm nhất 6 giờ.",
+      "nodeCount": 17,
+      "children": [
+        {
+          "id": "admin-avatar-server.0",
+          "title": "Trang /admin/avatar-server",
+          "layer": "page",
+          "children": [
+            {
+              "id": "admin-avatar-server.0.0",
+              "title": "Tải / tự cập nhật / Bật / Tắt",
+              "layer": "hook",
+              "children": [
+                {
+                  "id": "admin-avatar-server.0.0.0",
+                  "title": "API máy GPU",
+                  "layer": "api-client",
+                  "children": [
+                    {
+                      "id": "admin-avatar-server.0.0.0.0",
+                      "title": "GET /api/v1/admin/avatar-server",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "admin-avatar-server.0.0.0.0.0",
+                          "title": "Chỉ admin",
+                          "layer": "middleware",
+                          "children": [],
+                          "file": "src/middlewares/auth.middleware.ts",
+                          "symbols": [
+                            "authenticate",
+                            "requireAdmin"
+                          ],
+                          "does": "Gắn cho cả router: chưa đăng nhập → 401, không phải ADMIN → 403. Ứng viên không xem được cả trạng thái."
+                        },
+                        {
+                          "id": "admin-avatar-server.0.0.0.0.1",
+                          "title": "Xem trạng thái",
+                          "layer": "controller",
+                          "children": [],
+                          "file": "src/controllers/admin-avatar-server.controller.ts",
+                          "symbols": [
+                            "status"
+                          ],
+                          "does": "Gọi AvatarVmService.status và trả JSON."
+                        },
+                        {
+                          "id": "admin-avatar-server.0.0.0.0.2",
+                          "title": "Gộp trạng thái",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/avatar/vm/AvatarVmService.ts",
+                          "symbols": [
+                            "status",
+                            "phaseOf",
+                            "findInstance"
+                          ],
+                          "does": "Tìm VM ở các zone; VM chạy thì hỏi thêm máy dựng hình Ditto đã trả lời chưa; gộp thành một trạng thái để hiển thị.",
+                          "how": [
+                            "Không có VM → MISSING; TERMINATED → OFF; PROVISIONING / STAGING → STARTING; STOPPING → STOPPING.",
+                            "RUNNING mà Ditto chưa trả lời → BOOTING; RUNNING + Ditto trả lời → READY (kèm số phiên video, giờ tự dừng).",
+                            "READY thì đóng cầu dao `avatar` để người dùng có video ngay, không phải chờ hết thời gian nghỉ của cầu dao."
+                          ]
+                        }
+                      ],
+                      "file": "src/routes/admin-avatar-server.route.ts",
+                      "endpoint": {
+                        "method": "GET",
+                        "path": "/",
+                        "fullPath": "/api/v1/admin/avatar-server"
+                      },
+                      "does": "Cửa vào xem trạng thái máy GPU (chỉ ADMIN): chưa có máy / đã tắt / đang bật / đang khởi động / sẵn sàng / đang tắt."
+                    },
+                    {
+                      "id": "admin-avatar-server.0.0.0.1",
+                      "title": "POST /api/v1/admin/avatar-server/start",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "admin-avatar-server.0.0.0.1.0",
+                          "title": "Body rỗng",
+                          "layer": "validator",
+                          "children": [],
+                          "file": "src/validators/admin.validator.ts",
+                          "symbols": [
+                            "adminAvatarServerSchema"
+                          ],
+                          "does": "Không nhận tham số nào: chỉ có một máy cố định, client không chọn được máy hay zone."
+                        },
+                        {
+                          "id": "admin-avatar-server.0.0.0.1.1",
+                          "title": "Bật",
+                          "layer": "controller",
+                          "children": [],
+                          "file": "src/controllers/admin-avatar-server.controller.ts",
+                          "symbols": [
+                            "start"
+                          ],
+                          "does": "Trả 202 ngay kèm việc nền; giao diện hỏi lại GET / để biết tiến độ."
+                        },
+                        {
+                          "id": "admin-avatar-server.0.0.0.1.2",
+                          "title": "Bật lại máy cố định",
+                          "layer": "service",
+                          "children": [
+                            {
+                              "id": "admin-avatar-server.0.0.0.1.2.0",
+                              "title": "Gọi Compute Engine",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/avatar/vm/GoogleComputeAvatarVmGateway.ts",
+                              "symbols": [
+                                "startInstance",
+                                "stopInstance",
+                                "getInstance",
+                                "classifyComputeError"
+                              ],
+                              "does": "Lớp mỏng gọi thư viện @google-cloud/compute bằng service account riêng (AVATAR_GCP_KEY_FILE).",
+                              "how": [
+                                "Lỗi chỉ đưa ra loại (STOCKOUT / PERMISSION / NOT_FOUND / OTHER), không đưa thông báo thô của Google ra API hay log."
+                              ]
+                            },
+                            {
+                              "id": "admin-avatar-server.0.0.0.1.2.1",
+                              "title": "Chuẩn bị một lần (scripts/avatar-server/avatar-server.sh)",
+                              "layer": "group",
+                              "children": [],
+                              "does": "Tạo máy cố định và service account bằng script trên máy dev; sau đó chỉ cần nút Bật / Tắt trên web.",
+                              "how": [
+                                "`start` lần đầu tạo VM cố định từ image (tự dừng sau 6h, không gắn service account).",
+                                "`make-admin-sa` tạo service account chỉ có 5 quyền: xem / liệt kê / bật / tắt VM, xem tiến độ thao tác."
+                              ]
+                            },
+                            {
+                              "id": "admin-avatar-server.0.0.0.1.2.2",
+                              "title": "Nhật ký kiểm toán",
+                              "layer": "model",
+                              "children": [],
+                              "file": "src/models/audit-log.model.ts",
+                              "does": "Mỗi lần bấm Bật / Tắt ghi một dòng: admin nào, START_AVATAR_VM hay STOP_AVATAR_VM, thành công hay lỗi."
+                            }
+                          ],
+                          "file": "src/services/avatar/vm/AvatarVmService.ts",
+                          "symbols": [
+                            "start",
+                            "prepare",
+                            "runJob"
+                          ],
+                          "does": "Kiểm tra máy đang tắt, ghi audit, rồi chạy nền lệnh start của Google cho đúng máy ở đúng zone.",
+                          "how": [
+                            "Đang có việc bật / tắt dở → 409 `AVATAR_VM_BUSY`; chưa có máy → 409 `AVATAR_VM_NOT_FOUND`; máy không ở trạng thái tắt → 409 `AVATAR_VM_NOT_OFF`.",
+                            "Zone của máy hết GPU L4 → việc nền báo STOCKOUT, máy vẫn tắt, admin bấm lại sau."
+                          ],
+                          "note": "Trạng thái việc nền nằm trong bộ nhớ của tiến trình backend; trạng thái VM luôn đọc thẳng từ Google nên khởi động lại backend không làm sai."
+                        }
+                      ],
+                      "file": "src/routes/admin-avatar-server.route.ts",
+                      "endpoint": {
+                        "method": "POST",
+                        "path": "/start",
+                        "fullPath": "/api/v1/admin/avatar-server/start"
+                      },
+                      "does": "Cửa vào bật máy GPU; hạn mức riêng 10 thao tác / 10 phút / admin vì máy GPU tính tiền theo giờ."
+                    },
+                    {
+                      "id": "admin-avatar-server.0.0.0.2",
+                      "title": "POST /api/v1/admin/avatar-server/stop",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "admin-avatar-server.0.0.0.2.0",
+                          "title": "Tắt",
+                          "layer": "controller",
+                          "children": [],
+                          "file": "src/controllers/admin-avatar-server.controller.ts",
+                          "symbols": [
+                            "stop"
+                          ],
+                          "does": "Trả 202; Google dừng máy chạy nền."
+                        },
+                        {
+                          "id": "admin-avatar-server.0.0.0.2.1",
+                          "title": "Dừng máy",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/avatar/vm/AvatarVmService.ts",
+                          "symbols": [
+                            "stop"
+                          ],
+                          "does": "Máy đã tắt → 409 `AVATAR_VM_ALREADY_OFF`; đang chạy thì ghi audit rồi gọi lệnh stop của Google."
+                        }
+                      ],
+                      "file": "src/routes/admin-avatar-server.route.ts",
+                      "endpoint": {
+                        "method": "POST",
+                        "path": "/stop",
+                        "fullPath": "/api/v1/admin/avatar-server/stop"
+                      },
+                      "does": "Cửa vào tắt máy GPU: chỉ dừng máy, đĩa và IP tĩnh vẫn giữ để lần sau bật lại."
+                    }
+                  ],
+                  "file": "client/src/services/api/adminAvatarServerApi.ts",
+                  "symbols": [
+                    "getStatus",
+                    "start",
+                    "stop"
+                  ],
+                  "does": "Gọi GET /admin/avatar-server, POST /start, POST /stop."
+                }
+              ],
+              "file": "client/src/features/AdminAvatarServer/useAdminAvatarServer.ts",
+              "symbols": [
+                "useAdminAvatarServer"
+              ],
+              "does": "Tải trạng thái, tự hỏi lại mỗi 10 giây khi máy đang chuyển trạng thái (30 giây khi đứng yên); bấm Bật / Tắt thì gọi API rồi tải lại ngay."
+            }
+          ],
+          "file": "client/src/pages/AdminAvatarServerPage.tsx",
+          "does": "Thẻ trạng thái máy (màu theo trạng thái), zone, loại máy, giờ tự tắt, số phiên video; nút Bật (chỉ khi đã tắt) và Tắt (hỏi lại, báo nếu đang có phiên)."
+        }
+      ]
+    },
+    {
       "id": "admin-project-map",
       "title": "Admin: sơ đồ luồng chức năng",
       "group": "ADMIN",
@@ -8547,7 +8824,7 @@
       "title": "Lớp gọi AI",
       "group": "SYSTEM",
       "summary": "Mọi lời gọi AI trong dự án đi qua một giao diện chung `IAiProvider` (Gemini mặc định, Ollama để thử chạy local, Mock khi test). Xung quanh là các lớp bảo vệ: dữ liệu người dùng được bọc và làm sạch trước khi gửi, kết quả AI phải qua kiểm tra zod mới được dùng, lỗi tạm thời được thử lại có giới hạn, AI lỗi liên tục thì \"cầu dao\" ngắt để hệ thống chuyển sang phương án không cần AI, và mỗi lần gọi được ghi token để đo chi phí. Nguyên tắc chung: AI có thể sai hoặc không có mặt, hệ thống vẫn phải chạy.",
-      "nodeCount": 23,
+      "nodeCount": 25,
       "children": [
         {
           "id": "ai-layer.0",
@@ -8788,6 +9065,28 @@
             },
             {
               "id": "ai-layer.3.4",
+              "title": "Kiểm tra câu trả lời lạc đề",
+              "layer": "ai",
+              "children": [],
+              "file": "src/services/ai/interview-relevance-prompt.ts",
+              "symbols": [
+                "INTERVIEW_RELEVANCE_PROMPT_VERSION"
+              ],
+              "does": "Prompt hỏi AI câu trả lời có đúng chủ đề câu hỏi không (ON_TOPIC / PARTIAL / OFF_TOPIC); lời kéo lại là câu mẫu, AI không viết gì cho ứng viên."
+            },
+            {
+              "id": "ai-layer.3.5",
+              "title": "Trả lời câu hỏi của ứng viên cuối buổi",
+              "layer": "ai",
+              "children": [],
+              "file": "src/services/ai/interview-closing-prompt.ts",
+              "symbols": [
+                "INTERVIEW_CLOSING_PROMPT_VERSION"
+              ],
+              "does": "Prompt trả lời câu hỏi ứng viên đặt ở câu kết, chỉ dựa vào thông tin JD; có hậu kiểm 0 token chặn số liệu bịa và lời nhận xét kết quả."
+            },
+            {
+              "id": "ai-layer.3.6",
               "title": "Viết lại bullet CV",
               "layer": "ai",
               "children": [],
@@ -8798,7 +9097,7 @@
               "does": "Prompt viết lại câu trong CV cho khớp JD: chỉ đổi câu chữ, số liệu không có thì để `[placeholder]`."
             },
             {
-              "id": "ai-layer.3.5",
+              "id": "ai-layer.3.7",
               "title": "Soạn nháp câu hỏi",
               "layer": "ai",
               "children": [],
@@ -8809,7 +9108,7 @@
               "does": "Prompt soạn hàng loạt câu nháp cho ngân hàng câu hỏi (admin)."
             },
             {
-              "id": "ai-layer.3.6",
+              "id": "ai-layer.3.8",
               "title": "Rà soát câu hỏi",
               "layer": "ai",
               "children": [],
@@ -8820,7 +9119,7 @@
               "does": "Prompt nhận xét phạm vi và độ rõ ràng của một câu nháp (admin)."
             },
             {
-              "id": "ai-layer.3.7",
+              "id": "ai-layer.3.9",
               "title": "Chép lời giọng nói",
               "layer": "ai",
               "children": [],
@@ -8971,6 +9270,7 @@
     "client/src/auth/schemas.ts": "Schema zod kiểm tra form đăng nhập, đăng ký, đổi mật khẩu (email, độ mạnh mật khẩu). Message là KEY từ điển (`validation.*`, F-13); nơi hiển thị dịch bằng `tKey()`.",
     "client/src/auth/session.ts": "Access token chỉ giữ trong bộ nhớ; refresh token nằm trong cookie HttpOnly do server đặt (M7), JavaScript không đọc được. `sessionStorage` chỉ giữ CỜ \"tab này đang đăng nhập\" (key `ME_ai_session`) để biết khi tải lại trang có nên gọi /auth/refresh không; cờ không phải bí mật.",
     "client/src/components/layout/Header.tsx": "Thanh điều hướng trên cùng: menu theo vai trò, thông tin tài khoản, nút đăng xuất, nút chuyển ngôn ngữ VI/EN (F-13); chữ lấy từ từ điển i18n.",
+    "client/src/features/AdminAvatarServer/useAdminAvatarServer.ts": "Hook trang admin bật/tắt máy GPU (AVATAR-1): tải trạng thái, tự hỏi lại mỗi 10 giây khi máy đang bật / đang tắt / Ditto đang khởi động (30 giây khi đứng yên), gọi Bật / Tắt rồi tải lại ngay.",
     "client/src/features/AdminFitPolicy/FitPolicyEditor.tsx": "Màn hình sửa bộ trọng số chấm độ phù hợp (Fit policy).",
     "client/src/features/AdminFitPolicy/useAdminFitPolicy.ts": "Hook tải và lưu bộ trọng số Fit policy cho trang admin.",
     "client/src/features/AdminInterviewBlueprint/components/BlueprintFormModal.tsx": "Hộp thoại thêm/sửa blueprint phỏng vấn (số câu theo loại, độ khó).",
@@ -9013,7 +9313,8 @@
     "client/src/features/AdminUsers/useAdminUsers.ts": "Hook tải danh sách người dùng và thực hiện khoá / mở khoá.",
     "client/src/features/AuthForms/AuthForm.tsx": "Form đăng nhập / đăng ký dùng chung (react-hook-form + zod).",
     "client/src/features/AuthForms/GoogleSignInButton.tsx": "Nút \"Đăng nhập bằng Google\" (Google Identity Services).",
-    "client/src/features/CvHub/useCvHub.ts": "Hook tải danh sách CV, JD và CV theo JD đã lưu cho trang CV Hub.",
+    "client/src/features/CvJdMatch/CvJdMatchForm.tsx": "Stepper \"Đối chiếu CV & JD\" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở trang báo cáo /fit/:id.",
+    "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại báo cáo hoặc bản CV cũ. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
     "client/src/features/FitReport/CvImprovementPanel.tsx": "Khối gợi ý cải thiện CV (các lỗi CV phát hiện được và cách sửa).",
     "client/src/features/FitReport/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
     "client/src/features/FitReport/FitReportView.tsx": "Hiển thị toàn bộ báo cáo độ phù hợp CV ↔ JD (điểm, yêu cầu đạt/thiếu, lỗ hổng, gợi ý).",
@@ -9055,15 +9356,14 @@
     "client/src/features/InterviewRoom/voice/useVoicePrefs.ts": "Hook lưu tuỳ chọn giọng nói (bật/tắt đọc câu hỏi, đồng ý dùng mic, mic tự động + cách gửi ở phòng gọi) vào localStorage.",
     "client/src/features/InterviewRoom/voice/VoiceControls.tsx": "Nút micro, hộp thoại xin đồng ý dùng micro và các tuỳ chọn giọng nói.",
     "client/src/features/InterviewRoom/voice/voiceSupport.ts": "Phát hiện khả năng speechSynthesis/MediaRecorder, chọn mimetype ghi âm, hằng MAX_RECORDING_MS (180s), tốc độ đọc, cờ VITE_VOICE_ENABLED.",
-    "client/src/features/InterviewSetup/components/FitReportToggle.tsx": "Công tắc bật/tắt bước báo cáo độ phù hợp trong luồng chuẩn bị phỏng vấn.",
     "client/src/features/InterviewSetup/components/ManualSetupTab.tsx": "Tab chuẩn bị phỏng vấn thủ công (tự chọn vị trí, cấp độ, công nghệ).",
-    "client/src/features/InterviewSetup/InterviewSetupForm.tsx": "Form chuẩn bị phỏng vấn: chọn cách bắt đầu (từ JD/CV hoặc thủ công).",
+    "client/src/features/InterviewSetup/components/StepIndicator.tsx": "Thanh tiến trình các bước (vòng số + tên bước), dùng chung cho stepper của /setup và /fit.",
+    "client/src/features/InterviewSetup/InterviewSetupForm.tsx": "Form \"Trải nghiệm phỏng vấn\" (/setup): stepper JD → CV → chọn chế độ & bắt đầu (không có báo cáo độ phù hợp), hoặc tab thủ công.",
     "client/src/features/InterviewSetup/ModeSelector.tsx": "Ô chọn chế độ luyện tập (TARGET / CALIBRATED / GAP_FOCUSED).",
     "client/src/features/InterviewSetup/steps/Step1UploadJd.tsx": "Bước 1: tải JD.",
-    "client/src/features/InterviewSetup/steps/Step2UploadCv.tsx": "Bước 2: tải CV.",
-    "client/src/features/InterviewSetup/steps/Step3FitReport.tsx": "Bước 3: xem báo cáo độ phù hợp CV ↔ JD.",
-    "client/src/features/InterviewSetup/steps/Step4ModeAndStart.tsx": "Bước 4: chọn chế độ luyện tập và bắt đầu phỏng vấn.",
-    "client/src/features/InterviewSetup/useFitFlow.ts": "State machine của stepper JD → CV → Fit → mode; công tắc tắt báo cáo Fit (vẫn tính Fit ngầm).",
+    "client/src/features/InterviewSetup/steps/Step2UploadCv.tsx": "Bước 2: tải CV, xác nhận kỹ năng rồi tính độ phù hợp (dùng chung cho /setup và /fit).",
+    "client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx": "Bước 3 của \"Trải nghiệm phỏng vấn\": chọn chế độ luyện tập, xác nhận công nghệ và bắt đầu phỏng vấn (không hiện báo cáo độ phù hợp, báo cáo nằm ở trang \"Đối chiếu CV & JD\").",
+    "client/src/features/InterviewSetup/useFitFlow.ts": "State machine của stepper JD → CV → tính Fit, dùng chung cho trang /setup \"Trải nghiệm phỏng vấn\" (JD → CV → chọn chế độ) và trang /fit \"Đối chiếu CV & JD\" (JD → CV → mở báo cáo /fit/:id).",
     "client/src/features/InterviewSetup/useInterviewSetup.ts": "Hook xử lý form chuẩn bị phỏng vấn thủ công: tải danh mục, tạo phiên.",
     "client/src/features/TailoredCv/CvEditor.tsx": "Trình soạn CV theo JD: sửa từng mục, chèn gợi ý.",
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
@@ -9071,6 +9371,7 @@
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
     "client/src/features/TailoredCv/SuggestionList.tsx": "Danh sách gợi ý sửa CV để người dùng chấp nhận / bỏ qua.",
     "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính.",
+    "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
     "client/src/pages/AdminMetricsPage.tsx": "Trang admin xem số liệu thống kê.",
@@ -9081,19 +9382,20 @@
     "client/src/pages/AdminSystemPromptsPage.tsx": "Trang admin quản lý system prompt cho AI.",
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
-    "client/src/pages/CvHubPage.tsx": "Trang CV Hub: quản lý các CV, JD và CV theo JD đã lưu (route /cv).",
-    "client/src/pages/FitReportPage.tsx": "Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id).",
+    "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
+    "client/src/pages/FitReportPage.tsx": "Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id), bước cuối của \"Đối chiếu CV & JD\"; nút \"Luyện phỏng vấn\" ghi nhận đã đọc báo cáo rồi chuyển sang /setup.",
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",
     "client/src/pages/InterviewResultPage.tsx": "Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). Phiên AI chấm lỗi (FAILED + failedStage EVALUATION): hiện câu trả lời, điểm sơ bộ và nút chấm lại; đang chấm: chờ và tự tải lại.",
     "client/src/pages/InterviewRoomPage.tsx": "Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId).",
-    "client/src/pages/InterviewSetupPage.tsx": "Trang chuẩn bị phỏng vấn 4 bước JD → CV → báo cáo Fit → bắt đầu (route /setup).",
+    "client/src/pages/InterviewSetupPage.tsx": "Trang \"Trải nghiệm phỏng vấn\" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup).",
     "client/src/pages/LoginPage.tsx": "Trang đăng nhập.",
     "client/src/pages/ProfilePage.tsx": "Trang hồ sơ cá nhân.",
     "client/src/pages/RegisterPage.tsx": "Trang đăng ký tài khoản.",
     "client/src/pages/ResetPasswordPage.tsx": "Trang đặt lại mật khẩu bằng mã OTP.",
     "client/src/pages/TailoredCvPage.tsx": "Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv).",
+    "client/src/services/api/adminAvatarServerApi.ts": "Các hàm gọi API backend bật/tắt máy GPU người phỏng vấn ảo (admin, AVATAR-1): xem trạng thái, Bật, Tắt.",
     "client/src/services/api/adminFitPolicyApi.ts": "Các hàm gọi API backend cho bộ trọng số Fit (admin).",
     "client/src/services/api/adminInterviewBlueprintApi.ts": "Các hàm gọi API backend cho blueprint phỏng vấn (admin).",
     "client/src/services/api/adminMetricsApi.ts": "Các hàm gọi API backend cho số liệu thống kê (admin).",
@@ -9110,6 +9412,7 @@
     "src/config/database.ts": "`connectDatabase(env)`: `mongoose.connect` với autoIndex/autoCreate tắt ở production.",
     "src/config/di.ts": "Container tsyringe: đăng ký repository/service theo token chuỗi (`IRoleRepository`, `IAiProvider`…), chọn AI provider (test→Mock, `AI_PROVIDER=ollama`→Ollama, mặc định Gemini) và STT provider (`STT_PROVIDER`: gemini/disabled; whisper ném lỗi khi khởi động), người phỏng vấn ảo (`AVATAR_PROVIDER`: livetalking/disabled + Cloud TTS; test→Mock), singleton cho scheduler, outbox, processor, event bus.",
     "src/config/env.ts": "Đọc và validate toàn bộ biến môi trường bằng zod (`getEnv()`, kiểu `AppEnv`, `isPlaceholder`). Là nơi duy nhất được đọc `process.env` (có test runtime-env-boundary kiểm tra).",
+    "src/controllers/admin-avatar-server.controller.ts": "Nhận request API admin bật/tắt máy GPU L4 người phỏng vấn ảo (/admin/avatar-server) và trả JSON. Logic ở services/avatar/vm/AvatarVmService.ts.",
     "src/controllers/admin-fit-policy.controller.ts": "Nhận request API admin bộ trọng số Fit: xem, tạo, sửa, công bố (publish) phiên bản mới.",
     "src/controllers/admin-interview-blueprint.controller.ts": "Nhận request API admin quản lý blueprint phỏng vấn (xem, tạo, sửa) và gọi InterviewBlueprintService.",
     "src/controllers/admin-metrics.controller.ts": "Nhận request API admin xem số liệu thống kê (người dùng, phiên phỏng vấn, AI) và trả JSON.",
@@ -9155,6 +9458,7 @@
     "src/middlewares/upload.middleware.ts": "Multer memory storage cho `jdFile`/`cvFile` (PDF/DOCX, `verifyDocumentSignature` kiểm magic bytes) và `audioUploadSingle` cho ghi âm (P4-21, lọc mimetype; magic bytes kiểm ở TranscriptionService).",
     "src/middlewares/validate.middleware.ts": "`validate(schema)`: validate body/query/params bằng zod.",
     "src/models/ai-settings.model.ts": "Bảng cấu hình AI dùng chung: trạng thái \"cầu dao\" (circuit breaker) theo từng loại thao tác AI để tạm ngắt khi AI lỗi liên tục.",
+    "src/models/audit-log.model.ts": "Bảng nhật ký kiểm toán: ai làm hành động gì, lên tài nguyên nào, kết quả ra sao.",
     "src/models/candidate-profile.model.ts": "Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache theo sourceHash.",
     "src/models/fit-assessment.model.ts": "Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD.",
     "src/models/fit-policy.model.ts": "Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).",
@@ -9192,6 +9496,7 @@
     "src/repositories/system-prompt.repository.ts": "Version hoá system prompt: draft, publish, archive bản publish cũ, rollback, next version.",
     "src/repositories/technology.repository.ts": "Đọc/ghi MongoDB cho công nghệ (React, Node.js, ...) (cài đặt của interface tương ứng trong repositories/interfaces/).",
     "src/repositories/user.repository.ts": "User: truy vấn danh sách admin (lọc/phân trang).",
+    "src/routes/admin-avatar-server.route.ts": "Khai báo API admin bật/tắt máy GPU L4 người phỏng vấn ảo (/api/v1/admin/avatar-server, AVATAR-1). Các endpoint: GET / (trạng thái) · POST /start · POST /stop",
     "src/routes/admin-fit-policy.route.ts": "Khai báo API admin bộ trọng số Fit (/api/v1/admin/fit-policy). Các endpoint: GET / · GET /:id · POST / · PATCH /:id · POST /:id/publish",
     "src/routes/admin-interview-blueprint.route.ts": "Khai báo API admin blueprint phỏng vấn (/api/v1/admin/blueprints). Các endpoint: GET / · GET /:id · POST / · PUT /:id · POST /:id/publish · POST /:id/archive",
     "src/routes/admin-metrics.route.ts": "Khai báo API admin số liệu thống kê (/api/v1/admin). Các endpoint: GET /metrics",
@@ -9224,8 +9529,10 @@
     "src/services/ai/cv-rewrite-prompt.ts": "Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder].",
     "src/services/ai/extraction-prompt.ts": "Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms).",
     "src/services/ai/interview-clarify-prompt.ts": "Prompt trả lời khi ứng viên HỎI LẠI về câu hỏi phỏng vấn (CLARIFY-1): AI vừa phân loại tin nhắn (hỏi lại / xin đáp án / thật ra là câu trả lời) vừa viết lời làm rõ ngắn, không đưa đáp án.",
+    "src/services/ai/interview-closing-prompt.ts": "Prompt cho người phỏng vấn trả lời câu hỏi của ứng viên ở câu kết (CLOSE-1): chỉ dựa vào thông tin có trong JD, không bịa thông tin công ty, không nhận xét kết quả buổi phỏng vấn.",
     "src/services/ai/interview-personalize-prompt.ts": "Prompt cá nhân hoá câu hỏi theo JD+CV.",
     "src/services/ai/interview-probe-prompt.ts": "Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên).",
+    "src/services/ai/interview-relevance-prompt.ts": "Prompt hỏi AI câu trả lời của ứng viên có đúng chủ đề câu hỏi không (REDIRECT-1): chỉ phân loại ON_TOPIC / PARTIAL / OFF_TOPIC, không chấm điểm, không viết lời nào cho ứng viên.",
     "src/services/ai/job-security.ts": "Chuẩn hoá/validate payload job (operationJobData, schedulerJobData: chỉ nhận { operationId }), resolveGenerationSetup.",
     "src/services/ai/output-validation.ts": "Schema zod kiểm tra dữ liệu AI trả về (câu hỏi, chấm điểm) có đúng định dạng không trước khi dùng.",
     "src/services/ai/prompt-security.ts": "Bảo vệ prompt: delimiter, NFKC, redact PII; dựng prompt sinh câu hỏi/chấm điểm; các hàm `generateSafely`, `evaluateSafely`…; hằng `PROMPT_VERSION`.",
@@ -9251,16 +9558,20 @@
     "src/services/avatar/AvatarService.ts": "Người phỏng vấn ảo cho phiên hội thoại: mở/đóng kết nối video (chuyển SDP sang máy dựng hình), đọc CÂU HIỆN TẠI của phiên (lời dẫn + câu hỏi → Cloud TTS → LiveTalking), ngắt lời, gật đầu, báo trạng thái để client chọn video thật hay chế độ dự phòng. Không đổi trạng thái phiên, không chấm điểm.",
     "src/services/avatar/providers/LiveTalkingAvatarRenderer.ts": "Gọi máy dựng hình trên VM GPU qua API kiểu LiveTalking (Ditto mặc định từ 07/12/2026, hoặc LiveTalking + MuseTalk; cùng API): /offer, /humanaudio, /interrupt_talk, /nod (chỉ Ditto), /is_speaking, /close_session, /api/admin/sessions; header X-Avatar-Token, timeout AVATAR_TIMEOUT_MS.",
     "src/services/avatar/tts/GoogleCloudTextToSpeechProvider.ts": "Đọc câu hỏi thành giọng nói bằng Google Cloud Text-to-Speech (REST `text:synthesize`, LINEAR16 16 kHz). Xác thực bằng service account (AVATAR_TTS_KEY_FILE, không có thì VERTEX_KEY_FILE, không có nữa thì ADC của gcloud); tính tiền vào project GCP (credit), giọng theo AVATAR_TTS_VOICE_VI/EN.",
+    "src/services/avatar/vm/AvatarVmService.ts": "Admin bật/tắt máy GPU L4 người phỏng vấn ảo ngay trên giao diện web (AVATAR-1), không cần vào Google Cloud Console: xem trạng thái VM + Ditto, Bật = start VM cố định, Tắt = stop VM (giữ đĩa + IP tĩnh). Ghi audit.",
+    "src/services/avatar/vm/GoogleComputeAvatarVmGateway.ts": "Gọi Google Compute Engine API (thư viện @google-cloud/compute) bằng service account riêng (AVATAR_GCP_KEY_FILE) để xem / bật (start) / tắt (stop) máy GPU người phỏng vấn ảo cố định. Không chứa logic nghiệp vụ (chặn bấm trùng, gộp trạng thái...): phần đó ở AvatarVmService.",
     "src/services/catalog/LevelService.ts": "Service nghiệp vụ level (getAllLevels, getLevelById, createLevel, updateLevel, deleteLevel).",
     "src/services/catalog/RoleService.ts": "Service nghiệp vụ role (getAllRoles, getRoleById, createRole, updateRole, deleteRole).",
     "src/services/catalog/TechnologyService.ts": "Service nghiệp vụ technology (getAllTechnologies, getTechnologyById, createTechnology, updateTechnology, deleteTechnology).",
     "src/services/conversation/AnswerAssessor.ts": "Đánh giá cục bộ độ phủ ý chính của câu trả lời (0 token, không phải điểm chính thức).",
     "src/services/conversation/clarification-detector.ts": "Đoán tin nhắn của ứng viên ở một lượt là CÂU TRẢ LỜI, CÂU HỎI LẠI về câu hỏi (xin làm rõ) hay XIN ĐÁP ÁN / GỢI Ý (0 token, chỉ so mẫu chữ), để ConversationService quyết định có gọi AI làm rõ hay không.",
     "src/services/conversation/clarification-responder.ts": "Trả lời khi ứng viên hỏi lại về câu hỏi (CLARIFY-1): giới hạn số lần, từ chối xin đáp án bằng câu mẫu, gọi AI làm rõ (có circuit + timeout), hậu kiểm 0 token chặn lời làm rõ lộ ý chính / xác nhận đúng sai.",
+    "src/services/conversation/closing-responder.ts": "Lượt câu kết (CLOSE-1): ứng viên hỏi lại nhà tuyển dụng → người phỏng vấn trả lời dựa trên JD (AI, có hậu kiểm chống bịa) rồi chào kết bằng câu mẫu; không hỏi gì → chỉ chào kết (0 token).",
     "src/services/conversation/conversation-builder.ts": "Chuyển SelectedQuestion thành document InterviewQuestion/bản nháp (toQuestionDoc, draftOf, questionFromDraft) và dựng ConversationState ban đầu (buildInitialConversation).",
     "src/services/conversation/conversation-summary.ts": "summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ plan/draft/expectedKeyPoints).",
     "src/services/conversation/ConversationService.ts": "`answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox.",
     "src/services/conversation/interviewer-lines.ts": "Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng.",
+    "src/services/conversation/off-topic-redirect.ts": "Kéo ứng viên về đúng câu hỏi khi câu trả lời lạc đề (REDIRECT-1): lọc 0 token, AI xác nhận lạc đề, rồi người phỏng vấn nhắc lại câu hỏi bằng câu mẫu; câu hỏi giữ nguyên, mỗi câu tối đa một lần.",
     "src/services/conversation/TurnDecider.ts": "Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06).",
     "src/services/discovery/DemonstratedSkillDetector.ts": "Phân loại kỹ năng CONFIRMED/INFLATED/HIDDEN từ câu trả lời (0 token).",
     "src/services/discovery/skill-evidence.ts": "Quy tắc thuần (0 token) biến kết quả DemonstratedSkillDetector + chất lượng câu trả lời thành tín hiệu kỹ năng CONFIRMED / INFLATED / HIDDEN của một lượt, và gộp vào tín hiệu cả phiên (F-03).",
@@ -9305,7 +9616,7 @@
     "src/services/selection/CvGroundedQuestionBuilder.ts": "Sinh câu hỏi từ projects/experiences trong CV, 0 token (fallback khi AI lỗi).",
     "src/services/selection/focus-topic.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): lấy câu hỏi trong kho thuộc kỹ năng được chọn (`setupData.focusSkillIds`), không đủ câu thì nới về bộ lọc thường (role / level / công nghệ) để phiên vẫn đủ 5 chủ đề.",
     "src/services/selection/InterviewPlanBuilder.ts": "Kế hoạch 5 giai đoạn khi có JD+CV: OPENING → CV_DEEP_DIVE → JD_TECHNICAL ×2 → SCENARIO (hàm thuần).",
-    "src/services/selection/InterviewSetupSuggestionService.ts": "Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước 4 setup.",
+    "src/services/selection/InterviewSetupSuggestionService.ts": "Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước chọn chế độ của setup; công nghệ JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2).",
     "src/services/selection/JdCvSessionSelector.ts": "Chọn câu hỏi cho phiên có JD + CV: lập kế hoạch theo giai đoạn (mở đầu → dự án CV → kỹ thuật JD → tình huống); câu kỹ thuật lấy từ ngân hàng lọc theo kỹ năng JD; câu mở đầu/dự án/tình huống do AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token).",
     "src/services/selection/QuestionSelectionService.ts": "Điểm vào chọn câu hỏi cho một phiên phỏng vấn. selectForSession: luồng thủ công lọc ngân hàng theo role/level/tech + blueprint với các tầng dự phòng (nới độ khó → câu từ CV → level lân cận → AI draft → cảnh báo); phiên có JD+CV giao cho JdCvSessionSelector. Phiên hội thoại chọn câu từng lượt qua pickAdaptiveBankQuestion (AdaptiveQuestionPicker). Đọc dữ liệu qua SelectionDataLoader.",
     "src/services/selection/SelectionDataLoader.ts": "Đọc dữ liệu đầu vào cho việc chọn câu hỏi: ngữ cảnh JD/CV/Fit (kỹ năng JD, kỹ năng CV, lỗ hổng), tên kỹ năng, mức phạt câu đã hỏi gần đây, cấp độ lân cận, độ khó theo cấp độ, câu hỏi nối tiếp của câu trong kho. Chỉ đọc DB, không quyết định chọn câu nào.",
