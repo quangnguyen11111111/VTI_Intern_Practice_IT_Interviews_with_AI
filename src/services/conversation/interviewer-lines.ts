@@ -32,9 +32,11 @@ const NEUTRAL_ACKS: Line[] = [
 const ACKS: Record<AnswerQuality, Line[]> = {
   STRONG: NEUTRAL_ACKS,
   OK: NEUTRAL_ACKS,
+  // LEAD-1 (14/12/2026): bo "minh chuyen sang chu de khac" vi loi gioi thieu chu de ngay sau da noi chuyen chu de
+  // (bi lap), va truoc cau ket thi "chu de khac" la sai. Loi xac nhan chi xac nhan, viec chuyen chu de do PHASE_INTROS noi.
   WEAK: [
-    { en: "That's fine, let's move on to another topic.", vi: 'Không sao, mình chuyển sang chủ đề khác nhé.' },
-    { en: "Okay, let's continue with the next part.", vi: 'Được rồi, mình sang phần tiếp theo.' },
+    { en: "That's alright, thank you.", vi: 'Không sao, cảm ơn bạn.' },
+    { en: 'Okay, noted.', vi: 'Được rồi, mình ghi nhận.' },
   ],
   SKIPPED: [
     { en: "No problem, let's skip that one.", vi: 'Không sao, mình bỏ qua câu này nhé.' },
@@ -57,9 +59,16 @@ const PHASE_INTROS: Record<string, Line[]> = {
     { en: 'Next, a technical question.', vi: 'Tiếp theo là một câu hỏi kỹ thuật.' },
     { en: "Let's move on to another technical topic.", vi: 'Mình chuyển sang một chủ đề kỹ thuật khác nhé.' },
   ],
-  CLOSING: [
-    { en: 'Thank you for your time answering my questions.', vi: 'Cảm ơn bạn đã dành thời gian trả lời các câu hỏi của mình.' },
-  ],
+};
+
+// LEAD-1: truoc cau ket chi xac nhan ngan; cau ket (CLOSING_TEMPLATE) tu noi "Phan cua minh den day la het".
+// Truoc day: "Khong sao, minh chuyen sang chu de khac nhe. Cam on ban da danh thoi gian..." roi moi "Phan cua minh
+// den day la het" -> vua noi chuyen chu de vua ket thuc, cam on truoc khi bao ket thuc.
+const CLOSING_ACKS: Record<AnswerQuality, Line[]> = {
+  STRONG: [{ en: 'Thank you.', vi: 'Cảm ơn bạn.' }],
+  OK: [{ en: 'Thank you.', vi: 'Cảm ơn bạn.' }],
+  WEAK: [{ en: "That's alright, thank you.", vi: 'Không sao, cảm ơn bạn.' }],
+  SKIPPED: [{ en: "No problem, let's skip that one.", vi: 'Không sao, mình bỏ qua câu này nhé.' }],
 };
 
 const DIFFICULTY_HINT = {
@@ -70,21 +79,24 @@ const DIFFICULTY_HINT = {
 // F-06 (30/11/2026): loi dan theo NGUON cau noi tiep, de khong noi sai su that. Truoc day moi cau noi tiep (ca cau co
 // dinh trong kho) deu co the duoc dan bang "Minh hoi them ve diem ban vua neu", trong khi chi AI probe moi doc cau tra loi.
 // Khong khen / che (F-08): loi dan dao sau khong noi "ban tra loi tot".
+// LEAD-1 (14/12/2026): bo cau dan cung ("Minh muon hoi ky hon mot phan trong cau tra loi cua ban", "Minh hoi them mot
+// cau trong chu de nay") va cau dan dang CAU HOI cua TEMPLATE ("Ban co the noi ro hon mot chut khong?" roi lai hoi
+// tiep mot cau nua = hai cau hoi lien nhau). Loi dan khong ket thuc bang dau hoi; cau hoi that nam o noi dung cau.
 const FOLLOW_UP_LEADS: Record<'AI' | 'BANK_GAP' | 'BANK_DEEPEN' | 'TEMPLATE', Line[]> = {
   AI: [
     { en: 'Let me follow up on what you just said.', vi: 'Mình hỏi thêm về điểm bạn vừa nêu nhé.' },
-    { en: "I'd like to dig into part of your answer.", vi: 'Mình muốn hỏi kỹ hơn một phần trong câu trả lời của bạn.' },
+    { en: 'About what you just described, I would like to go a bit deeper.', vi: 'Về phần bạn vừa kể, mình muốn hỏi sâu thêm một chút.' },
   ],
   BANK_GAP: [
-    { en: "Let me ask about another aspect of this topic.", vi: 'Mình hỏi thêm một khía cạnh khác của chủ đề này nhé.' },
-    { en: 'One more question on this topic.', vi: 'Mình hỏi thêm một câu trong chủ đề này.' },
+    { en: "Staying on this topic, let's look at another aspect.", vi: 'Vẫn ở chủ đề này, mình hỏi thêm một khía cạnh khác nhé.' },
+    { en: 'Still on this topic, one more question.', vi: 'Cũng trong chủ đề này, mình hỏi thêm một câu nhé.' },
   ],
   BANK_DEEPEN: [
     { en: "Let's go one step further on this topic.", vi: 'Mình đi sâu thêm một bước ở chủ đề này nhé.' },
-    { en: 'A harder question on the same topic.', vi: 'Một câu khó hơn trong cùng chủ đề.' },
+    { en: "Let's try a harder question on the same topic.", vi: 'Mình thử một câu khó hơn trong cùng chủ đề nhé.' },
   ],
   TEMPLATE: [
-    { en: 'Could you elaborate a little more?', vi: 'Bạn có thể nói rõ hơn một chút không?' },
+    { en: 'I would like to hear a bit more detail.', vi: 'Mình muốn nghe cụ thể hơn một chút.' },
   ],
 };
 
@@ -133,7 +145,8 @@ export function greetingLead(): Line {
   return GREETING;
 }
 
-// Loi dan truoc mot cau chinh moi (hoac cau ket): xac nhan cau truoc + gioi thieu chu de + goi y do kho.
+// Loi dan truoc mot cau chinh moi: xac nhan cau truoc + gioi thieu chu de + goi y do kho.
+// Truoc cau ket: chi xac nhan ngan (CLOSING_ACKS), cau ket tu bao het phan hoi.
 // difficultyDelta: huong doi do kho THAT (F-07: caller chi truyen khac 0 khi cau ke tiep thuc su kho / de hon cau truoc).
 export function transitionLead(params: {
   previousQuality: AnswerQuality;
@@ -141,12 +154,13 @@ export function transitionLead(params: {
   difficultyDelta: number;
   seed: number;
 }): Line {
-  const ack = pick(ACKS[params.previousQuality], params.seed);
   const key = phaseKey(params.nextPhase);
+  if (key === 'CLOSING') return pick(CLOSING_ACKS[params.previousQuality], params.seed);
+  const ack = pick(ACKS[params.previousQuality], params.seed);
   const intros = PHASE_INTROS[key] ?? PHASE_INTROS.TECHNICAL;
   const intro = key === 'OPENING' ? null : pick(intros, params.seed);
   const hint =
-    key === 'CLOSING' ? null : params.difficultyDelta > 0 ? DIFFICULTY_HINT.UP : params.difficultyDelta < 0 ? DIFFICULTY_HINT.DOWN : null;
+    params.difficultyDelta > 0 ? DIFFICULTY_HINT.UP : params.difficultyDelta < 0 ? DIFFICULTY_HINT.DOWN : null;
   return join(ack, intro, hint);
 }
 

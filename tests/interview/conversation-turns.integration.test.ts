@@ -230,7 +230,7 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(turn.nextQuestion?.content.en).toContain('Scripted probe');
     expect(FOLLOW_UPS.map((f) => f.text.en)).not.toContain(turn.nextQuestion?.content.en);
     expect(services.aiProvider.probeCalls).toBe(1);
-    expect(['Mình hỏi thêm về điểm bạn vừa nêu nhé.', 'Mình muốn hỏi kỹ hơn một phần trong câu trả lời của bạn.']).toContain(
+    expect(['Mình hỏi thêm về điểm bạn vừa nêu nhé.', 'Về phần bạn vừa kể, mình muốn hỏi sâu thêm một chút.']).toContain(
       turn.nextQuestion?.interviewerLead?.vi
     );
 
@@ -373,7 +373,7 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(turn.action).toBe('FOLLOW_UP');
     expect(services.aiProvider.probeCalls).toBe(1);
     expect(turn.nextQuestion?.content.en).toBe(TAGGED[0].text.en);
-    expect(['Mình hỏi thêm một khía cạnh khác của chủ đề này nhé.', 'Mình hỏi thêm một câu trong chủ đề này.']).toContain(
+    expect(['Vẫn ở chủ đề này, mình hỏi thêm một khía cạnh khác nhé.', 'Cũng trong chủ đề này, mình hỏi thêm một câu nhé.']).toContain(
       turn.nextQuestion?.interviewerLead?.vi
     );
     const gapQuestion = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
@@ -391,7 +391,7 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     });
     expect(turn.action).toBe('FOLLOW_UP');
     expect(turn.nextQuestion?.content.en).toBe(TAGGED[1].text.en);
-    expect(['Mình đi sâu thêm một bước ở chủ đề này nhé.', 'Một câu khó hơn trong cùng chủ đề.']).toContain(turn.nextQuestion?.interviewerLead?.vi);
+    expect(['Mình đi sâu thêm một bước ở chủ đề này nhé.', 'Mình thử một câu khó hơn trong cùng chủ đề nhé.']).toContain(turn.nextQuestion?.interviewerLead?.vi);
     expect(services.aiProvider.probeCalls).toBe(1); // dao sau dung cau kho, khong goi AI
     const deepQuestion = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
     expect(deepQuestion!.expectedKeyPoints ?? []).toHaveLength(0);

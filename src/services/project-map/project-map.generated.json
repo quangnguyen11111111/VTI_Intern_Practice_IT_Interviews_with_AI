@@ -4084,7 +4084,7 @@
                               ],
                               "does": "Câu nói của \"người phỏng vấn\" trước câu hỏi mới: ghi nhận trung tính câu trước, giới thiệu chủ đề tiếp, báo khi câu khó hơn / dễ hơn.",
                               "how": [
-                                "Câu ghi nhận trung tính, không khen chê giữa buổi (F-08); chỉ câu trả lời yếu / bỏ qua có lời nhẹ nhàng \"Không sao, mình chuyển chủ đề khác\".",
+                                "Câu ghi nhận trung tính, không khen chê giữa buổi (F-08); câu trả lời yếu / bỏ qua có lời nhẹ nhàng \"Không sao…\". Việc chuyển chủ đề chỉ do lời giới thiệu chủ đề nói (không lặp); trước câu kết chỉ \"Cảm ơn bạn.\" rồi câu kết tự báo hết phần hỏi. Lời dẫn câu nối tiếp không bao giờ là một câu hỏi.",
                                 "Thêm câu giới thiệu theo giai đoạn kế (kỹ thuật, tình huống, câu kết…) và gợi ý độ khó nếu vừa đổi.",
                                 "Xoay vòng nhiều mẫu câu theo `seed` để đỡ lặp; có cả bản tiếng Anh và tiếng Việt."
                               ]

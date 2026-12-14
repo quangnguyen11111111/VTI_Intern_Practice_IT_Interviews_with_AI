@@ -193,6 +193,34 @@ describe('Loi thoai nguoi phong van', () => {
     }
   });
 
+  it('LEAD-1: truoc cau ket khong noi chuyen chu de, khong lap cam on', () => {
+    for (let seed = 0; seed < 4; seed += 1) {
+      for (const quality of ['STRONG', 'OK', 'WEAK', 'SKIPPED'] as const) {
+        const lead = transitionLead({ previousQuality: quality, nextPhase: 'CLOSING', difficultyDelta: 1, seed });
+        expect(lead.vi).not.toMatch(/chủ đề|chuyển sang|độ khó/);
+        expect(lead.en).not.toMatch(/topic|move on|difficulty/i);
+        expect((lead.vi.match(/Cảm ơn/g) ?? []).length).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('LEAD-1: xac nhan cau yeu khong noi chuyen chu de (loi gioi thieu da noi)', () => {
+    for (let seed = 0; seed < 4; seed += 1) {
+      const lead = transitionLead({ previousQuality: 'WEAK', nextPhase: 'JD_TECHNICAL', difficultyDelta: 0, seed });
+      expect((lead.vi.match(/chuyển/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('LEAD-1: loi dan cau noi tiep khong phai la mot cau hoi', () => {
+    for (let seed = 0; seed < 4; seed += 1) {
+      for (const [source, intent] of [['AI', 'GAP'], ['BANK', 'GAP'], ['BANK', 'DEEPEN'], ['TEMPLATE', 'GAP']] as const) {
+        const lead = followUpLead(source, intent, seed);
+        expect(lead.vi.trim().endsWith('?')).toBe(false);
+        expect(lead.en.trim().endsWith('?')).toBe(false);
+      }
+    }
+  });
+
   it('F-07: chi noi doi do kho khi do kho that cua cau ke tiep doi cung chieu', () => {
     expect(realDifficultyChange(1, 2, 3)).toBe(1);
     expect(realDifficultyChange(1, 2, 2)).toBe(0); // do lech quay -1 -> 0, cau ke tiep van d2
