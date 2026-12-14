@@ -188,7 +188,21 @@ const extractArrayData = (json: any, key: string): BaseEntity[] => {
 };
 
 // Phien hoi thoai: ket qua mot luot tra loi (POST interviews/:id/turns).
-export type TurnAction = 'FOLLOW_UP' | 'NEXT' | 'CLOSING' | 'FINISH';
+// CLARIFY (CLARIFY-1): ung vien hoi lai ve cau hoi, nguoi phong van lam ro; cau hien tai giu nguyen.
+export type TurnAction = 'FOLLOW_UP' | 'NEXT' | 'CLOSING' | 'FINISH' | 'CLARIFY';
+
+export interface ClarificationView {
+  ask: string;
+  reply: { en: string; vi: string };
+  // CLARIFIED = da lam ro, DECLINED = xin dap an / goi y nen tu choi, LIMIT = het luot hoi lai.
+  outcome: 'CLARIFIED' | 'DECLINED' | 'LIMIT';
+  // AUTO = server tu nhan ra (co the nhan nham -> "Gui lai nhu cau tra loi"); EXPLICIT = bam nut "Hoi lai".
+  trigger: 'AUTO' | 'EXPLICIT';
+  at: string;
+}
+
+// AUTO = server tu nhan ra cau hoi lai; ANSWER = chac chan la cau tra loi; CLARIFY = bam nut "Hoi lai".
+export type TurnIntent = 'AUTO' | 'ANSWER' | 'CLARIFY';
 
 export interface ConversationSummary {
   stage: 'MAIN' | 'CLOSING' | 'DONE';
@@ -197,6 +211,9 @@ export interface ConversationSummary {
   mainTotal: number;
   followUpsUsed: number;
   followUpsMax: number;
+  clarificationsUsed?: number;
+  clarificationsMax?: number;
+  clarificationsPerQuestion?: number;
 }
 
 export interface TurnResponse {
@@ -206,6 +223,7 @@ export interface TurnResponse {
   version: number;
   conversation: ConversationSummary | null;
   nextQuestion: any | null;
+  clarification?: ClarificationView | null;
 }
 
 export interface TurnAnswerInput {
@@ -215,6 +233,7 @@ export interface TurnAnswerInput {
   skipped?: boolean;
   // P4-21: cach nhap cau tra loi.
   inputMode?: AnswerInputMode;
+  intent?: TurnIntent;
 }
 
 export type AnswerInputMode = 'TEXT' | 'VOICE' | 'MIXED';
@@ -563,12 +582,15 @@ export const interviewApi = {
     if (input.skipped) body.skipped = true;
     else body.candidateAnswer = input.candidateAnswer ?? '';
     if (input.inputMode) body.inputMode = input.inputMode;
+    if (input.intent && input.intent !== 'AUTO') body.intent = input.intent;
     return request<TurnResponse>(
       `interviews/${sessionId}/turns`,
       {
         method: 'POST',
         headers: {
-          'Idempotency-Key': operationKey(sessionId, `turn:${input.questionId}`),
+          // CLARIFY-1: mot cau co the gui nhieu lan (hoi lai roi moi tra loi) -> khoa theo (cau, version); gui lai cung
+          // version (mat mang) van dung lai khoa cu nen khong tao luot trung.
+          'Idempotency-Key': operationKey(sessionId, `turn:${input.questionId}:${input.expectedVersion}`),
         },
         body: JSON.stringify(body),
       }

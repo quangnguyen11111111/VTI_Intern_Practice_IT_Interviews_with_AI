@@ -31,7 +31,7 @@ async function collectOutboxRows(): Promise<TokenBaselineRow[]> {
       operationId: operation._id,
       status: 'SUCCEEDED',
     }).sort({ attempt: -1 }).lean();
-    if (!attempt?.usage || operation.action === 'ANSWER_TURN' || operation.action === 'ABANDON_SESSION') continue;
+    if (!attempt?.usage || operation.action === 'ANSWER_TURN' || operation.action === 'CLARIFY_TURN' || operation.action === 'ABANDON_SESSION') continue;
     rows.push({
       sessionId: operation.targetId.toString(),
       flow: 'OUTBOX',

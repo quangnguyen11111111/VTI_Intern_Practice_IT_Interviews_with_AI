@@ -22,6 +22,7 @@
 | [`evaluation-prompt-v5-draft.ts`](evaluation-prompt-v5-draft.ts) | **Bản nháp, chưa bật** (F-09): prompt chấm điểm SEC03-v5 (ý chính phải được giải thích, liệt kê thuật ngữ tối đa 2 điểm, phát biểu sai mất ý, mức neo cho câu thiếu / sai). Chỉ `scripts/scoring-eval.ts --prompt v5-draft` dùng. |
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
 | [`interview-personalize-prompt.ts`](interview-personalize-prompt.ts) | Prompt cá nhân hoá câu hỏi theo JD+CV. |
+| [`interview-clarify-prompt.ts`](interview-clarify-prompt.ts) | Prompt trả lời khi ứng viên hỏi lại về câu hỏi (CLARIFY-1): phân loại tin nhắn + lời làm rõ ngắn, không đưa đáp án (`ICLARIFY-v1`). |
 | [`interview-probe-prompt.ts`](interview-probe-prompt.ts) | Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên). |
 | [`job-security.ts`](job-security.ts) | Chuẩn hoá/validate payload job (operationJobData, interviewJobData, resolveGenerationSetup). |
 | [`output-validation.ts`](output-validation.ts) | Schema zod kiểm tra dữ liệu AI trả về (câu hỏi, chấm điểm) có đúng định dạng không trước khi dùng. |

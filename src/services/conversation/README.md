@@ -13,4 +13,6 @@
 | [`conversation-summary.ts`](conversation-summary.ts) | summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ plan/draft/expectedKeyPoints). |
 | [`ConversationService.ts`](ConversationService.ts) | `answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (AI probe ≤ 2 ưu tiên ở câu kỹ thuật / câu kho nhắm ý còn thiếu / câu kho đào sâu khi trả lời tốt / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox. |
 | [`interviewer-lines.ts`](interviewer-lines.ts) | Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng. |
+| [`clarification-detector.ts`](clarification-detector.ts) | CLARIFY-1: đoán tin nhắn là câu trả lời / câu hỏi lại / xin đáp án bằng mẫu chữ (0 token). |
+| [`clarification-responder.ts`](clarification-responder.ts) | CLARIFY-1: trả lời khi ứng viên hỏi lại: giới hạn lượt, từ chối xin đáp án bằng câu mẫu, gọi AI làm rõ, hậu kiểm chống lộ ý chính. |
 | [`TurnDecider.ts`](TurnDecider.ts) | Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06). |

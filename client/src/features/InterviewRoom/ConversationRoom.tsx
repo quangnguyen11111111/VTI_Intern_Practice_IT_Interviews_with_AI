@@ -11,9 +11,13 @@
  * mới người phỏng vấn ảo đọc (POST /avatar/speak), không được thì giọng trình duyệt. Lượt trả lời / chấm điểm KHÔNG đổi.
  * CALL-1 C5 (phòng gọi, mic tự động): voice/useVad (một VAD cho cả buổi) → AnswerComposer/voice/useTurnTaking: ngừng nói
  * ≥ 1,5 s → /transcribe → chữ vào ô trả lời → đếm ngược 3 s → gửi lượt như bấm nút; nói chen khi người phỏng vấn đọc → ngắt lời.
+ * CLARIFY-1 (hỏi lại về câu hỏi): nút "Hỏi lại người phỏng vấn" gửi lượt với intent CLARIFY; gửi bình thường thì server tự
+ * nhận ra câu hỏi lại (kể cả lời nói). Server trả action CLARIFY + chính câu đang hỏi (kèm `clarifications`) → hiện cặp
+ * hỏi lại / lời làm rõ dưới câu hỏi, đọc lời làm rõ, ô trả lời làm mới, đồng hồ tính lại từ lần làm rõ cuối. Server đoán
+ * nhầm (trigger AUTO) → nút "Gửi lại như câu trả lời" gửi đúng nội dung đó với intent ANSWER.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { interviewApi, type AnswerInputMode } from '../../services/api/interviewApi';
+import { interviewApi, type AnswerInputMode, type ClarificationView, type TurnIntent } from '../../services/api/interviewApi';
 import type { InterviewSession, Question } from './types';
 import { canRecord, canSpeak, voiceFeatureEnabled } from './voice/voiceSupport';
 import { useVoicePrefs } from './voice/useVoicePrefs';
@@ -156,6 +160,52 @@ const CandidateBubble: React.FC<{ answer: string | undefined; lang: Lang }> = ({
   </div>
 );
 
+// CLARIFY-1: mot lan ung vien hoi lai + loi lam ro cua nguoi phong van (nam duoi cau hoi tuong ung).
+const ClarificationExchange: React.FC<{
+  item: ClarificationView;
+  lang: Lang;
+  // Chi lan hoi lai cuoi cung cua cau dang hoi, do server tu nhan ra (AUTO): cho gui lai nhu cau tra loi.
+  onSendAsAnswer?: () => void;
+  disabled?: boolean;
+}> = ({ item, lang, onSendAsAnswer, disabled }) => (
+  <>
+    <div className="flex justify-end" data-testid="clarification-ask">
+      <div className="max-w-[85%] bg-primary-500/15 text-fg rounded-2xl rounded-tr-sm px-4 py-3 border border-primary-400/30">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-primary-700 mb-1">
+          {lang === 'vi' ? 'Bạn hỏi lại' : 'You asked'}
+        </p>
+        <p className="whitespace-pre-line leading-relaxed">{item.ask}</p>
+        {onSendAsAnswer && (
+          <button
+            type="button"
+            data-testid="send-as-answer"
+            disabled={disabled}
+            onClick={onSendAsAnswer}
+            className="mt-2 text-xs font-semibold text-primary-700 hover:underline disabled:opacity-50"
+          >
+            {lang === 'vi' ? 'Đây là câu trả lời của tôi, gửi như câu trả lời' : 'This was my answer, send it as an answer'}
+          </button>
+        )}
+      </div>
+    </div>
+    <div className="flex gap-3 items-start pl-6" data-testid="clarification-reply">
+      <div className="w-9 h-9 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center text-xs font-bold">PV</div>
+      <div className="max-w-[85%] bg-surface border border-line rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle mb-1">
+          {item.outcome === 'DECLINED'
+            ? lang === 'vi'
+              ? 'Không gợi ý đáp án'
+              : 'No hints'
+            : lang === 'vi'
+              ? 'Làm rõ câu hỏi'
+              : 'Clarification'}
+        </p>
+        <p className="text-fg leading-relaxed whitespace-pre-line">{item.reply[lang]}</p>
+      </div>
+    </div>
+  </>
+);
+
 interface ComposerProps {
   sessionId: string;
   questionId: string;
@@ -164,7 +214,9 @@ interface ComposerProps {
   pending: boolean;
   expired: boolean;
   error: string | null;
-  onSend: (text: string, skipped: boolean, inputMode: AnswerInputMode) => void;
+  onSend: (text: string, skipped: boolean, inputMode: AnswerInputMode, intent?: TurnIntent) => void;
+  // CLARIFY-1: con duoc hoi lai cau nay khong (het luot thi an nut, server van tra loi bang cau mau neu tu nhan ra).
+  canClarify: boolean;
   voice: ComposerVoiceProps;
   // CALL-1 C5: chi co o phong goi (thay phien noi tu dong).
   turn?: ComposerTurnProps;
@@ -210,6 +262,7 @@ const AnswerComposer: React.FC<ComposerProps> = ({
   expired,
   error,
   onSend,
+  canClarify,
   voice,
   turn,
 }) => {
@@ -305,7 +358,8 @@ const AnswerComposer: React.FC<ComposerProps> = ({
     if (voiceAnswer.phase !== 'idle' || turnTaking.busy) return;
     autoSentRef.current = true;
     const text = draft.trim();
-    onSend(text, text.length === 0, inputMode());
+    // Het gio: chac chan la cau tra loi (khong de server hieu thanh cau hoi lai).
+    onSend(text, text.length === 0, inputMode(), 'ANSWER');
   }, [expired, pending, draft, onSend, voiceAnswer, turnTaking.busy]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -366,8 +420,8 @@ const AnswerComposer: React.FC<ComposerProps> = ({
               ? 'Bạn có thể đặt câu hỏi cho nhà tuyển dụng (không tính điểm)...'
               : 'Ask the interviewer anything (not scored)...'
             : lang === 'vi'
-              ? 'Trả lời như khi phỏng vấn thật: gõ hoặc bấm "Nói câu trả lời"...'
-              : 'Answer as you would in a real interview: type or press "Speak"...'
+              ? 'Trả lời như khi phỏng vấn thật: gõ hoặc bấm "Nói câu trả lời". Câu hỏi chưa rõ? Gõ điều bạn muốn hỏi rồi bấm "Hỏi lại người phỏng vấn"...'
+              : 'Answer as you would in a real interview: type or press "Speak". Question unclear? Type what you want to ask and press "Ask the interviewer"...'
         }
         className="w-full bg-surface-2 border border-line rounded-2xl p-4 text-fg-soft resize-none focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 disabled:opacity-60"
       />
@@ -400,7 +454,23 @@ const AnswerComposer: React.FC<ComposerProps> = ({
             Ctrl + Enter {lang === 'vi' ? 'để gửi' : 'to send'}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {!isClosing && canClarify && (
+            <button
+              type="button"
+              data-testid="clarify-button"
+              title={
+                lang === 'vi'
+                  ? 'Gửi nội dung trong ô như một câu hỏi cho người phỏng vấn (không tính là câu trả lời)'
+                  : 'Send the text as a question to the interviewer (not counted as an answer)'
+              }
+              onClick={() => onSend(draft.trim(), false, inputMode(), 'CLARIFY')}
+              disabled={pending || voiceBusy || draft.trim().length === 0}
+              className="px-4 py-2.5 rounded-xl font-semibold text-primary-700 bg-primary-500/10 hover:bg-primary-500/20 disabled:opacity-50"
+            >
+              {lang === 'vi' ? 'Hỏi lại người phỏng vấn' : 'Ask the interviewer'}
+            </button>
+          )}
           <button
             data-testid="skip-button"
             onClick={() => onSend('', true, 'TEXT')}
@@ -502,6 +572,19 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
     },
     [avatarLive, avatarSpeak, lang, speechReady, tts, textToRead]
   );
+  // CLARIFY-1: doc loi lam ro moi nhat (nguoi phong van ao: backend tu lay van ban theo questionId).
+  const speakClarification = useCallback(
+    (q: Question, item: ClarificationView) => {
+      if (avatarLive) {
+        void avatarSpeak(qid(q), lang, 'CLARIFICATION').then((ok) => {
+          if (!ok && speechReady) tts.speak(item.reply[lang]);
+        });
+      } else if (speechReady) {
+        tts.speak(item.reply[lang]);
+      }
+    },
+    [avatarLive, avatarSpeak, lang, speechReady, tts]
+  );
   const stopSpeaking = useCallback(() => {
     tts.stop();
     if (avatarSpeaking) avatarInterrupt();
@@ -552,10 +635,11 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
   }, [questions.length, pending]);
 
   const send = useCallback(
-    async (text: string, skipped: boolean, inputMode: AnswerInputMode = 'TEXT') => {
+    async (text: string, skipped: boolean, inputMode: AnswerInputMode = 'TEXT', intent: TurnIntent = 'AUTO') => {
       if (!current || pending) return;
       const questionId = qid(current);
       const isSkipped = skipped || text.length === 0;
+      if (intent === 'CLARIFY' && isSkipped) return;
       setPending(true);
       setError(null);
       stopSpeaking();
@@ -566,10 +650,25 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
           candidateAnswer: isSkipped ? undefined : text,
           skipped: isSkipped,
           inputMode,
+          // AUTO la mac dinh cua server: khong gui truong nay.
+          ...(intent !== 'AUTO' ? { intent } : {}),
         });
         sessionStorage.removeItem(draftKey(sessionId, questionId));
         if (result.replayed) {
           await onReload();
+          return;
+        }
+        // CLARIFY-1: nguoi phong van lam ro, cau hien tai giu nguyen (chua tra loi): cap nhat cau do, doc loi lam ro.
+        if (result.action === 'CLARIFY' && result.nextQuestion) {
+          const updated = result.nextQuestion as Question;
+          onSessionChange({
+            ...session,
+            status: result.status,
+            version: result.version,
+            conversation: result.conversation,
+            questions: questions.map((q) => (qid(q) === questionId ? { ...q, ...updated } : q)),
+          });
+          if (prefs.speakerOn && result.clarification) speakClarification(updated, result.clarification);
           return;
         }
         const answeredAt = new Date().toISOString();
@@ -606,7 +705,7 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
         setPending(false);
       }
     },
-    [current, pending, sessionId, session, questions, onSessionChange, onReload, stopSpeaking, lang]
+    [current, pending, sessionId, session, questions, onSessionChange, onReload, stopSpeaking, lang, prefs.speakerOn, speakClarification]
   );
 
   // Dong ho TUNG LUOT (P4-14): tinh tu luc cau hoi duoc dat ra (askedAt tu server).
@@ -616,7 +715,17 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const askedAtMs = current?.askedAt ? new Date(current.askedAt).getTime() : null;
+  // CLARIFY-1: hoi lai thi dong ho tinh lai tu lan lam ro cuoi (toi da 2 lan moi cau, server gioi han).
+  const lastClarification = current?.clarifications?.[current.clarifications.length - 1] ?? null;
+  const askedAtMs = lastClarification?.at
+    ? new Date(lastClarification.at).getTime()
+    : current?.askedAt
+      ? new Date(current.askedAt).getTime()
+      : null;
+  const clarifyUsedHere = (current?.clarifications ?? []).filter((c) => c.outcome !== 'LIMIT').length;
+  const canClarify =
+    clarifyUsedHere < (conversation?.clarificationsPerQuestion ?? 2) &&
+    (conversation?.clarificationsUsed ?? 0) < (conversation?.clarificationsMax ?? 6);
   const remaining = askedAtMs ? Math.max(0, Math.ceil((askedAtMs + secondsPerTurn * 1000 - now) / 1000)) : secondsPerTurn;
 
   const progressLabel =
@@ -659,6 +768,19 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
                 topicNumber={topicNumbers.get(id) ?? null}
                 onReplay={(speechReady || avatarLive) && id === currentId && !answered ? () => speakQuestion(question) : undefined}
               />
+              {(question.clarifications ?? []).map((item, index, all) => (
+                <ClarificationExchange
+                  key={`${id}-c${index}`}
+                  item={item}
+                  lang={lang}
+                  disabled={pending}
+                  onSendAsAnswer={
+                    !answered && id === currentId && index === all.length - 1 && item.trigger === 'AUTO'
+                      ? () => void send(item.ask, false, 'TEXT', 'ANSWER')
+                      : undefined
+                  }
+                />
+              ))}
               {answered && <CandidateBubble answer={question.candidateAnswer} lang={lang} />}
             </React.Fragment>
           );
@@ -674,7 +796,9 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
 
       {current && (
         <AnswerComposer
-          key={qid(current)}
+          // CLARIFY-1: sau moi lan hoi lai o nhap lam moi (noi dung vua gui la cau hoi, khong phai cau tra loi).
+          key={`${qid(current)}:${current.clarifications?.length ?? 0}`}
+          canClarify={canClarify}
           sessionId={sessionId}
           questionId={qid(current)}
           isClosing={current.kind === 'CLOSING'}
@@ -682,7 +806,7 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
           pending={pending}
           expired={!!askedAtMs && remaining === 0}
           error={error}
-          onSend={(text, skipped, inputMode) => void send(text, skipped, inputMode)}
+          onSend={(text, skipped, inputMode, intent) => void send(text, skipped, inputMode, intent)}
           voice={{
             micAvailable: recordSupported && !sttUnavailable,
             unsupported: !recordSupported,
@@ -844,7 +968,13 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
               stream={avatar.stream}
               speaking={interviewerSpeaking}
               candidateSpeaking={vad.userSpeaking}
-              caption={currentUnanswered ? textToRead(currentUnanswered) : null}
+              caption={
+                currentUnanswered
+                  ? lastClarification
+                    ? lastClarification.reply[lang]
+                    : textToRead(currentUnanswered)
+                  : null
+              }
               captionsOn={captionsOn}
               cameraOn={cameraOn}
               onToggleCaptions={() => setCaptionsOn((on) => !on)}

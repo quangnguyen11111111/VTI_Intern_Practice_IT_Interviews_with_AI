@@ -37,6 +37,7 @@ export class AvatarController {
       sessionId: req.params.id as string,
       questionId: req.body.questionId,
       language: req.body.language,
+      part: req.body.part,
     });
     res.status(200).json({ success: true, data });
   });

@@ -130,6 +130,7 @@ export interface SystemPromptContext {
 }
 
 // INTERVIEW_PROBE: mot cau hoi noi tiep ngan cho phien hoi thoai (output rat nho).
+// INTERVIEW_CLARIFY (CLARIFY-1): tra loi cau ung vien hoi lai ve cau hoi (lam ro, khong dua dap an; output rat nho).
 export type AiDocumentKind =
   | 'CV'
   | 'JD'
@@ -137,7 +138,8 @@ export type AiDocumentKind =
   | 'QUESTION_REVIEW'
   | 'CV_REWRITE'
   | 'INTERVIEW_PERSONALIZE'
-  | 'INTERVIEW_PROBE';
+  | 'INTERVIEW_PROBE'
+  | 'INTERVIEW_CLARIFY';
 
 export interface IAiProvider {
   generateQuestions(

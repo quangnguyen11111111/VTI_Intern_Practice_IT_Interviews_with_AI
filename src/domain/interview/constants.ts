@@ -13,6 +13,10 @@ export const MAX_FOLLOW_UPS = 3;
 export const MAX_AI_PROBES = 2;
 // So cau toi da duoc cham diem trong mot phien hoi thoai (cau chinh + cau noi tiep).
 export const GRADED_TURNS_MAX = MAIN_QUESTION_COUNT + MAX_FOLLOW_UPS;
+// CLARIFY-1 (14/12/2026): ung vien hoi lai / xin lam ro cau hoi. Moi lan hoi lai KHONG tinh la tra loi; gioi han de
+// khong bi dung de "moi" goi y bang cach hoi mai, va de giu chi phi AI. Qua gioi han -> cau mau 0 token.
+export const MAX_CLARIFICATIONS_PER_QUESTION = 2;
+export const MAX_CLARIFICATIONS_PER_SESSION = 6;
 
 // C1 (25/11/2026): cham diem loi (phien FAILED, failedStage EVALUATION) duoc cham lai bang chinh ban nop cu.
 // Gioi han so lan bam "Cham lai" trong 24 gio de tranh dot token khi AI dang loi keo dai.

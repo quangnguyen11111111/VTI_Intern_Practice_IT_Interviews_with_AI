@@ -117,6 +117,10 @@ export const flow: FeatureFlowSpec = {
           symbols: ['INTERVIEW_PROBE_PROMPT_VERSION'],
           does: 'Prompt viết MỘT câu hỏi nối tiếp ngắn khi câu trả lời còn thiếu ý; tối đa 2 lần mỗi phiên.'
         }),
+        ai('Làm rõ câu hỏi khi ứng viên hỏi lại', 'services/ai/interview-clarify-prompt.ts', {
+          symbols: ['INTERVIEW_CLARIFY_PROMPT_VERSION'],
+          does: 'Prompt phân loại tin nhắn hỏi lại và viết lời làm rõ ngắn, không đưa đáp án / gợi ý; có hậu kiểm 0 token chặn lộ ý chính.'
+        }),
         ai('Viết lại bullet CV', 'services/ai/cv-rewrite-prompt.ts', {
           symbols: ['CV_REWRITE_PROMPT_VERSION'],
           does: 'Prompt viết lại câu trong CV cho khớp JD: chỉ đổi câu chữ, số liệu không có thì để `[placeholder]`.'

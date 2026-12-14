@@ -9,6 +9,7 @@
  *          → nhớ (interviewId → rendererSessionId) trong bộ nhớ → trả SDP answer.
  * speak  : questionId phải là conversation.currentQuestionId → văn bản = interviewerLead + content theo ngôn ngữ
  *          (giống chữ hiện trên màn hình) → TTS (cache) → renderer.speak. Trình duyệt KHÔNG gửi văn bản tuỳ ý.
+ *          CLARIFY-1: part = CLARIFICATION → văn bản = lời làm rõ mới nhất của câu đang hỏi (cũng lấy từ DB).
  * nod    : (C5b) gật đầu một lần khi ứng viên ngừng một ý; cách nhau ≥ NOD_MIN_INTERVAL_MS; lỗi → nodded=false,
  *          không bật cầu dao (cử chỉ phụ, không làm client chuyển chế độ dự phòng).
  * Máy dựng hình lỗi → 503 AVATAR_UNAVAILABLE + recordFailure: client chuyển sang ảnh tĩnh + giọng trình duyệt.
@@ -98,7 +99,13 @@ export class AvatarService {
     return { answer };
   }
 
-  async speak(input: { sessionId: string; questionId: string; language?: SpeechLanguage }): Promise<{ durationMs: number }> {
+  async speak(input: {
+    sessionId: string;
+    questionId: string;
+    language?: SpeechLanguage;
+    // CLARIFY-1: CLARIFICATION = doc loi lam ro moi nhat cua cau dang hoi (ung vien vua hoi lai).
+    part?: 'QUESTION' | 'CLARIFICATION';
+  }): Promise<{ durationMs: number }> {
     const connection = this.connections.get(input.sessionId);
     if (!connection) throw notOpen();
     const session = await InterviewSessionModel.findById(input.sessionId)
@@ -106,13 +113,18 @@ export class AvatarService {
       .lean();
     if (!session || session.status !== 'IN_PROGRESS' || session.conversation?.currentQuestionId !== input.questionId) throw notCurrent();
     const question = await InterviewQuestionModel.findOne({ _id: input.questionId, sessionId: input.sessionId })
-      .select('content interviewerLead')
+      .select('content interviewerLead clarifications')
       .lean();
     if (!question) throw notCurrent();
+    const lastClarification = question.clarifications?.[question.clarifications.length - 1];
+    if (input.part === 'CLARIFICATION' && !lastClarification) throw notCurrent();
 
     const language: SpeechLanguage = input.language ?? (session.setupData?.language === 'EN' ? 'EN' : 'VI');
     const key = language === 'EN' ? 'en' : 'vi';
-    const text = spokenText(question.interviewerLead?.[key], question.content?.[key], getEnv().AVATAR_MAX_SPEAK_CHARS);
+    const text =
+      input.part === 'CLARIFICATION'
+        ? spokenText(null, lastClarification!.reply?.[key], getEnv().AVATAR_MAX_SPEAK_CHARS)
+        : spokenText(question.interviewerLead?.[key], question.content?.[key], getEnv().AVATAR_MAX_SPEAK_CHARS);
     if (!text) throw notCurrent();
 
     const startedAt = Date.now();

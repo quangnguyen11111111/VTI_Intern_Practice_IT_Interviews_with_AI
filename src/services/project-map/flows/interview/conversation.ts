@@ -43,7 +43,7 @@ export const flow: FeatureFlowSpec = {
     }),
     apiClient('Gửi câu trả lời', 'services/api/interviewApi.ts', {
       symbols: ['answerTurn'],
-      does: 'Gửi POST /interviews/:id/turns với `{ expectedVersion, questionId, candidateAnswer | skipped, inputMode }`, nhận ngay câu hỏi tiếp theo.',
+      does: 'Gửi POST /interviews/:id/turns với `{ expectedVersion, questionId, candidateAnswer | skipped, inputMode, intent }`, nhận ngay câu hỏi tiếp theo.',
       note: '`Idempotency-Key` gắn theo từng câu hỏi (`turn:<questionId>`), nên mất mạng rồi gửi lại cũng không tạo lượt trùng.',
       children: [
         route('interview.route.ts', '/interviews', 'POST', '/:id/turns', {
@@ -51,7 +51,7 @@ export const flow: FeatureFlowSpec = {
           children: [
             validator('Kiểm tra lượt', 'validators/interview.validator.ts', {
               symbols: ['interviewTurnSchema'],
-              does: 'Kiểm tra body (version, id câu hỏi, câu trả lời hoặc cờ bỏ qua, cách nhập TEXT / VOICE / MIXED), id phiên và bắt buộc có header `Idempotency-Key`.'
+              does: 'Kiểm tra body (version, id câu hỏi, câu trả lời hoặc cờ bỏ qua, cách nhập, `intent` AUTO / ANSWER / CLARIFY), id phiên và header `Idempotency-Key`.'
             }),
             controller('Nhận lượt trả lời', 'controllers/interview.controller.ts', {
               symbols: ['answerTurn'],
@@ -63,11 +63,50 @@ export const flow: FeatureFlowSpec = {
                   how: [
                     'Chống trùng: `findReplay` thấy cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 `IDEMPOTENCY_CONFLICT`.',
                     'Khoá lạc quan: phiên phải IN_PROGRESS, `version` đúng bằng `expectedVersion`, và câu đang trả lời đúng là câu hiện tại; sai → 409 `STATE_CONFLICT` (VD: hai tab cùng trả lời).',
+                    'Trước khi chấm: tin nhắn là ứng viên HỎI LẠI về câu hỏi (CLARIFY-1) → trả lời làm rõ, câu hiện tại giữ nguyên, không tính là trả lời.',
                     'Chấm độ phủ (`assessAnswer`) → dò kỹ năng thể hiện → quyết định (`decideTurn`) → dựng câu nối tiếp / câu chính kế / câu kết.',
                     'Lưu câu trả lời và câu mới, tăng `version` của phiên lên 1. Lượt cuối: phiên chuyển EVALUATING và đưa lệnh chấm điểm vào Outbox.',
                     'Trả cho client câu hỏi mới + bản tóm tắt an toàn của hội thoại.'
                   ],
                   children: [
+                    group(
+                      '0. Ứng viên hỏi lại về câu hỏi',
+                      [
+                        service('Nhận diện hỏi lại (0 token)', 'services/conversation/clarification-detector.ts', {
+                          symbols: ['classifyMessage'],
+                          does: 'Đoán tin nhắn là câu trả lời, câu hỏi lại về câu hỏi, hay xin đáp án / gợi ý, chỉ bằng so mẫu chữ (có dấu và không dấu, vi / en).',
+                          how: [
+                            'Bấm nút "Hỏi lại" (`intent` CLARIFY) → luôn là hỏi lại; hết giờ tự gửi / "gửi lại như câu trả lời" (`intent` ANSWER) → luôn là trả lời.',
+                            'Tin nhắn dài hơn 45 từ → câu trả lời. Có cụm xin đáp án / gợi ý / "đúng không" → xin đáp án.',
+                            'Có cụm hỏi lại rõ ràng ("ý anh là", "nhắc lại câu hỏi", "what do you mean") → hỏi lại (mạnh); chỉ là câu ngắn có dấu hỏi → hỏi lại (yếu, để AI xác nhận).'
+                          ],
+                          note: 'Cụm dễ trùng với câu trả lời ("phạm vi", "không hiểu") chỉ tính khi có dấu hỏi hoặc tin rất ngắn; "giả định" chỉ so có dấu vì bỏ dấu trùng "gia đình".'
+                        }),
+                        service('Trả lời làm rõ, không lộ đáp án', 'services/conversation/clarification-responder.ts', {
+                          symbols: ['respondToClarification', 'replyLeaks', 'clarificationTemplate'],
+                          does: 'Quyết định trả lời thế nào: câu mẫu (xin đáp án, hết lượt, AI lỗi) hay lời AI đã qua hậu kiểm; hoặc trả lại cho luồng trả lời thường.',
+                          how: [
+                            'Giới hạn: 2 lần mỗi câu, 6 lần mỗi phiên; hết lượt → câu mẫu "mình đã làm rõ rồi".',
+                            'Xin đáp án / gợi ý → câu mẫu từ chối, KHÔNG gọi AI (0 token).',
+                            'AI không được nhận ý chính mong đợi; hậu kiểm 0 token: lời làm rõ chứa từ khoá của ý chính (không có sẵn trong câu hỏi) hoặc xác nhận "đúng rồi" → thay bằng câu mẫu nhắc lại câu hỏi.',
+                            'AI bảo tin nhắn thật ra là câu trả lời → đi tiếp như câu trả lời (token vẫn được cộng).'
+                          ],
+                          children: [
+                            ai('AI làm rõ câu hỏi', 'services/ai/interview-clarify-prompt.ts', {
+                              symbols: ['clarifyQuestionSafely', 'INTERVIEW_CLARIFY_PROMPT_VERSION'],
+                              does: 'AI phân loại tin nhắn (CLARIFY / SEEKS_ANSWER / ANSWER) và viết lời làm rõ ngắn ≤ 60 từ, cấm đưa đáp án, gợi ý hay xác nhận đúng sai.',
+                              note: 'Circuit `AI_CLARIFY`, quá 12 giây thì bỏ (dùng câu mẫu). Sửa prompt thì tăng `INTERVIEW_CLARIFY_PROMPT_VERSION` (hiện `ICLARIFY-v1`).'
+                            })
+                          ]
+                        }),
+                        service('Ghi lượt hỏi lại', 'services/conversation/ConversationService.ts', {
+                          symbols: ['clarify'],
+                          does: 'Trong một transaction: ghi lần hỏi lại vào câu đang hỏi, tăng `version` và bộ đếm `clarificationsUsed`; trả action CLARIFY kèm chính câu đó.',
+                          note: 'Lời làm rõ không gửi cho AI chấm điểm; câu hỏi vẫn chờ câu trả lời thật.'
+                        })
+                      ],
+                      { does: 'Người dùng hỏi lại khi câu hỏi chưa rõ: người phỏng vấn làm rõ nhưng không đưa đáp án; lượt không bị tính là đã trả lời.' }
+                    ),
                     service('1. Chấm độ phủ ý chính (0 token)', 'services/conversation/AnswerAssessor.ts', {
                       symbols: ['assessAnswer'],
                       does: 'Ước lượng nhanh câu trả lời đã nói tới bao nhiêu % "ý chính mong đợi" của câu hỏi, để quyết định có cần hỏi thêm không. Không phải điểm chính thức.',

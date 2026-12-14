@@ -17,6 +17,21 @@ export const INTERVIEW_QUESTION_KINDS: InterviewQuestionKind[] = ['MAIN', 'FOLLO
 
 // Ban chup followUps cua cau trong kho tai thoi diem hoi (de quyet dinh hoi noi tiep, 0 token).
 // F-06: kem muc dich (GAP/DEEPEN) va y chinh nham toi, de chon cau noi tiep theo y con thieu.
+// CLARIFY-1 (14/12/2026): mot lan ung vien hoi lai ve cau hoi. outcome: CLARIFIED = da lam ro, DECLINED = xin dap an /
+//   goi y nen tu choi, LIMIT = het luot hoi lai. source: AI hoac TEMPLATE (cau mau 0 token). trigger: AUTO = server tu
+//   nhan ra tu noi dung, EXPLICIT = ung vien bam nut "Hoi lai".
+export const CLARIFICATION_OUTCOMES = ['CLARIFIED', 'DECLINED', 'LIMIT'] as const;
+export type ClarificationOutcome = (typeof CLARIFICATION_OUTCOMES)[number];
+export interface IInterviewQuestionClarification {
+  ask: string;
+  reply: { en: string; vi: string };
+  outcome: ClarificationOutcome;
+  source: 'AI' | 'TEMPLATE';
+  trigger: 'AUTO' | 'EXPLICIT';
+  inputMode?: 'TEXT' | 'VOICE' | 'MIXED';
+  at: Date;
+}
+
 export interface IInterviewQuestionFollowUp {
   whenCoverageBelow: number;
   text: { en: string; vi: string };
@@ -79,6 +94,8 @@ export interface IInterviewQuestionDocument extends Document {
   askedAt: Date | null;
   answeredAt: Date | null;
   answerInputMode?: 'TEXT' | 'VOICE' | 'MIXED' | null;
+  // CLARIFY-1: cac lan ung vien hoi lai ve cau nay truoc khi tra loi (khong tinh la tra loi, khong cham diem).
+  clarifications?: IInterviewQuestionClarification[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -205,6 +222,27 @@ const InterviewQuestionSchema: Schema = new Schema(
     answeredAt: { type: Date, default: null },
     // P4-21: cau tra loi duoc go, noi, hay ca hai (null = chua tra loi / bo qua / phien cu).
     answerInputMode: { type: String, enum: ['TEXT', 'VOICE', 'MIXED', null], default: null },
+    // CLARIFY-1: lan hoi lai + loi lam ro cua nguoi phong van (xem IInterviewQuestionClarification).
+    clarifications: {
+      type: [
+        new Schema(
+          {
+            ask: { type: String, required: true, trim: true, maxlength: 1000 },
+            reply: {
+              en: { type: String, required: true, trim: true, maxlength: 800 },
+              vi: { type: String, required: true, trim: true, maxlength: 800 },
+            },
+            outcome: { type: String, enum: CLARIFICATION_OUTCOMES, required: true },
+            source: { type: String, enum: ['AI', 'TEMPLATE'], required: true },
+            trigger: { type: String, enum: ['AUTO', 'EXPLICIT'], required: true },
+            inputMode: { type: String, enum: ['TEXT', 'VOICE', 'MIXED'], default: 'TEXT' },
+            at: { type: Date, required: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true

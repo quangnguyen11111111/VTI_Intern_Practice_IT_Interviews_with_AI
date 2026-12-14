@@ -136,7 +136,64 @@ describe('ConversationRoom', () => {
       render(<Harness initial={baseSession({ setupData: { secondsPerQuestion: 60 }, questions: [expired] })} />);
     });
     await waitFor(() => expect(answerTurn).toHaveBeenCalledTimes(1));
-    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Câu trả lời đang gõ dở', skipped: false });
+    // CLARIFY-1: het gio -> chac chan la cau tra loi.
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ candidateAnswer: 'Câu trả lời đang gõ dở', skipped: false, intent: 'ANSWER' });
+  });
+
+  it('CLARIFY-1: bam "Hoi lai" -> hien loi lam ro, cau hoi giu nguyen, o nhap lam moi', async () => {
+    const at = new Date().toISOString();
+    answerTurn.mockResolvedValue({
+      action: 'CLARIFY',
+      replayed: false,
+      status: 'IN_PROGRESS',
+      version: 4,
+      conversation: { stage: 'MAIN', currentQuestionId: 'q1', mainAsked: 1, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3, clarificationsUsed: 1, clarificationsMax: 6, clarificationsPerQuestion: 2 },
+      nextQuestion: {
+        ...opening,
+        clarifications: [
+          { ask: 'Ý anh là kinh nghiệm đi làm hay cả dự án ở trường?', reply: { en: 'Either is fine.', vi: 'Cả hai đều được, bạn chọn phần nổi bật nhất nhé.' }, outcome: 'CLARIFIED', trigger: 'EXPLICIT', at },
+        ],
+      },
+      clarification: { ask: 'Ý anh là kinh nghiệm đi làm hay cả dự án ở trường?', reply: { en: 'Either is fine.', vi: 'Cả hai đều được, bạn chọn phần nổi bật nhất nhé.' }, outcome: 'CLARIFIED', trigger: 'EXPLICIT', at },
+    });
+    render(<Harness initial={baseSession()} />);
+    fireEvent.change(screen.getByTestId('answer-input'), { target: { value: 'Ý anh là kinh nghiệm đi làm hay cả dự án ở trường?' } });
+    fireEvent.click(screen.getByTestId('clarify-button'));
+
+    await waitFor(() => expect(screen.getByTestId('clarification-reply').textContent).toContain('Cả hai đều được'));
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ questionId: 'q1', intent: 'CLARIFY', expectedVersion: 3 });
+    expect(screen.getByTestId('clarification-ask').textContent).toContain('kinh nghiệm đi làm');
+    // Khong phai cau tra loi: khong co bong bong tra loi, khong co nut "gui lai nhu cau tra loi" (ung vien tu bam nut).
+    expect(screen.queryByTestId('candidate-message')).toBeNull();
+    expect(screen.queryByTestId('send-as-answer')).toBeNull();
+    expect((screen.getByTestId('answer-input') as HTMLTextAreaElement).value).toBe('');
+    expect(screen.getByText('Hãy giới thiệu về bản thân')).toBeTruthy();
+  });
+
+  it('CLARIFY-1: server tu nhan la hoi lai (AUTO) -> "Gui lai nhu cau tra loi" gui dung noi dung voi intent ANSWER; het luot thi an nut Hoi lai', async () => {
+    const at = new Date().toISOString();
+    const item = { ask: 'Dự án ở trường có tính không ạ?', reply: { en: 'Yes.', vi: 'Có, bạn cứ kể nhé.' }, outcome: 'CLARIFIED', trigger: 'AUTO', at };
+    render(
+      <Harness
+        initial={baseSession({
+          version: 4,
+          conversation: { stage: 'MAIN', currentQuestionId: 'q1', mainAsked: 1, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3, clarificationsUsed: 6, clarificationsMax: 6, clarificationsPerQuestion: 2 },
+          questions: [{ ...opening, clarifications: [item as never] }],
+        })}
+      />
+    );
+    expect(screen.queryByTestId('clarify-button')).toBeNull();
+    answerTurn.mockResolvedValue({
+      action: 'NEXT',
+      replayed: false,
+      status: 'IN_PROGRESS',
+      version: 5,
+      conversation: { stage: 'MAIN', currentQuestionId: 'q2', mainAsked: 2, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3 },
+      nextQuestion: { id: 'q2', order: 2, difficulty: 2, kind: 'MAIN', phase: 'JD_TECHNICAL', content: { en: 'Next', vi: 'Câu kế tiếp' }, askedAt: at },
+    });
+    fireEvent.click(screen.getByTestId('send-as-answer'));
+    await waitFor(() => expect(screen.getByText('Câu kế tiếp')).toBeTruthy());
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ questionId: 'q1', candidateAnswer: 'Dự án ở trường có tính không ạ?', intent: 'ANSWER', expectedVersion: 4 });
   });
 });
 

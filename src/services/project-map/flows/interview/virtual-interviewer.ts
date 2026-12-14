@@ -42,7 +42,7 @@ export const flow: FeatureFlowSpec = {
       'Người phỏng vấn nói',
       [
         route('interview.route.ts', '/interviews', 'POST', '/:id/avatar/speak', {
-          does: 'Yêu cầu người phỏng vấn đọc câu đang hỏi. Trình duyệt chỉ gửi `questionId` (+ ngôn ngữ), không gửi văn bản.',
+          does: 'Yêu cầu người phỏng vấn đọc câu đang hỏi (hoặc lời làm rõ mới nhất, `part`). Trình duyệt chỉ gửi `questionId` (+ ngôn ngữ), không gửi văn bản.',
           children: [
             controller('Đọc câu hỏi', 'controllers/avatar.controller.ts', {
               symbols: ['speak', 'interrupt'],
@@ -83,6 +83,7 @@ export const flow: FeatureFlowSpec = {
           how: [
             'open: phiên phải là hội thoại (ADAPTIVE) chưa kết thúc; đóng kết nối cũ của phiên / người dùng trước khi mở mới để máy GPU không giữ phiên "ma".',
             'speak: `questionId` phải là `conversation.currentQuestionId`; văn bản = lời dẫn + câu hỏi theo ngôn ngữ (giống chữ trên màn hình), giọng được cache theo văn bản.',
+            'speak với `part: CLARIFICATION` (CLARIFY-1): đọc lời làm rõ mới nhất của câu đang hỏi, cũng lấy từ DB; câu chưa có lần hỏi lại → 409.',
             'Máy GPU không gọi được → 503 `AVATAR_UNAVAILABLE` + ghi lỗi cho cầu dao `avatar`; máy GPU mất phiên → 409 `AVATAR_SESSION_NOT_OPEN`; client nhận lỗi thì chuyển dự phòng (ảnh tĩnh + giọng trình duyệt).',
             'nod: cách nhau ≥ 3 giây (`NOD_MIN_INTERVAL_MS`); lỗi máy GPU (kể cả bản cũ chưa có /nod) trả `nodded: false`, không bật cầu dao và không 503, vì cái gật chỉ là phụ.',
             'Log chỉ ghi độ dài + hash văn bản, thời lượng audio; không ghi câu hỏi hay SDP.'

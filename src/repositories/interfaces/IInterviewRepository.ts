@@ -9,6 +9,20 @@ export interface InterviewPromptVersion {
   language: 'EN' | 'VI';
 }
 
+// CLARIFY-1: ban hien cho client cua mot lan hoi lai (khong co source de giao dien khong phu thuoc AI hay cau mau).
+export interface ClarificationView {
+  ask: string;
+  reply: LocalizedContent;
+  outcome: 'CLARIFIED' | 'DECLINED' | 'LIMIT';
+  trigger: 'AUTO' | 'EXPLICIT';
+  at: Date;
+}
+
+export function toClarificationViews(raw: unknown): ClarificationView[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((c: any) => ({ ask: c.ask, reply: c.reply, outcome: c.outcome, trigger: c.trigger, at: c.at }));
+}
+
 export interface InterviewQuestionEntity {
   id: string;
   sessionId: string;
@@ -30,6 +44,8 @@ export interface InterviewQuestionEntity {
   interviewerLead?: LocalizedContent | null;
   askedAt?: Date | null;
   answeredAt?: Date | null;
+  // CLARIFY-1: cac lan ung vien hoi lai ve cau nay + loi lam ro (khong co y chinh / dap an).
+  clarifications?: ClarificationView[];
   // Phase 4: chi co khi phien COMPLETED va cau co y chinh: y da neu / con thieu (0 token, AnswerAssessor.keyPointReport).
   // Truoc khi cham xong KHONG tra (y chinh = dap an goi y).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;

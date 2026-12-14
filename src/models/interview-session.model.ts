@@ -159,6 +159,8 @@ const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
           usedBankItemIds: { type: [String], default: [] },
           // F-03: ky nang CV chup luc tao phien JD+CV; null = phien khong co CV.
           cvSkillIds: { type: [String], default: undefined },
+          // CLARIFY-1: so lan ung vien hoi lai ve cau hoi trong ca phien.
+          clarificationsUsed: { type: Number, default: 0, min: 0 },
         },
         { _id: false }
       ),

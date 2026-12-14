@@ -142,8 +142,14 @@ const turnBodySchema = z
     skipped: z.boolean().optional(),
     // P4-21: cach nhap cau tra loi (chi de thong ke, khong anh huong cham diem).
     inputMode: z.enum(['TEXT', 'VOICE', 'MIXED']).optional(),
+    // CLARIFY-1: AUTO = server tu nhan ra cau hoi lai; CLARIFY = bam "Hoi lai"; ANSWER = chac chan la cau tra loi.
+    intent: z.enum(['AUTO', 'ANSWER', 'CLARIFY']).optional(),
   })
   .strict()
+  .refine((body) => body.intent !== 'CLARIFY' || (body.skipped !== true && (body.candidateAnswer ?? '').length > 0), {
+    message: 'Cần nhập nội dung câu hỏi lại',
+    path: ['candidateAnswer'],
+  })
   .refine((body) => body.skipped === true || (body.candidateAnswer ?? '').length > 0, {
     message: 'Cần nhập câu trả lời hoặc chọn bỏ qua',
     path: ['candidateAnswer'],
@@ -182,7 +188,14 @@ export const avatarOpenSchema = z.object({
 });
 // Trinh duyet chi gui questionId; van ban cau hoi backend tu lay tu DB (khong cho gui van ban tuy y len avatar).
 export const avatarSpeakSchema = z.object({
-  body: z.object({ questionId: objectIdSchema, language: z.enum(['VI', 'EN']).optional() }).strict(),
+  // CLARIFY-1: part = CLARIFICATION -> doc loi lam ro MOI NHAT cua cau dang hoi (van do backend tu lay tu DB).
+  body: z
+    .object({
+      questionId: objectIdSchema,
+      language: z.enum(['VI', 'EN']).optional(),
+      part: z.enum(['QUESTION', 'CLARIFICATION']).optional(),
+    })
+    .strict(),
   params: idParamsSchema,
   query: emptyQuerySchema,
 });

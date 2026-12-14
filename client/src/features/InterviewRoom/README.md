@@ -18,7 +18,7 @@
 | File | Tác dụng |
 |---|---|
 | [`constants.ts`](constants.ts) | Hằng số mặc định của phòng phỏng vấn (số câu, thời gian mỗi câu), bản sao giá trị mặc định ở backend để đồng hồ có giá trị dự phòng. |
-| [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21), chế độ gọi video với người phỏng vấn ảo khi `callEnabled` (CALL-1 C4). |
+| [`ConversationRoom.tsx`](ConversationRoom.tsx) | Phòng phỏng vấn dạng chat cho phiên ADAPTIVE: ô trả lời theo lượt (lưu nháp sessionStorage, hết giờ tự gửi), tích hợp giọng nói (P4-21), chế độ gọi video với người phỏng vấn ảo khi `callEnabled` (CALL-1 C4), hỏi lại người phỏng vấn về câu hỏi (CLARIFY-1). |
 | [`InterviewRoom.tsx`](InterviewRoom.tsx) | Bộ chọn phòng phỏng vấn: màn hình chờ khi đang sinh câu / chấm điểm, phiên hội thoại → ConversationRoom, phiên bài thi 5 câu (kiểu cũ) → ExamRoom. |
 | [`types.ts`](types.ts) | Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ). |
 | [`constants.test.ts`](constants.test.ts) | Kiểm thử các hằng số / nhãn của phòng phỏng vấn. |

@@ -542,3 +542,99 @@ describe('P4-21 inputMode cua luot tra loi', () => {
     expect(session.status).toBe('IN_PROGRESS');
   });
 });
+
+describe('CLARIFY-1 ung vien hoi lai ve cau hoi', () => {
+  it('hoi lai -> nguoi phong van lam ro, cau hien tai giu nguyen, khong tinh la tra loi; sau do tra loi binh thuong', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices();
+    const { userId, sessionId } = await startConversation(services, ids);
+    let session = await current(sessionId);
+    const questionId = session.conversation!.currentQuestionId!;
+
+    const clarify = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00001', session.version, {
+      questionId,
+      candidateAnswer: 'Ý anh là dự án ở trường hay dự án đi làm ạ?',
+    });
+    expect(clarify.action).toBe('CLARIFY');
+    expect(clarify.version).toBe(session.version + 1);
+    expect(clarify.nextQuestion?.id).toBe(questionId);
+    expect(clarify.clarification).toMatchObject({ outcome: 'CLARIFIED', trigger: 'AUTO' });
+    expect(clarify.nextQuestion?.clarifications).toHaveLength(1);
+    expect(clarify.conversation).toMatchObject({ clarificationsUsed: 1, currentQuestionId: questionId });
+    expect(services.aiProvider.clarifyCalls).toBe(1);
+    // AI khong nhan y chinh / alias cua cau hoi.
+    expect(services.aiProvider.lastClarifyContent).not.toContain('vai tro cua toi');
+
+    const question = await InterviewQuestionModel.findById(questionId).lean();
+    expect(question!.answeredAt).toBeNull();
+    expect(question!.candidateAnswer ?? null).toBeNull();
+    expect(question!.clarifications).toHaveLength(1);
+    session = await current(sessionId);
+    expect(session.conversation!.clarificationsUsed).toBe(1);
+    expect(session.metadata?.totalTokens).toBe(40);
+    expect(await InterviewQuestionModel.countDocuments({ sessionId })).toBe(1);
+
+    // Gui lap cung khoa -> tra lai luot hoi lai, khong ghi them.
+    const again = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00001', clarify.version - 1, {
+      questionId,
+      candidateAnswer: 'Ý anh là dự án ở trường hay dự án đi làm ạ?',
+    });
+    expect(again).toMatchObject({ replayed: true, action: 'CLARIFY' });
+    expect((await InterviewQuestionModel.findById(questionId).lean())!.clarifications).toHaveLength(1);
+
+    // Version cu sau khi hoi lai -> 409 (tab khac / gui cau tra loi voi version cu).
+    await expect(
+      services.conversation.answerTurn(sessionId, userId, 'clarify-key-00002', clarify.version - 1, { questionId, candidateAnswer: STRONG })
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    const answered = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00003', clarify.version, {
+      questionId,
+      candidateAnswer: STRONG,
+    });
+    expect(answered.action).toBe('NEXT');
+    expect(answered.conversation?.clarificationsUsed).toBe(1);
+    const saved = await InterviewQuestionModel.findById(questionId).lean();
+    expect(saved!.candidateAnswer).toBe(STRONG);
+  });
+
+  it('xin dap an -> tu choi bang cau mau, 0 token, khong goi AI; bam "Hoi lai" voi noi dung la cau tra loi van khong bi tinh', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices();
+    const { userId, sessionId } = await startConversation(services, ids);
+    const session = await current(sessionId);
+    const questionId = session.conversation!.currentQuestionId!;
+
+    const declined = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00011', session.version, {
+      questionId,
+      candidateAnswer: 'Anh cho em xin đáp án mẫu được không?',
+    });
+    expect(declined.clarification).toMatchObject({ outcome: 'DECLINED' });
+    expect(services.aiProvider.clarifyCalls).toBe(0);
+    expect((await current(sessionId)).metadata?.totalTokens ?? 0).toBe(0);
+
+    // intent ANSWER: "gui lai nhu cau tra loi" -> la cau tra loi du co dau hoi.
+    const asAnswer = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00012', declined.version, {
+      questionId,
+      candidateAnswer: 'Ý anh là dự án ở trường ạ?',
+      intent: 'ANSWER',
+    });
+    expect(asAnswer.action).not.toBe('CLARIFY');
+    expect((await InterviewQuestionModel.findById(questionId).lean())!.answeredAt).not.toBeNull();
+  });
+
+  it('AI bao tin nhan thuc ra la cau tra loi -> lượt di tiep nhu cau tra loi, token AI van cong', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices(
+      new ScriptedAiProvider([], [], [], [{ data: { type: 'ANSWER' }, audit: { promptTokenCount: 5, candidatesTokenCount: 5, totalTokenCount: 10 } }])
+    );
+    const { userId, sessionId } = await startConversation(services, ids);
+    const session = await current(sessionId);
+    const turn = await services.conversation.answerTurn(sessionId, userId, 'clarify-key-00021', session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: 'Em làm backend cho dự án thương mại điện tử, được không ạ?',
+    });
+    expect(turn.action).not.toBe('CLARIFY');
+    expect(services.aiProvider.clarifyCalls).toBe(1);
+    expect((await current(sessionId)).metadata?.totalTokens ?? 0).toBeGreaterThanOrEqual(10);
+  });
+});

@@ -123,7 +123,7 @@ export class GeminiAiProvider implements IAiProvider {
     const { value, audit } = await this.request(
       systemInstruction,
       userContent,
-      kind === 'INTERVIEW_PROBE' ? 'PROBE' : 'EXTRACTION'
+      kind === 'INTERVIEW_PROBE' || kind === 'INTERVIEW_CLARIFY' ? 'PROBE' : 'EXTRACTION'
     );
     return { data: value, audit };
   }

@@ -14,7 +14,8 @@ import {
   IInterviewRepository,
   InterviewEntity,
   InterviewQuestionEntity,
-  InterviewSkillEvidence
+  InterviewSkillEvidence,
+  toClarificationViews
 } from './interfaces/IInterviewRepository';
 import SkillNode from '../models/skill-node.model';
 
@@ -604,6 +605,7 @@ export class MongoInterviewRepository
       interviewerLead: doc.interviewerLead ?? null,
       askedAt: doc.askedAt ?? null,
       answeredAt: doc.answeredAt ?? null,
+      clarifications: toClarificationViews(doc.clarifications),
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     };

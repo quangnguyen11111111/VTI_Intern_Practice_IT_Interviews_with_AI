@@ -152,6 +152,7 @@ export const ERROR_MESSAGES: Record<string, ErrorText> = {
     vi: 'Đây là phiên phỏng vấn hội thoại: hãy trả lời theo từng lượt.',
   },
   NOT_CONVERSATION_SESSION: { en: 'This session is not a conversational interview.' },
+  CLARIFICATION_LIMIT: { en: 'You have asked about this question several times. Please answer it with your own understanding.' },
   FOCUS_TOPIC_TOO_FEW_QUESTIONS: { en: 'The question bank does not have enough questions for this topic yet.' },
   PRACTICE_TOPICS_NOT_READY: { en: 'The session has not been scored yet, so there are no topics to practise.' },
   TOPIC_PROGRESS_NOT_READY: { en: 'The session has not been scored yet, so topic scores cannot be compared.' },

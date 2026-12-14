@@ -1,4 +1,6 @@
 // Tác dụng: Kiểu dữ liệu phòng phỏng vấn (câu hỏi, giai đoạn, nội dung song ngữ).
+import type { ClarificationView } from '../../services/api/interviewApi';
+
 export interface LocalizedContent {
   en: string;
   vi: string;
@@ -25,6 +27,8 @@ export interface Question {
   interviewerLead?: LocalizedContent | null;
   askedAt?: string | null;
   answeredAt?: string | null;
+  // CLARIFY-1: cac lan ung vien hoi lai ve cau nay + loi lam ro cua nguoi phong van.
+  clarifications?: ClarificationView[];
   // Phase 4: chi co khi phien da cham xong: y chinh da neu / con thieu (server tinh 0 token).
   // F-01 (30/11/2026): misconception = cac y co dau hieu noi sai (tap con cua missing).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;
@@ -42,6 +46,9 @@ export interface ConversationState {
   mainTotal: number;
   followUpsUsed: number;
   followUpsMax: number;
+  clarificationsUsed?: number;
+  clarificationsMax?: number;
+  clarificationsPerQuestion?: number;
 }
 
 export interface AnswerState {

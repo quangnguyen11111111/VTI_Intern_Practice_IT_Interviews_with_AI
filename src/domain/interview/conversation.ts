@@ -52,6 +52,8 @@ export interface ConversationState {
   cvSkillIds?: string[] | null;
   // Cau kho da hoi trong phien (khong hoi lai).
   usedBankItemIds: string[];
+  // CLARIFY-1: so lan ung vien hoi lai / xin lam ro trong ca phien (phien cu: undefined = 0).
+  clarificationsUsed?: number;
 }
 
 // Ban rut gon tra ve cho client (khong lo plan/draft/expectedKeyPoints).
@@ -62,4 +64,8 @@ export interface ConversationSummary {
   mainTotal: number;
   followUpsUsed: number;
   followUpsMax: number;
+  // CLARIFY-1: luot hoi lai da dung / toi da trong phien; toi da moi cau de client an nut "Hoi lai" khi het.
+  clarificationsUsed: number;
+  clarificationsMax: number;
+  clarificationsPerQuestion: number;
 }

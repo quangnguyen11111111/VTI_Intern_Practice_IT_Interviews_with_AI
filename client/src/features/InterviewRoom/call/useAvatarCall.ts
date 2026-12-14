@@ -153,10 +153,13 @@ export function useAvatarCall(sessionId: string, deps: AvatarCallDeps = {}) {
 
   /** Đọc câu hiện tại bằng người phỏng vấn ảo. false = không đọc được (client tự đọc bằng giọng trình duyệt). */
   const speak = useCallback(
-    async (questionId: string, lang: 'vi' | 'en'): Promise<boolean> => {
+    async (questionId: string, lang: 'vi' | 'en', part?: 'CLARIFICATION'): Promise<boolean> => {
       if (phaseRef.current !== 'live') return false;
       try {
-        const { durationMs } = await api.speak(sessionId, questionId, lang === 'en' ? 'EN' : 'VI');
+        const language = lang === 'en' ? 'EN' : 'VI';
+        const { durationMs } = await (part
+          ? api.speak(sessionId, questionId, language, part)
+          : api.speak(sessionId, questionId, language));
         window.clearTimeout(speakTimerRef.current);
         setSpeaking(true);
         speakTimerRef.current = window.setTimeout(() => setSpeaking(false), durationMs + SPEAK_LEAD_MS);

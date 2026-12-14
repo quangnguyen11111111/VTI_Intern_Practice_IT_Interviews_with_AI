@@ -28,10 +28,11 @@ export const avatarApi = {
   close: (sessionId: string, keepalive = false) =>
     request<{ closed: boolean }>(`interviews/${sessionId}/avatar/session`, { method: 'DELETE', keepalive }),
 
-  speak: (sessionId: string, questionId: string, language: 'VI' | 'EN') =>
+  // CLARIFY-1: part = CLARIFICATION -> doc loi lam ro moi nhat cua cau dang hoi (backend tu lay van ban).
+  speak: (sessionId: string, questionId: string, language: 'VI' | 'EN', part?: 'QUESTION' | 'CLARIFICATION') =>
     request<{ durationMs: number }>(`interviews/${sessionId}/avatar/speak`, {
       method: 'POST',
-      body: JSON.stringify({ questionId, language }),
+      body: JSON.stringify(part ? { questionId, language, part } : { questionId, language }),
     }),
 
   interrupt: (sessionId: string) =>

@@ -4,7 +4,8 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 // ANSWER_TURN: mot luot tra loi cua phien hoi thoai (xu ly dong bo, chi dung de chong gui lap).
 // ABANDON_SESSION (M2): nguoi dung bo phien (xu ly dong bo, chi dung de chong gui lap).
-export type OperationAction = 'GENERATE_QUESTIONS' | 'SUBMIT_ANSWERS' | 'ANSWER_TURN' | 'ABANDON_SESSION';
+// CLARIFY_TURN (CLARIFY-1): luot ung vien hoi lai ve cau hoi (khong tra loi, cau hien tai giu nguyen).
+export type OperationAction = 'GENERATE_QUESTIONS' | 'SUBMIT_ANSWERS' | 'ANSWER_TURN' | 'CLARIFY_TURN' | 'ABANDON_SESSION';
 export type OperationStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED';
 
 export interface IOperationRecordDocument extends Document {
@@ -31,7 +32,7 @@ const OperationRecordSchema = new Schema<IOperationRecordDocument>(
   {
     actorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     route: { type: String, required: true, maxlength: 160 },
-    action: { type: String, enum: ['GENERATE_QUESTIONS', 'SUBMIT_ANSWERS', 'ANSWER_TURN', 'ABANDON_SESSION'], required: true },
+    action: { type: String, enum: ['GENERATE_QUESTIONS', 'SUBMIT_ANSWERS', 'ANSWER_TURN', 'CLARIFY_TURN', 'ABANDON_SESSION'], required: true },
     targetId: { type: Schema.Types.ObjectId, ref: 'InterviewSession', required: true },
     idempotencyKeyHash: { type: String, required: true, minlength: 64, maxlength: 64 },
     requestFingerprint: { type: String, required: true, minlength: 64, maxlength: 64 },

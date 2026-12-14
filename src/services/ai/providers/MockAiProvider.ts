@@ -116,6 +116,18 @@ export class MockAiProvider implements IAiProvider {
         audit: { promptTokenCount: 12, candidatesTokenCount: 24, totalTokenCount: 36 },
       };
     }
+    if (kind === 'INTERVIEW_CLARIFY') {
+      return {
+        data: {
+          type: 'CLARIFY',
+          reply: {
+            en: '[Mock clarify] I am asking about your own approach here; answer with your understanding and state any assumptions.',
+            vi: '[Mock clarify] Mình hỏi về cách bạn tự tiếp cận vấn đề này; bạn cứ trả lời theo hiểu biết và nêu giả định nếu cần.',
+          },
+        },
+        audit: { promptTokenCount: 12, candidatesTokenCount: 30, totalTokenCount: 42 },
+      };
+    }
     if (kind === 'INTERVIEW_PERSONALIZE') {
       return {
         data: mockPersonalizedQuestions(userContent),

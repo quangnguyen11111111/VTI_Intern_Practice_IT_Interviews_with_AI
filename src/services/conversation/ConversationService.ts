@@ -11,6 +11,9 @@
  *   → FOLLOW_UP: buildFollowUp (ngân hàng → AI probe ≤ 2/phiên → câu mẫu)
  *   → NEXT: replan (AdaptivePlanner đổi độ khó) + resolveNextMain (chọn câu cho ô kế tiếp)
  *   → CLOSING: câu kết (không chấm)   → FINISH: lượt cuối, enqueueEvaluation đưa lệnh chấm vào Outbox.
+ * CLARIFY-1 (14/12/2026): giữa bước 2 và 3, clarification-responder.respondToClarification xem tin nhắn có phải ứng viên
+ *   HỎI LẠI về câu hỏi không. Có → clarify(): ghi lời làm rõ vào câu hiện tại (KHÔNG tính là trả lời, không chấm, không
+ *   đổi kế hoạch), version + 1, trả action CLARIFY với chính câu đang hỏi. Không → đi tiếp bước 3 như cũ.
  * → Đọc tiếp: AnswerAssessor.ts, TurnDecider.ts, selection/AdaptivePlanner.ts. Mục 3.8 trong tài liệu.
  */
 import mongoose from 'mongoose';
@@ -45,6 +48,10 @@ import { decideTurn, FollowUpSource, isAiProbePriority, isGreyZone, recentScoreF
 import { AnswerQuality, fallbackFollowUp, followUpLead, Line, transitionLead } from './interviewer-lines';
 import { questionFromDraft, toQuestionDoc } from './conversation-builder';
 import { summarizeConversation } from './conversation-summary';
+import { respondToClarification } from './clarification-responder';
+import { ClarificationIntent } from './clarification-detector';
+import { ClarificationView, toClarificationViews } from '../../repositories/interfaces/IInterviewRepository';
+import type { IInterviewQuestionClarification } from '../../models/interview-question.model';
 
 const TURN_ROUTE = '/api/v1/interviews/:id/turns';
 // Luot cuoi tao them mot OperationRecord SUBMIT_ANSWERS (cham diem qua outbox) — route rieng de
@@ -61,9 +68,13 @@ export interface TurnInput {
   skipped?: boolean;
   // P4-21: cach nhap cau tra loi; chi luu de thong ke.
   inputMode?: 'TEXT' | 'VOICE' | 'MIXED';
+  // CLARIFY-1: AUTO (mac dinh) = server tu nhan ra cau hoi lai; CLARIFY = ung vien bam "Hoi lai"; ANSWER = chac chan
+  // la cau tra loi (het gio tu gui, "gui lai nhu cau tra loi").
+  intent?: ClarificationIntent;
 }
 
-export type TurnAction = TurnDecision['action'];
+// CLARIFY: ung vien hoi lai ve cau hoi, nguoi phong van lam ro; cau hien tai giu nguyen (chua tra loi).
+export type TurnAction = TurnDecision['action'] | 'CLARIFY';
 
 export interface TurnResponse {
   action: TurnAction;
@@ -73,6 +84,8 @@ export interface TurnResponse {
   conversation: ConversationSummary | null;
   // Cau hoi tiep theo (null khi FINISH): khong kem expectedKeyPoints/followUps.
   nextQuestion: InterviewQuestionEntity | null;
+  // CLARIFY-1: chi co khi action = CLARIFY (nextQuestion khi do la chinh cau dang hoi).
+  clarification?: ClarificationView | null;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -120,6 +133,7 @@ export function toQuestionEntity(doc: any): InterviewQuestionEntity {
     interviewerLead: doc.interviewerLead ?? null,
     askedAt: doc.askedAt ?? null,
     answeredAt: doc.answeredAt ?? null,
+    clarifications: toClarificationViews(doc.clarifications),
     createdAt: doc.createdAt ?? new Date(),
     updatedAt: doc.updatedAt ?? new Date(),
   };
@@ -177,6 +191,7 @@ export class ConversationService {
         questionId: input.questionId,
         skipped,
         answer: skipped ? null : answerText,
+        intent: input.intent ?? 'AUTO',
       })
     );
 
@@ -208,6 +223,52 @@ export class ConversationService {
     const current = questions.find((q) => q._id.toString() === input.questionId);
     if (!current || current.answeredAt) {
       throw new AppError('Trạng thái hoặc lượt hỏi của phiên đã thay đổi', 409, 'STATE_CONFLICT');
+    }
+
+    // CLARIFY-1: ứng viên hỏi lại về câu hỏi (không phải trả lời) → người phỏng vấn làm rõ, câu hiện tại giữ nguyên.
+    // Câu kết (CLOSING) là lúc ứng viên hỏi nhà tuyển dụng nên không xét.
+    let extraUsage: AiUsageMetadata | null = null;
+    if (!skipped && (current.kind ?? 'MAIN') !== 'CLOSING') {
+      const clarified = await respondToClarification(
+        { aiProvider: this.aiProvider, aiAvailability: this.aiAvailability },
+        {
+          message: answerText,
+          intent: input.intent ?? 'AUTO',
+          inputMode: input.inputMode ?? 'TEXT',
+          question: {
+            content: current.content,
+            expectedKeyPoints: (current.expectedKeyPoints ?? []).map((kp: any) => ({
+              label: kp.label,
+              weight: kp.weight,
+              aliases: kp.aliases ?? [],
+              misconceptions: kp.misconceptions ?? [],
+            })),
+            phase: current.phase ?? null,
+            contextLabel: current.provenance?.contextLabel ?? null,
+            parentText: current.kind === 'FOLLOW_UP' ? parentTextOf(questions, current) : [],
+            clarifications: current.clarifications ?? [],
+          },
+          sessionClarificationsUsed: conversation.clarificationsUsed ?? 0,
+          language: session.setupData?.language === 'EN' ? 'EN' : 'VI',
+          now: new Date(),
+        }
+      );
+      if (clarified.handled) {
+        return this.clarify({
+          session,
+          conversation,
+          current,
+          actorId,
+          keyHash,
+          fingerprint,
+          expectedVersion,
+          entry: clarified.entry,
+          countsTowardLimit: clarified.countsTowardLimit,
+          usage: clarified.usage,
+        });
+      }
+      // AI xac nhan day la cau tra loi: token da dung van cong vao phien.
+      extraUsage = clarified.usage;
     }
 
     // Bước 3: quyết định lượt tiếp theo (chấm độ phủ, chọn FOLLOW_UP/NEXT/CLOSING/FINISH, dựng câu hỏi kế tiếp).
@@ -257,7 +318,7 @@ export class ConversationService {
     // Bước 4: ghi MỌI thay đổi trong một transaction: OperationRecord của lượt → lưu câu trả lời → chèn câu kế tiếp
     // → (lượt cuối) enqueueEvaluation tạo lệnh chấm điểm qua Outbox → cập nhật conversation + version bằng CAS.
     // Bất kỳ bước nào không khớp (modifiedCount !== 1) → huỷ cả transaction, trả 409.
-    const usage = planned.probeUsage;
+    const usage = sumUsage(planned.probeUsage, extraUsage);
     try {
       await transaction(async (mongoSession) => {
         const existing = await OperationRecordModel.findOne({
@@ -365,6 +426,103 @@ export class ConversationService {
       version: expectedVersion + 1,
       conversation: summarizeConversation(planned.state),
       nextQuestion: nextDoc ? toQuestionEntity({ ...nextDoc, createdAt: now, updatedAt: now }) : null,
+    };
+  }
+
+  // CLARIFY-1: ghi mot luot hoi lai trong transaction: OperationRecord CLARIFY_TURN (chong gui lap) -> them lan hoi lai
+  // vao cau dang hoi (chi khi chua tra loi) -> CAS phien (version + 1, dem clarificationsUsed, cong token).
+  private async clarify(params: {
+    session: any;
+    conversation: ConversationState;
+    current: any;
+    actorId: string;
+    keyHash: string;
+    fingerprint: string;
+    expectedVersion: number;
+    entry: IInterviewQuestionClarification;
+    countsTowardLimit: boolean;
+    usage: AiUsageMetadata | null;
+  }): Promise<TurnResponse> {
+    const { session, conversation, current, actorId, keyHash, fingerprint, expectedVersion, entry, usage } = params;
+    const sessionId = String(session._id);
+    const questionId = String(current._id);
+    const now = entry.at;
+    const state: ConversationState = {
+      ...conversation,
+      clarificationsUsed: (conversation.clarificationsUsed ?? 0) + (params.countsTowardLimit ? 1 : 0),
+    };
+    try {
+      await transaction(async (mongoSession) => {
+        const existing = await OperationRecordModel.findOne({ actorId, route: TURN_ROUTE, idempotencyKeyHash: keyHash }).session(
+          mongoSession
+        );
+        if (existing) throw new AppError('Trạng thái hoặc lượt hỏi của phiên đã thay đổi', 409, 'STATE_CONFLICT');
+        await new OperationRecordModel({
+          actorId,
+          route: TURN_ROUTE,
+          action: 'CLARIFY_TURN',
+          targetId: sessionId,
+          idempotencyKeyHash: keyHash,
+          requestFingerprint: fingerprint,
+          status: 'SUCCEEDED',
+          aggregateVersion: expectedVersion + 1,
+          responseRef: current._id,
+          nextAttemptAt: now,
+          expiresAt: new Date(now.getTime() + 7 * DAY_MS),
+        }).save({ session: mongoSession });
+
+        const pushed = await InterviewQuestionModel.updateOne(
+          { _id: questionId, sessionId, answeredAt: null },
+          { $push: { clarifications: entry } },
+          { session: mongoSession }
+        );
+        if (pushed.modifiedCount !== 1) {
+          throw new AppError('Trạng thái hoặc lượt hỏi của phiên đã thay đổi', 409, 'STATE_CONFLICT');
+        }
+        const transition = await InterviewSessionModel.updateOne(
+          {
+            _id: sessionId,
+            userId: actorId,
+            status: 'IN_PROGRESS',
+            version: expectedVersion,
+            'conversation.currentQuestionId': questionId,
+          },
+          {
+            $set: { 'conversation.clarificationsUsed': state.clarificationsUsed },
+            $inc: {
+              version: 1,
+              ...(usage
+                ? {
+                    'metadata.promptTokens': usage.promptTokenCount,
+                    'metadata.candidatesTokens': usage.candidatesTokenCount,
+                    'metadata.totalTokens': usage.totalTokenCount,
+                  }
+                : {}),
+            },
+          },
+          { session: mongoSession }
+        );
+        if (transition.modifiedCount !== 1) {
+          throw new AppError('Trạng thái hoặc lượt hỏi của phiên đã thay đổi', 409, 'STATE_CONFLICT');
+        }
+        return true;
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        const concurrent = await this.findReplay(actorId, keyHash, fingerprint);
+        if (concurrent) return this.replayResponse(sessionId, concurrent);
+      }
+      throw error;
+    }
+    const updated = { ...current, clarifications: [...(current.clarifications ?? []), entry] };
+    return {
+      action: 'CLARIFY',
+      replayed: false,
+      status: 'IN_PROGRESS',
+      version: expectedVersion + 1,
+      conversation: summarizeConversation(state),
+      nextQuestion: toQuestionEntity(updated),
+      clarification: toClarificationViews([entry])[0],
     };
   }
 
@@ -732,11 +890,27 @@ export class ConversationService {
   }
 
   // Gui lap cung Idempotency-Key: tra lai ket qua theo trang thai hien tai (khong xu ly lai).
-  private async replayResponse(sessionId: string, operation: { responseRef?: unknown; aggregateVersion: number }): Promise<TurnResponse> {
+  private async replayResponse(
+    sessionId: string,
+    operation: { responseRef?: unknown; aggregateVersion: number; action?: string }
+  ): Promise<TurnResponse> {
     const session = await InterviewSessionModel.findById(sessionId).lean();
     if (!session) throw new AppError('Interview session not found', 404, 'INTERVIEW_NOT_FOUND');
     const ref = operation.responseRef ? String(operation.responseRef) : null;
     const next = ref && ref !== sessionId ? await InterviewQuestionModel.findOne({ _id: ref, sessionId }).lean() : null;
+    // CLARIFY-1: luot hoi lai -> tra lai cau dang hoi kem lan lam ro cuoi cung.
+    if (operation.action === 'CLARIFY_TURN' && next) {
+      const views = toClarificationViews(next.clarifications);
+      return {
+        action: 'CLARIFY',
+        replayed: true,
+        status: session.status,
+        version: session.version,
+        conversation: summarizeConversation(session.conversation ?? null),
+        nextQuestion: toQuestionEntity(next),
+        clarification: views[views.length - 1] ?? null,
+      };
+    }
     const action: TurnAction = !next ? 'FINISH' : next.kind === 'FOLLOW_UP' ? 'FOLLOW_UP' : next.kind === 'CLOSING' ? 'CLOSING' : 'NEXT';
     return {
       action,
@@ -747,6 +921,17 @@ export class ConversationService {
       nextQuestion: next ? toQuestionEntity(next) : null,
     };
   }
+}
+
+// Cong token cua AI probe va AI lam ro (CLARIFY-1: AI xac nhan la cau tra loi thi luot van tinh token da dung).
+function sumUsage(a: AiUsageMetadata | null, b: AiUsageMetadata | null): AiUsageMetadata | null {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    promptTokenCount: a.promptTokenCount + b.promptTokenCount,
+    candidatesTokenCount: a.candidatesTokenCount + b.candidatesTokenCount,
+    totalTokenCount: a.totalTokenCount + b.totalTokenCount,
+  };
 }
 
 // F-07 (03/12/2026): chi noi "nang / ha do kho" khi planner vua doi do kho (delta) VA cau ke tiep thuc su kho hon / de

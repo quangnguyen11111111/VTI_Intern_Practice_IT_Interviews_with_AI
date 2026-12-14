@@ -96,16 +96,36 @@ export class ScriptedAiProvider implements IAiProvider {
   generateCalls = 0;
   evaluateCalls = 0;
   probeCalls = 0;
+  clarifyCalls = 0;
+  // CLARIFY-1: noi dung nguoi dung cuoi cung gui cho AI lam ro (de test kiem khong gui y chinh).
+  lastClarifyContent = '';
 
   constructor(
     private readonly generateOutcomes: GenerateOutcome[] = [],
     private readonly evaluateOutcomes: EvaluateOutcome[] = [],
-    private readonly probeOutcomes: ProbeOutcome[] = []
+    private readonly probeOutcomes: ProbeOutcome[] = [],
+    private readonly clarifyOutcomes: ProbeOutcome[] = []
   ) {}
 
   // Chi ho tro INTERVIEW_PROBE (cau hoi noi tiep cua phien hoi thoai); kind khac nem loi
   // (provider khong ho tro) de cac luong ca nhan hoa roi ve cau mau nhu truoc.
-  async extractDocument(kind: AiDocumentKind): Promise<ProviderResult<unknown>> {
+  async extractDocument(kind: AiDocumentKind, _system = '', userContent = ''): Promise<ProviderResult<unknown>> {
+    if (kind === 'INTERVIEW_CLARIFY') {
+      this.clarifyCalls += 1;
+      this.lastClarifyContent = userContent;
+      const outcome = this.clarifyOutcomes.shift() ?? {
+        data: {
+          type: 'CLARIFY',
+          reply: {
+            en: 'Scripted clarify: I mean your own approach, answer with your understanding.',
+            vi: 'Làm rõ: mình hỏi cách bạn tự tiếp cận, bạn cứ trả lời theo hiểu biết của mình.',
+          },
+        },
+        audit: probeUsage
+      };
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    }
     if (kind !== 'INTERVIEW_PROBE') throw new Error(`ScriptedAiProvider does not support ${kind}`);
     this.probeCalls += 1;
     const outcome = this.probeOutcomes.shift() ?? {
