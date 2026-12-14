@@ -147,6 +147,19 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
     await provider({ GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION:1024 }).extractDocument('CV','system','user');
     expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(1024);
   });
+  it('PROBE-1: follow-up probe always sends thinkingBudget 0; clarify keeps the shared thinking budget',async()=>{
+    sdk.generate.mockResolvedValue(response({ok:true}));
+    await provider({ GEMINI_THINKING_BUDGET:1024 } as never).extractDocument('INTERVIEW_PROBE','system','user');
+    let config=sdk.model.mock.calls[0][0].generationConfig;
+    expect(config.thinkingConfig).toEqual({ thinkingBudget:0 });
+    expect(config.maxOutputTokens).toBe(256);
+    vi.clearAllMocks();
+    sdk.generate.mockResolvedValue(response({ok:true}));
+    await provider({ GEMINI_THINKING_BUDGET:1024 } as never).extractDocument('INTERVIEW_CLARIFY','system','user');
+    config=sdk.model.mock.calls[0][0].generationConfig;
+    expect(config.thinkingConfig).toEqual({ thinkingBudget:1024 });
+    expect(config.maxOutputTokens).toBe(256+1024);
+  });
   it('C3: thinking budget is sent and added on top of the visible-output budget; MAX_TOKENS is logged as a reason code only',async()=>{
     sdk.generate.mockResolvedValue(response(evaluation()));
     await provider({ GEMINI_THINKING_BUDGET:1024 } as never).evaluateAnswers(questions(),answers());

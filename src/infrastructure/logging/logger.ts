@@ -27,6 +27,9 @@ export const events = [
   'stt.transcribed', 'stt.suspect_output', 'stt.failed',
   // CALL-1 C3: nguoi phong van ao — chi so do + ma loi, khong ghi van ban cau hoi hay SDP.
   'avatar.session_opened', 'avatar.session_closed', 'avatar.spoke', 'avatar.failed',
+  // PROBE-1: AI khong sinh duoc cau noi tiep (qua gio / loi dich vu / sai khuon) -> dung cau kho hoac cau mau.
+  // Chi ma ly do + thoi gian cho + id phien, khong ghi cau hoi hay cau tra loi.
+  'ai.probe_failed',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';

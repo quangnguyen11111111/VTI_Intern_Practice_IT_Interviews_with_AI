@@ -1,6 +1,9 @@
 // Tác dụng: Kiểm thử API phỏng vấn hội thoại theo lượt.
 import 'reflect-metadata';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '../../src/infrastructure/logging/logger';
+import { probeFailureReason } from '../../src/services/conversation/ConversationService';
+import { AppError } from '../../src/utils/AppError';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { QuestionSelectionService } from '../../src/services/selection/QuestionSelectionService';
@@ -317,6 +320,7 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     const services = buildServices(new ScriptedAiProvider([], [], [new Error('provider down')]));
     const { userId, sessionId } = await startConversation(services, ids);
     let session = await current(sessionId);
+    const warn = vi.spyOn(logger, 'warn');
     // Cau mo dau: tra loi lung chung -> AI probe nhung provider loi -> cau mau, 0 token.
     const turn = await services.conversation.answerTurn(sessionId, userId, 'probe-key-0000001', session.version, {
       questionId: session.conversation!.currentQuestionId!,
@@ -328,6 +332,11 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     });
     expect(turn.action).toBe('FOLLOW_UP');
     expect(services.aiProvider.probeCalls).toBe(1);
+    // PROBE-1: loi probe duoc ghi log bang MA ly do, khong co noi dung cau tra loi.
+    const probeLog = warn.mock.calls.find((c) => c[0] === 'ai.probe_failed');
+    expect(probeLog?.[1]).toMatchObject({ resourceType: 'interview', resourceId: sessionId, reasonCode: expect.any(String) });
+    expect(JSON.stringify(probeLog)).not.toContain('kho cho công ty');
+    warn.mockRestore();
     session = await current(sessionId);
     expect(session.conversation!.aiProbesUsed).toBe(1);
     expect(session.metadata?.totalTokens ?? 0).toBe(0);
@@ -636,5 +645,13 @@ describe('CLARIFY-1 ung vien hoi lai ve cau hoi', () => {
     expect(turn.action).not.toBe('CLARIFY');
     expect(services.aiProvider.clarifyCalls).toBe(1);
     expect((await current(sessionId)).metadata?.totalTokens ?? 0).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('PROBE-1: ma ly do AI probe that bai', () => {
+  it('qua gio -> AI_TIMEOUT; loi dich vu -> AI_DEPENDENCY_UNAVAILABLE; con lai -> ma da phan loai', () => {
+    expect(probeFailureReason(new Error('AI_PROBE_TIMEOUT'))).toBe('AI_TIMEOUT');
+    expect(probeFailureReason(new AppError('x', 503, 'AI_PROVIDER_UNAVAILABLE'))).toBe('AI_DEPENDENCY_UNAVAILABLE');
+    expect(probeFailureReason(new SyntaxError('bad json'))).toBe('AI_OUTPUT_INVALID');
   });
 });

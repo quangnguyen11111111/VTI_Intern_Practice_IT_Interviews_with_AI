@@ -20,11 +20,17 @@ import { providerRetry } from '../provider-retry';
 import { logRejectedOutput } from '../ai-output-log';
 import { createGeminiClient, GeminiClient } from './gemini-client';
 
-type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE';
+type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE' | 'CLARIFY';
 
 // Cau hoi noi tiep (P4-6) chi ~30 tu/ngon ngu; tran nho de gioi han chi phi, van du cho JSON
 // song ngu (prompt da rang buoc do dai thuc te cua cau tra loi).
 const PROBE_MAX_OUTPUT_TOKENS = 256;
+
+// PROBE-1 (14/12/2026): cau noi tiep KHONG "suy nghi" (thinkingBudget 0 gui tuong minh; khong gui thi model tu suy
+// nghi). Cau ~30 tu khong can suy luan dai, trong khi phong van cho toi da PROBE_TIMEOUT_MS (12 s, truoc la 6 s): do 14/12 voi
+// ngan sach chung 1024 trung vi 16,6 s (8/10 lan qua 6 s), tat suy nghi 9,0 s. Cau lam ro (CLARIFY) van dung ngan
+// sach chung vi phai phan biet "hoi lai" voi "xin dap an".
+const PROBE_THINKING_BUDGET = 0;
 
 @injectable()
 export class GeminiAiProvider implements IAiProvider {
@@ -43,6 +49,7 @@ export class GeminiAiProvider implements IAiProvider {
       case 'EXTRACTION':
         return this.env.GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION;
       case 'PROBE':
+      case 'CLARIFY':
         return PROBE_MAX_OUTPUT_TOKENS;
     }
   }
@@ -56,7 +63,8 @@ export class GeminiAiProvider implements IAiProvider {
         promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
       });
     }
-    const thinkingBudget = this.env.GEMINI_THINKING_BUDGET ?? 0;
+    const thinkingBudget = kind === 'PROBE' ? PROBE_THINKING_BUDGET : (this.env.GEMINI_THINKING_BUDGET ?? 0);
+    const sendThinking = kind === 'PROBE' || thinkingBudget > 0;
     const model = this.client.getModel({
       model: this.env.GEMINI_MODEL,
       systemInstruction,
@@ -66,7 +74,7 @@ export class GeminiAiProvider implements IAiProvider {
         temperature: this.env.GEMINI_TEMPERATURE,
         responseMimeType: 'application/json',
         maxOutputTokens: this.maxOutputTokensFor(kind) + thinkingBudget,
-        ...(thinkingBudget > 0
+        ...(sendThinking
           ? { thinkingConfig: { thinkingBudget } }
           : {}),
       },
@@ -123,7 +131,7 @@ export class GeminiAiProvider implements IAiProvider {
     const { value, audit } = await this.request(
       systemInstruction,
       userContent,
-      kind === 'INTERVIEW_PROBE' || kind === 'INTERVIEW_CLARIFY' ? 'PROBE' : 'EXTRACTION'
+      kind === 'INTERVIEW_PROBE' ? 'PROBE' : kind === 'INTERVIEW_CLARIFY' ? 'CLARIFY' : 'EXTRACTION'
     );
     return { data: value, audit };
   }

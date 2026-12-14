@@ -2948,3 +2948,32 @@ Sơ đồ luồng: thêm nhóm "0. Ứng viên hỏi lại về câu hỏi" tron
 **Câu hỏi hội đồng có thể đặt:**
 - *Sao không để AI viết lời dẫn cho tự nhiên?* Lời dẫn cần ngay lập tức (người phỏng vấn ảo đọc lời dẫn cùng câu hỏi) và không được khen hay chê (F-08). Câu mẫu không tốn token, không có độ trễ và kiểm thử được.
 - *Đổi chữ có ảnh hưởng điểm không?* Không. Lời dẫn chỉ hiển thị và được đọc lên; nó không đi vào prompt chấm điểm và không nằm trong tập ý chính.
+
+## Câu nối tiếp do AI viết hay bị thay bằng câu mẫu: tắt "suy nghĩ" + ghi log lỗi (PROBE-1, 14/12/2026, chờ duyệt)
+
+**Hiện tượng:** ở buổi phỏng vấn trong phòng gọi video sau LEAD-1, cả hai lần gọi AI viết câu nối tiếp đều thất bại, nên hệ thống dùng câu mẫu "Mình muốn nghe cụ thể hơn một chút.". Khối `catch {}` không ghi gì, nên không biết lý do.
+
+**Nguyên nhân (đo bằng script tạm, đúng câu hỏi và câu trả lời của buổi đó):**
+- Không có lỗi nào: AI trả lời đúng ý, nhưng phần lớn chậm hơn `PROBE_TIMEOUT_MS` = 6 s (với đầu vào như lượt thật: trung vị ~8,6 s, 9/12 lần quá 6 s).
+- Nguyên nhân chính là độ trễ của Vertex AI (`gemini-3.8-flash`, lưu lượng ON_DEMAND, vùng `global`) hôm đó: một yêu cầu gần như rỗng (trả về `{"ok":true}`) mất 1,0–32 s.
+- Câu nối tiếp dùng chung ngân sách suy nghĩ `GEMINI_THINKING_BUDGET` = 1024 với phần chấm điểm. Hai lần đo liên tiếp cho trung vị 16,6 s (1024) và 9,0 s (0), nhưng Gemini đều báo `thoughtsTokenCount` = 0, nên **chưa chứng minh được** chênh lệch là do suy nghĩ hay do độ trễ dao động.
+
+**Đã sửa:**
+- [GeminiAiProvider.ts](../src/services/ai/providers/GeminiAiProvider.ts): thêm loại request `CLARIFY` (tách khỏi `PROBE`). Câu nối tiếp (`INTERVIEW_PROBE`) luôn gửi tường minh `thinkingConfig: { thinkingBudget: 0 }` (`PROBE_THINKING_BUDGET`). Nếu không gửi, model tự quyết có suy nghĩ hay không. `maxOutputTokens` = 256. Câu làm rõ (`INTERVIEW_CLARIFY`) giữ ngân sách chung (256 + 1024) vì phải phân biệt "hỏi lại" với "xin đáp án". Chấm điểm và sinh câu hỏi không đổi.
+- [ConversationService.ts](../src/services/conversation/ConversationService.ts) `buildFollowUp`: khi AI lỗi, ghi `logger.warn('ai.probe_failed', { reasonCode, durationMs, resourceType: 'interview', resourceId, promptVersion })`. Hàm `probeFailureReason` trả `AI_TIMEOUT` khi quá 6 s, còn lại dùng `classifyProviderError` (`AI_DEPENDENCY_UNAVAILABLE` / `AI_RATE_LIMITED` / `AI_OUTPUT_INVALID`). Không ghi câu hỏi hay câu trả lời. Hành vi với người dùng không đổi (vẫn dùng câu ngân hàng rồi tới câu mẫu).
+- [logger.ts](../src/infrastructure/logging/logger.ts): thêm sự kiện `ai.probe_failed` vào danh sách cho phép.
+
+**Test:** `tests/ai/ai-provider.contract.test.ts` thêm test PROBE-1 (câu nối tiếp gửi `thinkingBudget` 0 và 256 token; câu làm rõ gửi 1024 và 256 + 1024). `tests/interview/conversation-turns.integration.test.ts`: test "AI lỗi → câu mẫu" kiểm tra thêm log `ai.probe_failed` có mã lý do và id phiên, không chứa nội dung câu trả lời; thêm test `probeFailureReason`. `tests/ai` + `tests/interview` + `tests/project-map` + `tests/avatar` + `tests/security`: 497/497 pass, `tsc` sạch. Sơ đồ luồng đã cập nhật ghi chú và sinh lại.
+
+**Đo lại trên Gemini thật sau khi sửa** (đi đúng đường gọi của backend, 16 + 3 lần): câu AI viết vẫn đúng ý ("Nếu request trùng thất bại `SET NX` khi request đầu vẫn đang xử lý, bạn trả về kết quả gì…?"). 16/16 lần trả về đầy đủ (`STOP`, không bị cắt vì 256 token). Có 1 lần `AI_OUTPUT_INVALID` ở đợt đo khác, chạy lại không gặp lại. **Độ trễ vẫn cao:** trung vị 11,7 s, 11/16 lần quá 6 s. Kết luận: tắt suy nghĩ không đủ để câu AI kịp 6 s khi Vertex chậm. Phần còn lại là chọn mức chờ (đề xuất mục 3) hoặc đo model / vùng khác (mục 4), chờ chủ dự án quyết.
+
+**Câu hỏi hội đồng có thể đặt:**
+- *Tắt suy nghĩ có làm câu hỏi kém đi không?* Câu nối tiếp chỉ ~30 chữ, dựa trên câu hỏi, câu trả lời và các ý còn thiếu do hệ thống đưa vào. Model không phải tự suy luận đáp án. Các câu đo được vẫn nhắm đúng chỗ ứng viên còn thiếu.
+- *Log có làm lộ câu trả lời của ứng viên không?* Không. Logger chỉ nhận tên sự kiện trong danh sách cho phép và các trường số / mã đã khai báo. Test kiểm tra log không chứa nội dung câu trả lời.
+
+**Bổ sung PROBE-1 (14/12/2026, chủ dự án chọn): nâng thời gian chờ câu nối tiếp 6 s → 12 s.**
+- [ConversationService.ts](../src/services/conversation/ConversationService.ts) `PROBE_TIMEOUT_MS = 12000`, bằng mức chờ AI làm rõ (`CLARIFY_TIMEOUT_MS`). Quá 12 s vẫn dùng câu ngân hàng, rồi tới câu mẫu, và ghi log `ai.probe_failed` mã `AI_TIMEOUT`.
+- Với số đo 14/12 (trung vị 8,6–11,7 s), câu AI viết sẽ kịp trong khoảng một nửa số lần trở lên, thay vì gần như không bao giờ. Đổi lại, ở lượt có câu nối tiếp do AI viết, ứng viên có thể chờ tới 12 s. Trong lúc chờ, khung chat hiện "Người phỏng vấn đang suy nghĩ…" (`interviewer-thinking`, [ConversationRoom.tsx](../client/src/features/InterviewRoom/ConversationRoom.tsx)) và khoá ô nhập; trong phòng gọi, người phỏng vấn ảo im lặng.
+- Trường hợp hiếm: tin nhắn trông như hỏi lại, AI làm rõ kết luận đó là câu trả lời, rồi lượt đó lại gọi AI viết câu nối tiếp. Lượt này có thể chờ tới 24 s (12 + 12).
+- Đã sửa ghi chú trong `GeminiAiProvider.ts`, sơ đồ luồng (sinh lại). `tests/interview` + `tests/project-map` + `tests/ai`: 388/388 pass, `tsc` sạch.
+- *Câu hỏi hội đồng có thể đặt:* "Sao không chờ lâu hơn nữa?" → Phỏng vấn thật không im lặng quá lâu. Đã có câu ngân hàng nhắm đúng ý còn thiếu làm phương án dự phòng, nên chờ quá 12 s không đáng.

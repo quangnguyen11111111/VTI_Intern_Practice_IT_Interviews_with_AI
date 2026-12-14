@@ -3974,7 +3974,7 @@
                                     "INTERVIEW_PROBE_PROMPT_VERSION"
                                   ],
                                   "does": "Nhờ AI viết MỘT câu hỏi nối tiếp ngắn dựa trên câu hỏi, câu trả lời và các ý còn thiếu; kiểm tra JSON trước khi dùng.",
-                                  "note": "Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí; từ F-06 được ưu tiên trước câu soạn sẵn ở câu kỹ thuật. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`)."
+                                  "note": "Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí; từ F-06 được ưu tiên trước câu soạn sẵn ở câu kỹ thuật. Gọi Gemini KHÔNG suy nghĩ (`thinkingBudget` 0, PROBE-1); chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`)."
                                 }
                               ],
                               "file": "src/services/conversation/ConversationService.ts",
@@ -3983,10 +3983,10 @@
                               ],
                               "does": "Tạo câu hỏi nối tiếp theo nguồn đã chọn (AI / ngân hàng / mẫu), kèm lời dẫn đúng với nguồn thật; tăng bộ đếm câu nối tiếp.",
                               "how": [
-                                "AI lỗi / quá giờ → dùng câu ngân hàng nhắm ý còn thiếu (nếu có), rồi mới tới câu mẫu; không báo lỗi cho người dùng.",
+                                "AI lỗi / quá 12 giây (PROBE-1, trước là 6) → dùng câu ngân hàng nhắm ý còn thiếu (nếu có), rồi mới tới câu mẫu; không báo lỗi cho người dùng, nhưng ghi log `ai.probe_failed` (mã lý do + thời gian chờ, không có nội dung).",
                                 "Ý chính dùng để đo câu trả lời tiếp theo: hỏi lại ý thiếu → mọi ý còn thiếu; đào sâu → không có ý chính (đo độ cụ thể)."
                               ],
-                              "note": "Chỉ câu do AI viết mới được dẫn bằng \"Mình hỏi thêm về điểm bạn vừa nêu\"; câu soạn sẵn dẫn bằng \"một khía cạnh khác của chủ đề này\" / \"đi sâu thêm một bước\"."
+                              "note": "Chỉ câu do AI viết mới được dẫn bằng \"Mình hỏi thêm về điểm bạn vừa nêu\"; câu soạn sẵn dẫn bằng \"khía cạnh khác\" / \"đi sâu thêm một bước\". Mã lý do log: `probeFailureReason` (AI_TIMEOUT / AI_DEPENDENCY_UNAVAILABLE / AI_RATE_LIMITED / AI_OUTPUT_INVALID)."
                             }
                           ],
                           "does": "Câu trả lời còn thiếu ý: hỏi thêm về đúng chỗ thiếu. Trả lời tốt: hỏi một câu đào sâu."

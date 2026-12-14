@@ -35,7 +35,7 @@ import { QuestionBankItemType } from '../../models/question-bank-item.model';
 import { DemonstratedSkillDetector, DemonstratedSkillSignal } from '../discovery/DemonstratedSkillDetector';
 import { mergeSkillEvidence, turnSkillEvidence } from '../discovery/skill-evidence';
 import { AiAvailabilityService } from '../ai/AiAvailabilityService';
-import { probeQuestionSafely } from '../ai/interview-probe-prompt';
+import { INTERVIEW_PROBE_PROMPT_VERSION, probeQuestionSafely } from '../ai/interview-probe-prompt';
 import {
   canonicalize,
   enqueueEvaluation,
@@ -49,6 +49,8 @@ import { AnswerQuality, fallbackFollowUp, followUpLead, Line, transitionLead } f
 import { questionFromDraft, toQuestionDoc } from './conversation-builder';
 import { summarizeConversation } from './conversation-summary';
 import { respondToClarification } from './clarification-responder';
+import { logger } from '../../infrastructure/logging/logger';
+import { classifyProviderError } from '../ai/provider-errors';
 import { ClarificationIntent } from './clarification-detector';
 import { ClarificationView, toClarificationViews } from '../../repositories/interfaces/IInterviewRepository';
 import type { IInterviewQuestionClarification } from '../../models/interview-question.model';
@@ -58,7 +60,9 @@ const TURN_ROUTE = '/api/v1/interviews/:id/turns';
 // khong dung chung khoa idempotency voi luot.
 const TURN_EVALUATE_ROUTE = '/api/v1/interviews/:id/turns#evaluate';
 const PROBE_OPERATION = 'AI_PROBE';
-const PROBE_TIMEOUT_MS = 6000;
+// PROBE-1 (14/12/2026): 6 s -> 12 s. Do tren Vertex (gemini-3.8-flash) 14/12: trung vi 8,6-11,7 s, phan lon qua 6 s nen
+// gan nhu luon roi ve cau mau. 12 s cung muc voi AI lam ro (CLARIFY_TIMEOUT_MS); qua 12 s van dung cau kho / cau mau.
+const PROBE_TIMEOUT_MS = 12000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DIFFICULTY_SHIFT = 2;
 
@@ -95,6 +99,12 @@ const clampDifficulty = (value: number) => clamp(Math.round(value), 1, 5);
 function parentTextOf(questions: any[], followUp: any): Array<string | undefined> {
   const parent = questions.find((q) => String(q._id) === String(followUp.parentQuestionId));
   return parent ? [parent.content?.en, parent.content?.vi] : [];
+}
+
+// PROBE-1: ma ly do AI probe that bai (chi ma co dinh, khong lay message cua provider).
+export function probeFailureReason(error: unknown): string {
+  if (error instanceof Error && error.message === 'AI_PROBE_TIMEOUT') return 'AI_TIMEOUT';
+  return classifyProviderError(error).safeCode;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -800,6 +810,7 @@ export class ConversationService {
       source = 'BANK';
     } else if (decision.source === 'AI') {
       state.aiProbesUsed += 1;
+      const probeStartedAt = Date.now();
       try {
         const language = session.setupData?.language === 'EN' ? 'EN' : 'VI';
         const result = await withTimeout(
@@ -816,7 +827,15 @@ export class ConversationService {
         usage = result.audit;
         source = 'AI';
         await this.aiAvailability.recordSuccess(PROBE_OPERATION);
-      } catch {
+      } catch (error) {
+        // PROBE-1: truoc day nuot loi im lang -> khong biet vi sao toan dung cau mau. Ghi MA ly do, khong ghi noi dung.
+        logger.warn('ai.probe_failed', {
+          reasonCode: probeFailureReason(error),
+          durationMs: Date.now() - probeStartedAt,
+          resourceType: 'interview',
+          resourceId: String(session._id),
+          promptVersion: INTERVIEW_PROBE_PROMPT_VERSION,
+        });
         await this.aiAvailability.recordFailure(PROBE_OPERATION).catch(() => undefined);
       }
       // F-06: AI loi / qua gio -> cau kho nham y con thieu (neu co) truoc cau mau.
