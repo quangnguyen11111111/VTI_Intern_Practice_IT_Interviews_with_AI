@@ -1,4 +1,5 @@
-// Tác dụng: Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước 4 setup.
+// Tác dụng: Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước chọn chế độ của setup; công nghệ
+//   JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2).
 import { inject, injectable } from 'tsyringe';
 import mongoose from 'mongoose';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
@@ -15,6 +16,8 @@ export interface InterviewSetupSuggestion {
   roleId: string | null;
   levelId: string | null;
   technologyIds: string[];
+  // TECH-2: cac cong nghe trong technologyIds ma CV chua co (JD can, CV khong ghi). Rong khi khong doc duoc CV.
+  missingInCvTechnologyIds: string[];
   recommendedMode: InterviewPracticeMode;
   jobTitle: string | null;
 }
@@ -106,12 +109,27 @@ export class InterviewSetupSuggestionService {
           ...jdInsights.mustHaveSkills,
         ]
       : [];
-    const technologyIds = await this.resolveTechnologyIds(orderedSkillIds, techNames, roleId);
+    const cvTechNames = cvInsights
+      ? [
+          ...cvInsights.techStack.languages,
+          ...cvInsights.techStack.frameworks,
+          ...cvInsights.techStack.databases,
+          ...cvInsights.techStack.cloudDevops,
+          ...cvInsights.techStack.tools,
+        ]
+      : [];
+    const { technologyIds, missingInCvTechnologyIds } = await this.resolveTechnologyIds(
+      orderedSkillIds,
+      techNames,
+      roleId,
+      cv ? { skillIds: (cv.skills ?? []).map((s) => s.skillId.toString()), techNames: cvTechNames } : null
+    );
 
     return {
       roleId,
       levelId,
       technologyIds,
+      missingInCvTechnologyIds,
       recommendedMode: assessment.recommendedMode,
       jobTitle: jdInsights?.jobTitle ?? null,
     };
@@ -148,51 +166,81 @@ export class InterviewSetupSuggestionService {
     return level ? (level._id as mongoose.Types.ObjectId).toString() : null;
   }
 
-  private async resolveTechnologyIds(orderedSkillIds: string[], techNames: string[], roleId: string | null): Promise<string[]> {
+  // TECH-2 (08/12/2026): cong nghe van lay tu JD nhu truoc (MUST -> NICE -> PLUS, roi ten trong tom tat JD), nhung
+  // xep lai: cong nghe CV DA CO len truoc, cong nghe CV CON THIEU (vd. NestJS khi CV chi co Next.js) xuong sau va
+  // tra them `missingInCvTechnologyIds` de giao dien ghi "CV chưa có". Khong them cong nghe chi co trong CV (phien
+  // van mo phong vong tuyen cho JD). Khong doc duoc CV -> giu thu tu JD, khong danh dau gi.
+  private async resolveTechnologyIds(
+    orderedSkillIds: string[],
+    techNames: string[],
+    roleId: string | null,
+    cv: { skillIds: string[]; techNames: string[] } | null
+  ): Promise<{ technologyIds: string[]; missingInCvTechnologyIds: string[] }> {
     const techFilter: Record<string, unknown> = { status: 'ACTIVE' };
     if (roleId) techFilter.roles = roleId;
     const technologies = await Technology.find(techFilter).select('_id code name').lean();
-    const allowed = new Map(technologies.map((t) => [(t._id as mongoose.Types.ObjectId).toString(), t]));
-    const result: string[] = [];
-    const push = (id: string | null | undefined) => {
-      if (id && allowed.has(id) && !result.includes(id) && result.length < MAX_TECHNOLOGIES) result.push(id);
-    };
-
-    // Ky nang JD -> Technology. F-20.3 (03/12/2026): seed khong dat SkillNode.technologyId (0/270 node), nen
-    // truoc day nhanh nay khong bao gio ra ket qua; JD boc tach LEXICAL (khong co interviewInsights) thi buoc 4
-    // khong co cong nghe nao. Nay: technologyId (neu co) -> trung `code` voi Technology -> trung `code` cua
-    // ky nang cha (REACT_HOOKS -> REACT). 0 token, khong can AI.
-    const validSkillIds = orderedSkillIds.filter((id) => mongoose.isValidObjectId(id));
-    if (validSkillIds.length > 0) {
-      const techByCode = new Map(technologies.map((t) => [t.code, (t._id as mongoose.Types.ObjectId).toString()]));
-      const nodes = await SkillNodeModel.find({ _id: { $in: validSkillIds } })
-        .select('_id code technologyId parentId')
-        .lean();
-      const parentIds = nodes.map((n) => n.parentId).filter((id): id is mongoose.Types.ObjectId => Boolean(id));
-      const parents = parentIds.length
-        ? await SkillNodeModel.find({ _id: { $in: parentIds } }).select('_id code').lean()
-        : [];
-      const parentCode = new Map(parents.map((p) => [p._id.toString(), p.code]));
-      const techBySkill = new Map(
-        nodes.map((n) => [
-          n._id.toString(),
-          n.technologyId?.toString() ??
-            techByCode.get(n.code) ??
-            (n.parentId ? techByCode.get(parentCode.get(n.parentId.toString()) ?? '') : undefined) ??
-            null,
-        ])
-      );
-      for (const skillId of orderedSkillIds) push(techBySkill.get(skillId));
-    }
-
-    // Bo sung theo ten cong nghe trong ban tom tat JD (truong hop ky nang chua map vao SkillNode).
+    const allowedIds = new Set(technologies.map((t) => (t._id as mongoose.Types.ObjectId).toString()));
+    const techByCode = new Map(technologies.map((t) => [t.code, (t._id as mongoose.Types.ObjectId).toString()]));
     const byNormalized = new Map<string, string>();
-    for (const [id, tech] of allowed) {
-      byNormalized.set(normalizeTech(tech.name), id);
-      byNormalized.set(normalizeTech(tech.code), id);
+    for (const t of technologies) {
+      const id = (t._id as mongoose.Types.ObjectId).toString();
+      byNormalized.set(normalizeTech(t.name), id);
+      byNormalized.set(normalizeTech(t.code), id);
     }
-    for (const name of techNames) push(byNormalized.get(normalizeTech(name)));
 
+    // Cong nghe JD theo thu tu uu tien (chua cat MAX_TECHNOLOGIES).
+    const jdTechs: string[] = [];
+    const pushJd = (id: string | null | undefined) => {
+      if (id && allowedIds.has(id) && !jdTechs.includes(id)) jdTechs.push(id);
+    };
+    const jdSkillTech = await this.techIdsBySkill(orderedSkillIds, techByCode, false);
+    for (const skillId of orderedSkillIds) jdSkillTech.get(skillId)?.forEach(pushJd);
+    // Bo sung theo ten cong nghe trong ban tom tat JD (truong hop ky nang chua map vao SkillNode).
+    for (const name of techNames) pushJd(byNormalized.get(normalizeTech(name)));
+
+    if (!cv) return { technologyIds: jdTechs.slice(0, MAX_TECHNOLOGIES), missingInCvTechnologyIds: [] };
+
+    // Cong nghe CV co: ky nang CV (tinh ca cong nghe cua ky nang cha: CV co Next.js thi coi nhu co React) + ten
+    // trong tom tat CV do AI rut ra.
+    const cvTechs = new Set<string>();
+    const cvSkillTech = await this.techIdsBySkill(cv.skillIds, techByCode, true);
+    for (const ids of cvSkillTech.values()) ids.forEach((id) => cvTechs.add(id));
+    for (const name of cv.techNames) {
+      const id = byNormalized.get(normalizeTech(name));
+      if (id) cvTechs.add(id);
+    }
+
+    const ordered = [...jdTechs.filter((id) => cvTechs.has(id)), ...jdTechs.filter((id) => !cvTechs.has(id))];
+    const technologyIds = ordered.slice(0, MAX_TECHNOLOGIES);
+    return { technologyIds, missingInCvTechnologyIds: technologyIds.filter((id) => !cvTechs.has(id)) };
+  }
+
+  // Ky nang -> Technology, 0 token. F-20.3 (03/12/2026): seed khong dat SkillNode.technologyId (0/270 node), nen
+  // truoc day nhanh nay khong bao gio ra ket qua. Nay: technologyId (neu co) -> trung `code` voi Technology -> trung
+  // `code` cua ky nang cha (REACT_HOOKS -> REACT). `includeParent` (dung cho CV): lay ca cong nghe cua chinh ky
+  // nang LAN cong nghe cua ky nang cha (NEXTJS -> Next.js + React).
+  private async techIdsBySkill(
+    skillIds: string[],
+    techByCode: Map<string, string>,
+    includeParent: boolean
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    const validSkillIds = skillIds.filter((id) => mongoose.isValidObjectId(id));
+    if (validSkillIds.length === 0) return result;
+    const nodes = await SkillNodeModel.find({ _id: { $in: validSkillIds } })
+      .select('_id code technologyId parentId')
+      .lean();
+    const parentIds = nodes.map((n) => n.parentId).filter((id): id is mongoose.Types.ObjectId => Boolean(id));
+    const parents = parentIds.length
+      ? await SkillNodeModel.find({ _id: { $in: parentIds } }).select('_id code').lean()
+      : [];
+    const parentCode = new Map(parents.map((p) => [p._id.toString(), p.code]));
+    for (const n of nodes) {
+      const own = n.technologyId?.toString() ?? techByCode.get(n.code);
+      const parent = n.parentId ? techByCode.get(parentCode.get(n.parentId.toString()) ?? '') : undefined;
+      const ids = includeParent ? [own, parent] : [own ?? parent];
+      result.set(n._id.toString(), ids.filter((id): id is string => Boolean(id)));
+    }
     return result;
   }
 }

@@ -73,6 +73,8 @@ export interface InterviewSetupSuggestion {
   roleId: string | null;
   levelId: string | null;
   technologyIds: string[];
+  // TECH-2: cong nghe JD can ma CV chua co (de ghi nhan "CV chưa có"); server cu khong tra truong nay.
+  missingInCvTechnologyIds?: string[];
   recommendedMode: InterviewPracticeMode;
   jobTitle: string | null;
 }

@@ -24,6 +24,7 @@ import { InterviewQuestionModel } from '../../src/models/interview-question.mode
 import { PdfParser } from '../../src/utils/parsers/PdfParser';
 import FitAssessment from '../../src/models/fit-assessment.model';
 import JobRequirementProfile from '../../src/models/job-requirement-profile.model';
+import CandidateProfile from '../../src/models/candidate-profile.model';
 import SkillNodeModel from '../../src/models/skill-node.model';
 import {
   createTaxonomyFixture,
@@ -618,6 +619,74 @@ describe('P1-20 fit gate enforced through the real HTTP API (not just the unit-s
       .expect(200);
     // MUST trước NICE; kỹ năng không có công nghệ tương ứng bị bỏ qua.
     expect(response.body.data.technologyIds).toEqual([taxonomy.technology._id.toString(), secondTech._id.toString()]);
+    // Khong doc duoc CV (candidateProfileId khong ton tai) -> khong danh dau "CV chua co".
+    expect(response.body.data.missingInCvTechnologyIds).toEqual([]);
     await Promise.all([JobRequirementProfile.deleteMany({}), SkillNodeModel.deleteMany({})]);
+  });
+
+  // TECH-2: CV chi co Next.js (con cua React), JD can NestJS (MUST) + React (NICE) -> React (CV co qua ky nang con)
+  // len truoc, NestJS xuong sau va duoc danh dau CV chua co.
+  it('xếp công nghệ CV đã có lên trước, đánh dấu công nghệ JD cần mà CV chưa có', async () => {
+    const reactTech = await Technology.create({
+      code: `${taxonomy.technology.code}_REACT`,
+      name: 'React T2',
+      status: 'ACTIVE',
+      roles: [taxonomy.role._id],
+    });
+    const nestTech = await Technology.create({
+      code: `${taxonomy.technology.code}_NEST`,
+      name: 'NestJS T2',
+      status: 'ACTIVE',
+      roles: [taxonomy.role._id],
+    });
+    const reactSkill = await SkillNodeModel.create({ code: reactTech.code, name: { en: 'React', vi: 'React' }, kind: 'FRAMEWORK' });
+    const nestSkill = await SkillNodeModel.create({ code: nestTech.code, name: { en: 'NestJS', vi: 'NestJS' }, kind: 'FRAMEWORK' });
+    const nextSkill = await SkillNodeModel.create({
+      code: `${reactTech.code}_NEXT`,
+      name: { en: 'Next.js', vi: 'Next.js' },
+      kind: 'FRAMEWORK',
+      parentId: reactSkill._id,
+    });
+    const parseQuality = { charCount: 100, hasTextLayer: true, interleavingScore: 0, languageDetected: 'EN', confidence: 1 };
+    const jd = await JobRequirementProfile.create({
+      userId: candidate.user._id,
+      label: 'JD nest',
+      sourceHash: `jd-${new mongoose.Types.ObjectId().toString()}`,
+      sourceFormat: 'PASTED',
+      parseQuality,
+      roleId: taxonomy.role._id,
+      levelId: taxonomy.level._id,
+      requirements: [
+        { id: 'REQ-1', rawLabel: 'NestJS', skillIds: [nestSkill._id], necessity: 'MUST', weight: 0.5, category: 'TECH' },
+        { id: 'REQ-2', rawLabel: 'React', skillIds: [reactSkill._id], necessity: 'NICE', weight: 0.5, category: 'TECH' },
+      ],
+      interviewInsights: null,
+      extractorVersion: 'test',
+      extractionMode: 'LEXICAL',
+    });
+    const cv = await CandidateProfile.create({
+      userId: candidate.user._id,
+      label: 'CV next',
+      sourceHash: `cv-${new mongoose.Types.ObjectId().toString()}`,
+      sourceFormat: 'PASTED',
+      parseQuality,
+      skills: [{ skillId: nextSkill._id, evidence: 'EXPLICIT', source: 'SKILL_SECTION', strength: 0.6, mentions: 1 }],
+      extractorVersion: 'test',
+      extractionMode: 'LEXICAL',
+    });
+    const assessment = await createFitAssessment({ jobProfileId: jd._id, candidateProfileId: cv._id, acknowledgedAt: new Date() });
+
+    const response = await request(app)
+      .get(`/api/v1/interviews/setup-suggestion?fitAssessmentId=${assessment._id.toString()}`)
+      .set(bearer(candidate))
+      .expect(200);
+    expect(response.body.data.technologyIds).toEqual([reactTech._id.toString(), nestTech._id.toString()]);
+    expect(response.body.data.missingInCvTechnologyIds).toEqual([nestTech._id.toString()]);
+    await Promise.all([
+      JobRequirementProfile.deleteMany({}),
+      CandidateProfile.deleteMany({}),
+      SkillNodeModel.deleteMany({}),
+      Technology.deleteMany({ _id: { $in: [reactTech._id, nestTech._id] } }),
+    ]);
   });
 });
