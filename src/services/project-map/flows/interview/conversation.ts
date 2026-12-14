@@ -58,10 +58,10 @@ export const flow: FeatureFlowSpec = {
               does: 'Lấy các trường từ body và header, gọi `conversationService.answerTurn`, trả 200 kèm kết quả lượt.',
               children: [
                 service('Xử lý một lượt', 'services/conversation/ConversationService.ts', {
-                  symbols: ['answerTurn', 'findReplay'],
-                  does: 'Trái tim của phỏng vấn hội thoại: lưu câu trả lời, chấm độ phủ, quyết định bước tiếp, tạo câu hỏi kế tiếp, tất cả trong một transaction.',
+                  symbols: ['answerTurn'],
+                  does: 'Trái tim của phỏng vấn hội thoại: điều phối 5 bước của một lượt; mỗi bước nằm ở một file riêng (SPLIT-1), file này chỉ gọi lần lượt.',
                   how: [
-                    'Chống trùng: `findReplay` thấy cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 `IDEMPOTENCY_CONFLICT`.',
+                    'Chống trùng (`turn-store.ts` `findReplay`): cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 `IDEMPOTENCY_CONFLICT`.',
                     'Khoá lạc quan: phiên phải IN_PROGRESS, `version` đúng bằng `expectedVersion`, và câu đang trả lời đúng là câu hiện tại; sai → 409 `STATE_CONFLICT` (VD: hai tab cùng trả lời).',
                     'Trước khi chấm: tin nhắn là ứng viên HỎI LẠI về câu hỏi (CLARIFY-1) → trả lời làm rõ, câu hiện tại giữ nguyên, không tính là trả lời.',
                     'Chấm độ phủ (`assessAnswer`) → dò kỹ năng thể hiện → quyết định (`decideTurn`) → dựng câu nối tiếp / câu chính kế / câu kết.',
@@ -69,6 +69,21 @@ export const flow: FeatureFlowSpec = {
                     'Trả cho client câu hỏi mới + bản tóm tắt an toàn của hội thoại.'
                   ],
                   children: [
+                    service('Kiểm tra trước khi coi là câu trả lời', 'services/conversation/pre-answer-checks.ts', {
+                      symbols: ['runPreAnswerChecks'],
+                      does: 'Gọi lần lượt: hỏi lại (0), lạc đề (0b), câu kết (FINISH). Hỏi lại / lạc đề → trả lời ngay, câu đang hỏi giữ nguyên; còn lại → đi tiếp như câu trả lời.',
+                      note: 'Chạy ngoài transaction vì có thể gọi AI; token AI đã dùng được cộng vào phiên ở bước ghi DB.'
+                    }),
+                    service('Quyết định lượt tiếp theo', 'services/conversation/TurnPlanner.ts', {
+                      symbols: ['planNext'],
+                      does: 'Chỉ tính toán, không ghi DB: chấm độ phủ (1) → dò kỹ năng → quyết định (2) → dựng câu nối tiếp / chọn câu chính kế / câu kết.',
+                      note: 'Ngoài transaction vì AI probe có thể chờ tới 12 giây.'
+                    }),
+                    service('Ghi lượt vào DB', 'services/conversation/turn-store.ts', {
+                      symbols: ['commitTurn', 'findReplay', 'replayResponse'],
+                      does: 'Một transaction: OperationRecord của lượt → lưu câu trả lời → chèn câu kế tiếp → (lượt cuối) đưa lệnh chấm vào Outbox → tăng `version` phiên bằng so-và-đổi.',
+                      note: 'Bước nào không khớp → huỷ cả transaction, 409. Hai request cùng khoá chạy song song → request thua trả lại kết quả của request thắng.'
+                    }),
                     group(
                       '0. Ứng viên hỏi lại về câu hỏi',
                       [
@@ -99,8 +114,8 @@ export const flow: FeatureFlowSpec = {
                             })
                           ]
                         }),
-                        service('Ghi lượt hỏi lại', 'services/conversation/ConversationService.ts', {
-                          symbols: ['clarify'],
+                        service('Ghi lượt hỏi lại', 'services/conversation/turn-store.ts', {
+                          symbols: ['recordClarification'],
                           does: 'Trong một transaction: ghi lần hỏi lại vào câu đang hỏi, tăng `version` và bộ đếm `clarificationsUsed`; trả action CLARIFY kèm chính câu đó.',
                           note: 'Lời làm rõ không gửi cho AI chấm điểm; câu hỏi vẫn chờ câu trả lời thật.'
                         })
@@ -160,7 +175,7 @@ export const flow: FeatureFlowSpec = {
                     group(
                       'FOLLOW_UP: hỏi nối tiếp',
                       [
-                        service('Dựng câu nối tiếp', 'services/conversation/ConversationService.ts', {
+                        service('Dựng câu nối tiếp', 'services/conversation/TurnPlanner.ts', {
                           symbols: ['buildFollowUp'],
                           does: 'Tạo câu hỏi nối tiếp theo nguồn đã chọn (AI / ngân hàng / mẫu), kèm lời dẫn đúng với nguồn thật; tăng bộ đếm câu nối tiếp.',
                           how: [
@@ -191,7 +206,7 @@ export const flow: FeatureFlowSpec = {
                     group(
                       'NEXT: sang câu chính kế tiếp',
                       [
-                        service('Chọn câu kế tiếp', 'services/conversation/ConversationService.ts', {
+                        service('Chọn câu kế tiếp', 'services/conversation/TurnPlanner.ts', {
                           symbols: ['resolveNextMain', 'replan', 'realDifficultyChange'],
                           does: 'Lấy ô kế tiếp trong kế hoạch 5 chủ đề, điều chỉnh độ khó theo phong độ gần đây, rồi chọn câu thật cho ô đó.',
                           how: [
@@ -275,6 +290,11 @@ export const flow: FeatureFlowSpec = {
                           ],
                           note: 'Phòng phỏng vấn hiện và đọc lời cuối (người phỏng vấn ảo đọc qua `part: FAREWELL`) rồi mới sang màn hình chờ chấm. Lỗi / bị chặn ghi log `ai.closing_reply_failed` (chỉ mã lý do).',
                           children: [
+                            service('Thông tin JD được phép dùng', 'services/conversation/closing-facts.ts', {
+                              symbols: ['loadClosingFacts'],
+                              does: 'Gom thông tin JD cho AI: bản chụp JD của phiên, tên vị trí / cấp độ / công nghệ đã chọn, hồ sơ JD qua FitAssessment (trách nhiệm, phúc lợi, địa điểm).',
+                              note: 'Đọc DB lỗi → dùng phần đã có; AI sẽ nói chưa có thông tin.'
+                            }),
                             ai('AI trả lời câu hỏi cuối buổi', 'services/ai/interview-closing-prompt.ts', {
                               symbols: ['answerClosingSafely', 'compactFacts', 'INTERVIEW_CLOSING_PROMPT_VERSION'],
                               does: 'AI xác định có câu hỏi thật không và trả lời ngắn ≤ 80 từ mỗi ngôn ngữ, chỉ từ thông tin JD; cấm bịa thông tin công ty và nhận xét kết quả.',

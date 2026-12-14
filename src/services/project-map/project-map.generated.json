@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 31,
-    "nodes": 673,
-    "files": 382
+    "nodes": 677,
+    "files": 386
   },
   "features": [
     {
@@ -3699,7 +3699,7 @@
       "title": "Phỏng vấn hội thoại theo lượt",
       "group": "INTERVIEW",
       "summary": "Phiên mặc định (strategy ADAPTIVE) diễn ra như một cuộc chat: hệ thống hỏi một câu, người dùng trả lời, server chấm nhanh độ phủ ý chính (0 token) rồi quyết định hỏi nối tiếp, sang chủ đề kế tiếp (có thể tăng / giảm độ khó), hỏi câu kết hay kết thúc. Giới hạn: 5 câu chính, tối đa 3 câu nối tiếp, AI viết câu nối tiếp tối đa 2 lần / phiên. Điểm chính thức chỉ chấm MỘT lần ở cuối buổi.",
-      "nodeCount": 39,
+      "nodeCount": 43,
       "children": [
         {
           "id": "conversation.0",
@@ -3798,11 +3798,49 @@
                       "children": [
                         {
                           "id": "conversation.1.0.1.0.0",
+                          "title": "Kiểm tra trước khi coi là câu trả lời",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/conversation/pre-answer-checks.ts",
+                          "symbols": [
+                            "runPreAnswerChecks"
+                          ],
+                          "does": "Gọi lần lượt: hỏi lại (0), lạc đề (0b), câu kết (FINISH). Hỏi lại / lạc đề → trả lời ngay, câu đang hỏi giữ nguyên; còn lại → đi tiếp như câu trả lời.",
+                          "note": "Chạy ngoài transaction vì có thể gọi AI; token AI đã dùng được cộng vào phiên ở bước ghi DB."
+                        },
+                        {
+                          "id": "conversation.1.0.1.0.1",
+                          "title": "Quyết định lượt tiếp theo",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/conversation/TurnPlanner.ts",
+                          "symbols": [
+                            "planNext"
+                          ],
+                          "does": "Chỉ tính toán, không ghi DB: chấm độ phủ (1) → dò kỹ năng → quyết định (2) → dựng câu nối tiếp / chọn câu chính kế / câu kết.",
+                          "note": "Ngoài transaction vì AI probe có thể chờ tới 12 giây."
+                        },
+                        {
+                          "id": "conversation.1.0.1.0.2",
+                          "title": "Ghi lượt vào DB",
+                          "layer": "service",
+                          "children": [],
+                          "file": "src/services/conversation/turn-store.ts",
+                          "symbols": [
+                            "commitTurn",
+                            "findReplay",
+                            "replayResponse"
+                          ],
+                          "does": "Một transaction: OperationRecord của lượt → lưu câu trả lời → chèn câu kế tiếp → (lượt cuối) đưa lệnh chấm vào Outbox → tăng `version` phiên bằng so-và-đổi.",
+                          "note": "Bước nào không khớp → huỷ cả transaction, 409. Hai request cùng khoá chạy song song → request thua trả lại kết quả của request thắng."
+                        },
+                        {
+                          "id": "conversation.1.0.1.0.3",
                           "title": "0. Ứng viên hỏi lại về câu hỏi",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.0.0",
+                              "id": "conversation.1.0.1.0.3.0",
                               "title": "Nhận diện hỏi lại (0 token)",
                               "layer": "service",
                               "children": [],
@@ -3819,12 +3857,12 @@
                               "note": "Cụm dễ trùng với câu trả lời (\"phạm vi\", \"không hiểu\") chỉ tính khi có dấu hỏi hoặc tin rất ngắn; \"giả định\" chỉ so có dấu vì bỏ dấu trùng \"gia đình\"."
                             },
                             {
-                              "id": "conversation.1.0.1.0.0.1",
+                              "id": "conversation.1.0.1.0.3.1",
                               "title": "Trả lời làm rõ, không lộ đáp án",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.0.1.0",
+                                  "id": "conversation.1.0.1.0.3.1.0",
                                   "title": "AI làm rõ câu hỏi",
                                   "layer": "ai",
                                   "children": [],
@@ -3852,13 +3890,13 @@
                               ]
                             },
                             {
-                              "id": "conversation.1.0.1.0.0.2",
+                              "id": "conversation.1.0.1.0.3.2",
                               "title": "Ghi lượt hỏi lại",
                               "layer": "service",
                               "children": [],
-                              "file": "src/services/conversation/ConversationService.ts",
+                              "file": "src/services/conversation/turn-store.ts",
                               "symbols": [
-                                "clarify"
+                                "recordClarification"
                               ],
                               "does": "Trong một transaction: ghi lần hỏi lại vào câu đang hỏi, tăng `version` và bộ đếm `clarificationsUsed`; trả action CLARIFY kèm chính câu đó.",
                               "note": "Lời làm rõ không gửi cho AI chấm điểm; câu hỏi vẫn chờ câu trả lời thật."
@@ -3867,17 +3905,17 @@
                           "does": "Người dùng hỏi lại khi câu hỏi chưa rõ: người phỏng vấn làm rõ nhưng không đưa đáp án; lượt không bị tính là đã trả lời."
                         },
                         {
-                          "id": "conversation.1.0.1.0.1",
+                          "id": "conversation.1.0.1.0.4",
                           "title": "0b. Kéo ứng viên về câu hỏi khi trả lời lạc đề",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.1.0",
+                              "id": "conversation.1.0.1.0.4.0",
                               "title": "Lọc và quyết định kéo lại",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.1.0.0",
+                                  "id": "conversation.1.0.1.0.4.0.0",
                                   "title": "AI xác nhận lạc đề",
                                   "layer": "ai",
                                   "children": [],
@@ -3909,7 +3947,7 @@
                           "does": "Ứng viên trả lời sang chuyện khác: người phỏng vấn kéo lại một lần như phỏng vấn thật, thay vì lặng lẽ chuyển câu."
                         },
                         {
-                          "id": "conversation.1.0.1.0.2",
+                          "id": "conversation.1.0.1.0.5",
                           "title": "1. Chấm độ phủ ý chính (0 token)",
                           "layer": "service",
                           "children": [],
@@ -3930,7 +3968,7 @@
                           "note": "Chỉ bắt được những phát biểu sai đã soạn sẵn cho 45 câu C2 (`seeds/question-bank-misconceptions.data.ts`); câu sai kiểu khác vẫn có thể lọt. Số liệu và \"tôi/mình/I/we\" chỉ được cộng điểm ở câu hỏi về bản thân (OPENING, CV_DEEP_DIVE, DISCOVERY)."
                         },
                         {
-                          "id": "conversation.1.0.1.0.3",
+                          "id": "conversation.1.0.1.0.6",
                           "title": "2. Quyết định bước tiếp",
                           "layer": "service",
                           "children": [],
@@ -3951,17 +3989,17 @@
                           "note": "Trả lời quá kém (< 20%) hoặc \"không biết\" thì không hỏi nối tiếp: hỏi thêm cũng không giúp gì. Từ F-06 (30/11) trả lời tốt được hỏi đào sâu, giống người phỏng vấn thật tìm giới hạn của người giỏi."
                         },
                         {
-                          "id": "conversation.1.0.1.0.4",
+                          "id": "conversation.1.0.1.0.7",
                           "title": "FOLLOW_UP: hỏi nối tiếp",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.4.0",
+                              "id": "conversation.1.0.1.0.7.0",
                               "title": "Dựng câu nối tiếp",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.4.0.0",
+                                  "id": "conversation.1.0.1.0.7.0.0",
                                   "title": "Câu nối tiếp có sẵn trong ngân hàng",
                                   "layer": "service",
                                   "children": [],
@@ -3978,7 +4016,7 @@
                                   "note": "Gắn ý nằm ở dữ liệu C2 (`question-bank-curated.data.ts`, tham số thứ 3 của `fu(...)`), lưu vào `purpose` + `targetKeyPointId`."
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.4.0.1",
+                                  "id": "conversation.1.0.1.0.7.0.1",
                                   "title": "AI probe (≤ 2 / phiên)",
                                   "layer": "ai",
                                   "children": [],
@@ -3991,7 +4029,7 @@
                                   "note": "Tối đa `MAX_AI_PROBES` (= 2) lần mỗi phiên để giữ chi phí; từ F-06 được ưu tiên trước câu soạn sẵn ở câu kỹ thuật. Gọi Gemini KHÔNG suy nghĩ (`thinkingBudget` 0, PROBE-1); chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_PROBE_PROMPT_VERSION` (hiện `IPROBE-v1`)."
                                 }
                               ],
-                              "file": "src/services/conversation/ConversationService.ts",
+                              "file": "src/services/conversation/TurnPlanner.ts",
                               "symbols": [
                                 "buildFollowUp"
                               ],
@@ -4006,17 +4044,17 @@
                           "does": "Câu trả lời còn thiếu ý: hỏi thêm về đúng chỗ thiếu. Trả lời tốt: hỏi một câu đào sâu."
                         },
                         {
-                          "id": "conversation.1.0.1.0.5",
+                          "id": "conversation.1.0.1.0.8",
                           "title": "NEXT: sang câu chính kế tiếp",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.5.0",
+                              "id": "conversation.1.0.1.0.8.0",
                               "title": "Chọn câu kế tiếp",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.5.0.0",
+                                  "id": "conversation.1.0.1.0.8.0.0",
                                   "title": "Lập lại kế hoạch, đổi độ khó",
                                   "layer": "service",
                                   "children": [],
@@ -4032,12 +4070,12 @@
                                   ]
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.5.0.1",
+                                  "id": "conversation.1.0.1.0.8.0.1",
                                   "title": "Chọn trễ một câu trong kho",
                                   "layer": "service",
                                   "children": [
                                     {
-                                      "id": "conversation.1.0.1.0.5.0.1.0",
+                                      "id": "conversation.1.0.1.0.8.0.1.0",
                                       "title": "Bộ chọn theo lượt",
                                       "layer": "service",
                                       "children": [],
@@ -4061,7 +4099,7 @@
                                   "does": "Hai điểm vào cho phiên hội thoại: chọn một câu ngân hàng cho lượt kế tiếp, và tải sẵn các câu nối tiếp soạn sẵn của câu đó. 0 token."
                                 },
                                 {
-                                  "id": "conversation.1.0.1.0.5.0.2",
+                                  "id": "conversation.1.0.1.0.8.0.2",
                                   "title": "Câu dự phòng theo giai đoạn",
                                   "layer": "service",
                                   "children": [],
@@ -4072,7 +4110,7 @@
                                   "does": "Khi ngân hàng không còn câu phù hợp: ghép câu hỏi từ dự án / kinh nghiệm trong CV theo giai đoạn của ô, 0 token."
                                 }
                               ],
-                              "file": "src/services/conversation/ConversationService.ts",
+                              "file": "src/services/conversation/TurnPlanner.ts",
                               "symbols": [
                                 "resolveNextMain",
                                 "replan",
@@ -4087,7 +4125,7 @@
                               ]
                             },
                             {
-                              "id": "conversation.1.0.1.0.5.1",
+                              "id": "conversation.1.0.1.0.8.1",
                               "title": "Lời dẫn chuyển chủ đề en/vi",
                               "layer": "service",
                               "children": [],
@@ -4107,7 +4145,7 @@
                           "does": "Câu trả lời đủ (hoặc đã hỏi nối tiếp rồi): chuyển sang chủ đề chính tiếp theo trong kế hoạch."
                         },
                         {
-                          "id": "conversation.1.0.1.0.6",
+                          "id": "conversation.1.0.1.0.9",
                           "title": "Dò kỹ năng được nhắc",
                           "layer": "service",
                           "children": [],
@@ -4123,7 +4161,7 @@
                           "note": "Chỉ nhắc tên KHÔNG đủ để xác nhận kỹ năng; việc phân loại làm ở bước sau, khi đã biết chất lượng câu trả lời."
                         },
                         {
-                          "id": "conversation.1.0.1.0.7",
+                          "id": "conversation.1.0.1.0.10",
                           "title": "Phân loại kỹ năng theo câu trả lời",
                           "layer": "service",
                           "children": [],
@@ -4141,17 +4179,29 @@
                           "note": "Vẫn là so từ khoá 0 token: câu nói sai kiểu chưa có trong danh sách \"phát biểu sai hay gặp\" vẫn có thể được tính là đạt."
                         },
                         {
-                          "id": "conversation.1.0.1.0.8",
+                          "id": "conversation.1.0.1.0.11",
                           "title": "FINISH: kết thúc",
                           "layer": "group",
                           "children": [
                             {
-                              "id": "conversation.1.0.1.0.8.0",
+                              "id": "conversation.1.0.1.0.11.0",
                               "title": "Trả lời câu hỏi của ứng viên và chào kết",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "conversation.1.0.1.0.8.0.0",
+                                  "id": "conversation.1.0.1.0.11.0.0",
+                                  "title": "Thông tin JD được phép dùng",
+                                  "layer": "service",
+                                  "children": [],
+                                  "file": "src/services/conversation/closing-facts.ts",
+                                  "symbols": [
+                                    "loadClosingFacts"
+                                  ],
+                                  "does": "Gom thông tin JD cho AI: bản chụp JD của phiên, tên vị trí / cấp độ / công nghệ đã chọn, hồ sơ JD qua FitAssessment (trách nhiệm, phúc lợi, địa điểm).",
+                                  "note": "Đọc DB lỗi → dùng phần đã có; AI sẽ nói chưa có thông tin."
+                                },
+                                {
+                                  "id": "conversation.1.0.1.0.11.0.1",
                                   "title": "AI trả lời câu hỏi cuối buổi",
                                   "layer": "ai",
                                   "children": [],
@@ -4182,7 +4232,7 @@
                               "note": "Phòng phỏng vấn hiện và đọc lời cuối (người phỏng vấn ảo đọc qua `part: FAREWELL`) rồi mới sang màn hình chờ chấm. Lỗi / bị chặn ghi log `ai.closing_reply_failed` (chỉ mã lý do)."
                             },
                             {
-                              "id": "conversation.1.0.1.0.8.1",
+                              "id": "conversation.1.0.1.0.11.1",
                               "title": "Đưa lệnh chấm điểm vào Outbox",
                               "layer": "service",
                               "children": [],
@@ -4201,7 +4251,7 @@
                           "does": "Trả lời xong câu kết: người phỏng vấn trả lời câu hỏi của ứng viên (nếu có) và chào kết, rồi khoá phiên lại và gửi đi chấm điểm."
                         },
                         {
-                          "id": "conversation.1.0.1.0.9",
+                          "id": "conversation.1.0.1.0.12",
                           "title": "Bản tóm tắt an toàn trả client",
                           "layer": "service",
                           "children": [],
@@ -4213,7 +4263,7 @@
                           "note": "Cố ý KHÔNG gửi kế hoạch, bản nháp câu sau, ý chính mong đợi: người dùng không thể xem trước đáp án."
                         },
                         {
-                          "id": "conversation.1.0.1.0.10",
+                          "id": "conversation.1.0.1.0.13",
                           "title": "Kiểu trạng thái hội thoại",
                           "layer": "domain",
                           "children": [],
@@ -4224,12 +4274,11 @@
                       ],
                       "file": "src/services/conversation/ConversationService.ts",
                       "symbols": [
-                        "answerTurn",
-                        "findReplay"
+                        "answerTurn"
                       ],
-                      "does": "Trái tim của phỏng vấn hội thoại: lưu câu trả lời, chấm độ phủ, quyết định bước tiếp, tạo câu hỏi kế tiếp, tất cả trong một transaction.",
+                      "does": "Trái tim của phỏng vấn hội thoại: điều phối 5 bước của một lượt; mỗi bước nằm ở một file riêng (SPLIT-1), file này chỉ gọi lần lượt.",
                       "how": [
-                        "Chống trùng: `findReplay` thấy cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 `IDEMPOTENCY_CONFLICT`.",
+                        "Chống trùng (`turn-store.ts` `findReplay`): cùng khoá + cùng nội dung → trả lại kết quả cũ; cùng khoá khác nội dung → 409 `IDEMPOTENCY_CONFLICT`.",
                         "Khoá lạc quan: phiên phải IN_PROGRESS, `version` đúng bằng `expectedVersion`, và câu đang trả lời đúng là câu hiện tại; sai → 409 `STATE_CONFLICT` (VD: hai tab cùng trả lời).",
                         "Trước khi chấm: tin nhắn là ứng viên HỎI LẠI về câu hỏi (CLARIFY-1) → trả lời làm rõ, câu hiện tại giữ nguyên, không tính là trả lời.",
                         "Chấm độ phủ (`assessAnswer`) → dò kỹ năng thể hiện → quyết định (`decideTurn`) → dựng câu nối tiếp / câu chính kế / câu kết.",
@@ -9554,13 +9603,17 @@
     "src/services/conversation/AnswerAssessor.ts": "Đánh giá cục bộ độ phủ ý chính của câu trả lời (0 token, không phải điểm chính thức).",
     "src/services/conversation/clarification-detector.ts": "Đoán tin nhắn của ứng viên ở một lượt là CÂU TRẢ LỜI, CÂU HỎI LẠI về câu hỏi (xin làm rõ) hay XIN ĐÁP ÁN / GỢI Ý (0 token, chỉ so mẫu chữ), để ConversationService quyết định có gọi AI làm rõ hay không.",
     "src/services/conversation/clarification-responder.ts": "Trả lời khi ứng viên hỏi lại về câu hỏi (CLARIFY-1): giới hạn số lần, từ chối xin đáp án bằng câu mẫu, gọi AI làm rõ (có circuit + timeout), hậu kiểm 0 token chặn lời làm rõ lộ ý chính / xác nhận đúng sai.",
+    "src/services/conversation/closing-facts.ts": "CLOSE-1: gom thông tin JD mà AI được phép dùng khi trả lời câu hỏi cuối buổi của ứng viên (`loadClosingFacts`: jdSnapshot / tên vị trí, cấp độ, công nghệ / hồ sơ JD qua FitAssessment). Lỗi đọc DB → dùng phần đã có.",
     "src/services/conversation/closing-responder.ts": "Lượt câu kết (CLOSE-1): ứng viên hỏi lại nhà tuyển dụng → người phỏng vấn trả lời dựa trên JD (AI, có hậu kiểm chống bịa) rồi chào kết bằng câu mẫu; không hỏi gì → chỉ chào kết (0 token).",
     "src/services/conversation/conversation-builder.ts": "Chuyển SelectedQuestion thành document InterviewQuestion/bản nháp (toQuestionDoc, draftOf, questionFromDraft) và dựng ConversationState ban đầu (buildInitialConversation).",
     "src/services/conversation/conversation-summary.ts": "summarizeConversation: bản rút gọn an toàn của ConversationState trả cho client (không lộ plan/draft/expectedKeyPoints).",
-    "src/services/conversation/ConversationService.ts": "`answerTurn`: nhận một câu trả lời, AnswerAssessor (0 token) → TurnDecider → câu tiếp theo (bank follow-up / AI probe ≤ 2 / chủ đề kế tiếp / câu kết); lượt cuối gọi `enqueueEvaluation` để chấm qua outbox.",
+    "src/services/conversation/ConversationService.ts": "`answerTurn`: điều phối một lượt hội thoại qua 5 bước: chống gửi lặp → kiểm tra trạng thái → (hỏi lại / lạc đề / câu kết) → TurnPlanner quyết định câu tiếp theo → turn-store ghi trong một transaction (lượt cuối đưa lệnh chấm vào Outbox) → trả câu hỏi kế tiếp.",
     "src/services/conversation/interviewer-lines.ts": "Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng.",
     "src/services/conversation/off-topic-redirect.ts": "Kéo ứng viên về đúng câu hỏi khi câu trả lời lạc đề (REDIRECT-1): lọc 0 token, AI xác nhận lạc đề, rồi người phỏng vấn nhắc lại câu hỏi bằng câu mẫu; câu hỏi giữ nguyên, mỗi câu tối đa một lần.",
+    "src/services/conversation/pre-answer-checks.ts": "các bước chạy TRƯỚC khi coi tin nhắn là câu trả lời (`runPreAnswerChecks`): hỏi lại (CLARIFY-1), lạc đề (REDIRECT-1) → trả lời ngay, giữ nguyên câu đang hỏi; câu kết (CLOSE-1) → trả lời câu hỏi của ứng viên + chào kết. Gọi AI NGOÀI transaction; ghi log mã lý do khi AI lỗi.",
+    "src/services/conversation/turn-store.ts": "ghi một lượt hội thoại xuống DB: chống gửi lặp theo Idempotency-Key (`findReplay`, `replayResponse`), ghi lượt hỏi lại / kéo lại (`recordClarification`) và ghi lượt trả lời (`commitTurn`: câu trả lời, câu kế tiếp, lệnh chấm qua Outbox, CAS phiên), mỗi việc trong MỘT transaction; lệch trạng thái → 409 STATE_CONFLICT.",
     "src/services/conversation/TurnDecider.ts": "Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06).",
+    "src/services/conversation/TurnPlanner.ts": "bước 3 của một lượt: quyết định lượt tiếp theo (`planNext`): dò kỹ năng + AnswerAssessor (0 token) → TurnDecider → dựng câu nối tiếp (ngân hàng / AI probe ≤ 2 / câu mẫu) hoặc đổi độ khó + chọn câu chính kế tiếp, hoặc câu kết. Chỉ tính toán, KHÔNG ghi DB (ghi ở turn-store.ts).",
     "src/services/discovery/DemonstratedSkillDetector.ts": "Phân loại kỹ năng CONFIRMED/INFLATED/HIDDEN từ câu trả lời (0 token).",
     "src/services/discovery/skill-evidence.ts": "Quy tắc thuần (0 token) biến kết quả DemonstratedSkillDetector + chất lượng câu trả lời thành tín hiệu kỹ năng CONFIRMED / INFLATED / HIDDEN của một lượt, và gộp vào tín hiệu cả phiên (F-03).",
     "src/services/email/EmailService.ts": "Gửi email (nodemailer, provider thay được), gửi OTP đặt lại mật khẩu.",
