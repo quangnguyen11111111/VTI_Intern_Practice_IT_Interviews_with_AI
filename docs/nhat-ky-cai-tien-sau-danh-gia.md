@@ -3226,3 +3226,13 @@ Chạy cả luồng qua API (`e2e-insights/run-closing.mjs`, phiên Junior Backe
 - *AI có thể bịa thông tin công ty không?* Có ba lớp chặn. (1) AI chỉ nhận thông tin JD, không có gì khác để bịa từ đó. (2) Prompt cấm và bắt nói thẳng "không có thông tin". (3) Hậu kiểm 0 token loại mọi con số không có trong JD. Đây là phòng LUYỆN, nên "không biết thì nói không biết" tốt hơn trả lời hay mà sai.
 - *Vì sao không cho AI nhận xét luôn buổi phỏng vấn ở lời chào?* Điểm chính thức chỉ chấm một lần ở cuối, qua outbox. Nhận xét vội ở lời chào có thể mâu thuẫn với kết quả, nên cả prompt lẫn hậu kiểm đều cấm.
 - *Phiên đã EVALUATING mà avatar vẫn được đọc, có phải lỗ hổng?* Không. Chỉ đọc được đúng lời đã lưu ở câu kết của chính phiên đó, trong 5 phút sau khi trả lời; trình duyệt không gửi được văn bản tuỳ ý.
+
+### CLOSE-1, sửa test chạy lúc qua lúc hỏng (14/12/2026)
+
+**Hiện tượng:** khi chạy full suite backend, ca "AI bịa con số → câu mẫu" trong [`tests/interview/conversation-turns.integration.test.ts`](../tests/interview/conversation-turns.integration.test.ts) fail ngẫu nhiên (1219/1220). Chạy riêng file đó thì qua.
+
+**Nguyên nhân:** test kiểm log `ai.closing_reply_failed` không lộ nội dung câu bịa bằng cách xác nhận cả object log không chứa chuỗi `"25"`. Nhưng log có `resourceId` là ObjectId ngẫu nhiên, nên khoảng 1/5 số lần chạy id đó chứa "25" (lần này `6b1fa25d…`). Code không sai: log chỉ có mã lý do, thời gian, id phiên, phiên bản prompt.
+
+**Đã sửa:** chỉ sửa test. Thay `"25"` bằng chữ đặc trưng của câu bịa (`triệu`, `million`), những chữ này không thể xuất hiện trong id hay mã lỗi.
+
+**Kiểm chứng:** file test 19/19; full suite backend chạy lại sau khi sửa.

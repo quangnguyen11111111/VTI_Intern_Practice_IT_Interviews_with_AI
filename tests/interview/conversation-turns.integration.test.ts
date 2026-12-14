@@ -829,7 +829,10 @@ describe('CLOSE-1 nguoi phong van tra loi cau hoi cua ung vien o cau ket roi cha
     expect(done.closingReply).toEqual(withFarewell(UNKNOWN_ANSWER));
     const call = warn.mock.calls.find(([event]) => event === 'ai.closing_reply_failed');
     expect(call?.[1]).toMatchObject({ reasonCode: 'UNGROUNDED_REPLY', promptVersion: 'ICLOSING-v1' });
-    expect(JSON.stringify(call?.[1])).not.toContain('25');
+    // Kiem chu dac trung cua noi dung bia, khong kiem so "25": resourceId (ObjectId ngau nhien) co the chua "25".
+    const logged = JSON.stringify(call?.[1]);
+    expect(logged).not.toContain('triệu');
+    expect(logged).not.toContain('million');
     warn.mockRestore();
   });
 });
