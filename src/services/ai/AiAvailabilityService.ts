@@ -8,7 +8,7 @@ const OPEN_COOLDOWN_MS = 2 * 60 * 1000;
 
 // Circuit breaker nhe dung chung AiSettings.providerCircuitState (da co san tu truoc, chua ai dung).
 // QuestionSelectionService (B6, tang 4) hoi isAvailable() truoc khi goi AI de sinh AI_DRAFT, de khong
-// doi timeout that bai khi Gemini/Ollama dang that su down — tra loi nhanh va nhay sang tang 5.
+// doi timeout that bai khi Gemini dang that su down — tra loi nhanh va nhay sang tang 5.
 @injectable()
 export class AiAvailabilityService {
   async isAvailable(operation: string): Promise<boolean> {

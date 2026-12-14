@@ -268,7 +268,7 @@ M1 (25/11/2026): đã gỡ nhánh cũ không có `Idempotency-Key` / `expectedVe
 ## 5. Code có chủ đích nhưng chưa bật
 
 - **Dọn dữ liệu theo retention** ([services/retention/DataRetentionService.ts](../src/services/retention/DataRetentionService.ts) `runRetentionBatch`): đã viết và có test, nhưng **chưa có job hay script nào gọi**. Mặc định chỉ chạy thử (dry run) vì `RETENTION_MUTATION_ENABLED=false`. Muốn bật: viết script hoặc job gọi hàm này, đặt `RETENTION_MUTATION_ENABLED=true` và `RETENTION_APPROVAL_ID`. Chính sách: [data-retention.md](data-retention.md).
-- **Ollama** (`AI_PROVIDER=ollama`) và các script `src/scripts/ollama-*.ts`: thử nghiệm chạy AI trên máy, không dùng ở production.
+- **Ollama**: đã gỡ ở CLEAN-1 (14/12/2026); trước đây là provider thử nghiệm chạy AI trên máy, không dùng ở production.
 - ~~Nhánh không có `Idempotency-Key`~~: **đã gỡ ngày 25/11/2026 (M1)**, xem mục 3.14 và ADR 003 phần cập nhật.
 
 ## 6. Nhật ký dọn dẹp 25/11/2026

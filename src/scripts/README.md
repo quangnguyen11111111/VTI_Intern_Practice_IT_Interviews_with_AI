@@ -2,7 +2,7 @@
 
 <!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
 
-**Thư mục này để làm gì:** Script chạy tay: đo token, hiệu chỉnh điểm Fit, benchmark Ollama, sửa dữ liệu, gỡ lỗi.
+**Thư mục này để làm gì:** Script chạy tay: đo token, hiệu chỉnh điểm Fit, sửa dữ liệu, gỡ lỗi.
 
 ## Các file
 
@@ -14,9 +14,6 @@
 | [`fit-calibration.ts`](fit-calibration.ts) | `npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` (F-17) tự dựng MongoDB tạm, bóc tách 18 cặp (AI theo `.env`, hoặc `--lexical` 0 token), chấm Fit, ghi kết quả chạy tiếp được (`--fresh` chạy lại từ đầu), xuất `docs/metrics/fit-calibration.md`; `--report` chỉ dựng lại báo cáo; `--export-sheet` xuất phiếu chấm mù + mẫu CSV. Tham số là file `.json` thì chạy chế độ cũ (cặp đã có trong DB thật). |
 | [`fix-question-bank-wording.ts`](fix-question-bank-wording.ts) | `npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu). |
 | [`generate-project-map.ts`](generate-project-map.ts) | `npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng "Tác dụng" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi). |
-| [`ollama-benchmark-fixtures.ts`](ollama-benchmark-fixtures.ts) | Script phụ trợ (chạy tay). |
-| [`ollama-benchmark.ts`](ollama-benchmark.ts) | Benchmark Ollama cho 4 luồng AI. |
-| [`ollama-raw-benchmark.ts`](ollama-raw-benchmark.ts) | Đo thời gian thô của Ollama theo prompt. |
 | [`scoring-eval-agreement.ts`](scoring-eval-agreement.ts) | Hàm thuần đo đồng thuận (F-09): kappa trọng số bậc hai, ICC(2,1), Spearman, MAE, trung vị, cách đọc mức độ. Dùng cho mục "So với nhãn người" của báo cáo chấm điểm. |
 | [`scoring-eval-set.ts`](scoring-eval-set.ts) | Bộ dữ liệu đánh giá chấm điểm: bộ cơ bản (C3) 5 buổi × 5 câu (tốt / một phần / yếu / lặp lại câu hỏi / chung chung) và bộ khó (F-09) 3 buổi × 5 câu (nhồi từ khoá, sai mà tự tin, lạc đề, đúng nhưng diễn đạt khác, trộn Anh–Việt, chèn lệnh). **Câu trả lời và khoảng điểm do Claude soạn, chưa phải nhãn người.** |
 | [`scoring-eval.ts`](scoring-eval.ts) | `npm run metrics:scoring-eval`: chấm bộ dữ liệu trên bằng Gemini thật N lần (mặc định 3), cùng đường đi với production, ghi kết quả sau mỗi lần gọi (chạy tiếp được khi hết quota), xuất `docs/metrics/scoring-eval.md` (độ lệch chuẩn, tỉ lệ đúng khoảng, thứ hạng, chèn lệnh, token, so với nhãn người nếu có `scoring-eval-human-ratings.csv`). `--report` chỉ dựng lại báo cáo; `--export-sheet` xuất phiếu chấm mù cho người chấm; `--import-sheet <phiếu> --rater <tên>` đưa điểm trong phiếu đã chấm vào CSV; `--sessions H` chỉ chấm bộ khó; `--temperature X` thử nhiệt độ khác; `--prompt v5-draft` thử prompt chấm điểm nháp SEC03-v5 (đều ghi file riêng). |

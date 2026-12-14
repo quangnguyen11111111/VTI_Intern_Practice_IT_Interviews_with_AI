@@ -227,46 +227,6 @@ const envSchema = z
         }
         return tokens;
       }),
-    AI_PROVIDER: z.enum(["gemini", "ollama"]).default("gemini"),
-    OLLAMA_BASE_URL: z.string().trim().min(1).default("http://127.0.0.1:11434"),
-    OLLAMA_MODEL: z.string().trim().min(1).default("qwen2.5:3b-instruct"),
-    OLLAMA_TEMPERATURE: z
-      .string()
-      .optional()
-      .default("0.3")
-      .transform((val) => {
-        const temperature = Number(val);
-        if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) {
-          throw new Error(
-            "OLLAMA_TEMPERATURE must be a number between 0 and 2",
-          );
-        }
-        return temperature;
-      }),
-    OLLAMA_NUM_CTX: z
-      .string()
-      .optional()
-      .default("8192")
-      .transform((val) => {
-        const tokens = parseInt(val, 10);
-        if (isNaN(tokens) || tokens < 1) {
-          throw new Error("OLLAMA_NUM_CTX must be a positive integer");
-        }
-        return tokens;
-      }),
-    OLLAMA_MAX_OUTPUT_TOKENS: z
-      .string()
-      .optional()
-      .default("3072")
-      .transform((val) => {
-        const tokens = parseInt(val, 10);
-        if (isNaN(tokens) || tokens < 1) {
-          throw new Error(
-            "OLLAMA_MAX_OUTPUT_TOKENS must be a positive integer",
-          );
-        }
-        return tokens;
-      }),
     RETENTION_MUTATION_ENABLED: z
       .enum(["true", "false"])
       .default("false")
@@ -867,12 +827,6 @@ export interface AppEnv {
   GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;
   GEMINI_THINKING_BUDGET: number;
-  AI_PROVIDER: "gemini" | "ollama";
-  OLLAMA_BASE_URL: string;
-  OLLAMA_MODEL: string;
-  OLLAMA_TEMPERATURE: number;
-  OLLAMA_NUM_CTX: number;
-  OLLAMA_MAX_OUTPUT_TOKENS: number;
   RETENTION_MUTATION_ENABLED: boolean;
   RETENTION_APPROVAL_ID: string;
   JWT_ACCESS_SECRET: string;

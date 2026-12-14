@@ -37,7 +37,7 @@ export const flow: FeatureFlowSpec = {
           does: 'Nơi "lắp ráp" ứng dụng: đăng ký mỗi repository / service vào container theo tên (token), để các class nhận phụ thuộc qua constructor thay vì tự `new`.',
           how: [
             'Repository / service đăng ký theo token chuỗi, VD `IRoleRepository`, `IAiProvider`.',
-            'Chọn AI provider: môi trường test → Mock; `AI_PROVIDER=ollama` → Ollama; mặc định → Gemini.',
+            'Chọn AI provider: môi trường test → Mock; còn lại → Gemini.',
             'Chọn STT provider theo `STT_PROVIDER`; scheduler, outbox, processor, event bus là singleton (một bản dùng chung).'
           ],
           note: 'Thêm service mới mà quên đăng ký ở đây thì lúc chạy sẽ báo lỗi không resolve được token.'

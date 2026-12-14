@@ -1,5 +1,5 @@
 // Tác dụng: Container tsyringe: đăng ký repository/service theo token chuỗi (`IRoleRepository`,
-//   `IAiProvider`…), chọn AI provider (test→Mock, `AI_PROVIDER=ollama`→Ollama, mặc định Gemini) và STT
+//   `IAiProvider`…), chọn AI provider (test→Mock, còn lại Gemini) và STT
 //   provider (`STT_PROVIDER`: gemini/disabled; whisper ném lỗi khi khởi động), người phỏng vấn ảo
 //   (`AVATAR_PROVIDER`: livetalking/disabled + Cloud TTS; test→Mock), singleton cho scheduler, outbox,
 //   processor, event bus.
@@ -103,7 +103,6 @@ import { GoogleComputeAvatarVmGateway } from '../services/avatar/vm/GoogleComput
 import { MockAvatarVmGateway } from '../services/avatar/vm/MockAvatarVmGateway';
 
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
-import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
 
 import { AdminUserService } from '../services/admin/AdminUserService';
 
@@ -192,11 +191,9 @@ if (env.NODE_ENV === 'test') {
   container.register('IAiProvider', {
     useClass: MockAiProvider
   });
-} else if (env.AI_PROVIDER === 'ollama') {
-  container.register('IAiProvider', {
-    useClass: OllamaAiProvider
-  });
 } else {
+  // CLEAN-1 (14/12/2026): da go OllamaAiProvider (thu nghiem, khong dung o production); muon them provider khac thi
+  // cai IAiProvider va dang ky o day.
   container.register('IAiProvider', {
     useClass: GeminiAiProvider
   });

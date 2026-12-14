@@ -8,11 +8,11 @@ export const flow: FeatureFlowSpec = {
   title: 'Lớp gọi AI',
   group: 'SYSTEM',
   summary:
-    'Mọi lời gọi AI trong dự án đi qua một giao diện chung `IAiProvider` (Gemini mặc định, Ollama để thử chạy local, Mock khi test). Xung quanh là các lớp bảo vệ: dữ liệu người dùng được bọc và làm sạch trước khi gửi, kết quả AI phải qua kiểm tra zod mới được dùng, lỗi tạm thời được thử lại có giới hạn, AI lỗi liên tục thì "cầu dao" ngắt để hệ thống chuyển sang phương án không cần AI, và mỗi lần gọi được ghi token để đo chi phí. Nguyên tắc chung: AI có thể sai hoặc không có mặt, hệ thống vẫn phải chạy.',
+    'Mọi lời gọi AI trong dự án đi qua một giao diện chung `IAiProvider` (Gemini khi chạy thật, Mock khi test). Xung quanh là các lớp bảo vệ: dữ liệu người dùng được bọc và làm sạch trước khi gửi, kết quả AI phải qua kiểm tra zod mới được dùng, lỗi tạm thời được thử lại có giới hạn, AI lỗi liên tục thì "cầu dao" ngắt để hệ thống chuyển sang phương án không cần AI, và mỗi lần gọi được ghi token để đo chi phí. Nguyên tắc chung: AI có thể sai hoặc không có mặt, hệ thống vẫn phải chạy.',
   children: [
     domain('Hợp đồng IAiProvider', 'domain/interview/types.ts', {
       does: 'Interface `IAiProvider`: `generateQuestions`, `evaluateAnswers`, `extractDocument` (tuỳ chọn: bóc tách, cá nhân hoá, probe…) và kiểu dữ liệu vào / ra.',
-      note: 'Code nghiệp vụ chỉ biết interface này, không biết đang dùng Gemini hay Ollama; đổi provider ở `config/di.ts` bằng env `AI_PROVIDER`.'
+      note: 'Code nghiệp vụ chỉ biết interface này, không biết đang dùng Gemini hay Mock; provider chọn ở `config/di.ts` (test → Mock, còn lại Gemini).'
     }),
     group(
       'Provider',
@@ -37,10 +37,6 @@ export const flow: FeatureFlowSpec = {
             'Kết quả Vertex được đóng gói lại đúng dạng của thư viện cũ, nên phần kiểm tra output, đếm token, thử lại phía sau không phải sửa.'
           ],
           note: 'Cùng model, cùng prompt; chỉ khác cách xác thực và nơi tính tiền. Provider giọng nói (STT) cũng đi qua file này.'
-        }),
-        ai('Ollama (local, thử nghiệm)', 'services/ai/providers/OllamaAiProvider.ts', {
-          symbols: ['OllamaAiProvider'],
-          does: 'Cùng interface nhưng gọi model chạy trên máy (Ollama), thời gian chờ dài hơn; dùng khi muốn thử không cần API key.'
         }),
         ai('Mock (NODE_ENV=test)', 'services/ai/providers/MockAiProvider.ts', {
           symbols: ['MockAiProvider'],

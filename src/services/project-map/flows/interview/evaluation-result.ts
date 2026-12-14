@@ -42,7 +42,7 @@ export const flow: FeatureFlowSpec = {
                     ai('Gọi Gemini chấm điểm', 'services/ai/providers/GeminiAiProvider.ts', {
                       symbols: ['evaluateAnswers'],
                       does: 'Gửi prompt cho Gemini với cấu hình riêng cho loại "EVALUATION" (model, nhiệt độ, số token tối đa lấy từ env), nhận JSON và kiểm tra ngay.',
-                      note: 'Đổi sang Ollama / Mock bằng env `AI_PROVIDER`; mọi provider cùng giao diện `IAiProvider`.'
+                      note: 'Môi trường test dùng Mock; mọi provider cùng giao diện `IAiProvider`, nên thêm provider khác chỉ cần đăng ký ở `config/di.ts`.'
                     })
                   ]
                 }),

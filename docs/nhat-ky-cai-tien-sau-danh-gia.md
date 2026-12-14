@@ -3259,3 +3259,27 @@ Chạy cả luồng qua API (`e2e-insights/run-closing.mjs`, phiên Junior Backe
 **Hội đồng có thể hỏi:**
 - *Sao không giữ thư viện cũ cho chắc?* Thư viện cũ không còn được cập nhật (model / tính năng mới chỉ ra ở `@google/genai`). Giữ hai thư viện làm code có hai đường gọi và hai kiểu kết quả phải đồng bộ bằng tay.
 - *Đổi thư viện có làm đổi điểm chấm không?* Không. Prompt, model, nhiệt độ, `maxOutputTokens`, `thinkingConfig` gửi nguyên như cũ; chỉ đổi lớp gọi mạng. Bộ kiểm tra output (`validateEvaluationResult`…) không đổi.
+
+## Gỡ OllamaAiProvider (CLEAN-1, 14/12/2026, chờ duyệt)
+
+**Vì sao:** đánh giá cuối dự án (14/12) xếp `OllamaAiProvider` vào nhóm công nghệ thừa: provider thử nghiệm chạy AI trên máy (`AI_PROVIDER=ollama`), không dùng ở production, không có test, `.env` của dự án cũng không bật. Giữ lại thì người mới phải đọc thêm một nhánh DI, 5 biến env và 3 script benchmark không còn ai chạy.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| `src/services/ai/providers/OllamaAiProvider.ts` | Xoá. |
+| `src/scripts/ollama-benchmark.ts`, `ollama-raw-benchmark.ts`, `ollama-benchmark-fixtures.ts` | Xoá (benchmark chỉ dành cho Ollama). |
+| [`src/config/di.ts`](../src/config/di.ts) | Chọn provider còn hai trường hợp: test → `MockAiProvider`, còn lại → `GeminiAiProvider`. |
+| [`src/config/env.ts`](../src/config/env.ts) | Bỏ `AI_PROVIDER` và `OLLAMA_BASE_URL/MODEL/TEMPERATURE/NUM_CTX/MAX_OUTPUT_TOKENS` (schema + kiểu `AppEnv`). |
+| `.env.example` | Bỏ 8 dòng tương ứng. |
+| README (`src/`, `config/`, `scripts/`, `services/ai/`, `providers/`), comment `AiAvailabilityService`, sơ đồ luồng (`ai-layer`, `startup`, `evaluation-result`), chữ giải thích lớp AI trên trang sơ đồ (`client/.../projectMap.ts`), `huong-dan-doc-code-theo-luong.md` | Bỏ chữ Ollama. |
+
+Giao diện `IAiProvider` **giữ nguyên**: vẫn thay được provider (Mock khi test chính là provider thứ hai); thêm provider mới thì cài `IAiProvider` rồi đăng ký trong `di.ts`.
+
+**Máy đang có `OLLAMA_*` trong `.env`:** không lỗi. Schema env không chặn khoá lạ, nên các dòng đó bị bỏ qua (đã kiểm: backend dev khởi động lại sau thay đổi, `/health` 200). Có thể xoá tay 5 dòng đó cho gọn.
+
+**Kiểm chứng:** `tsc --noEmit`, `tsc -p tsconfig.build.json`, client `tsc -b` + eslint sạch; sơ đồ luồng sinh lại (31 chức năng, 673 ô, 382 file); full backend 1221/1221.
+
+**Hội đồng có thể hỏi:**
+- *Bỏ Ollama thì hệ thống phụ thuộc hẳn Google?* Lớp `IAiProvider` vẫn tách nghiệp vụ khỏi nhà cung cấp. Ollama chưa từng đạt chất lượng để dùng thật (model 3B chạy local), nên giữ code không có giá trị thực tế; khi cần, viết provider mới theo cùng giao diện.
+- *Khi Gemini lỗi thì sao?* Như trước: cầu dao `AiAvailabilityService` + đường dự phòng 0 token (câu mẫu, bóc tách lexical), không phụ thuộc Ollama.

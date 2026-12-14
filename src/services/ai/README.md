@@ -10,7 +10,7 @@
 
 | Thư mục | Tác dụng |
 |---|---|
-| [`providers/`](providers/README.md) | Các "nhà cung cấp" AI cài đặt interface IAiProvider: Gemini (mặc định), Ollama (chạy local, thử nghiệm), Mock (dùng khi test). Chọn bằng biến môi trường AI_PROVIDER. |
+| [`providers/`](providers/README.md) | Các "nhà cung cấp" AI cài đặt interface IAiProvider: Gemini (mặc định), Mock (dùng khi test). Chọn bằng biến môi trường AI_PROVIDER. |
 
 ## Các file
 

@@ -18,7 +18,7 @@
 | [`models/`](models/README.md) | Định nghĩa cấu trúc các bảng (collection) MongoDB bằng Mongoose: trường, kiểu, index. |
 | [`repositories/`](repositories/README.md) | Đọc/ghi MongoDB. Service chỉ làm việc với interface, không gọi model trực tiếp. |
 | [`routes/`](routes/README.md) | Khai báo đường dẫn API (URL) và gắn chuỗi middleware + controller cho từng URL. Tất cả nằm dưới tiền tố /api/v1. |
-| [`scripts/`](scripts/README.md) | Script chạy tay: đo token, hiệu chỉnh điểm Fit, benchmark Ollama, sửa dữ liệu, gỡ lỗi. |
+| [`scripts/`](scripts/README.md) | Script chạy tay: đo token, hiệu chỉnh điểm Fit, sửa dữ liệu, gỡ lỗi. |
 | [`seeds/`](seeds/README.md) | Dữ liệu khởi tạo DB (`npm run db:seed` – XOÁ SẠCH rồi seed lại, không chạy trên production). |
 | [`services/`](services/README.md) | NGHIỆP VỤ chính của hệ thống, chia theo module (mỗi thư mục con là một mảng chức năng). |
 | [`types/`](types/README.md) | Kiểu TypeScript dùng chung (mở rộng Request của Express, kiểu phản hồi API). |
