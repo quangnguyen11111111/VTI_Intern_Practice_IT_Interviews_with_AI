@@ -3283,3 +3283,20 @@ Giao diện `IAiProvider` **giữ nguyên**: vẫn thay được provider (Mock 
 **Hội đồng có thể hỏi:**
 - *Bỏ Ollama thì hệ thống phụ thuộc hẳn Google?* Lớp `IAiProvider` vẫn tách nghiệp vụ khỏi nhà cung cấp. Ollama chưa từng đạt chất lượng để dùng thật (model 3B chạy local), nên giữ code không có giá trị thực tế; khi cần, viết provider mới theo cùng giao diện.
 - *Khi Gemini lỗi thì sao?* Như trước: cầu dao `AiAvailabilityService` + đường dự phòng 0 token (câu mẫu, bóc tách lexical), không phụ thuộc Ollama.
+
+## Chọn một tài liệu chính để đọc code (DOC-1, 14/12/2026, chờ duyệt)
+
+**Vấn đề.** Có ba nguồn mô tả code: `docs/huong-dan-doc-code-theo-luong.md` (viết tay theo luồng), sơ đồ `/admin/project-map` (sinh từ `project-map/flows/`, có test buộc khớp code) và `PROJECT_MAP.md` ở thư mục gốc (ảnh chụp 20/11/2026). Cả hướng dẫn lẫn `PROJECT_MAP.md` đều đã cũ: thiếu hỏi lại (CLARIFY-1), kéo về câu hỏi (REDIRECT-1), câu kết (CLOSE-1), mic tự động, phòng gọi video, trang bật / tắt máy GPU; hướng dẫn còn ghi "3 cài đặt AI, chọn bằng `AI_PROVIDER`" dù Ollama đã gỡ. Người mới đọc ba nguồn lệch nhau sẽ không biết tin cái nào.
+
+**Quyết định (chủ dự án chốt 14/12/2026).** Hướng dẫn đọc code theo luồng là **tài liệu chính**. `PROJECT_MAP.md` **đóng băng**, giữ để tra lịch sử (bảng tên cũ → mới). Sơ đồ admin giữ nguyên vai trò (xem trực quan, có test).
+
+**Đã sửa.**
+- `docs/huong-dan-doc-code-theo-luong.md`: đầu file ghi "tài liệu chính" + quy tắc "đổi luồng thì sửa cả tài liệu này lẫn `project-map/flows/`"; mục 0 ghi `PROJECT_MAP.md` đã đóng băng; mục 3.8 thêm ba nhánh chạy trước `planNext` (câu kết, hỏi lại, lạc đề) và phản ứng của client; mục 3.9 thêm mic tự động (VAD → chép lời → đếm ngược → tự gửi, gật đầu, ngắt lời); mục 3.12 sửa còn 2 cài đặt AI và một thư viện `@google/genai`; mục 3.13 thêm `/admin/avatar-server`; mục mới 3.15 phòng gọi video (chuỗi gọi client → controller → `AvatarService`, dự phòng khi máy GPU lỗi, bật / tắt máy); mục 4 thêm 5 dòng "muốn sửa X". Mọi đường dẫn trong file đã kiểm còn tồn tại; các hằng số (1,5 s, 3 s, 25 từ, 12 s, giới hạn hỏi lại / kéo lại) đối chiếu với code.
+- `docs/README.md`: dòng mục lục ghi "tài liệu chính".
+- Ngoài git: banner đóng băng ở đầu `PROJECT_MAP.md`; `CLAUDE.md` mục 2 và mục 9 ghi lại vai trò hai file.
+
+Không đổi code, không đổi sơ đồ `flows/`.
+
+**Câu hội đồng có thể hỏi.**
+- *Sao không xoá hẳn `PROJECT_MAP.md`?* Phụ lục C (tên file cũ → mới) vẫn cần khi đọc commit / tài liệu trước 20/11/2026. Banner ở đầu file báo rõ là đã cũ.
+- *Làm sao giữ hướng dẫn không cũ lần nữa?* Sơ đồ admin có test buộc khớp code; hướng dẫn thì dựa vào quy tắc ghi ở đầu file và trong `CLAUDE.md`: đổi luồng phải sửa cả hai. Hướng dẫn chỉ nêu file và luồng, không chép code, nên ít phải sửa.

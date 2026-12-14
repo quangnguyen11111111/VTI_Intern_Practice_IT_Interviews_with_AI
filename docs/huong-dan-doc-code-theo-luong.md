@@ -1,15 +1,16 @@
 # Hướng dẫn đọc code theo luồng
 
-> Dành cho người mới vào dự án: đọc file này để biết **bắt đầu đọc từ đâu**, **một request đi qua những file nào**, và **mỗi bước xử lý logic gì**.
-> Cập nhật: 25/11/2026. Đường dẫn trong tài liệu tính từ thư mục `backend/`.
+> **Tài liệu chính để đọc code** (chốt 14/12/2026). Dành cho người mới vào dự án: đọc file này để biết **bắt đầu đọc từ đâu**, **một request đi qua những file nào**, và **mỗi bước xử lý logic gì**.
+> Cập nhật: 14/12/2026 (thêm hỏi lại / kéo về câu hỏi / câu kết ở mục 3.8, mic tự động 3.9, phòng gọi video 3.15, máy GPU ở 3.13). Đường dẫn trong tài liệu tính từ thư mục `backend/`.
+> **Quy tắc giữ tài liệu đúng:** thêm hoặc đổi một luồng thì sửa mục tương ứng ở đây **và** sơ đồ `src/services/project-map/flows/` (sơ đồ có test bắt buộc khớp code, tài liệu này thì không, nên dễ quên hơn).
 
-## 0. Ba công cụ đọc code có sẵn
+## 0. Công cụ đọc code có sẵn
 
 | Công cụ | Dùng khi | Ghi chú |
 |---|---|---|
-| **Tài liệu này** | Muốn hiểu logic từng luồng và biết đọc file nào tiếp theo | Viết tay, giải thích "tại sao" và công thức |
+| **Tài liệu này (tài liệu chính)** | Muốn hiểu logic từng luồng và biết đọc file nào tiếp theo | Viết tay, giải thích "tại sao" và công thức. Hai nguồn dưới lệch với tài liệu này thì tin tài liệu này và code |
 | **Sơ đồ `/admin/project-map`** (đăng nhập admin) | Muốn bấm từng ô để xem bước nào gọi bước nào | Khai báo ở [src/services/project-map/flows/](../src/services/project-map/flows/), có test kiểm tra file/hàm còn tồn tại nên luôn khớp code |
-| **`PROJECT_MAP.md`** (thư mục gốc workspace) | Muốn tra một file cụ thể: nó import gì, ai import nó | Đồ thị import đầy đủ, phụ lục bảng đổi tên |
+| ~~`PROJECT_MAP.md`~~ (thư mục gốc workspace) | Chỉ khi cần tra lịch sử: đồ thị import và bảng đổi tên của đợt dọn cấu trúc 20/11/2026 | **Đã đóng băng** (ảnh chụp 20/11/2026, không cập nhật từ 14/12/2026). Thiếu mọi file thêm sau ngày đó. Tra "ai import file X" thì dùng tìm kiếm trong editor |
 
 Ngoài ra, ở đầu các file lõi có khối chú thích **`ĐỌC THEO LUỒNG`** ghi rõ: file được gọi từ đâu (`←`), gọi tiếp đi đâu (`→`), và các bước xử lý chính. Tìm nhanh bằng cách search chuỗi `ĐỌC THEO LUỒNG`.
 
@@ -38,7 +39,7 @@ Việc tốn thời gian (sinh câu hỏi, chấm điểm) KHÔNG làm trong req
 3. [src/routes/index.ts](../src/routes/index.ts): mọi nhóm API.
 4. Luồng chính của sản phẩm, theo đúng thứ tự người dùng đi: **Tải JD/CV (3.4) → Fit (3.5) → Tạo phiên + sinh câu hỏi (3.7) → Hội thoại (3.8) → Chấm điểm (3.10)**.
 5. Lớp AI (3.12), vì gần như luồng nào cũng gọi tới.
-6. Các luồng còn lại (CV theo JD, giọng nói, admin) đọc khi cần sửa.
+6. Các luồng còn lại (CV theo JD, giọng nói, phòng gọi video 3.15, admin) đọc khi cần sửa.
 
 ---
 
@@ -177,6 +178,12 @@ Chuỗi gọi:
 Logic của `answerTurn`:
 1. Tính dấu vân tay request; trùng `Idempotency-Key` và trùng nội dung → trả lại kết quả cũ (`findReplay`).
 2. Kiểm tra phiên: đúng chủ, `IN_PROGRESS`, `version` khớp, đang hỏi đúng câu này; sai → 409 `STATE_CONFLICT`.
+   Sau đó, **trước** `planNext`, ba nhánh có thể trả lời ngay mà không coi tin nhắn là câu trả lời (14/12/2026):
+   - **Câu kết** (`kind: CLOSING`, CLOSE-1) → [closing-responder.ts](../src/services/conversation/closing-responder.ts) `respondToClosing`: tin nhắn kiểu "không ạ, em cảm ơn" (luật 0 token) → chỉ chào kết; có câu hỏi thật → AI ([interview-closing-prompt.ts](../src/services/ai/interview-closing-prompt.ts), chỉ nhận thông tin JD) trả lời, **hậu kiểm 0 token** bỏ câu có con số không có trong JD hoặc nhận xét đậu / trượt → câu mẫu "chưa có thông tin, hãy hỏi nhà tuyển dụng". Lời cuối = trả lời + câu chào (`FAREWELL`), lưu ở `InterviewQuestion.interviewerReply`, trả `closingReply`. Lượt này luôn là FINISH.
+   - **Hỏi lại** (CLARIFY-1) → [clarification-responder.ts](../src/services/conversation/clarification-responder.ts) `respondToClarification`: [clarification-detector.ts](../src/services/conversation/clarification-detector.ts) (0 token) phân biệt *câu trả lời* / *hỏi lại* / *xin đáp án* (`intent` của client: `ANSWER` = nút "Gửi lại như câu trả lời", `CLARIFY` = nút "Hỏi lại người phỏng vấn", `AUTO` = server tự đoán). Xin đáp án → câu mẫu từ chối, **không gọi AI**. Hỏi lại → AI ([interview-clarify-prompt.ts](../src/services/ai/interview-clarify-prompt.ts)) làm rõ mà **không được biết ý chính**, hậu kiểm `replyLeaks` chặn lời làm rõ lộ đáp án. Tối đa 2 lần / câu, 6 lần / phiên.
+   - **Lạc đề** (REDIRECT-1) → [off-topic-redirect.ts](../src/services/conversation/off-topic-redirect.ts) `checkOffTopic`: chỉ xét câu MAIN / FOLLOW_UP không phải câu mở đầu, câu trả lời ≥ 25 từ và **không trúng ý chính nào** (0 token); qua lọc mới hỏi AI ([interview-relevance-prompt.ts](../src/services/ai/interview-relevance-prompt.ts), chỉ trả nhãn). Chỉ `OFF_TOPIC` mới kéo lại (`PARTIAL` / AI lỗi / quá giờ → đi tiếp: không chắc thì không kéo). Lời kéo lại là câu mẫu trích lại câu hỏi. Tối đa 1 lần / câu, 3 lần / phiên, không tính vào lượt hỏi lại.
+
+   Hỏi lại và kéo lại đều trả `action: CLARIFY`, **giữ nguyên câu đang hỏi**, lưu vào `InterviewQuestion.clarifications` (outcome `CLARIFIED` / `DECLINED` / `LIMIT` / `REDIRECTED`), `version + 1`, không chấm, không đổi kế hoạch. Mọi lời gọi AI trong lượt (probe, làm rõ, lạc đề, câu kết) chờ tối đa 12 giây, có cầu dao riêng, lỗi thì luôn có câu mẫu.
 3. `planNext` (ngoài transaction, vì có thể gọi AI):
    - [DemonstratedSkillDetector.ts](../src/services/discovery/DemonstratedSkillDetector.ts): chỉ **đo** kỹ năng nào (của câu hỏi + của CV) được nhắc, bao nhiêu lần, độ sâu bao nhiêu.
    - Sau khi `assessAnswer` cho chất lượng, [skill-evidence.ts](../src/services/discovery/skill-evidence.ts) mới **phân loại** (F-03): trả lời OK/STRONG + nhắc kỹ năng → CONFIRMED (HIDDEN nếu CV không ghi; kỹ năng ngoài câu hỏi cần câu có mô tả cách dùng); trả lời WEAK/SKIPPED hoặc có phát biểu sai (`misconceptionKeyPoints`, F-03 phần 2) → kỹ năng của câu hỏi INFLATED dù có nhắc tên. Gộp cả phiên: một câu đạt thắng INFLATED. Kỹ năng CV lấy từ `conversation.cvSkillIds` (chụp lúc tạo phiên JD+CV).
@@ -185,9 +192,11 @@ Logic của `answerTurn`:
    - NEXT: `replan` dùng [AdaptivePlanner.ts](../src/services/selection/AdaptivePlanner.ts): điểm tạm = trung bình độ phủ 2 chủ đề gần nhất × 10; `≥ 8` tăng độ khó các ô chưa hỏi 1 bậc, `≤ 4` giảm 1 bậc (tối đa 2 lần/phiên, lệch tối đa ±2). Sau đó `resolveNextMain` chọn câu thật cho ô kế tiếp: ô BANK gọi `QuestionSelectionService.pickAdaptiveBankQuestion` → [AdaptiveQuestionPicker.ts](../src/services/selection/AdaptiveQuestionPicker.ts); ô cá nhân hoá dùng bản nháp AI đã viết sẵn; hết câu thì câu dự phòng theo giai đoạn. Kho cạn hẳn → chuyển sang câu kết.
    - Lời dẫn của người phỏng vấn: [interviewer-lines.ts](../src/services/conversation/interviewer-lines.ts).
 4. **Một transaction**: ghi `OperationRecord` lượt → lưu câu trả lời → chèn câu hỏi kế tiếp → (lượt cuối) `enqueueEvaluation` tạo lệnh chấm qua Outbox, phiên → EVALUATING → cập nhật `conversation` và `version + 1` bằng CAS.
-5. Trả `{ action, nextQuestion, conversation: summarizeConversation(...) }`; tóm tắt **không** chứa ý chính mong đợi (tránh lộ đáp án).
+5. Trả `{ action, nextQuestion, conversation: summarizeConversation(...) }` (thêm `clarification` khi `action: CLARIFY`, `closingReply` ở lượt câu kết); tóm tắt **không** chứa ý chính mong đợi (tránh lộ đáp án).
 
-Giới hạn ở [domain/interview/constants.ts](../src/domain/interview/constants.ts): 5 câu chính, tối đa 3 câu nối tiếp, tối đa 2 lần AI probe, câu kết không chấm điểm.
+Giới hạn ở [domain/interview/constants.ts](../src/domain/interview/constants.ts): 5 câu chính, tối đa 3 câu nối tiếp, tối đa 2 lần AI probe, hỏi lại 2 / câu và 6 / phiên, kéo lại 1 / câu và 3 / phiên, câu kết không chấm điểm.
+
+Phía client ([ConversationRoom.tsx](../client/src/features/InterviewRoom/ConversationRoom.tsx)): `action: CLARIFY` → hiện cặp "Bạn hỏi lại" / lời làm rõ dưới câu hỏi, đọc lời làm rõ, ô trả lời làm mới; server đoán nhầm thì nút "Gửi lại như câu trả lời" gửi đúng nội dung đó với `intent: ANSWER`; lượt câu kết có `closingReply` → phòng **giữ lại một nhịp** hiện / đọc lời chào, bấm "Xem kết quả" (hoặc đọc xong) mới báo phiên EVALUATING lên trang cha.
 
 Đọc tiếp: mục 3.10 (chấm điểm sau lượt cuối).
 
@@ -195,7 +204,9 @@ Giới hạn ở [domain/interview/constants.ts](../src/domain/interview/constan
 
 Chuỗi gọi: [voice/useVoiceAnswer.ts](../client/src/features/InterviewRoom/voice/useVoiceAnswer.ts) (ghi âm bằng `MediaRecorder`, tối đa 180 giây) → `POST /interviews/:id/transcribe` (multipart) → `audioUploadSingle` → [controllers/speech.controller.ts](../src/controllers/speech.controller.ts) → [services/speech/TranscriptionService.ts](../src/services/speech/TranscriptionService.ts) `transcribe`.
 
-Logic: kiểm magic bytes ([audio-validation.ts](../src/services/speech/audio-validation.ts)) → chỉ cho câu hỏi đang hỏi → cầu dao `transcribe` → giữ lượt [SttQuotaService.ts](../src/services/quota/SttQuotaService.ts) → provider (`STT_PROVIDER`: Gemini/Mock/Disabled) → hậu xử lý [transcript.ts](../src/services/speech/transcript.ts). Chữ trả về đổ vào ô nhập để người dùng sửa rồi mới gửi như một lượt bình thường. Audio không lưu, bản chữ không ghi log. Đọc câu hỏi dùng `speechSynthesis` của trình duyệt, không qua server.
+Logic: kiểm magic bytes ([audio-validation.ts](../src/services/speech/audio-validation.ts)) → chỉ cho câu hỏi đang hỏi → cầu dao `transcribe` → giữ lượt [SttQuotaService.ts](../src/services/quota/SttQuotaService.ts) → provider (`STT_PROVIDER`: Gemini/Mock/Disabled) → hậu xử lý [transcript.ts](../src/services/speech/transcript.ts). Chữ trả về đổ vào ô nhập để người dùng sửa rồi mới gửi như một lượt bình thường. Audio không lưu, bản chữ không ghi log. Đọc câu hỏi dùng `speechSynthesis` của trình duyệt, không qua server (trong phòng gọi video thì người phỏng vấn ảo đọc, mục 3.15).
+
+**Mic tự động trong phòng gọi** (CALL-1): không cần bấm ghi âm. [voice/useVad.ts](../client/src/features/InterviewRoom/voice/useVad.ts) chạy một bộ phát hiện giọng nói (Silero VAD, tự host ở `/vad/`) cho cả buổi → [voice/useTurnTaking.ts](../client/src/features/InterviewRoom/voice/useTurnTaking.ts): ứng viên ngừng nói 1,5 giây → mã hoá WAV ([wav.ts](../client/src/features/InterviewRoom/voice/wav.ts)) → `/transcribe` như trên → nối chữ vào ô trả lời → đếm ngược 3 giây rồi tự gửi (nói tiếp hoặc gõ phím thì huỷ). Ngừng một ý → người phỏng vấn ảo gật đầu (`/avatar/nod`). Ứng viên nói chen lúc người phỏng vấn đang đọc → ngắt lời (`/avatar/interrupt`). Tuỳ chọn lưu ở [useVoicePrefs.ts](../client/src/features/InterviewRoom/voice/useVoicePrefs.ts).
 
 ### 3.10. Chấm điểm và trang kết quả
 
@@ -222,7 +233,8 @@ Chuỗi gọi (chạy nền, sau `enqueueEvaluation` ở lượt cuối hoặc n
 
 ### 3.12. Lớp AI
 
-- Hợp đồng `IAiProvider` ở [domain/interview/types.ts](../src/domain/interview/types.ts); 3 cài đặt ở [services/ai/providers/](../src/services/ai/providers/), chọn bằng `AI_PROVIDER` trong [config/di.ts](../src/config/di.ts). Test (`NODE_ENV=test`) luôn dùng `MockAiProvider`.
+- Hợp đồng `IAiProvider` ở [domain/interview/types.ts](../src/domain/interview/types.ts); 2 cài đặt ở [services/ai/providers/](../src/services/ai/providers/): `GeminiAiProvider` khi chạy thật, `MockAiProvider` khi test (`NODE_ENV=test`), chọn trong [config/di.ts](../src/config/di.ts) (Ollama đã gỡ ở CLEAN-1).
+- Mọi lời gọi Gemini (AI và giọng nói) đi qua [providers/gemini-client.ts](../src/services/ai/providers/gemini-client.ts), một thư viện `@google/genai` (SDK-1); `GEMINI_BACKEND=aistudio` (API key) hoặc `vertex` (service account, credit GCP).
 - Mỗi prompt một file `*-prompt.ts` với hằng số phiên bản riêng; **sửa prompt thì tăng hằng số đó**.
 - Mẫu chung của một lời gọi AI: dựng prompt (bọc dữ liệu người dùng bằng `delimit`) → `providerRetry` (3 lần, có thời hạn) → kiểm tra JSON bằng zod → lỗi thì `AiAvailabilityService.recordFailure` (3 lỗi liên tiếp ngắt 2 phút) và **luôn có phương án không cần AI** (lexical, câu mẫu, ngân hàng câu hỏi).
 - Token mỗi lần gọi ghi vào `ProviderUsageAttempt` (`npm run metrics:token-baseline` đọc bảng này).
@@ -242,12 +254,30 @@ Mọi trang admin cùng một khuôn: `pages/AdminXxxPage.tsx` → `features/Adm
 | `/admin/question-bank` | [question/QuestionBankAdminService.ts](../src/services/question/QuestionBankAdminService.ts), AI soạn nháp `QuestionAuthoringService`, AI rà soát `QuestionReviewService` |
 | `/admin/blueprints` | [question/InterviewBlueprintService.ts](../src/services/question/InterviewBlueprintService.ts) |
 | `/admin/project-map` | [project-map/](../src/services/project-map/) (đọc JSON đã sinh sẵn) |
+| `/admin/avatar-server` | [avatar/vm/AvatarVmService.ts](../src/services/avatar/vm/AvatarVmService.ts): bật / tắt máy GPU người phỏng vấn ảo qua Compute Engine (mục 3.15) |
 
 ### 3.14. Phỏng vấn kiểu bài thi (5 câu, nộp một lần)
 
 Phiên không phải ADAPTIVE hiện đủ 5 câu cùng lúc ([InterviewRoom.tsx](../client/src/features/InterviewRoom/InterviewRoom.tsx)), tự lưu nháp (`/progress`, [useAutosave.ts](../client/src/features/InterviewRoom/hooks/useAutosave.ts) gửi `expectedVersion`) → `InterviewWorkflowService.saveProgress`, nộp một lần (`/submit`, `Idempotency-Key` + `expectedVersion`) → `InterviewWorkflowService.submitAnswers` → Outbox như mục 3.10.
 
 M1 (25/11/2026): đã gỡ nhánh cũ không có `Idempotency-Key` / `expectedVersion` (`InterviewService` cũ + State pattern). Validator bắt buộc các trường này, thiếu thì 400. (Bản trước của mục này ghi nhầm rằng tự lưu nháp vẫn đi nhánh cũ: thực ra `/progress` rẽ theo `expectedVersion` và client luôn gửi.) Vòng đời trạng thái: xem chú thích `InterviewStatus` trong [domain/interview/types.ts](../src/domain/interview/types.ts).
+
+### 3.15. Phòng gọi video với người phỏng vấn ảo (CALL-1, AVATAR-1)
+
+Phiên ADAPTIVE có thể "Vào phòng gọi": người phỏng vấn ảo mặt người nói qua WebRTC từ một máy GPU riêng. **Buổi phỏng vấn, chấm điểm vẫn đi đúng luồng 3.8 / 3.10**; phòng gọi chỉ thay cách hiện câu hỏi và cách trả lời (mic tự động, mục 3.9).
+
+Chuỗi gọi:
+1. Client: [ConversationRoom.tsx](../client/src/features/InterviewRoom/ConversationRoom.tsx) chế độ gọi → [call/CallStage.tsx](../client/src/features/InterviewRoom/call/CallStage.tsx) (khung video, [SelfView.tsx](../client/src/features/InterviewRoom/call/SelfView.tsx) camera chỉ hiện trên máy mình) → [call/useAvatarCall.ts](../client/src/features/InterviewRoom/call/useAvatarCall.ts).
+2. `useAvatarCall.connect`: `GET /interviews/:id/avatar/status` → tạo `RTCPeerConnection` chỉ nhận → `POST /avatar/session` (gửi SDP offer) → nhận answer → video chạy.
+3. Server: [routes/interview.route.ts](../src/routes/interview.route.ts) (`/:id/avatar/*`, hạn mức `RATE_LIMIT_AVATAR_*`) → [controllers/avatar.controller.ts](../src/controllers/avatar.controller.ts) → [services/avatar/AvatarService.ts](../src/services/avatar/AvatarService.ts).
+
+Logic của `AvatarService`:
+- `open`: chuyển SDP sang máy dựng hình ([providers/LiveTalkingAvatarRenderer.ts](../src/services/avatar/providers/LiveTalkingAvatarRenderer.ts)), nhớ cặp "phiên phỏng vấn ↔ phiên máy GPU" trong bộ nhớ.
+- `speak`: **trình duyệt chỉ gửi `questionId`, không gửi văn bản**. Server tự lấy chữ của câu đang hỏi (`part: QUESTION`), lời làm rõ mới nhất (`CLARIFICATION`) hoặc lời chào kết đã lưu (`FAREWELL`, cho phép trong 5 phút sau lượt cuối) → giọng Google Cloud TTS ([tts/GoogleCloudTextToSpeechProvider.ts](../src/services/avatar/tts/GoogleCloudTextToSpeechProvider.ts), có cache) → máy GPU dựng môi / mặt theo âm thanh.
+- `interrupt`, `nod` (gật đầu, cách nhau ≥ 3 giây, lỗi thì bỏ qua).
+- Máy GPU lỗi → 503 `AVATAR_UNAVAILABLE` + cầu dao `avatar` → client chuyển **chế độ dự phòng**: ảnh tĩnh + giọng trình duyệt, buổi phỏng vấn vẫn chạy bình thường. `AVATAR_PROVIDER` không bật thì luôn ở chế độ dự phòng.
+
+Máy GPU: VM Google Cloud L4 chạy server Ditto ([scripts/avatar-server/vm/ditto_server.py](../scripts/avatar-server/vm/ditto_server.py)), giữ nguyên API kiểu LiveTalking. Bật / tắt bằng `scripts/avatar-server/avatar-server.sh` hoặc trang admin `/admin/avatar-server` (AVATAR-1): [admin-avatar-server.controller.ts](../src/controllers/admin-avatar-server.controller.ts) → [avatar/vm/AvatarVmService.ts](../src/services/avatar/vm/AvatarVmService.ts) → [GoogleComputeAvatarVmGateway.ts](../src/services/avatar/vm/GoogleComputeAvatarVmGateway.ts) (service account riêng, chỉ được xem / bật / tắt VM). Tắt chỉ **dừng** máy, không xoá. Chi tiết vận hành: [scripts/avatar-server/README.md](../scripts/avatar-server/README.md).
 
 ---
 
@@ -260,6 +290,10 @@ M1 (25/11/2026): đã gỡ nhánh cũ không có `Idempotency-Key` / `expectedVe
 | Đổi nội dung một prompt | `services/ai/*-prompt.ts` | Tăng hằng số phiên bản của prompt đó |
 | Đổi luật hỏi nối tiếp / đổi độ khó | `conversation/TurnDecider.ts`, `AnswerAssessor.ts`, `selection/AdaptivePlanner.ts` | Hằng số giới hạn ở `domain/interview/constants.ts` |
 | Đổi số câu hỏi | `domain/interview/constants.ts` `QUESTION_COUNT` | Không hardcode số câu ở chỗ khác |
+| Đổi cách xử lý hỏi lại / lạc đề / câu kết | `conversation/clarification-responder.ts`, `off-topic-redirect.ts`, `closing-responder.ts`; câu mẫu ở các file đó và `interviewer-lines.ts` | Giới hạn số lần ở `domain/interview/constants.ts`; sửa prompt thì tăng `INTERVIEW_CLARIFY` / `RELEVANCE` / `CLOSING_PROMPT_VERSION` |
+| Đổi lời dẫn của người phỏng vấn | `conversation/interviewer-lines.ts` | Có cả bản vi và en |
+| Đổi thời gian ngừng nói / đếm ngược tự gửi | client `voice/vadEngine.ts` (`DEFAULT_SILENCE_MS`), `voice/useTurnTaking.ts` (`COUNTDOWN_MS`) | |
+| Đổi giọng / ảnh người phỏng vấn ảo | env `AVATAR_*` (giọng Cloud TTS), `scripts/avatar-server/vm/` (ảnh, server Ditto) | `avatar-server.sh reload` để đẩy bản mới lên VM |
 | Đổi hạn mức / rate limit | Biến env trong `config/env.ts` + `.env.example` | |
 | Thêm biến môi trường | `config/env.ts` (schema zod + kiểu `AppEnv`) | `.env.example` |
 | Thêm job nền | class theo `domain/jobs/IJobHandler.ts`, đăng ký trong `server.ts` | |
