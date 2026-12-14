@@ -31,7 +31,7 @@ export const flow: FeatureFlowSpec = {
           symbols: ['createGeminiClient'],
           does: 'Đổi dòng `GEMINI_BACKEND` trong `.env` để chọn nơi trả tiền: `aistudio` (số dư trả trước AI Studio) hoặc `vertex` (Google Cloud, dùng được credit GCP).',
           how: [
-            '`aistudio`: dùng thư viện `@google/generative-ai` với `GEMINI_API_KEY`, như trước đây.',
+            '`aistudio`: dùng `GEMINI_API_KEY`. Cả hai đường cùng đi qua thư viện `@google/genai` (SDK-1 gom về một thư viện, trước đây aistudio dùng `@google/generative-ai`).',
             '`vertex`: dùng thư viện `@google/genai` với `VERTEX_PROJECT_ID`, `VERTEX_LOCATION` (mặc định `global`) và file khoá service account `VERTEX_KEY_FILE`.',
             'Model đổi theo đường gọi: `aistudio` dùng `GEMINI_MODEL` (gemini-3.6-flash), `vertex` dùng `VERTEX_GEMINI_MODEL` (gemini-3.8-flash; project mới trên Vertex không gọi được 3.6). `getEnv()` tự thay nên mọi nơi đọc `GEMINI_MODEL` đều đúng.',
             'Kết quả Vertex được đóng gói lại đúng dạng của thư viện cũ, nên phần kiểm tra output, đếm token, thử lại phía sau không phải sửa.'

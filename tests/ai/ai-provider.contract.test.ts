@@ -80,7 +80,11 @@ describe('AIP-56 AI provider output contract', () => {
 });
 
 const sdk = vi.hoisted(() => ({ generate:vi.fn(), model:vi.fn() }));
-vi.mock('@google/generative-ai',()=>({GoogleGenerativeAI:class {getGenerativeModel(config:unknown) {sdk.model(config);return {generateContent:sdk.generate};}}}));
+// SDK-1: gia lap o tang gemini-client (thu vien @google/genai da co test rieng o gemini-client.unit.test.ts).
+// sdk.model nhan dung tham so getModel({model, systemInstruction, generationConfig}) nhu truoc.
+vi.mock('../../src/services/ai/providers/gemini-client', () => ({
+  createGeminiClient: () => ({ backend: 'aistudio', getModel: (params: unknown) => { sdk.model(params); return { generateContent: sdk.generate }; } }),
+}));
 const loggerMock = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
 vi.mock('../../src/infrastructure/logging/logger', () => ({ logger: loggerMock }));
 import { GeminiAiProvider } from '../../src/services/ai/providers/GeminiAiProvider';

@@ -8871,7 +8871,7 @@
               ],
               "does": "Đổi dòng `GEMINI_BACKEND` trong `.env` để chọn nơi trả tiền: `aistudio` (số dư trả trước AI Studio) hoặc `vertex` (Google Cloud, dùng được credit GCP).",
               "how": [
-                "`aistudio`: dùng thư viện `@google/generative-ai` với `GEMINI_API_KEY`, như trước đây.",
+                "`aistudio`: dùng `GEMINI_API_KEY`. Cả hai đường cùng đi qua thư viện `@google/genai` (SDK-1 gom về một thư viện, trước đây aistudio dùng `@google/generative-ai`).",
                 "`vertex`: dùng thư viện `@google/genai` với `VERTEX_PROJECT_ID`, `VERTEX_LOCATION` (mặc định `global`) và file khoá service account `VERTEX_KEY_FILE`.",
                 "Model đổi theo đường gọi: `aistudio` dùng `GEMINI_MODEL` (gemini-3.6-flash), `vertex` dùng `VERTEX_GEMINI_MODEL` (gemini-3.8-flash; project mới trên Vertex không gọi được 3.6). `getEnv()` tự thay nên mọi nơi đọc `GEMINI_MODEL` đều đúng.",
                 "Kết quả Vertex được đóng gói lại đúng dạng của thư viện cũ, nên phần kiểm tra output, đếm token, thử lại phía sau không phải sửa."
@@ -9538,7 +9538,7 @@
     "src/services/ai/prompt-security.ts": "Bảo vệ prompt: delimiter, NFKC, redact PII; dựng prompt sinh câu hỏi/chấm điểm; các hàm `generateSafely`, `evaluateSafely`…; hằng `PROMPT_VERSION`.",
     "src/services/ai/provider-errors.ts": "Phân loại lỗi provider.",
     "src/services/ai/provider-retry.ts": "Retry gọi provider; không retry 429 do hết hạn mức ngày.",
-    "src/services/ai/providers/gemini-client.ts": "Chọn đường gọi Gemini theo env `GEMINI_BACKEND`: AI Studio (API key, `@google/generative-ai`) hoặc Vertex AI (service account, `@google/genai`, tính vào Cloud Billing nên dùng được credit GCP). Hai provider Gemini (AI + giọng nói) chỉ gọi file này, nhận cùng một kiểu kết quả.",
+    "src/services/ai/providers/gemini-client.ts": "Chọn đường gọi Gemini theo env `GEMINI_BACKEND`: AI Studio (API key) hoặc Vertex AI (service account, tính vào Cloud Billing nên dùng được credit GCP). Cả hai đi qua MỘT thư viện `@google/genai`. Hai provider Gemini (AI + giọng nói) chỉ gọi file này, nhận cùng một kiểu kết quả.",
     "src/services/ai/providers/GeminiAiProvider.ts": "IAiProvider gọi Gemini (AI Studio hoặc Vertex AI, chọn bằng `GEMINI_BACKEND` qua `gemini-client.ts`): sinh câu hỏi, chấm điểm, bóc tách tài liệu; cấu hình model/token theo loại request.",
     "src/services/ai/providers/MockAiProvider.ts": "IAiProvider giả dùng khi NODE_ENV=test.",
     "src/services/ai/providers/OllamaAiProvider.ts": "IAiProvider gọi Ollama local (thử nghiệm), timeout dài hơn.",

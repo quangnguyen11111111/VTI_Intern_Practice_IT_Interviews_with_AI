@@ -1,20 +1,14 @@
-// Tác dụng: Kiểm thử chọn đường gọi Gemini (VERTEX-1): mặc định AI Studio; `GEMINI_BACKEND=vertex` dựng client Vertex
-//   đúng project/location/khoá, gửi đúng cấu hình và đóng gói kết quả giống SDK cũ; env thiếu project bị chặn.
+// Tác dụng: Kiểm thử chọn đường gọi Gemini (VERTEX-1, SDK-1): cả hai đường đều dùng `@google/genai`; mặc định AI Studio
+//   bằng API key; `GEMINI_BACKEND=vertex` dựng client Vertex đúng project/location/khoá; gửi đúng cấu hình và đóng gói
+//   kết quả cùng một kiểu; env thiếu project bị chặn.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// SDK-1: chi con mot thu vien; vertexCtor / vertexGenerate ghi lai moi lan dung GoogleGenAI (ca AI Studio lan Vertex).
 const sdk = vi.hoisted(() => ({
-  studioCtor: vi.fn(),
-  studioModel: vi.fn(),
   vertexCtor: vi.fn(),
   vertexGenerate: vi.fn(),
 }));
 
-vi.mock('@google/generative-ai', () => ({
-  GoogleGenerativeAI: class {
-    constructor(key: string) { sdk.studioCtor(key); }
-    getGenerativeModel(config: unknown) { sdk.studioModel(config); return { generateContent: vi.fn() }; }
-  },
-}));
 vi.mock('@google/genai', () => ({
   GoogleGenAI: class {
     models = { generateContent: sdk.vertexGenerate };
@@ -34,13 +28,28 @@ const request = { contents: [{ role: 'user', parts: [{ text: 'hello' }] }] };
 beforeEach(() => vi.clearAllMocks());
 
 describe('VERTEX-1 createGeminiClient', () => {
-  it('mặc định (không có GEMINI_BACKEND) đi AI Studio bằng API key, không đụng Vertex', () => {
+  it('mặc định (không có GEMINI_BACKEND) đi AI Studio bằng API key qua @google/genai, không bật vertexai', () => {
     const client = createGeminiClient({ GEMINI_API_KEY: 'studio-key' });
-    client.getModel(params);
     expect(client.backend).toBe('aistudio');
-    expect(sdk.studioCtor).toHaveBeenCalledWith('studio-key');
-    expect(sdk.studioModel).toHaveBeenCalledWith(params);
-    expect(sdk.vertexCtor).not.toHaveBeenCalled();
+    expect(sdk.vertexCtor).toHaveBeenCalledWith({ apiKey: 'studio-key' });
+  });
+
+  it('SDK-1: AI Studio gửi cùng cấu hình và trả kết quả cùng kiểu với Vertex', async () => {
+    sdk.vertexGenerate.mockResolvedValue({
+      text: '{"ok":true}',
+      candidates: [{ finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 1, totalTokenCount: 3 },
+    });
+    const signal = new AbortController().signal;
+    const result = await createGeminiClient({ GEMINI_API_KEY: 'studio-key' }).getModel(params).generateContent(request, { signal });
+    expect(sdk.vertexGenerate).toHaveBeenCalledWith({
+      model: 'gemini-3.6-flash',
+      contents: request.contents,
+      config: { ...params.generationConfig, systemInstruction: 'SYSTEM', abortSignal: signal },
+    });
+    expect(result.response.text()).toBe('{"ok":true}');
+    expect(result.response.candidates).toEqual([{ finishReason: 'STOP' }]);
+    expect(result.response.usageMetadata).toEqual({ promptTokenCount: 2, candidatesTokenCount: 1, totalTokenCount: 3 });
   });
 
   it('vertex: dựng client với project, location, file khoá; không gửi API key AI Studio', () => {
@@ -54,7 +63,7 @@ describe('VERTEX-1 createGeminiClient', () => {
       googleAuthOptions: { keyFilename: 'C:/keys/sa.json' },
     });
     expect(JSON.stringify(sdk.vertexCtor.mock.calls[0][0])).not.toContain('studio-key');
-    expect(sdk.studioCtor).not.toHaveBeenCalled();
+    expect(sdk.vertexCtor).toHaveBeenCalledTimes(1);
   });
 
   it('vertex không có file khoá -> để thư viện tự tìm Application Default Credentials', () => {
@@ -62,7 +71,7 @@ describe('VERTEX-1 createGeminiClient', () => {
     expect(sdk.vertexCtor.mock.calls[0][0]).toEqual({ vertexai: true, project: 'p', location: 'us-central1' });
   });
 
-  it('vertex: gửi cùng cấu hình (system, nhiệt độ, token, thinking, abort) và trả kết quả giống SDK cũ', async () => {
+  it('vertex: gửi cùng cấu hình (system, nhiệt độ, token, thinking, abort) và trả kết quả đã đóng gói', async () => {
     sdk.vertexGenerate.mockResolvedValue({
       text: '{"ok":true}',
       candidates: [{ finishReason: 'STOP', content: { parts: [] } }],

@@ -13,7 +13,7 @@
 | [`ai-output-logging.unit.test.ts`](ai-output-logging.unit.test.ts) | Kiểm thử nhánh output AI bị từ chối / gọi AI lỗi không in nội dung ra log (cài chuỗi canary, bắt mọi dòng log). |
 | [`ai-ownership-retention.integration.test.ts`](ai-ownership-retention.integration.test.ts) | Kiểm thử quyền sở hữu dữ liệu AI và việc dọn dữ liệu cũ. |
 | [`ai-provider.contract.test.ts`](ai-provider.contract.test.ts) | Kiểm thử hợp đồng của AI provider (đầu vào/đầu ra đúng định dạng). |
-| [`gemini-client.unit.test.ts`](gemini-client.unit.test.ts) | Kiểm thử chọn đường gọi Gemini (VERTEX-1): mặc định AI Studio; `GEMINI_BACKEND=vertex` dựng client Vertex đúng project/location/khoá, gửi đúng cấu hình và đóng gói kết quả giống SDK cũ; env thiếu project bị chặn. |
+| [`gemini-client.unit.test.ts`](gemini-client.unit.test.ts) | Kiểm thử chọn đường gọi Gemini (VERTEX-1, SDK-1): cả hai đường đều dùng `@google/genai`; mặc định AI Studio bằng API key; `GEMINI_BACKEND=vertex` dựng client Vertex đúng project/location/khoá; gửi đúng cấu hình và đóng gói kết quả cùng một kiểu; env thiếu project bị chặn. |
 | [`evaluation-prompt-v5-draft.unit.test.ts`](evaluation-prompt-v5-draft.unit.test.ts) | Kiểm thử bản nháp prompt SEC03-v5: production chưa đổi, bản nháp chỉ khác v4 ở tên phiên bản và khối rubric, giữ ranh giới chống chèn lệnh. |
 | [`provider-retry-limits.unit.test.ts`](provider-retry-limits.unit.test.ts) | Kiểm thử giới hạn thời gian gọi AI (T3): 60 giây mỗi lần, tổng 150 giây, khoá worker dài hơn tổng thời gian gọi AI. |
 | [`scoring-eval-agreement.unit.test.ts`](scoring-eval-agreement.unit.test.ts) | Kiểm thử hàm đo đồng thuận (F-09): kappa trọng số, ICC(2,1) với ví dụ Shrout & Fleiss, Spearman có hạng bằng nhau, MAE, trung vị. |

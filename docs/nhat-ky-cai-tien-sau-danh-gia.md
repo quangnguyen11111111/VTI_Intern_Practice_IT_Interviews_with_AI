@@ -3236,3 +3236,26 @@ Chạy cả luồng qua API (`e2e-insights/run-closing.mjs`, phiên Junior Backe
 **Đã sửa:** chỉ sửa test. Thay `"25"` bằng chữ đặc trưng của câu bịa (`triệu`, `million`), những chữ này không thể xuất hiện trong id hay mã lỗi.
 
 **Kiểm chứng:** file test 19/19; full suite backend chạy lại sau khi sửa.
+
+## Gom hai thư viện Gemini về một (SDK-1, 14/12/2026, chờ duyệt)
+
+**Vì sao:** đánh giá cuối dự án (14/12) chỉ ra backend cài **hai** thư viện Gemini cùng lúc: `@google/generative-ai` (nhánh `GEMINI_BACKEND=aistudio`) và `@google/genai` (nhánh `vertex`, VERTEX-1). Google đã ngừng phát triển thư viện cũ, và `@google/genai` gọi được cả AI Studio lẫn Vertex. Hai thư viện nghĩa là hai cách gọi, hai kiểu kết quả, hai bộ giả lập trong test.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`src/services/ai/providers/gemini-client.ts`](../src/services/ai/providers/gemini-client.ts) | `createGeminiClient`: aistudio → `new GoogleGenAI({ apiKey })`, vertex → `new GoogleGenAI({ vertexai, project, location, khoá })`; cả hai đi qua một hàm `wrap()` gọi `ai.models.generateContent` rồi đóng gói kết quả `{ response: { text(), candidates, promptFeedback, usageMetadata } }` như trước. Kiểu trả cho provider giữ nguyên. |
+| `package.json` / `package-lock.json` | Gỡ `@google/generative-ai`. |
+| [`tests/ai/gemini-client.unit.test.ts`](../tests/ai/gemini-client.unit.test.ts) | Chỉ giả lập `@google/genai`; ca AI Studio kiểm `GoogleGenAI({ apiKey })`; thêm ca AI Studio gửi đúng cấu hình + đóng gói kết quả. |
+| [`tests/ai/ai-provider.contract.test.ts`](../tests/ai/ai-provider.contract.test.ts) | Giả lập ở tầng `gemini-client` (như test STT đã làm) thay vì giả lập thư viện cũ; assertion giữ nguyên. |
+| README `providers/`, `tests/ai/`, sơ đồ luồng `system/ai-layer.ts` | Sửa mô tả. |
+
+`GeminiAiProvider` và `GeminiSpeechToTextProvider` **không sửa**: chúng chỉ gọi `gemini-client`.
+
+**Một điểm khác biệt đã kiểm:** ở thư viện cũ, `response.text()` ném lỗi khi bị chặn an toàn; bản đóng gói trả chuỗi rỗng. Không đổi hành vi vì cả hai provider kiểm `promptFeedback.blockReason` và `finishReason` **trước khi** gọi `text()` (`GeminiAiProvider.ts` dòng ~94, `GeminiSpeechToTextProvider.ts` dòng ~57). Đây cũng là đường Vertex đã chạy thật từ 03/12.
+
+**Kiểm chứng:** `tsc --noEmit` và `tsc -p tsconfig.build.json` sạch; `tests/ai` + `tests/speech` 189/189; full backend 1221/1221. Gọi thật qua client mới: Vertex trả đúng (`OFF_TOPIC`, 397 token, 2,5 s). AI Studio chưa thử thật vì `.env` không có `GEMINI_API_KEY` (dùng chung `wrap()` với Vertex, có test đơn vị).
+
+**Hội đồng có thể hỏi:**
+- *Sao không giữ thư viện cũ cho chắc?* Thư viện cũ không còn được cập nhật (model / tính năng mới chỉ ra ở `@google/genai`). Giữ hai thư viện làm code có hai đường gọi và hai kiểu kết quả phải đồng bộ bằng tay.
+- *Đổi thư viện có làm đổi điểm chấm không?* Không. Prompt, model, nhiệt độ, `maxOutputTokens`, `thinkingConfig` gửi nguyên như cũ; chỉ đổi lớp gọi mạng. Bộ kiểm tra output (`validateEvaluationResult`…) không đổi.
