@@ -21,8 +21,8 @@ const vi = {
   'common.next': 'Sau',
 
   'nav.home': 'Trang chủ',
-  'nav.setup': 'Đối chiếu CV & JD',
-  'nav.cv': 'CV của tôi',
+  'nav.setup': 'Trải nghiệm phỏng vấn',
+  'nav.match': 'Đối chiếu CV & JD',
   'nav.history': 'Lịch sử',
   'nav.analytics': 'Thống kê',
   'nav.profile': 'Hồ sơ cá nhân',
@@ -60,8 +60,8 @@ const en: Record<keyof typeof vi, string> = {
   'common.next': 'Next',
 
   'nav.home': 'Home',
-  'nav.setup': 'Match CV & JD',
-  'nav.cv': 'My CVs',
+  'nav.setup': 'Interview practice',
+  'nav.match': 'CV & JD match',
   'nav.history': 'History',
   'nav.analytics': 'Analytics',
   'nav.profile': 'Profile',

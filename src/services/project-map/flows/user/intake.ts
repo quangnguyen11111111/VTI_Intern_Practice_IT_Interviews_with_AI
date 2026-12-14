@@ -1,4 +1,4 @@
-// Tác dụng: Luồng "Tải & bóc tách JD / CV" trên sơ đồ: giao diện bước 1–2 của /setup, nhận file, đọc file
+// Tác dụng: Luồng "Tải & bóc tách JD / CV" trên sơ đồ: giao diện bước 1–2 của /setup và /fit, nhận file, đọc file
 //   trong worker cô lập, chặn file đổi đuôi / CV-JD xấu hoặc tải nhầm ô, bóc tách bằng AI (hoặc dự phòng không AI), chuẩn hoá kỹ năng, sửa / xoá.
 import { FeatureFlowSpec } from '../../flow-types';
 import { ai, apiClient, component, controller, group, hook, middleware, model, repository, route, service, util, validator } from '../helpers';
@@ -8,7 +8,7 @@ export const flow: FeatureFlowSpec = {
   title: 'Tải & bóc tách JD / CV',
   group: 'USER',
   summary:
-    'Bước 1–2 của trang /setup: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.',
+    'Bước 1–2 của trang /setup (Trải nghiệm phỏng vấn) và /fit (Đối chiếu CV & JD), dùng chung component: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.',
   children: [
     group(
       'Giao diện',
@@ -24,11 +24,11 @@ export const flow: FeatureFlowSpec = {
         }),
         component('Bước 2: tải CV', 'features/InterviewSetup/steps/Step2UploadCv.tsx', {
           symbols: ['Step2UploadCv'],
-          does: 'Bước 2: tải / dán CV hoặc chọn CV đã lưu; bóc tách xong thì hiện bảng kỹ năng để sửa, rồi bấm tính độ phù hợp.',
+          does: 'Bước 2: tải / dán CV hoặc chọn CV đã lưu; bóc tách xong thì hiện bảng kỹ năng để sửa, rồi bấm tính độ phù hợp (dùng chung cho /setup và /fit).',
           how: [
             'Nếu người dùng chưa bật "đồng ý xử lý CV" trong hồ sơ thì khoá nút gửi và giải thích lý do.',
             'Có CV: hiện cảnh báo chất lượng, gợi ý phỏng vấn từ CV (`CvInsightsPanel`) và bảng kỹ năng (`ExtractionReview`).',
-            'Xác nhận gọi `confirmCvSkills` rồi `computeFitAssessment` để sang bước 3 (báo cáo Fit).'
+            'Xác nhận gọi `confirmCvSkills` rồi `computeFitAssessment`; lỗi lưu / tính Fit hiện ngay tại bước này. Tính xong: /setup sang bước chọn chế độ, /fit mở báo cáo.'
           ]
         }),
         component('Ô kéo-thả file', 'features/Intake/DocumentDropzone.tsx', {
@@ -59,12 +59,12 @@ export const flow: FeatureFlowSpec = {
         }),
         hook('State machine của stepper', 'features/InterviewSetup/useFitFlow.ts', {
           symbols: ['useFitFlow'],
-          does: 'Bộ não của trang /setup: giữ bước hiện tại (1 → 4), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.',
+          does: 'Bộ não của stepper /setup và /fit: giữ bước hiện tại (1 JD → 2 CV → 3 đã tính Fit), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.',
           how: [
             'Khi mở trang tải danh sách JD và CV đã lưu.',
             '`submitJdFile` / `submitJdText` → `intakeApi.createJobProfile`; `submitCvFile` / `submitCvText` → `intakeApi.createCandidateProfile`.',
             '`confirmJdRequirements` / `confirmCvSkills` → `intakeApi.update*` để lưu chỉnh sửa.',
-            'Nhớ công tắc "xem báo cáo độ phù hợp" trong localStorage; tắt thì vẫn tính Fit ngầm nhưng bỏ qua bước 3.'
+            'Xác nhận kỹ năng CV → `computeFitAssessment` (POST /fit-assessments) rồi sang bước 3: /setup hiện bước chọn chế độ, /fit chuyển sang báo cáo /fit/:id.'
           ]
         })
       ],

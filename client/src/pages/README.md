@@ -21,15 +21,15 @@
 | [`AdminSystemPromptsPage.tsx`](AdminSystemPromptsPage.tsx) | Trang admin quản lý system prompt cho AI. |
 | [`AdminUsersPage.tsx`](AdminUsersPage.tsx) | Trang admin quản lý người dùng. |
 | [`ChangePasswordPage.tsx`](ChangePasswordPage.tsx) | Trang đổi mật khẩu. |
-| [`CvHubPage.tsx`](CvHubPage.tsx) | Trang CV Hub: quản lý các CV, JD và CV theo JD đã lưu (route /cv). |
-| [`FitReportPage.tsx`](FitReportPage.tsx) | Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id). |
+| [`CvJdMatchPage.tsx`](CvJdMatchPage.tsx) | Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn. |
+| [`FitReportPage.tsx`](FitReportPage.tsx) | Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id), bước cuối của "Đối chiếu CV & JD"; nút "Luyện phỏng vấn" ghi nhận đã đọc báo cáo rồi chuyển sang /setup. |
 | [`ForgotPasswordPage.tsx`](ForgotPasswordPage.tsx) | Trang quên mật khẩu (nhập email để nhận OTP). |
 | [`HomePage.tsx`](HomePage.tsx) | Trang chủ. |
 | [`InterviewAnalyticsPage.tsx`](InterviewAnalyticsPage.tsx) | Trang thống kê kết quả phỏng vấn cá nhân (route /analytics). |
 | [`InterviewHistoryPage.tsx`](InterviewHistoryPage.tsx) | Trang lịch sử phỏng vấn (route /history). |
 | [`InterviewResultPage.tsx`](InterviewResultPage.tsx) | Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). |
 | [`InterviewRoomPage.tsx`](InterviewRoomPage.tsx) | Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId). |
-| [`InterviewSetupPage.tsx`](InterviewSetupPage.tsx) | Trang chuẩn bị phỏng vấn 4 bước JD → CV → báo cáo Fit → bắt đầu (route /setup). |
+| [`InterviewSetupPage.tsx`](InterviewSetupPage.tsx) | Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup). |
 | [`LoginPage.tsx`](LoginPage.tsx) | Trang đăng nhập. |
 | [`ProfilePage.tsx`](ProfilePage.tsx) | Trang hồ sơ cá nhân. |
 | [`RegisterPage.tsx`](RegisterPage.tsx) | Trang đăng ký tài khoản. |

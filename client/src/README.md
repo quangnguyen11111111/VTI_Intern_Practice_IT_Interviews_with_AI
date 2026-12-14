@@ -24,6 +24,6 @@
 
 | File | Tác dụng |
 |---|---|
-| [`App.tsx`](App.tsx) | Khai báo toàn bộ route (react-router-dom) trong `MainLayout`: GuestRoute (login/register/forgot/reset), ProtectedRoute mọi role (profile, change-password), chỉ ADMIN (`/admin/*`), CANDIDATE/INTERVIEWER (`/setup`, `/history`, `/analytics`, `/interview/:sessionId`, `/result`, `/fit/:id`, `/fit/:id/cv`, `/cv`). |
+| [`App.tsx`](App.tsx) | Khai báo toàn bộ route (react-router-dom) trong `MainLayout`: GuestRoute (login/register/forgot/reset), ProtectedRoute mọi role (profile, change-password), chỉ ADMIN (`/admin/*`), CANDIDATE/INTERVIEWER (`/setup`, `/history`, `/analytics`, `/interview/:sessionId`, `/result`, `/fit` (Đối chiếu CV & JD), `/fit/:id`, `/fit/:id/cv`). |
 | [`index.css`](index.css) | File CSS. |
 | [`main.tsx`](main.tsx) | Điểm vào React: render `<App/>` trong StrictMode, import `index.css`. |

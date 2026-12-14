@@ -1,5 +1,5 @@
-// Tác dụng: Chuỗi giao diện của "CV theo JD" (/fit/:id/cv: trình soạn, gợi ý, bản in, file DOCX) và CV Hub (/cv),
-//   F-13 đợt 2. Tiêu đề mục trong file DOCX/PDF xuất ra cũng lấy ở đây, theo ngôn ngữ giao diện lúc xuất.
+// Tác dụng: Chuỗi giao diện của "CV theo JD" (/fit/:id/cv: trình soạn, gợi ý, bản in, file DOCX), F-13 đợt 2.
+//   Tiêu đề mục trong file DOCX/PDF xuất ra cũng lấy ở đây, theo ngôn ngữ giao diện lúc xuất.
 import type { DictionaryModule } from './module';
 
 const vi = {
@@ -19,7 +19,7 @@ const vi = {
   'cv.page.notFound': 'Không tìm thấy báo cáo.',
   'cv.page.confirmExport': 'CV còn {count} chỗ chưa điền ({list}...). Vẫn xuất file?',
   'cv.page.docxFailed': 'Không thể tạo file DOCX.',
-  'cv.page.breadcrumbMyCv': 'CV của tôi',
+  'cv.page.breadcrumbMatch': 'Đối chiếu CV & JD',
   'cv.page.breadcrumbFit': 'Báo cáo độ phù hợp',
   'cv.page.breadcrumbTailored': 'CV theo JD',
   'cv.page.title': 'CV theo JD: {jobTitle}',
@@ -101,27 +101,6 @@ const vi = {
   'cv.error.confirm': 'Không thể ghi nhận xác nhận.',
   'cv.error.aiRewrite': 'Không thể tạo gợi ý bằng AI.',
 
-  'cvHub.home': 'Trang chủ',
-  'cvHub.title': 'CV của tôi',
-  'cvHub.subtitle': 'Quản lý các CV đã tải lên, hồ sơ kỹ năng và lịch sử lint CV.',
-  'cvHub.uploadNew': '+ Tải CV mới',
-  'cvHub.uploadTitle': 'Tải CV mới',
-  'cvHub.uploadDescription': 'Tải file PDF/DOCX hoặc dán văn bản CV.',
-  'cvHub.confirmDelete': 'Xóa CV "{label}"? Hành động này không thể hoàn tác.',
-  'cvHub.tailoredTitle': 'CV theo JD ({count})',
-  'cvHub.tailoredMeta': 'Độ phù hợp CV gốc {score}/100 · sửa lần cuối {date}',
-  'cvHub.tailoredOpen': 'Mở để sửa / tải về →',
-  'cvHub.empty': 'Bạn chưa lưu CV nào.',
-  'cvHub.updatedAt': 'Cập nhật: {date}',
-  'cvHub.qualityScore': 'Điểm chất lượng CV',
-  'cvHub.delete': 'Xóa CV',
-  'cvHub.moreSkills': '+{count} kỹ năng khác',
-  'cvHub.lintHistory': 'Lịch sử lint CV',
-  'cvHub.findingCount': '{count} lỗi {severity}',
-  'cvHub.error.load': 'Không thể tải danh sách CV đã lưu.',
-  'cvHub.error.upload': 'Không thể tải lên CV.',
-  'cvHub.error.process': 'Không thể xử lý nội dung CV.',
-  'cvHub.error.delete': 'Không thể xóa CV.',
 } as const;
 
 const en = {
@@ -140,7 +119,7 @@ const en = {
   'cv.page.notFound': 'Report not found.',
   'cv.page.confirmExport': 'The CV still has {count} blanks to fill ({list}...). Export anyway?',
   'cv.page.docxFailed': 'Could not create the DOCX file.',
-  'cv.page.breadcrumbMyCv': 'My CVs',
+  'cv.page.breadcrumbMatch': 'CV & JD match',
   'cv.page.breadcrumbFit': 'Fit report',
   'cv.page.breadcrumbTailored': 'JD-tailored CV',
   'cv.page.title': 'JD-tailored CV: {jobTitle}',
@@ -222,27 +201,6 @@ const en = {
   'cv.error.confirm': 'Could not record your confirmation.',
   'cv.error.aiRewrite': 'Could not create an AI suggestion.',
 
-  'cvHub.home': 'Home',
-  'cvHub.title': 'My CVs',
-  'cvHub.subtitle': 'Manage your uploaded CVs, skill profiles and CV lint history.',
-  'cvHub.uploadNew': '+ Upload new CV',
-  'cvHub.uploadTitle': 'Upload a new CV',
-  'cvHub.uploadDescription': 'Upload a PDF/DOCX file or paste your CV text.',
-  'cvHub.confirmDelete': 'Delete CV "{label}"? This cannot be undone.',
-  'cvHub.tailoredTitle': 'JD-tailored CVs ({count})',
-  'cvHub.tailoredMeta': 'Original CV fit {score}/100 · last edited {date}',
-  'cvHub.tailoredOpen': 'Open to edit / download →',
-  'cvHub.empty': 'You have not saved any CV yet.',
-  'cvHub.updatedAt': 'Updated: {date}',
-  'cvHub.qualityScore': 'CV quality score',
-  'cvHub.delete': 'Delete CV',
-  'cvHub.moreSkills': '+{count} more skills',
-  'cvHub.lintHistory': 'CV lint history',
-  'cvHub.findingCount': '{count} {severity} issues',
-  'cvHub.error.load': 'Could not load your saved CVs.',
-  'cvHub.error.upload': 'Could not upload the CV.',
-  'cvHub.error.process': 'Could not process the CV text.',
-  'cvHub.error.delete': 'Could not delete the CV.',
 };
 
 export const cv = { vi, en } satisfies DictionaryModule<typeof vi>;

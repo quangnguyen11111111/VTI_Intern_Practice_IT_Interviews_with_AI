@@ -1,4 +1,4 @@
-// Tác dụng: Trang chuẩn bị phỏng vấn 4 bước JD → CV → báo cáo Fit → bắt đầu (route /setup).
+// Tác dụng: Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup).
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { InterviewSetupForm } from '../features/InterviewSetup';

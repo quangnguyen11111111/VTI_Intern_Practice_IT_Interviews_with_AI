@@ -20,7 +20,7 @@
 | [`AdminSystemPrompts/`](AdminSystemPrompts/README.md) | Màn hình admin quản lý system prompt cho AI. |
 | [`AdminUsers/`](AdminUsers/README.md) | Màn hình admin quản lý người dùng. |
 | [`AuthForms/`](AuthForms/README.md) | Các form đăng nhập / đăng ký / nút Google (phần giao diện; phần phiên đăng nhập nằm ở src/auth). |
-| [`CvHub/`](CvHub/README.md) | Màn hình quản lý các CV, JD và CV theo JD đã lưu. |
+| [`CvJdMatch/`](CvJdMatch/README.md) | "Đối chiếu CV & JD" (/fit): tải JD → tải CV → mở báo cáo độ phù hợp; danh sách CV theo JD đã soạn. |
 | [`FitReport/`](FitReport/README.md) | Báo cáo độ phù hợp CV ↔ JD. |
 | [`Intake/`](Intake/README.md) | Tải file JD/CV và xem/sửa kết quả bóc tách. |
 | [`InterviewAnalytics/`](InterviewAnalytics/README.md) | Thống kê kết quả phỏng vấn cá nhân (biểu đồ). |

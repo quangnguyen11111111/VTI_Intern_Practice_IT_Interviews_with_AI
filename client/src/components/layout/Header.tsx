@@ -15,12 +15,14 @@ export const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  const isActive = (path: string) => location.pathname === path;
+  // Trang con cũng sáng mục cha (vd /fit/:id, /fit/:id/cv → "Đối chiếu CV & JD"); trang chủ chỉ khớp đúng "/".
+  const isActive = (path: string) =>
+    location.pathname === path || (path !== "/" && location.pathname.startsWith(`${path}/`));
 
   const navLinks = [
     { name: t("nav.home"), path: "/" },
     { name: t("nav.setup"), path: "/setup" },
-    { name: t("nav.cv"), path: "/cv" },
+    { name: t("nav.match"), path: "/fit" },
     { name: t("nav.history"), path: "/history" },
     { name: t("nav.analytics"), path: "/analytics" },
   ];

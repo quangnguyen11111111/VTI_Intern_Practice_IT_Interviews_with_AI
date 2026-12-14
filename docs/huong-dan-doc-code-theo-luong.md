@@ -114,7 +114,7 @@ Logic của `extractCandidateProfile` (đọc kèm code):
 ### 3.5. Báo cáo độ phù hợp (Fit)
 
 Chuỗi gọi:
-1. Client: bước 3 của `/setup` ([steps/Step3FitReport.tsx](../client/src/features/InterviewSetup/steps/Step3FitReport.tsx)) → [services/api/fitApi.ts](../client/src/services/api/fitApi.ts) `create`.
+1. Client: trang `/fit` "Đối chiếu CV & JD" ([features/CvJdMatch/CvJdMatchForm.tsx](../client/src/features/CvJdMatch/CvJdMatchForm.tsx)) hoặc `/setup`: xác nhận kỹ năng CV ở bước 2 ([steps/Step2UploadCv.tsx](../client/src/features/InterviewSetup/steps/Step2UploadCv.tsx)) → `useFitFlow.computeFitAssessment` → [services/api/fitApi.ts](../client/src/services/api/fitApi.ts) `create`. Báo cáo chỉ hiện ở `/fit/:id` ([pages/FitReportPage.tsx](../client/src/pages/FitReportPage.tsx)); `/setup` tính Fit ngầm để chọn câu hỏi + gợi ý chế độ (08/12/2026).
 2. `POST /api/v1/fit-assessments` → [routes/fit.route.ts](../src/routes/fit.route.ts) → [controllers/fit.controller.ts](../src/controllers/fit.controller.ts) `create`.
 3. [services/fit/FitAssessmentService.ts](../src/services/fit/FitAssessmentService.ts) `assess`: tải CV, JD, `FitPolicy` đang công bố → tính `inputsHash` (gồm `ENGINE_VERSION`) → có cache thì trả luôn.
 4. [services/fit/FitEngine.ts](../src/services/fit/FitEngine.ts) `compute` (hàm thuần, 0 token).
@@ -135,7 +135,7 @@ Công thức trong `FitEngine.compute` (trọng số lấy từ `FitPolicy`, adm
 
 **Đổi bất kỳ logic nào ở đây phải tăng `ENGINE_VERSION`** (trong `FitAssessmentService.ts`), vì kết quả được cache theo `inputsHash`.
 
-Đọc tiếp: `POST /:id/acknowledge` (bắt buộc trước khi tạo phiên từ báo cáo), `/:id/confirmations` ([CvTailoringService.ts](../src/services/fit/CvTailoringService.ts) `confirm`), mục 3.6 hoặc 3.7.
+Đọc tiếp: `POST /:id/acknowledge` (trang `/fit/:id` gọi khi bấm "Luyện phỏng vấn"; cổng kiểm tra ở server được `/setup` bỏ qua bằng `skipFitReport: true`), `/:id/confirmations` ([CvTailoringService.ts](../src/services/fit/CvTailoringService.ts) `confirm`), mục 3.6 hoặc 3.7.
 
 ### 3.6. CV theo JD
 
@@ -150,8 +150,8 @@ Logic chính:
 ### 3.7. Tạo phiên và sinh câu hỏi (mẫu Outbox)
 
 **Phần đồng bộ (trong request):**
-1. Client bước 4 ([steps/Step4ModeAndStart.tsx](../client/src/features/InterviewSetup/steps/Step4ModeAndStart.tsx)) → `interviewApi.setupInterview` (tự thêm `strategy: 'ADAPTIVE'`).
-2. `POST /api/v1/interviews` → [controllers/interview.controller.ts](../src/controllers/interview.controller.ts) `createSession` → [InterviewService.ts](../src/services/interview/InterviewService.ts) `createInterviewSession`: kiểm tra báo cáo Fit đã acknowledge, vị trí/cấp độ/công nghệ hợp lệ → tạo `InterviewSession` trạng thái **PENDING**.
+1. Client bước 3 của `/setup` ([steps/Step3ModeAndStart.tsx](../client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx)) → `interviewApi.setupInterview` (tự thêm `strategy: 'ADAPTIVE'`; luôn gửi `skipFitReport: true`).
+2. `POST /api/v1/interviews` → [controllers/interview.controller.ts](../src/controllers/interview.controller.ts) `createSession` → [InterviewService.ts](../src/services/interview/InterviewService.ts) `createInterviewSession`: kiểm tra báo cáo Fit đã acknowledge (trừ khi `skipFitReport`), vị trí/cấp độ/công nghệ hợp lệ → tạo `InterviewSession` trạng thái **PENDING**.
 3. Vào phòng: [hooks/useInterviewSession.ts](../client/src/features/InterviewRoom/hooks/useInterviewSession.ts) thấy PENDING → `POST /interviews/:id/generate` kèm header `Idempotency-Key` (giữ trong sessionStorage nên bấm lại không sinh trùng).
 4. Route: `requireOwnership` → rate limit → `InterviewQuotaMiddleware` → controller `generateQuestions` → [InterviewWorkflowService.ts](../src/services/interview/InterviewWorkflowService.ts) `generateQuestions`.
 5. Trong **một transaction**: tạo `OperationRecord` (PENDING, khoá chống trùng đã băm) → CAS phiên `PENDING → GENERATING` theo `version` → giữ chỗ `UserQuotaLedger` → ghi `OutboxEvent`. Trả **202** kèm biên nhận.

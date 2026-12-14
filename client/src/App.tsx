@@ -1,12 +1,13 @@
 // Tác dụng: Khai báo toàn bộ route (react-router-dom) trong `MainLayout`: GuestRoute
 //   (login/register/forgot/reset), ProtectedRoute mọi role (profile, change-password), chỉ ADMIN
 //   (`/admin/*`), CANDIDATE/INTERVIEWER (`/setup`, `/history`, `/analytics`, `/interview/:sessionId`,
-//   `/result`, `/fit/:id`, `/fit/:id/cv`, `/cv`).
+//   `/result`, `/fit` (Đối chiếu CV & JD), `/fit/:id`, `/fit/:id/cv`).
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * Điểm bắt đầu khi lần một màn hình: tìm URL ở đây → component trang trong pages/ → hook features/<Tên>/useXxx.ts
  * → hàm gọi API trong services/api/xxxApi.ts → route backend /api/v1/... (xem backend/src/routes/index.ts).
- * Luồng chính của người dùng: /setup (JD → CV → Fit → chọn chế độ) → /interview/:sessionId → /interview/:sessionId/result.
+ * Luồng chính của người dùng: /setup "Trải nghiệm phỏng vấn" (JD → CV → chọn chế độ) → /interview/:sessionId
+ * → /interview/:sessionId/result. Luồng phụ: /fit "Đối chiếu CV & JD" (JD → CV) → /fit/:id báo cáo → /fit/:id/cv.
  */
 import {
   BrowserRouter as Router,
@@ -44,7 +45,7 @@ import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
 import { AdminProjectMapPage } from './pages/AdminProjectMapPage';
 import { FitReportPage } from './pages/FitReportPage';
 import { TailoredCvPage } from './pages/TailoredCvPage';
-import { CvHubPage } from './pages/CvHubPage';
+import { CvJdMatchPage } from './pages/CvJdMatchPage';
 import { MainLayout } from './components/layout/MainLayout';
 
 function App() {
@@ -191,6 +192,11 @@ function App() {
               />
 
               <Route
+                path="/fit"
+                element={<CvJdMatchPage />}
+              />
+
+              <Route
                 path="/fit/:id"
                 element={<FitReportPage />}
               />
@@ -198,11 +204,6 @@ function App() {
               <Route
                 path="/fit/:id/cv"
                 element={<TailoredCvPage />}
-              />
-
-              <Route
-                path="/cv"
-                element={<CvHubPage />}
               />
             </Route>
           </Route>

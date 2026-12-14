@@ -1,33 +1,25 @@
-// Tác dụng: Chuỗi giao diện của trang chuẩn bị phỏng vấn /setup (F-13 đợt 2): stepper 4 bước JD → CV → Fit → chọn chế
-//   độ, công tắc báo cáo Fit, form thủ công, trang bao ngoài.
+// Tác dụng: Chuỗi giao diện của trang "Trải nghiệm phỏng vấn" /setup (F-13 đợt 2): stepper 3 bước JD → CV → chọn chế
+//   độ & bắt đầu (không có báo cáo độ phù hợp), form thủ công, trang bao ngoài.
 import type { DictionaryModule } from './module';
 
 const vi = {
   'setup.page.home': 'Trang chủ',
-  'setup.page.breadcrumb': 'Đối chiếu CV & JD',
-  'setup.page.title': 'Đối chiếu CV & JD',
-  'setup.page.subtitle': 'Tải JD và CV → xem bạn đứng ở đâu, tạo CV theo đúng JD → luyện phỏng vấn vào đúng chỗ còn thiếu.',
+  'setup.page.breadcrumb': 'Trải nghiệm phỏng vấn',
+  'setup.page.title': 'Trải nghiệm phỏng vấn',
+  'setup.page.subtitle': 'Tải JD và CV → AI phỏng vấn bạn bám theo đúng yêu cầu của JD và kinh nghiệm trong CV.',
 
   'setup.step.jd': 'Tải JD',
   'setup.step.cv': 'Tải CV',
-  'setup.step.fit': 'Báo cáo độ phù hợp',
   'setup.step.mode': 'Chọn chế độ & bắt đầu',
-  'setup.step.skipped': 'Đã tắt',
-  'setup.form.backToFlow': 'Quay lại luồng Đối chiếu CV với JD',
+  'setup.form.backToFlow': 'Quay lại luồng phỏng vấn theo JD & CV',
   'setup.form.manualTitle': 'Tùy Chỉnh Thủ Công',
   'setup.form.manualSubtitle': 'Chọn chức danh, trình độ và công nghệ để bắt đầu ngay',
   'setup.form.loadingConfig': 'Đang tải cấu hình hệ thống...',
-  'setup.form.flowTitle': '4 bước, khoảng 3 phút',
-  'setup.form.flowSubtitle': 'Bạn nhận báo cáo độ phù hợp, bản CV theo JD để tải về và buổi phỏng vấn luyện tập.',
+  'setup.form.flowTitle': '3 bước, khoảng 2 phút',
+  'setup.form.flowSubtitle': 'Tải JD và CV, chọn chế độ luyện tập rồi vào phòng phỏng vấn. Muốn xem báo cáo độ phù hợp, dùng mục "Đối chiếu CV & JD".',
   'setup.form.skipToManual': 'Bỏ qua, chọn thủ công',
 
   'setup.mode.recommended': 'Gợi ý cho bạn',
-
-  'setup.fitToggle.label': 'Đánh giá độ phù hợp giữa CV và JD',
-  'setup.fitToggle.on':
-    'Bật: sau khi tải CV, bạn sẽ xem báo cáo độ phù hợp (điểm, kỹ năng còn thiếu, gợi ý sửa CV) trước khi phỏng vấn.',
-  'setup.fitToggle.off':
-    'Tắt: bỏ qua báo cáo, đi thẳng tới bước chọn chế độ. Câu hỏi phỏng vấn vẫn bám theo JD và CV của bạn.',
 
   'setup.manual.position': 'Chức danh ứng tuyển',
   'setup.manual.positionRequired': 'Vui lòng chọn chức danh',
@@ -55,12 +47,8 @@ const vi = {
     'Tôi đồng ý cho hệ thống xử lý dữ liệu cá nhân trong CV (kỹ năng, kinh nghiệm, thông tin liên hệ đã được ẩn danh hóa) để tính độ phù hợp với JD. Bạn có thể thu hồi đồng ý này bất kỳ lúc nào trong trang {profile}.',
   'setup.cv.profilePage': 'Hồ sơ cá nhân',
 
-  'setup.fit.comparing': 'Đang đối chiếu CV với JD...',
-  'setup.fit.continue': 'Luyện phỏng vấn các điểm này',
 
-  'setup.start.fitDisabled': 'Bạn đã tắt báo cáo độ phù hợp. Câu hỏi phỏng vấn vẫn được chọn theo JD và CV đã tải.',
-  'setup.start.viewFit': 'Xem báo cáo độ phù hợp',
-  'setup.start.modeTitle': 'Bước 4 — Chọn chế độ luyện tập',
+  'setup.start.modeTitle': 'Bước 3 — Chọn chế độ luyện tập',
   'setup.start.modeNote':
     '* Buổi phỏng vấn mô phỏng đi theo trình tự: giới thiệu bản thân → dự án trong CV của bạn → câu hỏi kỹ thuật theo yêu cầu JD → tình huống thực tế. Chế độ luyện tập quyết định câu hỏi kỹ thuật xoáy vào kỹ năng bạn đã có hay phần còn thiếu so với JD.',
   'setup.start.techTitle': 'Xác nhận công nghệ sẽ luyện tập',
@@ -73,6 +61,8 @@ const vi = {
   'setup.start.level': 'Trình độ',
   'setup.start.tech': 'Công nghệ',
   'setup.start.pickPositionFirst': 'Chọn chức danh để xem danh sách công nghệ.',
+  'setup.start.missingInCv': 'CV chưa có',
+  'setup.start.missingInCvHint': 'Công nghệ CV đã có được xếp trước. Ô ghi "CV chưa có" là phần JD yêu cầu mà CV chưa thể hiện, người phỏng vấn có thể hỏi tới phần này.',
   'setup.start.starting': 'Đang khởi tạo phòng phỏng vấn...',
   'setup.start.start': 'Bắt đầu phỏng vấn',
 
@@ -86,30 +76,22 @@ const vi = {
 
 const en = {
   'setup.page.home': 'Home',
-  'setup.page.breadcrumb': 'CV & JD match',
-  'setup.page.title': 'CV & JD match',
-  'setup.page.subtitle': 'Upload a JD and your CV → see where you stand, tailor your CV to the JD → practise interviews on exactly what is missing.',
+  'setup.page.breadcrumb': 'Interview practice',
+  'setup.page.title': 'Interview practice',
+  'setup.page.subtitle': 'Upload a JD and your CV → the AI interviews you on exactly what the JD asks and what your CV shows.',
 
   'setup.step.jd': 'Upload JD',
   'setup.step.cv': 'Upload CV',
-  'setup.step.fit': 'Fit report',
   'setup.step.mode': 'Choose mode & start',
-  'setup.step.skipped': 'Off',
-  'setup.form.backToFlow': 'Back to the CV vs JD flow',
+  'setup.form.backToFlow': 'Back to the JD & CV interview flow',
   'setup.form.manualTitle': 'Manual Setup',
   'setup.form.manualSubtitle': 'Pick a position, level and technologies to start right away',
   'setup.form.loadingConfig': 'Loading system configuration...',
-  'setup.form.flowTitle': '4 steps, about 3 minutes',
-  'setup.form.flowSubtitle': 'You get a fit report, a JD-tailored CV to download and a practice interview.',
+  'setup.form.flowTitle': '3 steps, about 2 minutes',
+  'setup.form.flowSubtitle': 'Upload a JD and your CV, choose a practice mode and enter the interview room. For the fit report, use "CV & JD match".',
   'setup.form.skipToManual': 'Skip, set up manually',
 
   'setup.mode.recommended': 'Recommended for you',
-
-  'setup.fitToggle.label': 'Assess how well your CV fits the JD',
-  'setup.fitToggle.on':
-    'On: after uploading your CV you will see a fit report (score, missing skills, CV suggestions) before the interview.',
-  'setup.fitToggle.off':
-    'Off: skip the report and go straight to choosing a mode. Interview questions still follow your JD and CV.',
 
   'setup.manual.position': 'Position applied for',
   'setup.manual.positionRequired': 'Please choose a position',
@@ -137,12 +119,8 @@ const en = {
     'I agree to let the system process the personal data in my CV (skills, experience; contact details are anonymised) to calculate the fit with the JD. You can withdraw this consent at any time on the {profile} page.',
   'setup.cv.profilePage': 'Profile',
 
-  'setup.fit.comparing': 'Comparing your CV with the JD...',
-  'setup.fit.continue': 'Practise these points in an interview',
 
-  'setup.start.fitDisabled': 'You turned off the fit report. Interview questions are still chosen from the uploaded JD and CV.',
-  'setup.start.viewFit': 'View fit report',
-  'setup.start.modeTitle': 'Step 4 — Choose a practice mode',
+  'setup.start.modeTitle': 'Step 3 — Choose a practice mode',
   'setup.start.modeNote':
     '* The mock interview follows this order: self-introduction → projects in your CV → technical questions on JD requirements → real-world scenario. The practice mode decides whether technical questions focus on skills you already have or on what is missing compared with the JD.',
   'setup.start.techTitle': 'Confirm the technologies to practise',
@@ -155,6 +133,8 @@ const en = {
   'setup.start.level': 'Level',
   'setup.start.tech': 'Technologies',
   'setup.start.pickPositionFirst': 'Choose a position to see the technologies.',
+  'setup.start.missingInCv': 'Not in CV',
+  'setup.start.missingInCvHint': 'Technologies your CV already shows come first. Items marked "Not in CV" are required by the JD but not shown in your CV, so the interviewer may still ask about them.',
   'setup.start.starting': 'Preparing the interview room...',
   'setup.start.start': 'Start interview',
 

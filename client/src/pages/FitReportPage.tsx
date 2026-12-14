@@ -1,14 +1,22 @@
-// Tác dụng: Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id).
+// Tác dụng: Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id), bước cuối của "Đối chiếu CV & JD"; nút "Luyện phỏng
+//   vấn" ghi nhận đã đọc báo cáo rồi chuyển sang /setup.
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useFitReport } from '../features/FitReport/useFitReport';
 import { FitReportView } from '../features/FitReport/FitReportView';
 import { useT } from '../i18n/translate';
 
 export const FitReportPage: React.FC = () => {
   const { t } = useT();
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { assessment, setAssessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
+
+  // Sang "Trải nghiệm phỏng vấn": ghi acknowledgedAt (người dùng đã đọc báo cáo) trước khi rời trang.
+  const goPractice = async () => {
+    if (!assessment?.acknowledgedAt) await acknowledge();
+    navigate('/setup');
+  };
 
   return (
     <div className="w-full flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
@@ -17,6 +25,12 @@ export const FitReportPage: React.FC = () => {
           <li className="inline-flex items-center">
             <Link to="/" className="hover:text-primary-600 transition-colors">
               {t('fit.page.breadcrumbHome')}
+            </Link>
+          </li>
+          <li className="flex items-center">
+            <span className="mx-2 text-fg-subtle">/</span>
+            <Link to="/fit" className="hover:text-primary-600 transition-colors">
+              {t('match.page.title')}
             </Link>
           </li>
           <li className="flex items-center">
@@ -47,8 +61,8 @@ export const FitReportPage: React.FC = () => {
           <FitReportView
             assessment={assessment}
             jobProfile={jobProfile}
-            onContinue={assessment.acknowledgedAt ? undefined : () => void acknowledge()}
-            continueLabel={t('fit.page.markRead')}
+            onContinue={() => void goPractice()}
+            continueLabel={t('fit.page.practice')}
             isContinuing={isAcknowledging}
             onAssessmentChange={setAssessment}
           />

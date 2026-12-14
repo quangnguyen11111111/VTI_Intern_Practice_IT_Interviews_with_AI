@@ -1,5 +1,5 @@
 // Tác dụng: Chữ của báo cáo độ phù hợp CV ↔ JD (trang /fit/:id, khối gợi ý sửa CV, so sánh hai lần đánh giá, câu
-//   kết luận do fitSummary dựng, nhãn band / chế độ luyện) bản vi + en (F-13 đợt 2).
+//   kết luận do fitSummary dựng, nhãn band / chế độ luyện) và trang "Đối chiếu CV & JD" /fit (key match.*), bản vi + en.
 import type { DictionaryModule } from './module';
 
 const vi = {
@@ -36,7 +36,22 @@ const vi = {
   'fit.page.title': 'Báo cáo độ phù hợp',
   'fit.page.subtitle': 'Bạn đứng ở đâu so với JD, cần sửa gì trong CV và buổi phỏng vấn sẽ hỏi gì.',
   'fit.page.loading': 'Đang tải báo cáo...',
-  'fit.page.markRead': 'Đánh dấu đã đọc báo cáo',
+  'fit.page.practice': 'Luyện phỏng vấn',
+
+  // Trang "Đối chiếu CV & JD" (/fit): stepper JD → CV → báo cáo, danh sách CV theo JD đã soạn
+  'match.page.home': 'Trang chủ',
+  'match.page.title': 'Đối chiếu CV & JD',
+  'match.page.subtitle': 'Tải JD và CV → xem bạn đáp ứng bao nhiêu yêu cầu, CV cần sửa gì, rồi tạo bản CV theo đúng JD.',
+  'match.form.title': '3 bước, khoảng 2 phút',
+  'match.form.subtitle': 'Bạn nhận báo cáo độ phù hợp và có thể tạo bản CV theo JD để tải về.',
+  'match.form.opening': 'Đang mở báo cáo độ phù hợp...',
+  'match.step.jd': 'Tải JD',
+  'match.step.cv': 'Tải CV',
+  'match.step.report': 'Báo cáo độ phù hợp',
+  'match.tailored.title': 'CV theo JD đã soạn ({count})',
+  'match.tailored.meta': 'Độ phù hợp CV gốc {score}/100 · sửa lần cuối {date}',
+  'match.tailored.openReport': 'Xem báo cáo',
+  'match.tailored.openCv': 'Sửa / tải CV →',
   'fit.error.load': 'Không thể tải báo cáo độ phù hợp.',
   'fit.error.acknowledge': 'Không thể xác nhận báo cáo.',
   'fit.error.confirm': 'Không thể ghi nhận xác nhận.',
@@ -169,7 +184,21 @@ const en: Record<keyof typeof vi, string> = {
   'fit.page.title': 'Fit report',
   'fit.page.subtitle': 'Where you stand against the JD, what to fix in your CV, and what the interview will ask.',
   'fit.page.loading': 'Loading report...',
-  'fit.page.markRead': 'Mark report as read',
+  'fit.page.practice': 'Practise an interview',
+
+  'match.page.home': 'Home',
+  'match.page.title': 'CV & JD match',
+  'match.page.subtitle': 'Upload a JD and your CV → see how many requirements you meet, what to fix in your CV, then build a JD-tailored CV.',
+  'match.form.title': '3 steps, about 2 minutes',
+  'match.form.subtitle': 'You get a fit report and can build a JD-tailored CV to download.',
+  'match.form.opening': 'Opening the fit report...',
+  'match.step.jd': 'Upload JD',
+  'match.step.cv': 'Upload CV',
+  'match.step.report': 'Fit report',
+  'match.tailored.title': 'Your JD-tailored CVs ({count})',
+  'match.tailored.meta': 'Original CV fit {score}/100 · last edited {date}',
+  'match.tailored.openReport': 'View report',
+  'match.tailored.openCv': 'Edit / download CV →',
   'fit.error.load': 'Could not load the fit report.',
   'fit.error.acknowledge': 'Could not confirm the report.',
   'fit.error.confirm': 'Could not save your confirmation.',

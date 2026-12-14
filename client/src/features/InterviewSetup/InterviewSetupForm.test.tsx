@@ -74,6 +74,19 @@ describe('InterviewSetupForm', () => {
     expect(screen.getByRole('button', { name: /Bỏ qua, chọn thủ công/i })).toBeInTheDocument();
   });
 
+  it('has only 3 steps (JD → CV → mode) and no fit-report step or toggle', async () => {
+    renderForm();
+
+    await screen.findByText('Bước 1 — Tải Job Description (JD)');
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '1Tải JD',
+      '2Tải CV',
+      '3Chọn chế độ & bắt đầu',
+    ]);
+    expect(screen.queryByText('Báo cáo độ phù hợp')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
   it('switches to manual setup and validates required fields', async () => {
     const user = userEvent.setup();
     renderForm();

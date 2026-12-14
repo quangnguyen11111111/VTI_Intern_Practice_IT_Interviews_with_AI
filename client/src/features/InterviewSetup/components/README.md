@@ -8,5 +8,5 @@
 
 | File | Tác dụng |
 |---|---|
-| [`FitReportToggle.tsx`](FitReportToggle.tsx) | Công tắc bật/tắt bước báo cáo độ phù hợp trong luồng chuẩn bị phỏng vấn. |
+| [`StepIndicator.tsx`](StepIndicator.tsx) | Thanh tiến trình các bước (vòng số + tên bước), dùng chung cho stepper của /setup và /fit. |
 | [`ManualSetupTab.tsx`](ManualSetupTab.tsx) | Tab chuẩn bị phỏng vấn thủ công (tự chọn vị trí, cấp độ, công nghệ). |

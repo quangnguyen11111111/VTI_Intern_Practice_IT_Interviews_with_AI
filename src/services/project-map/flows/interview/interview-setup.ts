@@ -1,5 +1,5 @@
-// Tác dụng: Luồng "Chuẩn bị & tạo phiên phỏng vấn" trên sơ đồ: trang /setup (stepper JD → CV → Fit → chế độ hoặc
-//   tab thủ công), tạo phiên PENDING, rồi vào phòng phỏng vấn và gửi lệnh sinh câu hỏi có chống trùng.
+// Tác dụng: Luồng "Chuẩn bị & tạo phiên phỏng vấn" trên sơ đồ: trang /setup "Trải nghiệm phỏng vấn" (stepper JD → CV
+//   → chế độ hoặc tab thủ công), tạo phiên PENDING, rồi vào phòng phỏng vấn và gửi lệnh sinh câu hỏi có chống trùng.
 import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, component, controller, group, hook, middleware, model, page, route, service, validator } from '../helpers';
 
@@ -8,7 +8,7 @@ export const flow: FeatureFlowSpec = {
   title: 'Chuẩn bị & tạo phiên phỏng vấn',
   group: 'INTERVIEW',
   summary:
-    'Trang /setup là nơi bắt đầu một buổi phỏng vấn. Cách chính: đi 4 bước JD → CV → báo cáo Fit → chọn chế độ luyện tập; cách phụ: tab thủ công tự chọn vị trí / cấp độ / công nghệ. Bấm bắt đầu thì server tạo phiên ở trạng thái PENDING, trình duyệt chuyển sang phòng phỏng vấn và gửi lệnh sinh câu hỏi.',
+    'Trang /setup (menu "Trải nghiệm phỏng vấn") là nơi bắt đầu một buổi phỏng vấn. Cách chính: đi 3 bước JD → CV → chọn chế độ luyện tập (Fit được tính ngầm để chọn câu hỏi, không hiện báo cáo; báo cáo nằm ở "Đối chiếu CV & JD"); cách phụ: tab thủ công tự chọn vị trí / cấp độ / công nghệ. Bấm bắt đầu thì server tạo phiên ở trạng thái PENDING, trình duyệt chuyển sang phòng phỏng vấn và gửi lệnh sinh câu hỏi.',
   children: [
     page('Trang /setup', 'pages/InterviewSetupPage.tsx', {
       symbols: ['InterviewSetupPage'],
@@ -22,30 +22,29 @@ export const flow: FeatureFlowSpec = {
             'Stepper dùng `useFitFlow`; tab thủ công dùng `useInterviewSetup`.'
           ],
           children: [
-            component('Công tắc tắt báo cáo Fit', 'features/InterviewSetup/components/FitReportToggle.tsx', {
-              symbols: ['FitReportToggle'],
-              does: 'Công tắc "xem báo cáo độ phù hợp": tắt thì sau khi xác nhận CV đi thẳng tới bước chọn chế độ.',
-              note: 'Tắt chỉ ẩn bước 3; Fit vẫn được tính ngầm (0 token) để làm ngữ cảnh chọn câu hỏi. Lựa chọn được nhớ trong localStorage.'
+            component('Thanh các bước', 'features/InterviewSetup/components/StepIndicator.tsx', {
+              symbols: ['StepIndicator'],
+              does: 'Vẽ 3 bước Tải JD → Tải CV → Chọn chế độ & bắt đầu; dùng chung với stepper của /fit.'
             }),
-            hook('Stepper JD → CV → Fit → mode', 'features/InterviewSetup/useFitFlow.ts', {
+            hook('Stepper JD → CV → mode', 'features/InterviewSetup/useFitFlow.ts', {
               symbols: ['useFitFlow'],
-              does: 'Giữ trạng thái của cả stepper: đang ở bước nào, JD / CV / báo cáo đang dùng, chế độ đã chọn, và các hàm chuyển bước.',
-              note: 'Chi tiết các bước 1–3 xem ở chức năng "Tải & bóc tách JD / CV" và "Báo cáo độ phù hợp".'
+              does: 'Giữ trạng thái của cả stepper: đang ở bước nào, JD / CV / kết quả Fit đang dùng, chế độ đã chọn, và các hàm chuyển bước.',
+              note: 'Bước 1–2 xem ở chức năng "Tải & bóc tách JD / CV". 08/12/2026: bỏ bước báo cáo Fit và công tắc bật/tắt báo cáo khỏi trang này.'
             })
           ]
         })
       ]
     }),
     group(
-      'Bước 4: chọn chế độ & bắt đầu (JD + CV)',
+      'Bước 3: chọn chế độ & bắt đầu (JD + CV)',
       [
-        component('Bước 4', 'features/InterviewSetup/steps/Step4ModeAndStart.tsx', {
-          symbols: ['Step4ModeAndStart'],
+        component('Bước 3', 'features/InterviewSetup/steps/Step3ModeAndStart.tsx', {
+          symbols: ['Step3ModeAndStart'],
           does: 'Bước cuối của stepper: tự điền sẵn vị trí / cấp độ / công nghệ đoán từ JD + CV, cho chọn chế độ luyện tập, rồi tạo phiên và vào phòng.',
           how: [
             'Gọi `fetchSetupSuggestion(fitAssessmentId)` để điền sẵn form; người dùng vẫn sửa được.',
             'Hiện `ModeSelector`, đánh dấu chế độ mà báo cáo Fit gợi ý.',
-            'Bấm bắt đầu: gọi `setupInterview({ …, fitAssessmentId, mode, skipFitReport })` rồi chuyển tới `/interview/<id phiên>`.'
+            'Bấm bắt đầu: gọi `setupInterview({ …, fitAssessmentId, mode, skipFitReport: true })` rồi chuyển tới `/interview/<id phiên>`. `skipFitReport` luôn bật vì trang này không hiện báo cáo nên không có bước "đã đọc".'
           ],
           children: [
             component('Chọn chế độ luyện tập', 'features/InterviewSetup/ModeSelector.tsx', {
@@ -65,14 +64,15 @@ export const flow: FeatureFlowSpec = {
                       does: 'Đọc `fitAssessmentId` từ query, gọi `setupSuggestionService.suggest` và trả kết quả.',
                       children: [
                         service('Đoán vị trí / cấp độ / công nghệ / mode', 'services/selection/InterviewSetupSuggestionService.ts', {
-                          symbols: ['suggest', 'guessRoleCode'],
+                          symbols: ['suggest', 'guessRoleCode', 'resolveTechnologyIds', 'techIdsBySkill'],
                           does: 'Từ báo cáo Fit + JD + CV, đoán vị trí công việc, cấp độ, danh sách công nghệ và chế độ luyện tập phù hợp.',
                           how: [
                             'Báo cáo phải thuộc người dùng, không thì 404.',
                             'Vị trí: dùng `roleId` của JD nếu có; không thì `guessRoleCode` dò từ khoá trong tên vị trí, nhãn JD, lĩnh vực / chức danh trong CV.',
                             'Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.',
                             'Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).',
-                            'Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có). Tối đa 10.'
+                            'Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có).',
+                            'Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn "CV chưa có". Không thêm công nghệ chỉ có trong CV.'
                           ],
                           note: 'F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút "Bắt đầu" bị khoá.'
                         })

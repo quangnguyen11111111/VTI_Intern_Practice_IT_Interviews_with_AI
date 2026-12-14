@@ -1,4 +1,4 @@
-// Tác dụng: Bước 2: tải CV.
+// Tác dụng: Bước 2: tải CV, xác nhận kỹ năng rồi tính độ phù hợp (dùng chung cho /setup và /fit).
 import React, { useState } from 'react';
 import { DocumentDropzone } from '../../Intake/DocumentDropzone';
 import { ExtractionReview } from '../../Intake/ExtractionReview';
@@ -60,6 +60,8 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
         ) : (
           candidateProfile.extractionMode === 'LEXICAL' && <LexicalModeNotice />
         )}
+        {/* Loi luu ky nang / tinh Fit (truoc day hien o buoc bao cao, nay hien ngay tai buoc nay). */}
+        {error && <div className="p-4 bg-red-500/15 border border-red-400/40 rounded-2xl text-red-700 font-medium">{error}</div>}
         <ExtractionReview kind="CV" profile={candidateProfile} onConfirm={handleConfirmSkills} isSaving={isSubmitting} />
       </div>
     );

@@ -22,7 +22,7 @@
 
 | Thư mục | Tác dụng |
 |---|---|
-| [`user/`](user/README.md) | Luồng các chức năng nhóm NGƯỜI DÙNG (tài khoản, hồ sơ, tải JD/CV, báo cáo độ phù hợp, CV theo JD, CV Hub), mỗi chức năng một file. |
+| [`user/`](user/README.md) | Luồng các chức năng nhóm NGƯỜI DÙNG (tài khoản, hồ sơ, tải JD/CV, báo cáo độ phù hợp, CV theo JD, Đối chiếu CV & JD), mỗi chức năng một file. |
 | [`interview/`](interview/README.md) | Luồng các chức năng nhóm PHỎNG VẤN (chuẩn bị phiên, sinh câu hỏi, hội thoại theo lượt, giọng nói, chấm điểm, lịch sử, bài thi cũ), mỗi chức năng một file. |
 | [`admin/`](admin/README.md) | Luồng các chức năng nhóm QUẢN TRỊ (người dùng, số liệu, prompt, cây kỹ năng, danh mục, Fit policy, ngân hàng câu hỏi, blueprint, sơ đồ luồng), mỗi chức năng một file. |
 | [`system/`](system/README.md) | Luồng các chức năng nhóm HỆ THỐNG (khởi động, chuỗi bảo vệ request, Outbox + job nền, lớp AI, script bảo trì), mỗi chức năng một file. |
@@ -36,4 +36,4 @@
 | [`index.ts`](index.ts) | Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`. |
 | [`interview-flows.ts`](interview-flows.ts) | Danh sách luồng các chức năng PHỎNG VẤN (chuẩn bị phiên, sinh câu hỏi, hội thoại theo lượt, giọng nói, chấm điểm, lịch sử, luồng bài thi cũ). Mỗi chức năng một file trong thư mục `interview/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ. |
 | [`system-flows.ts`](system-flows.ts) | Danh sách luồng các phần HỆ THỐNG chạy ngầm (khởi động, lớp bảo vệ request, outbox + job nền, lớp AI, script bảo trì). Mỗi chức năng một file trong thư mục `system/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ. |
-| [`user-flows.ts`](user-flows.ts) | Danh sách luồng các chức năng phía NGƯỜI DÙNG (tài khoản, hồ sơ, tải JD/CV, báo cáo độ phù hợp, CV theo JD, CV Hub). Mỗi chức năng một file trong thư mục `user/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ. |
+| [`user-flows.ts`](user-flows.ts) | Danh sách luồng các chức năng phía NGƯỜI DÙNG (tài khoản, hồ sơ, tải JD/CV, báo cáo độ phù hợp, CV theo JD, Đối chiếu CV & JD). Mỗi chức năng một file trong thư mục `user/`; thứ tự trong mảng = thứ tự hiển thị trên sơ đồ. |

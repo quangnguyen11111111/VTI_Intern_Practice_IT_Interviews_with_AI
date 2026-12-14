@@ -8,22 +8,18 @@ export const flow: FeatureFlowSpec = {
   title: 'Báo cáo độ phù hợp CV ↔ JD',
   group: 'USER',
   summary:
-    'Bước 3 của /setup và trang /fit/:id: so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).',
+    'Trang /fit/:id (bước cuối của "Đối chiếu CV & JD"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).',
   children: [
     group(
       'Giao diện',
       [
-        component('Bước 3 của /setup', 'features/InterviewSetup/steps/Step3FitReport.tsx', {
-          symbols: ['Step3FitReport'],
-          does: 'Bước 3 của stepper: tự tính đánh giá nếu chưa có, hiện báo cáo, và có nút xác nhận đã đọc để sang bước chọn chế độ.',
-          how: [
-            'Khi bước này mở mà chưa có đánh giá thì gọi `computeFitAssessment()` một lần.',
-            'Hiện `FitReportView`; nút tiếp tục gọi `acknowledgeFitAssessment` rồi chuyển sang bước 4.'
-          ]
-        }),
         page('Trang báo cáo /fit/:id', 'pages/FitReportPage.tsx', {
           symbols: ['FitReportPage'],
-          does: 'Trang xem lại một báo cáo đã tạo (mở từ lịch sử / CV Hub) bằng id trên URL.',
+          does: 'Trang báo cáo theo id trên URL: mở ngay sau stepper /fit, hoặc từ danh sách "CV theo JD đã soạn".',
+          how: [
+            'Breadcrumb: Trang chủ / Đối chiếu CV & JD (/fit) / Báo cáo độ phù hợp.',
+            'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup.'
+          ],
           children: [
             hook('Tải báo cáo, xác nhận', 'features/FitReport/useFitReport.ts', {
               symbols: ['useFitReport'],
@@ -65,7 +61,7 @@ export const flow: FeatureFlowSpec = {
           ]
         })
       ],
-      { does: 'Phần người dùng nhìn thấy: báo cáo ở bước 3 của /setup và ở trang riêng /fit/:id.' }
+      { does: 'Phần người dùng nhìn thấy: báo cáo ở trang /fit/:id (trang /setup không hiện báo cáo).' }
     ),
     group(
       'Tạo đánh giá',
@@ -190,7 +186,7 @@ export const flow: FeatureFlowSpec = {
       'Xác nhận & so sánh',
       [
         route('fit.route.ts', '/fit-assessments', 'POST', '/:id/acknowledge', {
-          does: 'Cửa vào "tôi đã đọc báo cáo". Phiên phỏng vấn dựa trên báo cáo này chỉ tạo được sau bước xác nhận (trừ khi đã tắt báo cáo Fit).',
+          does: 'Cửa vào "tôi đã đọc báo cáo": trang /fit/:id gọi khi người dùng bấm "Luyện phỏng vấn" để sang /setup.',
           children: [
             controller('Xác nhận đã xem', 'controllers/fit.controller.ts', {
               symbols: ['acknowledge'],
@@ -199,7 +195,7 @@ export const flow: FeatureFlowSpec = {
                 service('Ghi acknowledgedAt', 'services/fit/FitAssessmentService.ts', {
                   symbols: ['acknowledge'],
                   does: 'Kiểm tra báo cáo thuộc người dùng rồi đặt `acknowledgedAt` = thời điểm hiện tại.',
-                  note: 'Khi tạo phiên phỏng vấn có `fitAssessmentId`, server kiểm tra trường này (`assertFitAssessmentAcknowledged`), trừ khi người dùng đã tắt báo cáo Fit (`skipFitReport`).'
+                  note: 'Server vẫn có cổng kiểm tra trường này khi tạo phiên có `fitAssessmentId` (`assertFitAssessmentAcknowledged`), nhưng từ 08/12/2026 trang /setup không hiện báo cáo nên luôn gửi `skipFitReport: true` để bỏ qua cổng đó.'
                 })
               ]
             })

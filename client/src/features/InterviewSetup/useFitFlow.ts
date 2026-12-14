@@ -1,11 +1,13 @@
-// Tác dụng: State machine của stepper JD → CV → Fit → mode; công tắc tắt báo cáo Fit (vẫn tính Fit
-//   ngầm).
+// Tác dụng: State machine của stepper JD → CV → tính Fit, dùng chung cho trang /setup "Trải nghiệm phỏng vấn"
+//   (JD → CV → chọn chế độ) và trang /fit "Đối chiếu CV & JD" (JD → CV → mở báo cáo /fit/:id).
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
- * ← Được dùng bởi: InterviewSetupForm (trang /setup) và các component steps/Step1..Step4.
+ * ← Được dùng bởi: InterviewSetupForm (trang /setup), CvJdMatchForm (trang /fit) và steps/Step1..Step3.
  * Bước 1 JD: submitJdFile/submitJdText → intakeApi.createJobProfile (POST /intake/jd). Bước 2 CV: tương tự với /intake/cv.
- * confirm* → intakeApi.update* lưu chỉnh sửa. Bước 3: fitApi.create (POST /fit-assessments) rồi acknowledge.
- * Bước 4 (Step4ModeAndStart): chọn chế độ → interviewApi.setupInterview → chuyển sang /interview/:sessionId.
+ * confirm* → intakeApi.update* lưu chỉnh sửa. Xác nhận kỹ năng CV xong → computeFitAssessment: fitApi.create
+ * (POST /fit-assessments, 0 token). /setup KHÔNG hiện báo cáo: Fit chỉ làm ngữ cảnh chọn câu hỏi + gợi ý chế độ;
+ * /fit thấy fitAssessment thì chuyển sang trang báo cáo /fit/:id.
+ * Bước 3 của /setup (Step3ModeAndStart): chọn chế độ → interviewApi.setupInterview (skipFitReport) → /interview/:sessionId.
  * → Server tương ứng: mục 3.4, 3.5, 3.7 trong backend/docs/huong-dan-doc-code-theo-luong.md.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -21,32 +23,11 @@ import type {
   JobRequirementProfile,
 } from '../../types/intake';
 
-export type FitFlowStep = 1 | 2 | 3 | 4;
-
-const FIT_REPORT_PREF_KEY = 'interviewSetup.fitReportEnabled';
-
-const readFitReportPreference = (): boolean => {
-  try {
-    return window.localStorage.getItem(FIT_REPORT_PREF_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-};
+// 1 = JD, 2 = CV, 3 = đã tính xong Fit (/setup: chọn chế độ & bắt đầu; /fit: chuyển sang trang báo cáo).
+export type FitFlowStep = 1 | 2 | 3;
 
 export const useFitFlow = () => {
   const [step, setStep] = useState<FitFlowStep>(1);
-  // Nguoi dung chon co xem bao cao do phu hop CV-JD hay khong (nho lua chon lan truoc).
-  // Tat: van tinh FitAssessment ngam (khong goi AI) de lam ngu canh cau hoi, nhung bo qua buoc 3.
-  const [fitReportEnabled, setFitReportEnabledState] = useState<boolean>(readFitReportPreference);
-
-  const setFitReportEnabled = useCallback((enabled: boolean) => {
-    setFitReportEnabledState(enabled);
-    try {
-      window.localStorage.setItem(FIT_REPORT_PREF_KEY, String(enabled));
-    } catch {
-      // Khong luu duoc lua chon (private mode...) thi chi ap dung cho lan nay.
-    }
-  }, []);
 
   const [savedJobProfiles, setSavedJobProfiles] = useState<JobRequirementProfile[]>([]);
   const [savedCandidateProfiles, setSavedCandidateProfiles] = useState<CandidateProfile[]>([]);
@@ -177,35 +158,21 @@ export const useFitFlow = () => {
         const assessment = await fitApi.create(candidateProfile._id, jobProfile._id);
         setFitAssessment(assessment);
         setMode(assessment.recommendedMode);
-        setStep(fitReportEnabled ? 3 : 4);
+        setStep(3);
         return assessment;
       }),
-    [candidateProfile, jobProfile, fitReportEnabled, runSubmission]
-  );
-
-  const acknowledgeFitAssessment = useCallback(
-    () =>
-      runSubmission(async () => {
-        if (!fitAssessment) return null;
-        const updated = await fitApi.acknowledge(fitAssessment._id);
-        setFitAssessment(updated);
-        return updated;
-      }),
-    [fitAssessment, runSubmission]
+    [candidateProfile, jobProfile, runSubmission]
   );
 
   return {
     step,
     setStep,
-    fitReportEnabled,
-    setFitReportEnabled,
     savedJobProfiles,
     savedCandidateProfiles,
     isLoadingSaved,
     jobProfile,
     candidateProfile,
     fitAssessment,
-    setFitAssessment,
     mode,
     setMode,
     isSubmitting,
@@ -219,7 +186,6 @@ export const useFitFlow = () => {
     selectSavedCandidateProfile,
     confirmCvSkills,
     computeFitAssessment,
-    acknowledgeFitAssessment,
   };
 };
 

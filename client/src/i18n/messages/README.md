@@ -16,9 +16,9 @@
 | [`common.ts`](common.ts) | Chữ dùng chung (lưu, huỷ, đang tải, lỗi chung), thanh điều hướng, vài câu của phòng phỏng vấn. |
 | [`auth.ts`](auth.ts) | Đăng nhập / đăng ký / quên & đặt lại / đổi mật khẩu, đăng nhập Google, và lỗi kiểm tra form (`validation.*`, dùng làm message của schema zod). |
 | [`intake.ts`](intake.ts) | Tải JD/CV (dropzone), cảnh báo chất lượng bóc tách, bảng rà soát kết quả trích xuất, gợi ý phỏng vấn từ JD/CV. |
-| [`fit.ts`](fit.ts) | Báo cáo độ phù hợp CV ↔ JD: band, chế độ luyện tập, nhóm yêu cầu, kết luận, gợi ý sửa CV, so sánh hai lần chấm. |
-| [`setup.ts`](setup.ts) | Trang `/setup`: stepper 4 bước, công tắc báo cáo Fit, form thủ công, chọn chế độ và bắt đầu. |
-| [`cv.ts`](cv.ts) | "CV theo JD" (trình soạn, gợi ý, bản in, tiêu đề mục file DOCX) và CV Hub `/cv`. |
+| [`fit.ts`](fit.ts) | Báo cáo độ phù hợp CV ↔ JD: band, chế độ luyện tập, nhóm yêu cầu, kết luận, gợi ý sửa CV, so sánh hai lần chấm; trang "Đối chiếu CV & JD" `/fit` (key `match.*`). |
+| [`setup.ts`](setup.ts) | Trang `/setup` "Trải nghiệm phỏng vấn": stepper 3 bước, form thủ công, chọn chế độ và bắt đầu. |
+| [`cv.ts`](cv.ts) | "CV theo JD" (trình soạn, gợi ý, bản in, tiêu đề mục file DOCX). |
 | [`history.ts`](history.ts) | Trang lịch sử `/history` và nhãn trạng thái phiên `status.*` dùng chung. |
 | [`result.ts`](result.ts) | Trang kết quả phỏng vấn, trang thống kê `/analytics`, tên 5 tiêu chí chấm điểm `dimension.*`. |
 | [`profile.ts`](profile.ts) | Trang hồ sơ `/profile`: thông tin cá nhân, đồng ý xử lý CV, xoá tài khoản. |

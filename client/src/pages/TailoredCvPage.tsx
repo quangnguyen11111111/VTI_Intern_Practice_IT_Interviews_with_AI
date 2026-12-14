@@ -112,8 +112,8 @@ export const TailoredCvPage: React.FC = () => {
       <style>{PRINT_CSS}</style>
 
       <nav className="flex mb-4 text-sm font-medium text-fg-muted" aria-label="Breadcrumb">
-        <Link to="/cv" className="hover:text-primary-600">
-          {t('cv.page.breadcrumbMyCv')}
+        <Link to="/fit" className="hover:text-primary-600">
+          {t('cv.page.breadcrumbMatch')}
         </Link>
         <span className="mx-2 text-fg-subtle">/</span>
         <Link to={`/fit/${id}`} className="hover:text-primary-600">

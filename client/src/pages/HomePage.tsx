@@ -179,7 +179,7 @@ export const HomePage: React.FC = () => {
               style={{ animationDelay: "300ms" }}
             >
               <Link
-                to="/setup"
+                to="/fit"
                 className="inline-flex justify-center items-center px-8 py-4 rounded-2xl text-lg font-bold text-white bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-400 hover:to-primary-500 shadow-lg shadow-primary-900/40 animate-glow hover:-translate-y-1 transition-all group relative overflow-hidden"
               >
                 <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
