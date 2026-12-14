@@ -27,9 +27,12 @@ export type AuditAction =
   | 'CREATE_BLUEPRINT'
   | 'UPDATE_BLUEPRINT'
   | 'PUBLISH_BLUEPRINT'
-  | 'ARCHIVE_BLUEPRINT';
+  | 'ARCHIVE_BLUEPRINT'
+  // AVATAR-1: admin bật/tắt máy GPU người phỏng vấn ảo
+  | 'START_AVATAR_VM'
+  | 'STOP_AVATAR_VM';
 
-export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE' | 'QUESTION_BANK_ITEM' | 'INTERVIEW_BLUEPRINT';
+export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE' | 'QUESTION_BANK_ITEM' | 'INTERVIEW_BLUEPRINT' | 'AVATAR_VM';
 export type AuditTargetType = 'USER' | 'SYSTEM_PROMPT';
 
 export interface IAuditLog extends Document {
@@ -67,7 +70,7 @@ const auditLogSchema = new Schema<IAuditLog>(
     },
     resourceType: {
       type: String,
-      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY', 'SKILL_NODE', 'QUESTION_BANK_ITEM', 'INTERVIEW_BLUEPRINT'],
+      enum: ['USER', 'ROLE', 'LEVEL', 'TECHNOLOGY', 'SKILL_NODE', 'QUESTION_BANK_ITEM', 'INTERVIEW_BLUEPRINT', 'AVATAR_VM'],
       required: false,
       immutable: true,
     },
@@ -98,6 +101,8 @@ const auditLogSchema = new Schema<IAuditLog>(
         'UPDATE_BLUEPRINT',
         'PUBLISH_BLUEPRINT',
         'ARCHIVE_BLUEPRINT',
+        'START_AVATAR_VM',
+        'STOP_AVATAR_VM',
       ],
       required: true,
       immutable: true,

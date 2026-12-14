@@ -43,6 +43,7 @@ import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
 import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
 import AdminInterviewBlueprintPage from './pages/AdminInterviewBlueprintPage';
 import { AdminProjectMapPage } from './pages/AdminProjectMapPage';
+import { AdminAvatarServerPage } from './pages/AdminAvatarServerPage';
 import { FitReportPage } from './pages/FitReportPage';
 import { TailoredCvPage } from './pages/TailoredCvPage';
 import { CvJdMatchPage } from './pages/CvJdMatchPage';
@@ -153,6 +154,11 @@ function App() {
               <Route
                 path="/admin/project-map"
                 element={<AdminProjectMapPage />}
+              />
+
+              <Route
+                path="/admin/avatar-server"
+                element={<AdminAvatarServerPage />}
               />
             </Route>
 

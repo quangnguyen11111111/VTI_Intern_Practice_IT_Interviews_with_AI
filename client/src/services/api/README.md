@@ -10,6 +10,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`adminAvatarServerApi.ts`](adminAvatarServerApi.ts) | Các hàm gọi API backend bật/tắt máy GPU người phỏng vấn ảo (admin, AVATAR-1): xem trạng thái, Bật, Tắt. |
 | [`adminFitPolicyApi.ts`](adminFitPolicyApi.ts) | Các hàm gọi API backend cho bộ trọng số Fit (admin). |
 | [`adminInterviewBlueprintApi.ts`](adminInterviewBlueprintApi.ts) | Các hàm gọi API backend cho blueprint phỏng vấn (admin). |
 | [`adminMetricsApi.ts`](adminMetricsApi.ts) | Các hàm gọi API backend cho số liệu thống kê (admin). |

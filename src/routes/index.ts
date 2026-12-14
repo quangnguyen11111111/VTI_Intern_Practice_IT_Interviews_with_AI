@@ -23,6 +23,7 @@ import adminFitPolicyRoutes from './admin-fit-policy.route';
 import adminInterviewBlueprintRoutes from './admin-interview-blueprint.route';
 import adminQuestionBankRoutes from './admin-question-bank.route';
 import adminProjectMapRoutes from './admin-project-map.route';
+import adminAvatarServerRoutes from './admin-avatar-server.route';
 
 const router = Router();
 
@@ -43,5 +44,6 @@ router.use('/admin/fit-policy', adminFitPolicyRoutes);
 router.use('/admin/blueprints', adminInterviewBlueprintRoutes);
 router.use('/admin/question-bank', adminQuestionBankRoutes);
 router.use('/admin/project-map', adminProjectMapRoutes);
+router.use('/admin/avatar-server', adminAvatarServerRoutes);
 
 export default router;

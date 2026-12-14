@@ -27,3 +27,5 @@ export const adminUserListSchema = z.object({ query: adminUserQuerySchema });
 export const adminUserActionSchema = z.object({ params: idParamsSchema, query: emptyQuerySchema });
 export const adminMetricsSchema = z.object({ query: dateRangeQuerySchema });
 export const adminProjectMapSchema = z.object({ query: emptyQuerySchema });
+// AVATAR-1: các API bật/tắt máy GPU không nhận tham số nào (chỉ có một máy cố định)
+export const adminAvatarServerSchema = z.object({ body: z.object({}).strict().optional(), query: emptyQuerySchema });

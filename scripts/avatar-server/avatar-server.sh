@@ -1,11 +1,14 @@
 #!/bin/bash
 # Tác dụng: điều khiển VM GPU chạy người phỏng vấn ảo trên Google Cloud: Ditto (mặc định, từ 07/12/2026)
 #   hoặc LiveTalking + MuseTalk (AVATAR_RENDERER=livetalking).
-#   GPU chỉ bật khi code/demo: "start" tạo VM từ image (vài phút), "stop" xoá VM (giữ image + IP tĩnh).
+#   GPU chỉ bật khi code/demo. Từ 08/12/2026 (AVATAR-1) là MỘT VM cố định: "start" lần đầu tạo VM từ image, các lần sau
+#   chỉ bật lại máy đó; "stop" DỪNG máy (giữ đĩa + IP tĩnh, chỉ tốn tiền đĩa); "destroy" mới xoá hẳn. Trang admin
+#   /admin/avatar-server bật/tắt đúng máy này qua Compute Engine API.
 #   Chạy trên máy dev bằng Git Bash/Linux, cần gcloud đã đăng nhập. Xem README.md cùng thư mục.
 #
 #   bash avatar-server.sh start [dev|demo]   dev = spot (rẻ, có thể bị thu hồi), demo = standard (không bị thu hồi)
-#   bash avatar-server.sh stop               xoá VM
+#   bash avatar-server.sh stop               dừng VM (giữ đĩa; bật lại bằng start hoặc nút Bật trên trang admin)
+#   bash avatar-server.sh destroy            xoá hẳn VM (lần start sau tạo lại từ image)
 #   bash avatar-server.sh status             trạng thái VM, IP, số phiên
 #   bash avatar-server.sh allow-ip           mở firewall cho IP công khai hiện tại của máy này
 #   bash avatar-server.sh logs               xem log khởi động + LiveTalking
@@ -17,6 +20,7 @@
 #                                            (cắt 1 đoạn nếu có 2 tham số cuối; luôn vẽ lại miệng ngậm cho lúc im lặng)
 #   bash avatar-server.sh bake-image         chụp đĩa VM thành image mới (họ "livetalking") rồi xoá VM
 #   bash avatar-server.sh build-image        dựng image từ đầu bằng vm/setup.sh (~40 phút)
+#   bash avatar-server.sh make-admin-sa      (AVATAR-1) tạo service account riêng cho backend (chỉ quyền xem/bật/tắt VM)
 set -euo pipefail
 
 PROJECT="${AVATAR_GCP_PROJECT:-gen-lang-client-0525065637}"
@@ -32,12 +36,15 @@ FIREWALL="livetalking-dev"
 AVATAR_ID="${AVATAR_ID:-interviewer_lead_m}"   # người phỏng vấn hư cấu do AI tạo, xem avatars/README.md
 RENDERER="${AVATAR_RENDERER:-ditto}"          # ditto | livetalking (interviewer_f là avatar LiveTalking)
 IDLE_MINUTES="${AVATAR_IDLE_MINUTES:-30}"
-MAX_RUN="${AVATAR_MAX_RUN:-6h}"            # chốt chặn cuối: VM tự xoá sau thời gian này
+MAX_RUN="${AVATAR_MAX_RUN:-6h}"            # chốt chặn cuối: VM tự DỪNG sau thời gian này (tính từ lần bật)
 SSH_USER=bench
 CONF_DIR="$HOME/.config/avatar-server"     # nằm ngoài repo: khoá SSH + mật khẩu TURN + token API
 SSH_KEY="$CONF_DIR/id_ed25519"
 TURN_PASS_FILE="$CONF_DIR/turn-password"
 API_TOKEN_FILE="$CONF_DIR/api-token"       # backend gửi trong header X-Avatar-Token (AVATAR_SERVER_TOKEN)
+ADMIN_SA="avatar-vm-admin"                 # AVATAR-1: service account của backend
+ADMIN_ROLE="avatarVmController"            # vai trò tự định nghĩa, chỉ các quyền dưới đây
+ADMIN_SA_KEY="$CONF_DIR/avatar-vm-admin.json"
 
 HERE="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"
 
@@ -111,20 +118,40 @@ cmd_start() {
   case "$(vm_status)" in
     RUNNING) echo "VM $VM đang chạy."; wait_ready; cmd_status; return ;;
     TERMINATED|STOPPED|SUSPENDED)
-      echo "VM cũ đang tắt (thường do tự tắt khi rảnh) -> xoá để tạo lại theo cấu hình mới."
-      gc compute instances delete "$VM" --zone="$(vm_zone)" --quiet >/dev/null ;;
+      # AVATAR-1: máy cố định, chỉ bật lại. Đẩy vm/* mới nhất vào metadata trước (startup.sh chạy lại mỗi lần khởi
+      # động và lấy file từ metadata), đổi spot/standard theo mode nếu khác.
+      local z want cur out
+      z=$(vm_zone)
+      if [ "$mode" = "demo" ]; then want=STANDARD; else want=SPOT; fi
+      cur=$(gc compute instances describe "$VM" --zone="$z" --format="value(scheduling.provisioningModel)")
+      if [ "$cur" != "$want" ]; then
+        echo "Đổi máy từ $cur sang $want ..."
+        gc compute instances set-scheduling "$VM" --zone="$z" --provisioning-model="$want" --instance-termination-action=STOP >/dev/null \
+          || echo "  (không đổi được, bật với $cur)"
+      fi
+      gc compute instances add-metadata "$VM" --zone="$z" \
+        --metadata=api-token="$(cat "$API_TOKEN_FILE")",avatar-id="$AVATAR_ID",renderer="$RENDERER",idle-minutes="$IDLE_MINUTES" \
+        --metadata-from-file=startup-script="$HERE/vm/startup.sh",run-livetalking-py="$HERE/vm/run_livetalking.py",ditto-server-py="$HERE/vm/ditto_server.py",warmup-py="$HERE/vm/warmup.py",idle-watch-sh="$HERE/vm/idle_watch.sh" >/dev/null
+      echo "Bật lại VM $VM ở $z ..."
+      if ! out=$(gc compute instances start "$VM" --zone="$z" 2>&1); then
+        echo "$out" | grep -vE "gcloud feedback|run-diagnostics|^[[:space:]]*$" | tail -4
+        echo "Zone $z có thể đang hết GPU L4: thử lại sau vài phút (hoặc 'destroy' rồi 'start' để tạo ở zone khác)."
+        return 1
+      fi
+      wait_ready; cmd_status; return ;;
   esac
   if [ "$mode" = "demo" ]; then provisioning=STANDARD; else provisioning=SPOT; fi
-  echo "Tạo VM $VM ($MACHINE, L4, $provisioning, tự xoá sau $MAX_RUN) từ $(image_args) ..."
+  echo "Tạo VM cố định $VM ($MACHINE, L4, $provisioning, tự dừng sau $MAX_RUN) từ $(image_args) ..."
   printf '%s:%s\n' "$SSH_USER" "$(cat "$SSH_KEY.pub")" > "$CONF_DIR/ssh-keys.txt"
   local zone created="" out
   for zone in $ZONES; do
   if out=$(gc compute instances create "$VM" --zone="$zone" --machine-type="$MACHINE" \
     --accelerator=type=nvidia-l4,count=1 --maintenance-policy=TERMINATE \
     --provisioning-model="$provisioning" \
-    --max-run-duration="$MAX_RUN" --instance-termination-action=DELETE \
+    --max-run-duration="$MAX_RUN" --instance-termination-action=STOP \
     $(image_args) --boot-disk-size=150GB --boot-disk-type=pd-balanced \
     --address="$(static_ip)" --tags=livetalking --labels=purpose=livetalking \
+    --no-service-account --no-scopes \
     --metadata=avatar-id="$AVATAR_ID",renderer="$RENDERER",idle-minutes="$IDLE_MINUTES",turn-password="$(cat "$TURN_PASS_FILE")",api-token="$(cat "$API_TOKEN_FILE")" \
     --metadata-from-file=startup-script="$HERE/vm/startup.sh",run-livetalking-py="$HERE/vm/run_livetalking.py",ditto-server-py="$HERE/vm/ditto_server.py",warmup-py="$HERE/vm/warmup.py",idle-watch-sh="$HERE/vm/idle_watch.sh",ssh-keys="$CONF_DIR_ARG/ssh-keys.txt" \
     2>&1); then created="$zone"; break; fi
@@ -144,9 +171,18 @@ cmd_start() {
 }
 
 cmd_stop() {
+  case "$(vm_status)" in
+    "") echo "Không có VM $VM." ;;
+    TERMINATED|STOPPED|SUSPENDED) echo "VM $VM đã tắt." ;;
+    *) gc compute instances stop "$VM" --zone="$(vm_zone)" >/dev/null
+       echo "Đã dừng VM $VM (đĩa + IP tĩnh vẫn giữ, chỉ tốn tiền đĩa). Bật lại: start, hoặc nút Bật trên trang admin." ;;
+  esac
+}
+
+cmd_destroy() {
   if [ -z "$(vm_status)" ]; then echo "Không có VM $VM."; return; fi
   gc compute instances delete "$VM" --zone="$(vm_zone)" --quiet >/dev/null
-  echo "Đã xoá VM $VM (image và IP tĩnh vẫn giữ)."
+  echo "Đã xoá hẳn VM $VM (image và IP tĩnh vẫn giữ). Lần start sau tạo lại từ image."
 }
 
 cmd_status() {
@@ -248,10 +284,34 @@ cmd_build_image() {
   vm_ssh "bash ~/setup.sh > ~/setup.log 2>&1; tail -3 ~/setup.log"
   echo "Cài xong. Tạo avatar (make-avatar) rồi bake-image."
 }
+# AVATAR-1: service account riêng cho backend (nút Bật/Tắt trên trang admin), chỉ đủ quyền xem / bật / tắt VM: không
+# tạo, không xoá, không sửa gì khác. Lộ khoá thì kẻ gian cũng chỉ bật/tắt được VM, không đụng Vertex/TTS/dữ liệu.
+ADMIN_PERMISSIONS="compute.instances.get,compute.instances.list,compute.instances.start,compute.instances.stop,compute.zoneOperations.get"
+cmd_make_admin_sa() {
+  ensure_local_secrets
+  local email="$ADMIN_SA@$PROJECT.iam.gserviceaccount.com"
+  if ! gc iam service-accounts describe "$email" >/dev/null 2>&1; then
+    echo "Tạo service account $email ..."
+    gc iam service-accounts create "$ADMIN_SA" --display-name="avatar-vm-admin-backend" >/dev/null
+  fi
+  if gc iam roles describe "$ADMIN_ROLE" >/dev/null 2>&1; then
+    gc iam roles update "$ADMIN_ROLE" --permissions="$ADMIN_PERMISSIONS" --quiet >/dev/null
+  else
+    gc iam roles create "$ADMIN_ROLE" --title="AvatarVmController" --stage=GA --permissions="$ADMIN_PERMISSIONS" >/dev/null
+  fi
+  gc projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$email"     --role="projects/$PROJECT/roles/$ADMIN_ROLE" --condition=None >/dev/null
+  if [ ! -f "$ADMIN_SA_KEY" ]; then
+    gc iam service-accounts keys create "$ADMIN_SA_KEY" --iam-account="$email" >/dev/null
+    chmod 600 "$ADMIN_SA_KEY" 2>/dev/null || true
+  fi
+  echo "Xong. Khoá: $ADMIN_SA_KEY (KHÔNG commit). Cho backend/.env:"
+  echo "  AVATAR_VM_CONTROL=enabled  AVATAR_GCP_PROJECT=$PROJECT  AVATAR_GCP_KEY_FILE=<đường dẫn file khoá trên máy chạy backend>"
+}
 
 case "${1:-}" in
   start) cmd_start "${2:-dev}" ;;
   stop) cmd_stop ;;
+  destroy) cmd_destroy ;;
   status) cmd_status ;;
   allow-ip) cmd_allow_ip ;;
   logs) cmd_logs ;;
@@ -268,5 +328,6 @@ case "${1:-}" in
   make-avatar) cmd_make_avatar "${2:?thiếu video}" "${3:?thiếu avatar_id}" "${4:-}" "${5:-}" ;;
   bake-image) cmd_bake_image ;;
   build-image) cmd_build_image ;;
-  *) sed -n '2,17p' "$0"; exit 1 ;;
+  make-admin-sa) cmd_make_admin_sa ;;
+  *) sed -n '2,23p' "$0"; exit 1 ;;
 esac

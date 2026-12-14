@@ -569,6 +569,14 @@ const envSchema = z
     AVATAR_MAX_SPEAK_CHARS: intEnvSchema("AVATAR_MAX_SPEAK_CHARS", "1500", 100),
     RATE_LIMIT_AVATAR_MAX: intEnvSchema("RATE_LIMIT_AVATAR_MAX", "30", 1),
     RATE_LIMIT_AVATAR_WINDOW_MS: intEnvSchema("RATE_LIMIT_AVATAR_WINDOW_MS", "60000", 1000),
+    // AVATAR-1: admin bat/tat may GPU tren giao dien (/admin/avatar-server) qua Compute Engine API.
+    // Mot VM co dinh (tao 1 lan bang avatar-server.sh start), Bat = start, Tat = stop. Service account rieng: avatar-server.sh make-admin-sa.
+    // AVATAR_GCP_ZONES chi de tim VM dang o zone nao.
+    AVATAR_VM_CONTROL: z.enum(["enabled", "disabled"]).default("disabled"),
+    AVATAR_GCP_KEY_FILE: z.string().trim().optional().default(""),
+    AVATAR_GCP_PROJECT: z.string().trim().optional().default(""),
+    AVATAR_GCP_ZONES: z.string().trim().min(1).default("asia-southeast1-b,asia-southeast1-a,asia-southeast1-c"),
+    AVATAR_VM_NAME: z.string().trim().min(1).default("livetalking"),
 
     // P1-26: Document intake (JD/CV upload, fit assessment creation)
     RATE_LIMIT_INTAKE_MAX: z
@@ -614,6 +622,13 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ["AVATAR_SERVER_TOKEN"],
         message: "AVATAR_PROVIDER=livetalking requires AVATAR_SERVER_TOKEN (~/.config/avatar-server/api-token)",
+      });
+    }
+    if (data.AVATAR_VM_CONTROL === "enabled" && !data.AVATAR_GCP_PROJECT) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["AVATAR_GCP_PROJECT"],
+        message: "AVATAR_VM_CONTROL=enabled requires AVATAR_GCP_PROJECT",
       });
     }
     if (data.GEMINI_BACKEND === "vertex" && !data.VERTEX_PROJECT_ID) {
@@ -927,6 +942,11 @@ export interface AppEnv {
   AVATAR_MAX_SPEAK_CHARS: number;
   RATE_LIMIT_AVATAR_MAX: number;
   RATE_LIMIT_AVATAR_WINDOW_MS: number;
+  AVATAR_VM_CONTROL: "enabled" | "disabled";
+  AVATAR_GCP_KEY_FILE: string;
+  AVATAR_GCP_PROJECT: string;
+  AVATAR_GCP_ZONES: string;
+  AVATAR_VM_NAME: string;
 }
 
 let dotenvLoaded = false;

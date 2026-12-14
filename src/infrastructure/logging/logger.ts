@@ -27,6 +27,8 @@ export const events = [
   'stt.transcribed', 'stt.suspect_output', 'stt.failed',
   // CALL-1 C3: nguoi phong van ao — chi so do + ma loi, khong ghi van ban cau hoi hay SDP.
   'avatar.session_opened', 'avatar.session_closed', 'avatar.spoke', 'avatar.failed',
+  // AVATAR-1: admin bat/tat may GPU — chi ma viec (START/STOP) + loai loi, khong ghi thong bao tho cua Google.
+  'avatar.vm_job_finished', 'avatar.vm_failed',
   // PROBE-1: AI khong sinh duoc cau noi tiep (qua gio / loi dich vu / sai khuon) -> dung cau kho hoac cau mau.
   // Chi ma ly do + thoi gian cho + id phien, khong ghi cau hoi hay cau tra loi.
   'ai.probe_failed',

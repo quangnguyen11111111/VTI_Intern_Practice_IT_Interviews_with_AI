@@ -158,6 +158,13 @@ export const Header: React.FC = () => {
                         >
                           {t("nav.adminProjectMap")}
                         </Link>
+                        <Link
+                          to="/admin/avatar-server"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 hover:text-primary-600"
+                        >
+                          {t("nav.adminGpu")}
+                        </Link>
                       </>
                     )}
                     <div className="border-t border-line my-1"></div>
@@ -294,6 +301,13 @@ export const Header: React.FC = () => {
                         className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
                       >
                         {t("nav.adminProjectMap")}
+                      </Link>
+                      <Link
+                        to="/admin/avatar-server"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="block px-3 py-3 rounded-lg text-base font-medium text-fg-muted hover:bg-surface-2"
+                      >
+                        {t("nav.adminGpu")}
                       </Link>
                     </>
                   )}

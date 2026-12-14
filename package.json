@@ -24,6 +24,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@google-cloud/compute": "^6.15.0",
     "@google/genai": "^3.7.0",
     "@google/generative-ai": "^0.24.1",
     "agenda": "^5.0.0",

@@ -10,6 +10,7 @@
 
 | File | Tác dụng |
 |---|---|
+| [`admin-avatar-server.route.ts`](admin-avatar-server.route.ts) | Khai báo API admin bật/tắt máy GPU L4 người phỏng vấn ảo (/api/v1/admin/avatar-server, AVATAR-1). Các endpoint: GET / (trạng thái) · POST /start · POST /stop |
 | [`admin-fit-policy.route.ts`](admin-fit-policy.route.ts) | Khai báo API admin bộ trọng số Fit (/api/v1/admin/fit-policy). Các endpoint: GET / · GET /:id · POST / · PATCH /:id · POST /:id/publish |
 | [`admin-interview-blueprint.route.ts`](admin-interview-blueprint.route.ts) | Khai báo API admin blueprint phỏng vấn (/api/v1/admin/blueprints). Các endpoint: GET / · GET /:id · POST / · PUT /:id · POST /:id/publish · POST /:id/archive |
 | [`admin-metrics.route.ts`](admin-metrics.route.ts) | Khai báo API admin số liệu thống kê (/api/v1/admin). Các endpoint: GET /metrics |

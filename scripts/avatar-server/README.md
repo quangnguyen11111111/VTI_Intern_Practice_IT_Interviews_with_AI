@@ -31,7 +31,7 @@ Các file trong `vm/` được gửi lên VM qua **metadata**. Vì vậy khi s�
 bash avatar-server.sh start dev     # spot, rẻ, có thể bị thu hồi; ~7 phút đến khi READY
 bash avatar-server.sh allow-ip      # mở firewall cho IP hiện tại (cổng 8010, TURN 3478, UDP)
 bash avatar-server.sh status        # trạng thái | IP | số phiên
-bash avatar-server.sh stop          # xoá VM; giữ image + IP tĩnh
+bash avatar-server.sh stop          # dừng VM (giữ đĩa + IP tĩnh); destroy = xoá hẳn
 ```
 
 Trước buổi bảo vệ, dùng `start demo` để chạy máy standard (không bị thu hồi giữa chừng).
@@ -39,10 +39,10 @@ Trước buổi bảo vệ, dùng `start demo` để chạy máy standard (khôn
 ## Ba lớp chặn tiền
 
 1. `idle_watch.sh` tắt máy khi rảnh, hoặc khi server không trả lời 15 phút liên tục (từ 08/12/2026; trước đó server crash lặp giữ VM chạy ~5 giờ).
-2. Cờ `--max-run-duration` (mặc định 6h, đổi bằng `AVATAR_MAX_RUN`) kèm `--instance-termination-action=DELETE`: Google tự xoá VM khi hết giờ.
-3. Thói quen chạy `stop` sau mỗi buổi.
+2. Cờ `--max-run-duration` (mặc định 6h, đổi bằng `AVATAR_MAX_RUN`) kèm `--instance-termination-action=STOP`: Google tự dừng VM khi hết giờ (VM tạo trước 08/12/2026 dùng DELETE).
+3. Thói quen bấm Tắt (trang admin) hoặc chạy `stop` sau mỗi buổi.
 
-Nếu bộ tự tắt đã tắt máy, VM chuyển sang STOPPED và chỉ còn tính tiền đĩa. Lần `start` tiếp theo sẽ xoá máy cũ rồi tạo lại.
+Nếu bộ tự tắt đã tắt máy, VM chuyển sang STOPPED và chỉ còn tính tiền đĩa. Lần `start` (hoặc nút Bật) tiếp theo bật lại đúng máy đó.
 
 **Kernel bị ghim (08/12/2026):** module NVIDIA chỉ có cho kernel `6.8.0-1074-gcp`. Ubuntu từng tự nâng kernel lên `1077` và lỗi này lọt vào image, làm driver không nạp và Ditto crash (SEGV). Image từ 08/12 đã được sửa: GRUB khởi động kernel 1074 (`/etc/default/grub.d/99-avatar-pin-kernel.cfg`), `apt-mark hold` các gói kernel + module NVIDIA, tắt `unattended-upgrades` và `apt-daily*.timer`. Muốn nâng kernel thì phải cài `linux-modules-nvidia-580-server-open-<kernel mới>` cùng lúc, rồi kiểm tra bằng `nvidia-smi` trước khi chạy `bake-image`.
 
@@ -64,6 +64,36 @@ AVATAR_SERVER_TOKEN=<nội dung file ~/.config/avatar-server/api-token>
 - Trình duyệt **không** gọi thẳng cổng 8010: backend chuyển SDP hộ (`POST /api/v1/interviews/:id/avatar/session`) và gửi giọng đọc câu hỏi. Trình duyệt chỉ nhận video/audio qua UDP.
 - Máy GPU từ chối mọi request thiếu token (401). Firewall vẫn chỉ mở cổng 8010 cho IP của máy dev (`allow-ip`).
 - Giọng đọc câu hỏi dùng Google Cloud TTS (`AVATAR_TTS_*`), cần bật `texttospeech.googleapis.com` trên project.
+
+## Bật / tắt từ trang admin (AVATAR-1, 08/12/2026)
+
+Từ 08/12/2026 máy GPU là **một VM cố định**: `stop` chỉ DỪNG máy (giữ đĩa 150 GB + IP tĩnh, tốn khoảng 15 USD/tháng tiền đĩa), `start` bật lại đúng máy đó (đẩy `vm/*` mới nhất vào metadata trước khi bật). Bộ tự tắt và giới hạn 6h cũng chỉ dừng máy. Muốn xoá hẳn: `destroy`.
+
+Trang `/admin/avatar-server` (chỉ admin) bật / tắt đúng máy này qua Compute Engine API, không cần gcloud hay Google Cloud Console. Chuẩn bị **một lần** trên máy dev:
+
+```bash
+bash avatar-server.sh start           # lần đầu: tạo VM cố định từ image (các lần sau: bật lại)
+bash avatar-server.sh stop            # dừng máy
+bash avatar-server.sh make-admin-sa   # service account avatar-vm-admin + vai trò avatarVmController + khoá ~/.config/avatar-server/avatar-vm-admin.json
+```
+
+Rồi đặt trong `backend/.env` (khoá để ngoài repo, KHÔNG commit):
+
+```
+AVATAR_VM_CONTROL=enabled
+AVATAR_GCP_PROJECT=gen-lang-client-0525065637
+AVATAR_GCP_KEY_FILE=<đường dẫn file khoá avatar-vm-admin.json>
+# và để có video thật trong phòng gọi:
+AVATAR_PROVIDER=livetalking
+AVATAR_SERVER_URL=http://35.185.178.255:8010
+AVATAR_SERVER_TOKEN=<nội dung file ~/.config/avatar-server/api-token>
+```
+
+- Vai trò `avatarVmController` chỉ có 5 quyền: `compute.instances.get/list/start/stop`, `compute.zoneOperations.get`. Không tạo / xoá / sửa được gì.
+- VM tạo từ 08/12/2026 không gắn service account (`--no-service-account`; `startup.sh` chỉ đọc metadata).
+- Máy gắn cố định một zone: zone đó hết GPU L4 thì nút Bật báo lỗi, thử lại sau vài phút (hoặc `destroy` rồi `start` để tạo ở zone khác).
+- Nút Bật trên web dùng đúng chế độ hiện tại của máy (spot hoặc standard). Đổi chế độ cho buổi bảo vệ: `start demo` bằng script (máy phải đang tắt).
+- Nút Bật trên web **không** đẩy `vm/*` mới: sửa file trong `vm/` thì dùng `start` (khi máy tắt) hoặc `reload` (khi máy chạy).
 
 ## Đã kiểm / chưa kiểm (07/12/2026)
 

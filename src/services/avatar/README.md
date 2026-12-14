@@ -9,6 +9,7 @@
 | Thư mục | Tác dụng |
 |---|---|
 | [`providers/`](providers/README.md) | Máy dựng hình người phỏng vấn (LiveTalking / Disabled / Mock) và interface chung. Chọn bằng biến môi trường AVATAR_PROVIDER. |
+| [`vm/`](vm/README.md) | (AVATAR-1) Admin bật/tắt máy GPU L4 cố định trên Google Cloud ngay trên giao diện web: AvatarVmService + lớp gọi Compute Engine API (thật / giả cho test). |
 | [`tts/`](tts/README.md) | Đọc văn bản thành giọng nói (Google Cloud TTS / Mock), ra WAV 16 kHz cho LiveTalking. |
 
 ## Các file

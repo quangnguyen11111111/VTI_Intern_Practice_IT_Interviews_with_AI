@@ -13,6 +13,7 @@
 | [`AdminFitPolicyPage.tsx`](AdminFitPolicyPage.tsx) | Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy). |
 | [`AdminInterviewBlueprintPage.tsx`](AdminInterviewBlueprintPage.tsx) | Trang admin quản lý blueprint phỏng vấn. |
 | [`AdminMetricsPage.tsx`](AdminMetricsPage.tsx) | Trang admin xem số liệu thống kê. |
+| [`AdminAvatarServerPage.tsx`](AdminAvatarServerPage.tsx) | Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (route /admin/avatar-server, AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console. |
 | [`AdminProjectMapPage.tsx`](AdminProjectMapPage.tsx) | Trang admin "Sơ đồ luồng chức năng" (route /admin/project-map): chọn chức năng, xem luồng dạng mind-map, bấm ô để mở rộng nhánh và mở popup chi tiết kéo thả được (bấm lại ô / nút × để đóng, bấm ô khác thì chuyển), tìm kiếm toàn dự án. Hiển thị toàn màn hình (không Header/Footer), giao diện đen - trắng; cột danh sách thu gọn / mở lại được (có hiệu ứng, nhớ lựa chọn trên trình duyệt). |
 | [`AdminProjectMapPage.test.tsx`](AdminProjectMapPage.test.tsx) | Kiểm thử trang sơ đồ luồng chức năng: tải sơ đồ, bấm ô để mở rộng và xem chi tiết, thu gọn, đổi chức năng, tìm kiếm rồi nhảy tới ô, thu gọn / mở lại cột danh sách, popup chi tiết (mở / chuyển ô / đóng bằng bấm lại, ×, Esc / kéo thả). |
 | [`AdminQuestionBankPage.tsx`](AdminQuestionBankPage.tsx) | Trang admin quản lý ngân hàng câu hỏi. |

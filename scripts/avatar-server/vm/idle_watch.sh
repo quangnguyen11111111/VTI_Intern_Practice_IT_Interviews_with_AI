@@ -8,7 +8,7 @@
 #   Giữ máy có hạn khi đang làm việc không có tiếng nói (dựng avatar/clip): file KEEP_UNTIL chứa mốc epoch;
 #   còn hạn thì coi như đang dùng ("avatar-server.sh keep <phút>"). Hết hạn thì tự tắt như thường.
 #   Tắt bằng "shutdown -h now": VM chuyển sang STOPPED, chỉ còn tính tiền đĩa; lệnh "start" của
-#   avatar-server.sh sẽ xoá VM cũ rồi tạo lại từ image.
+#   avatar-server.sh hoặc nút Bật trên trang admin (AVATAR-1) bật lại đúng máy này.
 #   Server không trả lời (chưa lên / crash): coi như đang dùng tối đa DOWN_MINUTES phút LIÊN TỤC (mặc định 15,
 #   đủ cho lúc khởi động), quá thì tắt máy. Trước 08/12/2026 không có giới hạn này: Ditto crash lặp (driver
 #   NVIDIA không nạp sau khi Ubuntu tự nâng kernel) giữ VM chạy ~5 giờ mà không tự tắt.

@@ -9,6 +9,7 @@
 | File | Tác dụng |
 |---|---|
 | [`admin-blueprints.ts`](admin-blueprints.ts) | Luồng "Admin: blueprint phỏng vấn" trên sơ đồ: trang /admin/blueprints tạo / sửa / công bố / lưu trữ "khung đề" theo vị trí + cấp độ; bản đã công bố được bộ chọn câu hỏi của phiên thủ công đọc. |
+| [`admin-avatar-server.ts`](admin-avatar-server.ts) | Luồng "Admin: máy GPU người phỏng vấn ảo" trên sơ đồ (AVATAR-1): admin xem trạng thái và bật / tắt máy GPU L4 cố định trên Google Cloud ngay trên giao diện web, không cần vào Google Cloud Console. |
 | [`admin-fit-policy.ts`](admin-fit-policy.ts) | Luồng "Admin: bộ trọng số Fit" trên sơ đồ: trang /admin/fit-policy sửa trọng số chấm độ phù hợp và bật / tắt luật lint CV theo vòng DRAFT → PUBLISHED → ARCHIVED; bản đang công bố được dùng mỗi lần chấm Fit. |
 | [`admin-metrics.ts`](admin-metrics.ts) | Luồng "Admin: số liệu thống kê" trên sơ đồ: trang /admin/metrics xem số người dùng theo trạng thái, số phiên theo trạng thái và lượng token AI trong một khoảng ngày. |
 | [`admin-project-map.ts`](admin-project-map.ts) | Luồng "Admin: sơ đồ luồng chức năng" trên sơ đồ (chính trang này): giao diện mind-map, API trả JSON đã sinh sẵn, và quy trình sinh / kiểm tra dữ liệu sơ đồ lúc phát triển. |

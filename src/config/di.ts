@@ -99,6 +99,8 @@ import { DisabledAvatarRenderer } from '../services/avatar/providers/DisabledAva
 import { MockAvatarRenderer } from '../services/avatar/providers/MockAvatarRenderer';
 import { GoogleCloudTextToSpeechProvider } from '../services/avatar/tts/GoogleCloudTextToSpeechProvider';
 import { MockTextToSpeechProvider } from '../services/avatar/tts/MockTextToSpeechProvider';
+import { GoogleComputeAvatarVmGateway } from '../services/avatar/vm/GoogleComputeAvatarVmGateway';
+import { MockAvatarVmGateway } from '../services/avatar/vm/MockAvatarVmGateway';
 
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
 import { OllamaAiProvider } from '../services/ai/providers/OllamaAiProvider';
@@ -223,6 +225,12 @@ if (env.NODE_ENV === 'test') {
     container.register('IAvatarRenderer', { useClass: DisabledAvatarRenderer });
   }
   container.register('ITextToSpeechProvider', { useClass: GoogleCloudTextToSpeechProvider });
+}
+// AVATAR-1: admin bat/tat may GPU qua Compute Engine API (client chi tao khi dung lan dau; test dung gateway gia).
+if (env.NODE_ENV === 'test') {
+  container.register('IAvatarVmGateway', { useClass: MockAvatarVmGateway });
+} else {
+  container.register('IAvatarVmGateway', { useClass: GoogleComputeAvatarVmGateway });
 }
 
 // Background Jobs
