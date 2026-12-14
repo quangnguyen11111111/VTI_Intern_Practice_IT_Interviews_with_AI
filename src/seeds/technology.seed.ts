@@ -1,9 +1,23 @@
-// Tác dụng: Seed dữ liệu technology.
+// Tác dụng: Seed dữ liệu technology (danh mục công nghệ ở bước chọn chế độ / thiết lập thủ công).
+//   Mã công nghệ đặt TRÙNG mã SkillNode (skill-node.seed.ts) để gợi ý thiết lập tự nối kỹ năng JD → công nghệ.
 import Technology from '../models/technology.model';
 import Role from '../models/role.model';
 
+// TECH-1 (08/12/2026): bổ sung công nghệ hay gặp trong CV/JD thật nhưng trước đây không có trong danh mục
+// (Next.js, TypeScript, JavaScript, Redux, Java, Laravel, MySQL, Oracle, Kafka/RabbitMQ, Git, Postman, JMeter,
+// FastAPI). Trước đó CV ghi Next.js thì bước 3 không có ô Next.js nào để chọn.
+const FE_FS = ['FRONTEND_DEVELOPER', 'FULLSTACK_DEVELOPER'];
+const BE_FS = ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER'];
+
 const technologies = [
+  // Ngôn ngữ dùng chung
+  { code: 'JAVASCRIPT', name: 'JavaScript', roles: ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'QA_ENGINEER'] },
+  { code: 'TYPESCRIPT', name: 'TypeScript', roles: ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'QA_ENGINEER'] },
+  { code: 'GIT', name: 'Git', roles: ['FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'QA_ENGINEER', 'DEVOPS_ENGINEER'] },
+
   // Frontend
+  { code: 'NEXTJS', name: 'Next.js', roles: FE_FS },
+  { code: 'REDUX', name: 'Redux', roles: FE_FS },
   { code: 'REACT', name: 'React', roles: ['FRONTEND_DEVELOPER', 'FULLSTACK_DEVELOPER'] },
   { code: 'VUEJS', name: 'Vue.js', roles: ['FRONTEND_DEVELOPER', 'FULLSTACK_DEVELOPER'] },
   { code: 'ANGULAR', name: 'Angular', roles: ['FRONTEND_DEVELOPER', 'FULLSTACK_DEVELOPER'] },
@@ -18,9 +32,15 @@ const technologies = [
   { code: 'DJANGO', name: 'Django (Python)', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DATA_SCIENTIST'] },
   { code: 'ASPNET', name: 'ASP.NET (C#)', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER'] },
   { code: 'GOLANG', name: 'Go', roles: ['BACKEND_DEVELOPER', 'DEVOPS_ENGINEER', 'CLOUD_ARCHITECT'] },
-  
+  { code: 'JAVA', name: 'Java', roles: BE_FS },
+  { code: 'LARAVEL', name: 'Laravel (PHP)', roles: BE_FS },
+  { code: 'FASTAPI', name: 'FastAPI (Python)', roles: BE_FS },
+  { code: 'MESSAGE_QUEUE', name: 'Kafka / RabbitMQ', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DATA_ENGINEER'] },
+
   // Database
   { code: 'POSTGRESQL', name: 'PostgreSQL', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DATA_ENGINEER'] },
+  { code: 'MYSQL', name: 'MySQL', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DATA_ENGINEER'] },
+  { code: 'ORACLE_DB', name: 'Oracle Database', roles: BE_FS },
   { code: 'MONGODB', name: 'MongoDB', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DATA_ENGINEER'] },
   { code: 'REDIS', name: 'Redis', roles: ['BACKEND_DEVELOPER', 'FULLSTACK_DEVELOPER', 'DEVOPS_ENGINEER'] },
 
@@ -46,6 +66,8 @@ const technologies = [
   { code: 'SELENIUM', name: 'Selenium', roles: ['QA_ENGINEER'] },
   { code: 'CYPRESS', name: 'Cypress', roles: ['QA_ENGINEER', 'FRONTEND_DEVELOPER'] },
   { code: 'JEST', name: 'Jest', roles: ['QA_ENGINEER', 'FRONTEND_DEVELOPER', 'BACKEND_DEVELOPER'] },
+  { code: 'POSTMAN', name: 'Postman', roles: ['QA_ENGINEER', 'BACKEND_DEVELOPER'] },
+  { code: 'JMETER', name: 'JMeter', roles: ['QA_ENGINEER'] },
   
   // Security
   { code: 'KALI_LINUX', name: 'Kali Linux', roles: ['SECURITY_ENGINEER'] },
