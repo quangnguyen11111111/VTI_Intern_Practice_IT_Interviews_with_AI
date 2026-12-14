@@ -121,6 +121,14 @@ export const flow: FeatureFlowSpec = {
           symbols: ['INTERVIEW_CLARIFY_PROMPT_VERSION'],
           does: 'Prompt phân loại tin nhắn hỏi lại và viết lời làm rõ ngắn, không đưa đáp án / gợi ý; có hậu kiểm 0 token chặn lộ ý chính.'
         }),
+        ai('Kiểm tra câu trả lời lạc đề', 'services/ai/interview-relevance-prompt.ts', {
+          symbols: ['INTERVIEW_RELEVANCE_PROMPT_VERSION'],
+          does: 'Prompt hỏi AI câu trả lời có đúng chủ đề câu hỏi không (ON_TOPIC / PARTIAL / OFF_TOPIC); lời kéo lại là câu mẫu, AI không viết gì cho ứng viên.'
+        }),
+        ai('Trả lời câu hỏi của ứng viên cuối buổi', 'services/ai/interview-closing-prompt.ts', {
+          symbols: ['INTERVIEW_CLOSING_PROMPT_VERSION'],
+          does: 'Prompt trả lời câu hỏi ứng viên đặt ở câu kết, chỉ dựa vào thông tin JD; có hậu kiểm 0 token chặn số liệu bịa và lời nhận xét kết quả.'
+        }),
         ai('Viết lại bullet CV', 'services/ai/cv-rewrite-prompt.ts', {
           symbols: ['CV_REWRITE_PROMPT_VERSION'],
           does: 'Prompt viết lại câu trong CV cho khớp JD: chỉ đổi câu chữ, số liệu không có thì để `[placeholder]`.'

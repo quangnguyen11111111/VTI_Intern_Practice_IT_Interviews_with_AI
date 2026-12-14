@@ -15,6 +15,9 @@
  * nhận ra câu hỏi lại (kể cả lời nói). Server trả action CLARIFY + chính câu đang hỏi (kèm `clarifications`) → hiện cặp
  * hỏi lại / lời làm rõ dưới câu hỏi, đọc lời làm rõ, ô trả lời làm mới, đồng hồ tính lại từ lần làm rõ cuối. Server đoán
  * nhầm (trigger AUTO) → nút "Gửi lại như câu trả lời" gửi đúng nội dung đó với intent ANSWER.
+ * CLOSE-1 (câu kết): server trả action FINISH kèm `closingReply` (trả lời câu hỏi của ứng viên + chào kết) → phòng GIỮ
+ * NGUYÊN thêm một nhịp (farewell): hiện lời cuối, đọc bằng người phỏng vấn ảo (part FAREWELL) / giọng trình duyệt, đọc
+ * xong (hoặc bấm "Xem kết quả", hoặc hết thời gian đọc ước tính khi tắt loa) mới báo phiên EVALUATING lên trang cha.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { interviewApi, type AnswerInputMode, type ClarificationView, type TurnIntent } from '../../services/api/interviewApi';
@@ -161,6 +164,7 @@ const CandidateBubble: React.FC<{ answer: string | undefined; lang: Lang }> = ({
 );
 
 // CLARIFY-1: mot lan ung vien hoi lai + loi lam ro cua nguoi phong van (nam duoi cau hoi tuong ung).
+// REDIRECT-1: outcome REDIRECTED = cau tra loi lac de + loi keo lai ve cau hoi (nhan rieng, nut giu nguyen cau tra loi).
 const ClarificationExchange: React.FC<{
   item: ClarificationView;
   lang: Lang;
@@ -172,7 +176,13 @@ const ClarificationExchange: React.FC<{
     <div className="flex justify-end" data-testid="clarification-ask">
       <div className="max-w-[85%] bg-primary-500/15 text-fg rounded-2xl rounded-tr-sm px-4 py-3 border border-primary-400/30">
         <p className="text-[11px] font-bold uppercase tracking-wider text-primary-700 mb-1">
-          {lang === 'vi' ? 'Bạn hỏi lại' : 'You asked'}
+          {item.outcome === 'REDIRECTED'
+            ? lang === 'vi'
+              ? 'Câu trả lời của bạn'
+              : 'Your answer'
+            : lang === 'vi'
+              ? 'Bạn hỏi lại'
+              : 'You asked'}
         </p>
         <p className="whitespace-pre-line leading-relaxed">{item.ask}</p>
         {onSendAsAnswer && (
@@ -183,7 +193,13 @@ const ClarificationExchange: React.FC<{
             onClick={onSendAsAnswer}
             className="mt-2 text-xs font-semibold text-primary-700 hover:underline disabled:opacity-50"
           >
-            {lang === 'vi' ? 'Đây là câu trả lời của tôi, gửi như câu trả lời' : 'This was my answer, send it as an answer'}
+            {item.outcome === 'REDIRECTED'
+              ? lang === 'vi'
+                ? 'Giữ nguyên câu trả lời này'
+                : 'Keep this answer as it is'
+              : lang === 'vi'
+                ? 'Đây là câu trả lời của tôi, gửi như câu trả lời'
+                : 'This was my answer, send it as an answer'}
           </button>
         )}
       </div>
@@ -192,7 +208,11 @@ const ClarificationExchange: React.FC<{
       <div className="w-9 h-9 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center text-xs font-bold">PV</div>
       <div className="max-w-[85%] bg-surface border border-line rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
         <p className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle mb-1">
-          {item.outcome === 'DECLINED'
+          {item.outcome === 'REDIRECTED'
+            ? lang === 'vi'
+              ? 'Quay lại câu hỏi'
+              : 'Back to the question'
+            : item.outcome === 'DECLINED'
             ? lang === 'vi'
               ? 'Không gợi ý đáp án'
               : 'No hints'
@@ -205,6 +225,22 @@ const ClarificationExchange: React.FC<{
     </div>
   </>
 );
+
+// CLOSE-1: loi cuoi cua nguoi phong van sau cau ket (tra loi cau hoi cua ung vien neu co + chao ket).
+const InterviewerReplyBubble: React.FC<{ text: string; lang: Lang }> = ({ text, lang }) => (
+  <div className="flex gap-3 items-start" data-testid="interviewer-farewell">
+    <div className="w-9 h-9 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center text-xs font-bold">PV</div>
+    <div className="max-w-[85%] bg-surface border border-line rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle mb-1">
+        {lang === 'vi' ? 'Kết thúc buổi phỏng vấn' : 'End of the interview'}
+      </p>
+      <p className="text-fg leading-relaxed whitespace-pre-line">{text}</p>
+    </div>
+  </div>
+);
+
+// CLOSE-1: thoi gian doc uoc tinh loi chao khi khong co giong doc (tat loa): ~60 ms / ky tu, 6-20 s.
+const farewellReadMs = (text: string) => Math.min(20000, Math.max(6000, text.length * 60));
 
 interface ComposerProps {
   sessionId: string;
@@ -508,8 +544,13 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
   // Chi cau hoi vua nhan trong lan lam viec nay moi co hieu ung go chu (tai lai trang thi hien ngay).
   const [animatedId, setAnimatedId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  // CLOSE-1: luot cau ket xong, dang chao ket: phien that da EVALUATING (next) nhung phong giu lai den khi doc xong.
+  const [farewell, setFarewell] = useState<{ next: InterviewSession; questionId: string; reply: { vi: string; en: string } } | null>(
+    null
+  );
+  const shown = farewell?.next ?? session;
 
-  const questions = useMemo(() => [...(session.questions ?? [])].sort((a, b) => a.order - b.order), [session.questions]);
+  const questions = useMemo(() => [...(shown.questions ?? [])].sort((a, b) => a.order - b.order), [shown.questions]);
   const topicNumbers = useMemo(() => {
     const map = new Map<string, number>();
     let count = 0;
@@ -528,11 +569,11 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
     [questions]
   );
 
-  const conversation = session.conversation;
+  const conversation = shown.conversation;
   const currentId = conversation?.currentQuestionId ?? null;
   const current = questions.find((q) => qid(q) === currentId) ?? null;
 
-  useBeforeUnload(session.status === 'IN_PROGRESS');
+  useBeforeUnload(session.status === 'IN_PROGRESS' && !farewell);
 
   // P4-21: giong noi. Doc cau hoi bang giong cua trinh duyet; ngon ngu theo nut vi/en cua phong.
   const { prefs, update: updatePrefs } = useVoicePrefs();
@@ -685,13 +726,31 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
           nextQuestions.push(result.nextQuestion as Question);
           setAnimatedId((result.nextQuestion as Question).id ?? null);
         }
-        onSessionChange({
+        const nextSession: InterviewSession = {
           ...session,
           status: result.status,
           version: result.version,
           conversation: result.conversation,
-          questions: nextQuestions,
-        });
+          questions: result.closingReply
+            ? nextQuestions.map((q) => (qid(q) === questionId ? { ...q, interviewerReply: result.closingReply } : q))
+            : nextQuestions,
+        };
+        // CLOSE-1: luot cau ket -> chao ket truoc, roi moi sang man hinh cho cham diem.
+        if (result.action === 'FINISH' && result.closingReply) {
+          const reply = result.closingReply;
+          setFarewell({ next: nextSession, questionId, reply });
+          if (prefs.speakerOn) {
+            if (avatarLive) {
+              void avatarSpeak(questionId, lang, 'FAREWELL').then((ok) => {
+                if (!ok && speechReady) tts.speak(reply[lang]);
+              });
+            } else if (speechReady) {
+              tts.speak(reply[lang]);
+            }
+          }
+          return;
+        }
+        onSessionChange(nextSession);
       } catch (err) {
         const code = errorCode(err);
         if (code && RELOAD_CODES.has(code)) {
@@ -705,8 +764,54 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
         setPending(false);
       }
     },
-    [current, pending, sessionId, session, questions, onSessionChange, onReload, stopSpeaking, lang, prefs.speakerOn, speakClarification]
+    [
+      current,
+      pending,
+      sessionId,
+      session,
+      questions,
+      onSessionChange,
+      onReload,
+      stopSpeaking,
+      lang,
+      prefs.speakerOn,
+      speakClarification,
+      avatarLive,
+      avatarSpeak,
+      speechReady,
+      tts,
+    ]
   );
+
+  // CLOSE-1: ket thuc nhip chao ket -> bao phien EVALUATING len trang cha (man hinh cho cham diem).
+  const finishFarewell = useCallback(() => {
+    if (!farewell) return;
+    stopSpeaking();
+    setFarewell(null);
+    onSessionChange(farewell.next);
+  }, [farewell, stopSpeaking, onSessionChange]);
+  // Doc xong (nguoi phong van het noi) -> cho 1,5 s roi chuyen; khong co giong doc -> chuyen sau thoi gian doc uoc tinh.
+  // Phong render lai moi giay (dong ho) va finishFarewell doi theo -> goi qua ref, khong thi hen gio bi dat lai lien tuc.
+  const farewellSpokeRef = useRef(false);
+  const finishFarewellRef = useRef(finishFarewell);
+  useEffect(() => {
+    finishFarewellRef.current = finishFarewell;
+  });
+  useEffect(() => {
+    if (!farewell) {
+      farewellSpokeRef.current = false;
+      return;
+    }
+    if (interviewerSpeaking) {
+      farewellSpokeRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(
+      () => finishFarewellRef.current(),
+      farewellSpokeRef.current ? 1500 : farewellReadMs(farewell.reply[lang])
+    );
+    return () => window.clearTimeout(timer);
+  }, [farewell, interviewerSpeaking, lang]);
 
   // Dong ho TUNG LUOT (P4-14): tinh tu luc cau hoi duoc dat ra (askedAt tu server).
   const secondsPerTurn = session.setupData?.secondsPerQuestion ?? DEFAULT_SECONDS_PER_QUESTION;
@@ -722,14 +827,15 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
     : current?.askedAt
       ? new Date(current.askedAt).getTime()
       : null;
-  const clarifyUsedHere = (current?.clarifications ?? []).filter((c) => c.outcome !== 'LIMIT').length;
+  // REDIRECT-1: lan keo lai (tra loi lac de) khong tinh vao luot hoi lai.
+  const clarifyUsedHere = (current?.clarifications ?? []).filter((c) => c.outcome !== 'LIMIT' && c.outcome !== 'REDIRECTED').length;
   const canClarify =
     clarifyUsedHere < (conversation?.clarificationsPerQuestion ?? 2) &&
     (conversation?.clarificationsUsed ?? 0) < (conversation?.clarificationsMax ?? 6);
   const remaining = askedAtMs ? Math.max(0, Math.ceil((askedAtMs + secondsPerTurn * 1000 - now) / 1000)) : secondsPerTurn;
 
   const progressLabel =
-    conversation?.stage === 'CLOSING'
+    conversation?.stage === 'CLOSING' || farewell
       ? lang === 'vi'
         ? 'Kết thúc buổi phỏng vấn'
         : 'Wrapping up'
@@ -782,6 +888,7 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
                 />
               ))}
               {answered && <CandidateBubble answer={question.candidateAnswer} lang={lang} />}
+              {answered && question.interviewerReply?.[lang] && <InterviewerReplyBubble text={question.interviewerReply[lang]} lang={lang} />}
             </React.Fragment>
           );
         })}
@@ -794,7 +901,25 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
         <div ref={bottomRef} />
       </main>
 
-      {current && (
+      {farewell && (
+        <footer data-testid="farewell-footer" className="bg-surface rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-fg-muted">
+            {lang === 'vi'
+              ? 'Buổi phỏng vấn đã kết thúc. Hệ thống đang chấm điểm câu trả lời của bạn.'
+              : 'The interview is over. Your answers are being scored.'}
+          </p>
+          <button
+            type="button"
+            data-testid="farewell-continue"
+            onClick={finishFarewell}
+            className="px-5 py-2.5 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700"
+          >
+            {lang === 'vi' ? 'Xem kết quả' : 'See results'}
+          </button>
+        </footer>
+      )}
+
+      {current && !farewell && (
         <AnswerComposer
           // CLARIFY-1: sau moi lan hoi lai o nhap lam moi (noi dung vua gui la cau hoi, khong phai cau tra loi).
           key={`${qid(current)}:${current.clarifications?.length ?? 0}`}
@@ -969,7 +1094,9 @@ export const ConversationRoom: React.FC<ConversationRoomProps> = ({
               speaking={interviewerSpeaking}
               candidateSpeaking={vad.userSpeaking}
               caption={
-                currentUnanswered
+                farewell
+                  ? farewell.reply[lang]
+                  : currentUnanswered
                   ? lastClarification
                     ? lastClarification.reply[lang]
                     : textToRead(currentUnanswered)

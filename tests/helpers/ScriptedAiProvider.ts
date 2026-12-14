@@ -104,12 +104,33 @@ export class ScriptedAiProvider implements IAiProvider {
     private readonly generateOutcomes: GenerateOutcome[] = [],
     private readonly evaluateOutcomes: EvaluateOutcome[] = [],
     private readonly probeOutcomes: ProbeOutcome[] = [],
-    private readonly clarifyOutcomes: ProbeOutcome[] = []
+    private readonly clarifyOutcomes: ProbeOutcome[] = [],
+    // REDIRECT-1: ket qua kiem tra lac de; het kich ban -> ON_TOPIC (khong keo lai, giu hanh vi cac test cu).
+    private readonly relevanceOutcomes: ProbeOutcome[] = [],
+    // CLOSE-1: tra loi cau hoi cuoi buoi; het kich ban -> loi (roi ve cau mau, giu hanh vi cac test cu).
+    private readonly closingOutcomes: ProbeOutcome[] = []
   ) {}
+
+  relevanceCalls = 0;
+  closingCalls = 0;
+  lastClosingContent = '';
 
   // Chi ho tro INTERVIEW_PROBE (cau hoi noi tiep cua phien hoi thoai); kind khac nem loi
   // (provider khong ho tro) de cac luong ca nhan hoa roi ve cau mau nhu truoc.
   async extractDocument(kind: AiDocumentKind, _system = '', userContent = ''): Promise<ProviderResult<unknown>> {
+    if (kind === 'INTERVIEW_CLOSING') {
+      this.closingCalls += 1;
+      this.lastClosingContent = userContent;
+      const outcome = this.closingOutcomes.shift() ?? new Error('closing not scripted');
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    }
+    if (kind === 'INTERVIEW_RELEVANCE') {
+      this.relevanceCalls += 1;
+      const outcome = this.relevanceOutcomes.shift() ?? { data: { verdict: 'ON_TOPIC' }, audit: probeUsage };
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    }
     if (kind === 'INTERVIEW_CLARIFY') {
       this.clarifyCalls += 1;
       this.lastClarifyContent = userContent;

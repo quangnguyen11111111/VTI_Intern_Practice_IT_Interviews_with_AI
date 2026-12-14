@@ -197,7 +197,8 @@ export interface ClarificationView {
   ask: string;
   reply: { en: string; vi: string };
   // CLARIFIED = da lam ro, DECLINED = xin dap an / goi y nen tu choi, LIMIT = het luot hoi lai.
-  outcome: 'CLARIFIED' | 'DECLINED' | 'LIMIT';
+  // REDIRECT-1: REDIRECTED = cau tra loi lac de, nguoi phong van keo lai ve cau hoi (ask = cau tra loi lac de).
+  outcome: 'CLARIFIED' | 'DECLINED' | 'LIMIT' | 'REDIRECTED';
   // AUTO = server tu nhan ra (co the nhan nham -> "Gui lai nhu cau tra loi"); EXPLICIT = bam nut "Hoi lai".
   trigger: 'AUTO' | 'EXPLICIT';
   at: string;
@@ -226,6 +227,8 @@ export interface TurnResponse {
   conversation: ConversationSummary | null;
   nextQuestion: any | null;
   clarification?: ClarificationView | null;
+  // CLOSE-1: chi o luot cau ket (FINISH): loi cuoi cua nguoi phong van (tra loi cau hoi cua ung vien + chao ket).
+  closingReply?: { en: string; vi: string } | null;
 }
 
 export interface TurnAnswerInput {

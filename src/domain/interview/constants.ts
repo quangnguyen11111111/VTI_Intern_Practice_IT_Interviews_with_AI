@@ -18,6 +18,11 @@ export const GRADED_TURNS_MAX = MAIN_QUESTION_COUNT + MAX_FOLLOW_UPS;
 export const MAX_CLARIFICATIONS_PER_QUESTION = 2;
 export const MAX_CLARIFICATIONS_PER_SESSION = 6;
 
+// REDIRECT-1 (14/12/2026): cau tra loi lac de -> nguoi phong van keo lai ve cau hoi, moi cau toi da 1 lan (lan sau
+// coi la cau tra loi), moi phien toi da 3 lan (keo lai lien tuc gay kho chiu; lan sau de ket qua cham phan anh).
+export const MAX_REDIRECTS_PER_QUESTION = 1;
+export const MAX_REDIRECTS_PER_SESSION = 3;
+
 // C1 (25/11/2026): cham diem loi (phien FAILED, failedStage EVALUATION) duoc cham lai bang chinh ban nop cu.
 // Gioi han so lan bam "Cham lai" trong 24 gio de tranh dot token khi AI dang loi keo dai.
 export const MAX_EVALUATION_RETRIES_PER_DAY = 3;

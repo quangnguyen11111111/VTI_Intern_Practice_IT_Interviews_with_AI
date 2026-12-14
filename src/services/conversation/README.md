@@ -15,4 +15,6 @@
 | [`interviewer-lines.ts`](interviewer-lines.ts) | Lời dẫn mẫu en/vi của người phỏng vấn (chào, xác nhận, chuyển chủ đề), xoay vòng. |
 | [`clarification-detector.ts`](clarification-detector.ts) | CLARIFY-1: đoán tin nhắn là câu trả lời / câu hỏi lại / xin đáp án bằng mẫu chữ (0 token). |
 | [`clarification-responder.ts`](clarification-responder.ts) | CLARIFY-1: trả lời khi ứng viên hỏi lại: giới hạn lượt, từ chối xin đáp án bằng câu mẫu, gọi AI làm rõ, hậu kiểm chống lộ ý chính. |
+| [`closing-responder.ts`](closing-responder.ts) | CLOSE-1: lượt câu kết: ứng viên có hỏi thì người phỏng vấn trả lời dựa trên JD (AI + hậu kiểm chặn số liệu bịa / nhận xét kết quả, lỗi → câu mẫu) rồi chào kết; không hỏi gì → chỉ chào kết (0 token). |
+| [`off-topic-redirect.ts`](off-topic-redirect.ts) | REDIRECT-1: kéo ứng viên về câu hỏi khi trả lời lạc đề: lọc 0 token (dài, không trúng ý chính nào), AI xác nhận lạc đề, rồi người phỏng vấn nhắc lại câu hỏi bằng câu mẫu; mỗi câu 1 lần, mỗi phiên 3 lần, không tính lượt hỏi lại. |
 | [`TurnDecider.ts`](TurnDecider.ts) | Quyết định FOLLOW_UP \\| NEXT \\| CLOSING \\| FINISH; chọn câu nối tiếp theo ý chính còn thiếu (F-06). |

@@ -13,6 +13,8 @@
 | [`conversation-turn-logic.unit.test.ts`](conversation-turn-logic.unit.test.ts) | Kiểm thử logic chấm từng lượt và quyết định câu tiếp theo. |
 | [`conversation-turns.integration.test.ts`](conversation-turns.integration.test.ts) | Kiểm thử API phỏng vấn hội thoại theo lượt (có luồng hỏi lại CLARIFY-1). |
 | [`clarification.unit.test.ts`](clarification.unit.test.ts) | CLARIFY-1: nhận diện câu hỏi lại / xin đáp án, hậu kiểm chống lộ ý chính, các nhánh của respondToClarification. |
+| [`closing-responder.unit.test.ts`](closing-responder.unit.test.ts) | CLOSE-1: luật "không có câu hỏi" 0 token, hậu kiểm chống bịa (số liệu, nhận xét kết quả), các nhánh AI / lỗi / tắt, prompt chỉ mang thông tin JD. |
+| [`off-topic-redirect.unit.test.ts`](off-topic-redirect.unit.test.ts) | REDIRECT-1: bộ lọc lạc đề 0 token, các nhánh AI (OFF_TOPIC / PARTIAL / lỗi / cầu dao), prompt kiểm tra lạc đề, lần kéo lại không tính lượt hỏi lại. |
 | [`demonstrated-skill-detector.unit.test.ts`](demonstrated-skill-detector.unit.test.ts) | Kiểm thử phát hiện kỹ năng thể hiện qua câu trả lời. |
 | [`skill-evidence.unit.test.ts`](skill-evidence.unit.test.ts) | Kiểm thử F-03: CONFIRMED / INFLATED / HIDDEN theo chất lượng câu trả lời và kỹ năng CV, gồm các ca tái hiện trong báo cáo kiểm thử 26/11 (P4, Docker sai, chép câu hỏi). |
 | [`jd-snapshot.integration.test.ts`](jd-snapshot.integration.test.ts) | Kiểm thử 4.5: tạo phiên JD+CV chụp yêu cầu JD vào setupData.jdSnapshot; chấm điểm dùng bản chụp nên xoá / sửa JD sau đó không mất ngữ cảnh; phiên cũ vẫn tra JD sống. |

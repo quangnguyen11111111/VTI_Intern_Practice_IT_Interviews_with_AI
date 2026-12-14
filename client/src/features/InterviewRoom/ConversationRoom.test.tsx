@@ -195,6 +195,43 @@ describe('ConversationRoom', () => {
     await waitFor(() => expect(screen.getByText('Câu kế tiếp')).toBeTruthy());
     expect(answerTurn.mock.calls[0][1]).toMatchObject({ questionId: 'q1', candidateAnswer: 'Dự án ở trường có tính không ạ?', intent: 'ANSWER', expectedVersion: 4 });
   });
+
+  it('REDIRECT-1: tra loi lac de -> hien "Cau tra loi cua ban" + "Quay lai cau hoi"; "Giu nguyen cau tra loi nay" gui intent ANSWER; khong tru luot hoi lai', async () => {
+    const at = new Date().toISOString();
+    const offTopic = 'Ở dự án trước em dùng Kafka chia topic theo mã ví để giữ thứ tự giao dịch.';
+    const item = {
+      ask: offTopic,
+      reply: { en: 'What I asked was...', vi: 'Câu mình hỏi là: "Hãy giới thiệu về bản thân". Bạn thử trả lời lại đúng ý đó nhé.' },
+      outcome: 'REDIRECTED',
+      trigger: 'AUTO',
+      at,
+    };
+    render(
+      <Harness
+        initial={baseSession({
+          version: 4,
+          conversation: { stage: 'MAIN', currentQuestionId: 'q1', mainAsked: 1, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3, clarificationsUsed: 0, clarificationsMax: 6, clarificationsPerQuestion: 1 },
+          questions: [{ ...opening, clarifications: [item as never] }],
+        })}
+      />
+    );
+    expect(screen.getByTestId('clarification-ask').textContent).toContain('Câu trả lời của bạn');
+    expect(screen.getByTestId('clarification-reply').textContent).toContain('Quay lại câu hỏi');
+    // Lan keo lai khong tinh vao luot hoi lai: van con nut Hoi lai (1 luot / cau).
+    expect(screen.getByTestId('clarify-button')).toBeTruthy();
+    answerTurn.mockResolvedValue({
+      action: 'NEXT',
+      replayed: false,
+      status: 'IN_PROGRESS',
+      version: 5,
+      conversation: { stage: 'MAIN', currentQuestionId: 'q2', mainAsked: 2, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3 },
+      nextQuestion: { id: 'q2', order: 2, difficulty: 2, kind: 'MAIN', phase: 'JD_TECHNICAL', content: { en: 'Next', vi: 'Câu kế tiếp' }, askedAt: at },
+    });
+    expect(screen.getByTestId('send-as-answer').textContent).toContain('Giữ nguyên câu trả lời này');
+    fireEvent.click(screen.getByTestId('send-as-answer'));
+    await waitFor(() => expect(screen.getByText('Câu kế tiếp')).toBeTruthy());
+    expect(answerTurn.mock.calls[0][1]).toMatchObject({ questionId: 'q1', candidateAnswer: offTopic, intent: 'ANSWER', expectedVersion: 4 });
+  });
 });
 
 const finishTurn = {
@@ -505,5 +542,92 @@ describe('FeedbackList (phien hoi thoai)', () => {
     const closing = screen.getByTestId('feedback-closing');
     expect(closing.textContent).toContain('Team dùng CI gì?');
     expect(closing.textContent).toContain('không tính điểm');
+  });
+});
+
+// CLOSE-1: luot cau ket -> nguoi phong van tra loi cau hoi cua ung vien + chao ket, roi moi sang man hinh cham diem.
+describe('ConversationRoom — chao ket (CLOSE-1)', () => {
+  const closingQ: Question = {
+    id: 'q9',
+    order: 9,
+    difficulty: 1,
+    kind: 'CLOSING',
+    phase: 'CLOSING',
+    content: { en: 'Any questions for us?', vi: 'Bạn có câu hỏi gì cho chúng tôi không?' },
+    askedAt: new Date().toISOString(),
+  };
+  const closingSession = () =>
+    baseSession({
+      conversation: { stage: 'CLOSING', currentQuestionId: 'q9', mainAsked: 5, mainTotal: 5, followUpsUsed: 0, followUpsMax: 3 },
+      questions: [closingQ],
+    });
+  const reply = {
+    vi: 'Mô tả công việc chưa nói về điều này, bạn nên hỏi nhà tuyển dụng nhé. Cảm ơn bạn đã dành thời gian cho buổi phỏng vấn hôm nay.',
+    en: 'The job description does not cover that. Thank you for your time today.',
+  };
+
+  function Spy({ onChange }: { onChange: (s: InterviewSession) => void }) {
+    const [session, setSession] = useState(closingSession());
+    return (
+      <ConversationRoom
+        sessionId="s1"
+        session={session}
+        onSessionChange={(next) => {
+          onChange(next);
+          setSession(next);
+        }}
+        onReload={() => undefined}
+      />
+    );
+  }
+
+  it('hien loi cuoi, giu phong lai; bam "Xem ket qua" moi bao phien EVALUATING', async () => {
+    answerTurn.mockResolvedValue({ ...finishTurn, closingReply: reply });
+    const onChange = vi.fn();
+    render(<Spy onChange={onChange} />);
+    fireEvent.change(screen.getByTestId('answer-input'), { target: { value: 'Team dùng CI gì ạ?' } });
+    fireEvent.click(screen.getByTestId('send-button'));
+
+    await waitFor(() => expect(screen.getByTestId('interviewer-farewell').textContent).toContain(reply.vi));
+    expect(screen.getByTestId('candidate-message').textContent).toContain('Team dùng CI gì ạ?');
+    expect(screen.queryByTestId('answer-input')).toBeNull();
+    expect(screen.getByTestId('conversation-progress').textContent).toBe('Kết thúc buổi phỏng vấn');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('farewell-continue'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0]).toMatchObject({ status: 'EVALUATING', version: 4 });
+    expect(onChange.mock.calls[0][0].questions[0]).toMatchObject({ candidateAnswer: 'Team dùng CI gì ạ?', interviewerReply: reply });
+  });
+
+  it('tat loa: tu chuyen sang cham diem sau thoi gian doc uoc tinh', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      answerTurn.mockResolvedValue({ ...finishTurn, closingReply: reply });
+      const onChange = vi.fn();
+      render(<Spy onChange={onChange} />);
+      fireEvent.click(screen.getByTestId('skip-button'));
+      await waitFor(() => expect(screen.getByTestId('interviewer-farewell')).toBeTruthy());
+      // Cho effect hen gio chay xong roi moi tua dong ho.
+      await act(async () => undefined);
+      expect(onChange).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(20_500);
+      });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0][0]).toMatchObject({ status: 'EVALUATING' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('trang ket qua hien loi tra loi cua nguoi phong van duoi cau hoi cua ung vien', () => {
+    render(
+      <FeedbackList
+        language="vi"
+        questions={[{ ...closingQ, candidateAnswer: 'Team dùng CI gì ạ?', answeredAt: new Date().toISOString(), interviewerReply: reply }]}
+      />
+    );
+    expect(screen.getByTestId('feedback-closing-reply').textContent).toContain(reply.vi);
   });
 });

@@ -10,6 +10,8 @@
  * speak  : questionId phải là conversation.currentQuestionId → văn bản = interviewerLead + content theo ngôn ngữ
  *          (giống chữ hiện trên màn hình) → TTS (cache) → renderer.speak. Trình duyệt KHÔNG gửi văn bản tuỳ ý.
  *          CLARIFY-1: part = CLARIFICATION → văn bản = lời làm rõ mới nhất của câu đang hỏi (cũng lấy từ DB).
+ *          CLOSE-1: part = FAREWELL → văn bản = lời cuối (interviewerReply) của câu kết VỪA trả lời; phiên lúc này đã sang
+ *          EVALUATING nên không đòi IN_PROGRESS, chỉ đòi câu kết của chính phiên, trả lời trong FAREWELL_WINDOW_MS.
  * nod    : (C5b) gật đầu một lần khi ứng viên ngừng một ý; cách nhau ≥ NOD_MIN_INTERVAL_MS; lỗi → nodded=false,
  *          không bật cầu dao (cử chỉ phụ, không làm client chuyển chế độ dự phòng).
  * Máy dựng hình lỗi → 503 AVATAR_UNAVAILABLE + recordFailure: client chuyển sang ảnh tĩnh + giọng trình duyệt.
@@ -30,6 +32,9 @@ export const AVATAR_OPERATION = 'avatar';
 // Trinh duyet can ICE server de tao offer; TURN tren cung VM chua thong (nhat ky C2) nen chi dua STUN.
 export const AVATAR_ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 const OPEN_STATUSES = new Set(['PENDING', 'GENERATING', 'IN_PROGRESS']);
+// CLOSE-1: loi chao ket doc ngay sau luot cuoi; phien luc do dang cham (hoac cham xong / cham loi rat nhanh).
+const FAREWELL_STATUSES = new Set(['EVALUATING', 'COMPLETED', 'FAILED']);
+const FAREWELL_WINDOW_MS = 5 * 60 * 1000;
 const HEALTH_TTL_MS = 15_000;
 const TTS_CACHE_MAX = 64;
 const SDP_MAX_LENGTH = 20_000;
@@ -104,10 +109,12 @@ export class AvatarService {
     questionId: string;
     language?: SpeechLanguage;
     // CLARIFY-1: CLARIFICATION = doc loi lam ro moi nhat cua cau dang hoi (ung vien vua hoi lai).
-    part?: 'QUESTION' | 'CLARIFICATION';
+    // CLOSE-1: FAREWELL = doc loi cuoi cua cau ket vua tra loi (phien da sang cham diem).
+    part?: 'QUESTION' | 'CLARIFICATION' | 'FAREWELL';
   }): Promise<{ durationMs: number }> {
     const connection = this.connections.get(input.sessionId);
     if (!connection) throw notOpen();
+    if (input.part === 'FAREWELL') return this.speakFarewell(input.sessionId, input.questionId, input.language, connection.rendererSessionId);
     const session = await InterviewSessionModel.findById(input.sessionId)
       .select('status setupData.language conversation.currentQuestionId')
       .lean();
@@ -135,6 +142,39 @@ export class AvatarService {
     logger.info('avatar.spoke', {
       resourceType: 'interview',
       resourceId: input.sessionId,
+      provider: speech.provider,
+      textLength: text.length,
+      textHash: hashText(text),
+      audioMs: speech.durationMs,
+      durationMs: Date.now() - startedAt,
+    });
+    return { durationMs: speech.durationMs };
+  }
+
+  // CLOSE-1: loi chao ket. Khong doi IN_PROGRESS (luot cau ket da chuyen phien sang EVALUATING), nhung chi doc dung loi
+  // da luu o cau ket cua phien nay, vua tra loi xong (FAREWELL_WINDOW_MS) -> trinh duyet van khong gui van ban tuy y.
+  private async speakFarewell(
+    sessionId: string,
+    questionId: string,
+    requested: SpeechLanguage | undefined,
+    rendererSessionId: string
+  ): Promise<{ durationMs: number }> {
+    const session = await InterviewSessionModel.findById(sessionId).select('status setupData.language').lean();
+    if (!session || !FAREWELL_STATUSES.has(String(session.status))) throw notCurrent();
+    const question = await InterviewQuestionModel.findOne({ _id: questionId, sessionId, kind: 'CLOSING' })
+      .select('interviewerReply answeredAt')
+      .lean();
+    const answeredAt = question?.answeredAt ? new Date(question.answeredAt).getTime() : 0;
+    if (!question?.interviewerReply || Date.now() - answeredAt > FAREWELL_WINDOW_MS) throw notCurrent();
+    const language: SpeechLanguage = requested ?? (session.setupData?.language === 'EN' ? 'EN' : 'VI');
+    const text = spokenText(null, question.interviewerReply[language === 'EN' ? 'en' : 'vi'], getEnv().AVATAR_MAX_SPEAK_CHARS);
+    if (!text) throw notCurrent();
+    const startedAt = Date.now();
+    const speech = await this.synthesize(text, language, sessionId);
+    await this.guard('speak', sessionId, () => this.renderer.speak(rendererSessionId, { buffer: speech.audio, mimeType: 'audio/wav' }));
+    logger.info('avatar.spoke', {
+      resourceType: 'interview',
+      resourceId: sessionId,
       provider: speech.provider,
       textLength: text.length,
       textHash: hashText(text),

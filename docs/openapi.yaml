@@ -655,11 +655,16 @@ paths:
         - FOLLOW_UP: câu hỏi nối tiếp (F-06: câu kỹ thuật thiếu ý ưu tiên AI probe, tối đa 2 lần/phiên, rồi câu soạn sẵn nhắm ý còn thiếu; trả lời tốt thì câu soạn sẵn đào sâu);
         - NEXT: chủ đề chính kế tiếp (câu kho được chọn theo các câu trả lời trước, độ khó tự điều chỉnh);
         - CLOSING: câu kết "Bạn có câu hỏi gì cho chúng tôi không?" (không chấm điểm);
-        - FINISH: phiên chuyển sang EVALUATING, AI chấm toàn bộ một lần;
+        - FINISH: phiên chuyển sang EVALUATING, AI chấm toàn bộ một lần. CLOSE-1: lượt trả lời câu kết có `closingReply`
+          (ứng viên có hỏi → người phỏng vấn trả lời chỉ dựa trên JD, lỗi / bị hậu kiểm chặn → câu mẫu "chưa có thông tin";
+          sau đó là câu chào kết), cũng lưu ở `interviewerReply` của câu kết;
         - CLARIFY (CLARIFY-1): tin nhắn là ứng viên HỎI LẠI về câu hỏi (bấm nút → `intent: CLARIFY`, hoặc server tự nhận
           ra). Người phỏng vấn làm rõ nhưng không đưa đáp án / gợi ý / xác nhận đúng sai; câu hiện tại GIỮ NGUYÊN (không
           tính là trả lời), `nextQuestion` là chính câu đó kèm `clarifications`, `clarification` là lần vừa hỏi. Tối đa 2
           lần mỗi câu, 6 lần mỗi phiên (hết lượt → câu mẫu `LIMIT`); quá 4 lần ở một câu mà bấm nút → 429 `CLARIFICATION_LIMIT`.
+          REDIRECT-1: cũng trả CLARIFY khi câu trả lời LẠC ĐỀ (lọc 0 token + AI xác nhận): người phỏng vấn nhắc lại câu
+          hỏi, `clarification.outcome` = REDIRECTED, câu trả lời chưa được lưu. Mỗi câu 1 lần, mỗi phiên 3 lần; gửi với
+          `intent: ANSWER` (nút "Giữ nguyên câu trả lời này") thì không xét.
         Gửi lại cùng Idempotency-Key trả về kết quả cũ (replayed = true).
       tags:
         - Interview
@@ -726,13 +731,23 @@ paths:
                       clarification:
                         type: object
                         nullable: true
-                        description: (CLARIFY-1) Chỉ có khi action = CLARIFY.
+                        description: (CLARIFY-1) Chỉ có khi action = CLARIFY (hỏi lại, hoặc REDIRECT-1 kéo lại khi trả lời lạc đề).
                         properties:
                           ask: { type: string }
                           reply: { type: object, properties: { en: { type: string }, vi: { type: string } } }
-                          outcome: { type: string, enum: [CLARIFIED, DECLINED, LIMIT] }
+                          outcome:
+                            type: string
+                            enum: [CLARIFIED, DECLINED, LIMIT, REDIRECTED]
+                            description: (REDIRECT-1) REDIRECTED = câu trả lời lạc đề, người phỏng vấn kéo lại về câu hỏi; ask = câu trả lời đó (không tính lượt hỏi lại).
                           trigger: { type: string, enum: [AUTO, EXPLICIT] }
                           at: { type: string, format: date-time }
+                      closingReply:
+                        type: object
+                        nullable: true
+                        description: (CLOSE-1) Chỉ có ở lượt câu kết (action FINISH) - lời cuối của người phỏng vấn (trả lời câu hỏi của ứng viên nếu có + chào kết).
+                        properties:
+                          en: { type: string }
+                          vi: { type: string }
                       replayed:
                         type: boolean
                       status:
@@ -885,7 +900,7 @@ paths:
               properties:
                 questionId: { type: string, description: Phải là conversation.currentQuestionId }
                 language: { type: string, enum: [VI, EN], description: Mặc định theo setupData.language }
-                part: { type: string, enum: [QUESTION, CLARIFICATION], description: (CLARIFY-1) CLARIFICATION = đọc lời làm rõ mới nhất của câu đang hỏi }
+                part: { type: string, enum: [QUESTION, CLARIFICATION, FAREWELL], description: (CLARIFY-1) CLARIFICATION = đọc lời làm rõ mới nhất của câu đang hỏi; (CLOSE-1) FAREWELL = đọc lời cuối của câu kết vừa trả lời (phiên đã EVALUATING, trong 5 phút) }
       responses:
         "200":
           description: Đã gửi giọng cho người phỏng vấn

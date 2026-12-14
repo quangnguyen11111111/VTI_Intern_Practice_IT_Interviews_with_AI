@@ -84,6 +84,7 @@ export const flow: FeatureFlowSpec = {
             'open: phiên phải là hội thoại (ADAPTIVE) chưa kết thúc; đóng kết nối cũ của phiên / người dùng trước khi mở mới để máy GPU không giữ phiên "ma".',
             'speak: `questionId` phải là `conversation.currentQuestionId`; văn bản = lời dẫn + câu hỏi theo ngôn ngữ (giống chữ trên màn hình), giọng được cache theo văn bản.',
             'speak với `part: CLARIFICATION` (CLARIFY-1): đọc lời làm rõ mới nhất của câu đang hỏi, cũng lấy từ DB; câu chưa có lần hỏi lại → 409.',
+            'speak với `part: FAREWELL` (CLOSE-1): đọc lời cuối đã lưu ở câu kết vừa trả lời; phiên lúc này đã EVALUATING nên không đòi IN_PROGRESS, chỉ đòi câu kết của chính phiên, trả lời trong 5 phút.',
             'Máy GPU không gọi được → 503 `AVATAR_UNAVAILABLE` + ghi lỗi cho cầu dao `avatar`; máy GPU mất phiên → 409 `AVATAR_SESSION_NOT_OPEN`; client nhận lỗi thì chuyển dự phòng (ảnh tĩnh + giọng trình duyệt).',
             'nod: cách nhau ≥ 3 giây (`NOD_MIN_INTERVAL_MS`); lỗi máy GPU (kể cả bản cũ chưa có /nod) trả `nodded: false`, không bật cầu dao và không 503, vì cái gật chỉ là phụ.',
             'Log chỉ ghi độ dài + hash văn bản, thời lượng audio; không ghi câu hỏi hay SDP.'

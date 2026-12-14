@@ -606,6 +606,7 @@ export class MongoInterviewRepository
       askedAt: doc.askedAt ?? null,
       answeredAt: doc.answeredAt ?? null,
       clarifications: toClarificationViews(doc.clarifications),
+      interviewerReply: doc.interviewerReply ? { en: doc.interviewerReply.en, vi: doc.interviewerReply.vi } : null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     };

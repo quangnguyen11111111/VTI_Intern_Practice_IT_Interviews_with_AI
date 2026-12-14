@@ -68,7 +68,8 @@ export interface ClarifyDeps {
   aiAvailability: AiAvailabilityService;
 }
 
-const quote = (text: string) => {
+// REDIRECT-1: dung chung cho cau mau keo lai (off-topic-redirect.ts).
+export const quoteQuestion = (text: string) => {
   // Bo dau cham cuoi de khong thanh `.".` trong cau mau.
   const t = text.replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
   return t.length > QUOTE_MAX ? `${t.slice(0, QUOTE_MAX - 1).trimEnd()}…` : t;
@@ -90,8 +91,8 @@ export function clarificationTemplate(outcome: ClarificationOutcome, content: { 
     case 'CLARIFIED':
     default:
       return {
-        vi: `Mình nhắc lại câu hỏi nhé: "${quote(content.vi)}". Bạn cứ trả lời theo cách hiểu của mình; chỗ nào chưa rõ thì nêu giả định bạn đặt ra rồi trả lời tiếp.`,
-        en: `Let me repeat the question: "${quote(content.en)}". Answer it the way you understand it; if something is unclear, state your assumption and continue.`,
+        vi: `Mình nhắc lại câu hỏi nhé: "${quoteQuestion(content.vi)}". Bạn cứ trả lời theo cách hiểu của mình; chỗ nào chưa rõ thì nêu giả định bạn đặt ra rồi trả lời tiếp.`,
+        en: `Let me repeat the question: "${quoteQuestion(content.en)}". Answer it the way you understand it; if something is unclear, state your assumption and continue.`,
       };
   }
 }
@@ -148,7 +149,8 @@ export async function respondToClarification(deps: ClarifyDeps, request: Clarify
   if (cls.kind === 'ANSWER') return { handled: false, usage: null };
 
   const { question } = request;
-  const history = question.clarifications ?? [];
+  // REDIRECT-1: lan keo lai (cau tra loi lac de) khong phai lan hoi lai: khong tinh luot, khong gui AI lam bo canh.
+  const history = (question.clarifications ?? []).filter((c) => c.outcome !== 'REDIRECTED');
   if (history.length >= CLARIFICATION_HARD_CAP) {
     if (cls.trigger === 'AUTO') return { handled: false, usage: null };
     throw new AppError('Bạn đã hỏi lại câu này nhiều lần, hãy trả lời theo cách hiểu của mình', 429, 'CLARIFICATION_LIMIT');

@@ -107,6 +107,30 @@ export const flow: FeatureFlowSpec = {
                       ],
                       { does: 'Người dùng hỏi lại khi câu hỏi chưa rõ: người phỏng vấn làm rõ nhưng không đưa đáp án; lượt không bị tính là đã trả lời.' }
                     ),
+                    group(
+                      '0b. Kéo ứng viên về câu hỏi khi trả lời lạc đề',
+                      [
+                        service('Lọc và quyết định kéo lại', 'services/conversation/off-topic-redirect.ts', {
+                          symbols: ['offTopicCandidate', 'checkOffTopic', 'redirectLine'],
+                          does: 'Câu trả lời dài mà không trúng ý chính nào thì nhờ AI xác nhận lạc đề; lạc đề thật thì người phỏng vấn nhắc lại câu hỏi, câu hỏi giữ nguyên.',
+                          how: [
+                            'Lọc 0 token: câu chính / câu nối tiếp (bỏ câu mở đầu và câu kết), ≥ 25 từ, không phải "không biết", không trúng ý chính nào, không nói sai ý nào (nói sai vẫn là đúng chủ đề).',
+                            'Không xét khi ứng viên bấm "Giữ nguyên câu trả lời này" (`intent` ANSWER) hoặc câu đã bị kéo lại; mỗi câu 1 lần, mỗi phiên 3 lần.',
+                            'Chỉ AI trả OFF_TOPIC mới kéo lại; ON_TOPIC / PARTIAL / AI lỗi / quá 12 giây → lượt đi tiếp như thường (không chắc thì không kéo lại).',
+                            'Lời kéo lại là câu mẫu trích lại câu hỏi (0 token, không thể lộ đáp án); lưu vào `clarifications` với outcome REDIRECTED, ghi bằng cùng transaction của lượt hỏi lại, không tính lượt hỏi lại.'
+                          ],
+                          note: 'AI lỗi ghi log `ai.redirect_check_failed` (mã lý do, thời gian chờ). Lần trả lời sau khi bị kéo lại mới được lưu và chấm.',
+                          children: [
+                            ai('AI xác nhận lạc đề', 'services/ai/interview-relevance-prompt.ts', {
+                              symbols: ['judgeRelevanceSafely', 'INTERVIEW_RELEVANCE_PROMPT_VERSION'],
+                              does: 'AI chỉ trả một nhãn: ON_TOPIC / PARTIAL / OFF_TOPIC; sai, nông, thiếu ý nhưng đúng chủ đề vẫn là ON_TOPIC.',
+                              note: 'Circuit `AI_RELEVANCE`, không suy nghĩ (như câu nối tiếp), chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_RELEVANCE_PROMPT_VERSION` (hiện `IRELEVANCE-v1`).'
+                            })
+                          ]
+                        })
+                      ],
+                      { does: 'Ứng viên trả lời sang chuyện khác: người phỏng vấn kéo lại một lần như phỏng vấn thật, thay vì lặng lẽ chuyển câu.' }
+                    ),
                     service('1. Chấm độ phủ ý chính (0 token)', 'services/conversation/AnswerAssessor.ts', {
                       symbols: ['assessAnswer'],
                       does: 'Ước lượng nhanh câu trả lời đã nói tới bao nhiêu % "ý chính mong đợi" của câu hỏi, để quyết định có cần hỏi thêm không. Không phải điểm chính thức.',
@@ -240,6 +264,24 @@ export const flow: FeatureFlowSpec = {
                     group(
                       'FINISH: kết thúc',
                       [
+                        service('Trả lời câu hỏi của ứng viên và chào kết', 'services/conversation/closing-responder.ts', {
+                          symbols: ['respondToClosing', 'hasNoQuestion', 'ungroundedReply', 'FAREWELL'],
+                          does: 'Ứng viên có hỏi thì người phỏng vấn trả lời dựa trên JD rồi chào kết; không hỏi gì thì chỉ chào kết.',
+                          how: [
+                            'Bấm "Không có câu hỏi" hoặc tin nhắn ngắn kiểu "không ạ", "dạ hết rồi, cảm ơn anh" → chỉ chào kết (0 token).',
+                            'Còn lại → AI trả lời CHỈ từ thông tin JD (chức danh, cấp độ, kỹ năng bắt buộc, trách nhiệm, phúc lợi, địa điểm, hình thức); JD không nói thì AI nói thẳng là chưa có thông tin và gợi ý hỏi nhà tuyển dụng.',
+                            'Hậu kiểm 0 token: lời AI có con số không có trong JD / câu hỏi (lương, quy mô đội bịa ra) hoặc nói về điểm số / đậu trượt → bỏ, dùng câu mẫu "chưa có thông tin". AI lỗi / quá 12 giây cũng vậy.',
+                            'Lời cuối = [trả lời] + câu chào kết mẫu, lưu vào `interviewerReply` của câu kết (cùng transaction của lượt cuối) và trả `closingReply` cho client.'
+                          ],
+                          note: 'Phòng phỏng vấn hiện và đọc lời cuối (người phỏng vấn ảo đọc qua `part: FAREWELL`) rồi mới sang màn hình chờ chấm. Lỗi / bị chặn ghi log `ai.closing_reply_failed` (chỉ mã lý do).',
+                          children: [
+                            ai('AI trả lời câu hỏi cuối buổi', 'services/ai/interview-closing-prompt.ts', {
+                              symbols: ['answerClosingSafely', 'compactFacts', 'INTERVIEW_CLOSING_PROMPT_VERSION'],
+                              does: 'AI xác định có câu hỏi thật không và trả lời ngắn ≤ 80 từ mỗi ngôn ngữ, chỉ từ thông tin JD; cấm bịa thông tin công ty và nhận xét kết quả.',
+                              note: 'Circuit `AI_CLOSING`, không suy nghĩ, chờ tối đa 12 giây. Sửa prompt thì tăng `INTERVIEW_CLOSING_PROMPT_VERSION` (hiện `ICLOSING-v1`).'
+                            })
+                          ]
+                        }),
                         service('Đưa lệnh chấm điểm vào Outbox', 'services/interview/InterviewWorkflowService.ts', {
                           symbols: ['enqueueEvaluation'],
                           does: 'Ở lượt cuối: tạo bản nộp gồm các câu chính + câu nối tiếp đã trả lời, tạo thao tác SUBMIT_ANSWERS và sự kiện Outbox để worker chấm điểm.',
@@ -250,7 +292,7 @@ export const flow: FeatureFlowSpec = {
                           note: 'Câu kết (CLOSING) không được chấm. Phần chấm điểm xem ở chức năng "Chấm điểm & xem kết quả".'
                         })
                       ],
-                      { does: 'Trả lời xong câu kết: khoá phiên lại và gửi đi chấm điểm.' }
+                      { does: 'Trả lời xong câu kết: người phỏng vấn trả lời câu hỏi của ứng viên (nếu có) và chào kết, rồi khoá phiên lại và gửi đi chấm điểm.' }
                     ),
                     service('Bản tóm tắt an toàn trả client', 'services/conversation/conversation-summary.ts', {
                       symbols: ['summarizeConversation'],

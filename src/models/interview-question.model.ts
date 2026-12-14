@@ -20,7 +20,9 @@ export const INTERVIEW_QUESTION_KINDS: InterviewQuestionKind[] = ['MAIN', 'FOLLO
 // CLARIFY-1 (14/12/2026): mot lan ung vien hoi lai ve cau hoi. outcome: CLARIFIED = da lam ro, DECLINED = xin dap an /
 //   goi y nen tu choi, LIMIT = het luot hoi lai. source: AI hoac TEMPLATE (cau mau 0 token). trigger: AUTO = server tu
 //   nhan ra tu noi dung, EXPLICIT = ung vien bam nut "Hoi lai".
-export const CLARIFICATION_OUTCOMES = ['CLARIFIED', 'DECLINED', 'LIMIT'] as const;
+// REDIRECT-1 (14/12/2026): REDIRECTED = cau tra loi lac de, nguoi phong van keo lai ve cau hoi (ask = cau tra loi
+//   lac de, toi da 5000 ky tu nhu cau tra loi; khong tinh vao luot hoi lai).
+export const CLARIFICATION_OUTCOMES = ['CLARIFIED', 'DECLINED', 'LIMIT', 'REDIRECTED'] as const;
 export type ClarificationOutcome = (typeof CLARIFICATION_OUTCOMES)[number];
 export interface IInterviewQuestionClarification {
   ask: string;
@@ -96,6 +98,8 @@ export interface IInterviewQuestionDocument extends Document {
   answerInputMode?: 'TEXT' | 'VOICE' | 'MIXED' | null;
   // CLARIFY-1: cac lan ung vien hoi lai ve cau nay truoc khi tra loi (khong tinh la tra loi, khong cham diem).
   clarifications?: IInterviewQuestionClarification[];
+  // CLOSE-1: chi o cau ket: loi cuoi cua nguoi phong van (tra loi cau hoi cua ung vien neu co + chao ket).
+  interviewerReply?: { en: string; vi: string; source: 'AI' | 'TEMPLATE' } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -222,12 +226,24 @@ const InterviewQuestionSchema: Schema = new Schema(
     answeredAt: { type: Date, default: null },
     // P4-21: cau tra loi duoc go, noi, hay ca hai (null = chua tra loi / bo qua / phien cu).
     answerInputMode: { type: String, enum: ['TEXT', 'VOICE', 'MIXED', null], default: null },
+    // CLOSE-1: loi cuoi cua nguoi phong van o cau ket (xem IInterviewQuestion.interviewerReply).
+    interviewerReply: {
+      type: new Schema(
+        {
+          en: { type: String, required: true, trim: true, maxlength: 1500 },
+          vi: { type: String, required: true, trim: true, maxlength: 1500 },
+          source: { type: String, enum: ['AI', 'TEMPLATE'], required: true },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
     // CLARIFY-1: lan hoi lai + loi lam ro cua nguoi phong van (xem IInterviewQuestionClarification).
     clarifications: {
       type: [
         new Schema(
           {
-            ask: { type: String, required: true, trim: true, maxlength: 1000 },
+            ask: { type: String, required: true, trim: true, maxlength: 5000 },
             reply: {
               en: { type: String, required: true, trim: true, maxlength: 800 },
               vi: { type: String, required: true, trim: true, maxlength: 800 },

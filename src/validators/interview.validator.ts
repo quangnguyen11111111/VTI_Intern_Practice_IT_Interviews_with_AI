@@ -193,7 +193,7 @@ export const avatarSpeakSchema = z.object({
     .object({
       questionId: objectIdSchema,
       language: z.enum(['VI', 'EN']).optional(),
-      part: z.enum(['QUESTION', 'CLARIFICATION']).optional(),
+      part: z.enum(['QUESTION', 'CLARIFICATION', 'FAREWELL']).optional(),
     })
     .strict(),
   params: idParamsSchema,

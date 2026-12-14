@@ -29,6 +29,8 @@ export interface Question {
   answeredAt?: string | null;
   // CLARIFY-1: cac lan ung vien hoi lai ve cau nay + loi lam ro cua nguoi phong van.
   clarifications?: ClarificationView[];
+  // CLOSE-1: chi o cau ket da tra loi: loi cuoi cua nguoi phong van (tra loi cau hoi cua ung vien + chao ket).
+  interviewerReply?: LocalizedContent | null;
   // Phase 4: chi co khi phien da cham xong: y chinh da neu / con thieu (server tinh 0 token).
   // F-01 (30/11/2026): misconception = cac y co dau hieu noi sai (tap con cua missing).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;

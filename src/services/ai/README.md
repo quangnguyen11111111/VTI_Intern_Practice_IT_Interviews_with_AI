@@ -23,6 +23,8 @@
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
 | [`interview-personalize-prompt.ts`](interview-personalize-prompt.ts) | Prompt cá nhân hoá câu hỏi theo JD+CV. |
 | [`interview-clarify-prompt.ts`](interview-clarify-prompt.ts) | Prompt trả lời khi ứng viên hỏi lại về câu hỏi (CLARIFY-1): phân loại tin nhắn + lời làm rõ ngắn, không đưa đáp án (`ICLARIFY-v1`). |
+| [`interview-closing-prompt.ts`](interview-closing-prompt.ts) | Prompt trả lời câu hỏi ứng viên đặt ở câu kết (CLOSE-1): chỉ dùng thông tin JD, không bịa thông tin công ty, không nhận xét kết quả; `INTERVIEW_CLOSING_PROMPT_VERSION`. |
+| [`interview-relevance-prompt.ts`](interview-relevance-prompt.ts) | Prompt hỏi AI câu trả lời có đúng chủ đề câu hỏi không (REDIRECT-1): chỉ trả ON_TOPIC / PARTIAL / OFF_TOPIC, không viết lời nào cho ứng viên; `INTERVIEW_RELEVANCE_PROMPT_VERSION`. |
 | [`interview-probe-prompt.ts`](interview-probe-prompt.ts) | Prompt sinh MỘT câu hỏi nối tiếp ngắn (AI probe, tối đa MAX_AI_PROBES/phiên). |
 | [`job-security.ts`](job-security.ts) | Chuẩn hoá/validate payload job (operationJobData, interviewJobData, resolveGenerationSetup). |
 | [`output-validation.ts`](output-validation.ts) | Schema zod kiểm tra dữ liệu AI trả về (câu hỏi, chấm điểm) có đúng định dạng không trước khi dùng. |

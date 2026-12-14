@@ -156,6 +156,13 @@ export const FeedbackList: React.FC<Props> = ({ questions, language }) => {
           <p className="text-fg-soft whitespace-pre-wrap">
             {q.candidateAnswer || (language === 'vi' ? 'Bạn không đặt câu hỏi nào.' : 'You did not ask any question.')}
           </p>
+          {/* CLOSE-1: loi tra loi + chao ket cua nguoi phong van */}
+          {q.interviewerReply?.[language] && (
+            <p data-testid="feedback-closing-reply" className="text-sm text-fg-muted border-l-2 border-primary-400/40 pl-3 whitespace-pre-wrap">
+              <span className="font-semibold text-fg">{language === 'vi' ? 'Người phỏng vấn: ' : 'Interviewer: '}</span>
+              {q.interviewerReply[language]}
+            </p>
+          )}
         </div>
       ))}
     </div>

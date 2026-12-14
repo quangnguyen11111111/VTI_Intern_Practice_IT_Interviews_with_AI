@@ -14,6 +14,12 @@
  * CLARIFY-1 (14/12/2026): giữa bước 2 và 3, clarification-responder.respondToClarification xem tin nhắn có phải ứng viên
  *   HỎI LẠI về câu hỏi không. Có → clarify(): ghi lời làm rõ vào câu hiện tại (KHÔNG tính là trả lời, không chấm, không
  *   đổi kế hoạch), version + 1, trả action CLARIFY với chính câu đang hỏi. Không → đi tiếp bước 3 như cũ.
+ * REDIRECT-1 (14/12/2026): ngay sau đó, off-topic-redirect.checkOffTopic xem câu trả lời có LẠC ĐỀ không (lọc 0 token,
+ *   AI xác nhận). Lạc đề → người phỏng vấn nhắc lại câu hỏi (câu mẫu), lưu như một lần "làm rõ" outcome REDIRECTED
+ *   (không tính lượt hỏi lại), trả action CLARIFY; mỗi câu tối đa 1 lần, mỗi phiên tối đa 3 lần.
+ * CLOSE-1 (14/12/2026): lượt câu kết (luôn FINISH) → closing-responder.respondToClosing: ứng viên có hỏi thì người
+ *   phỏng vấn trả lời dựa trên JD (AI + hậu kiểm, lỗi → câu mẫu), rồi chào kết; lưu interviewerReply vào câu kết và trả
+ *   `closingReply` để phòng phỏng vấn hiện / đọc lời chào trước khi sang màn hình chấm điểm.
  * → Đọc tiếp: AnswerAssessor.ts, TurnDecider.ts, selection/AdaptivePlanner.ts. Mục 3.8 trong tài liệu.
  */
 import mongoose from 'mongoose';
@@ -49,6 +55,15 @@ import { AnswerQuality, fallbackFollowUp, followUpLead, Line, transitionLead } f
 import { questionFromDraft, toQuestionDoc } from './conversation-builder';
 import { summarizeConversation } from './conversation-summary';
 import { respondToClarification } from './clarification-responder';
+import { checkOffTopic } from './off-topic-redirect';
+import { INTERVIEW_RELEVANCE_PROMPT_VERSION } from '../ai/interview-relevance-prompt';
+import { ClosingFacts, INTERVIEW_CLOSING_PROMPT_VERSION } from '../ai/interview-closing-prompt';
+import { ClosingResult, respondToClosing } from './closing-responder';
+import FitAssessment from '../../models/fit-assessment.model';
+import JobRequirementProfile from '../../models/job-requirement-profile.model';
+import Role from '../../models/role.model';
+import Level from '../../models/level.model';
+import Technology from '../../models/technology.model';
 import { logger } from '../../infrastructure/logging/logger';
 import { classifyProviderError } from '../ai/provider-errors';
 import { ClarificationIntent } from './clarification-detector';
@@ -90,6 +105,8 @@ export interface TurnResponse {
   nextQuestion: InterviewQuestionEntity | null;
   // CLARIFY-1: chi co khi action = CLARIFY (nextQuestion khi do la chinh cau dang hoi).
   clarification?: ClarificationView | null;
+  // CLOSE-1: chi co o luot cau ket (action FINISH): loi cuoi cua nguoi phong van (tra loi cau hoi + chao ket).
+  closingReply?: { en: string; vi: string } | null;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -102,8 +119,9 @@ function parentTextOf(questions: any[], followUp: any): Array<string | undefined
 }
 
 // PROBE-1: ma ly do AI probe that bai (chi ma co dinh, khong lay message cua provider).
+// REDIRECT-1: dung chung cho kiem tra lac de (AI_RELEVANCE_TIMEOUT).
 export function probeFailureReason(error: unknown): string {
-  if (error instanceof Error && error.message === 'AI_PROBE_TIMEOUT') return 'AI_TIMEOUT';
+  if (error instanceof Error && /^AI_[A-Z_]+_TIMEOUT$/.test(error.message)) return 'AI_TIMEOUT';
   return classifyProviderError(error).safeCode;
 }
 
@@ -279,6 +297,95 @@ export class ConversationService {
       }
       // AI xac nhan day la cau tra loi: token da dung van cong vao phien.
       extraUsage = clarified.usage;
+
+      // REDIRECT-1: cau tra loi lac de -> keo lai ve cau hoi (cau hien tai giu nguyen, khong luu lam cau tra loi).
+      const keyPoints = (current.expectedKeyPoints ?? []).map((kp: any) => ({
+        label: kp.label,
+        weight: kp.weight,
+        aliases: kp.aliases ?? [],
+        misconceptions: kp.misconceptions ?? [],
+      }));
+      const quick = assessAnswer({
+        answer: answerText,
+        expectedKeyPoints: keyPoints,
+        questionText: [current.content?.en, current.content?.vi, ...(current.kind === 'FOLLOW_UP' ? parentTextOf(questions, current) : [])],
+        phase: current.phase ?? null,
+        questionType: current.type ?? null,
+      });
+      const parent = current.kind === 'FOLLOW_UP' ? questions.find((q) => String(q._id) === String(current.parentQuestionId)) : null;
+      const redirectStartedAt = Date.now();
+      const redirect = await checkOffTopic(
+        { aiProvider: this.aiProvider, aiAvailability: this.aiAvailability },
+        {
+          answer: answerText,
+          intent: input.intent ?? 'AUTO',
+          inputMode: input.inputMode ?? 'TEXT',
+          question: {
+            kind: current.kind ?? 'MAIN',
+            phase: current.phase ?? null,
+            content: current.content,
+            mainContent: parent?.content ?? null,
+            hasKeyPoints: keyPoints.length > 0,
+            clarifications: current.clarifications ?? [],
+          },
+          assessment: quick,
+          keyPointCount: keyPoints.length,
+          sessionRedirectsUsed: questions.reduce(
+            (n, q) => n + (q.clarifications ?? []).filter((c: any) => c.outcome === 'REDIRECTED').length,
+            0
+          ),
+          language: session.setupData?.language === 'EN' ? 'EN' : 'VI',
+          now: new Date(),
+        }
+      );
+      extraUsage = sumUsage(extraUsage, redirect.usage);
+      if (!redirect.redirect && redirect.failure !== undefined) {
+        logger.warn('ai.redirect_check_failed', {
+          reasonCode: probeFailureReason(redirect.failure),
+          durationMs: redirect.durationMs ?? Date.now() - redirectStartedAt,
+          resourceType: 'interview',
+          resourceId: String(session._id),
+          promptVersion: INTERVIEW_RELEVANCE_PROMPT_VERSION,
+        });
+      }
+      if (redirect.redirect) {
+        return this.clarify({
+          session,
+          conversation,
+          current,
+          actorId,
+          keyHash,
+          fingerprint,
+          expectedVersion,
+          entry: redirect.entry,
+          countsTowardLimit: false,
+          usage: extraUsage,
+        });
+      }
+    }
+
+    // CLOSE-1: câu kết → trả lời câu hỏi của ứng viên (nếu có) + chào kết. Gọi AI NGOÀI transaction như probe.
+    let closing: ClosingResult | null = null;
+    if ((current.kind ?? 'MAIN') === 'CLOSING') {
+      closing = await respondToClosing(
+        { aiProvider: this.aiProvider, aiAvailability: this.aiAvailability },
+        {
+          message: answerText,
+          skipped,
+          facts: skipped ? {} : await this.closingFacts(session),
+          language: session.setupData?.language === 'EN' ? 'EN' : 'VI',
+        }
+      );
+      extraUsage = sumUsage(extraUsage, closing.usage);
+      if (closing.failure !== undefined || closing.rejected) {
+        logger.warn('ai.closing_reply_failed', {
+          reasonCode: closing.rejected ? 'UNGROUNDED_REPLY' : probeFailureReason(closing.failure),
+          durationMs: closing.durationMs ?? 0,
+          resourceType: 'interview',
+          resourceId: String(session._id),
+          promptVersion: INTERVIEW_CLOSING_PROMPT_VERSION,
+        });
+      }
     }
 
     // Bước 3: quyết định lượt tiếp theo (chấm độ phủ, chọn FOLLOW_UP/NEXT/CLOSING/FINISH, dựng câu hỏi kế tiếp).
@@ -361,6 +468,9 @@ export class ConversationService {
               answerVersion: expectedVersion + 1,
               answeredAt: now,
               localCoverage: planned.answeredCoverage,
+              ...(closing
+                ? { interviewerReply: { en: closing.reply.en.slice(0, 1500), vi: closing.reply.vi.slice(0, 1500), source: closing.source } }
+                : {}),
             },
           },
           { session: mongoSession }
@@ -436,7 +546,55 @@ export class ConversationService {
       version: expectedVersion + 1,
       conversation: summarizeConversation(planned.state),
       nextQuestion: nextDoc ? toQuestionEntity({ ...nextDoc, createdAt: now, updatedAt: now }) : null,
+      ...(closing ? { closingReply: { en: closing.reply.en, vi: closing.reply.vi } } : {}),
     };
+  }
+
+  // CLOSE-1: thong tin JD AI duoc phep dung khi tra loi cau hoi cuoi buoi. Phien JD+CV: ho so JD (qua FitAssessment) +
+  // ban chup jdSnapshot; phien thu cong: TEN vi tri / cap do / cong nghe da chon (setupData luu id). Loi doc DB -> facts
+  // co gi dung nay (AI noi khong co thong tin).
+  private async closingFacts(session: any): Promise<ClosingFacts> {
+    const setup = session.setupData ?? {};
+    const snapshot = setup.jdSnapshot ?? null;
+    const facts: ClosingFacts = {
+      jobTitle: snapshot?.jobTitle ?? setup.targetJobTitle ?? null,
+      seniority: snapshot?.seniority ?? null,
+      requiredSkills: snapshot?.mustHaveSkills?.length ? snapshot.mustHaveSkills : [],
+    };
+    try {
+      const isId = (value: unknown) => typeof value === 'string' && mongoose.isObjectIdOrHexString(value);
+      const [role, level, techs] = await Promise.all([
+        !facts.jobTitle && isId(setup.jobPosition) ? Role.findById(setup.jobPosition).select('name').lean() : null,
+        !facts.seniority && isId(setup.level) ? Level.findById(setup.level).select('name').lean() : null,
+        !facts.requiredSkills?.length && Array.isArray(setup.techStacks)
+          ? Technology.find({ _id: { $in: setup.techStacks.filter(isId) } }).select('name').lean()
+          : [],
+      ]);
+      if (role?.name) facts.jobTitle = role.name;
+      if (level?.name) facts.seniority = level.name;
+      if (techs?.length) facts.requiredSkills = techs.map((t: { name: string }) => t.name);
+    } catch {
+      // Thieu ten thi AI chi co it thong tin hon; khong chan luot cuoi.
+    }
+    if (!setup.fitAssessmentId || !mongoose.isObjectIdOrHexString(String(setup.fitAssessmentId))) return facts;
+    try {
+      const fit = await FitAssessment.findOne({ _id: setup.fitAssessmentId, userId: session.userId }).select('jobProfileId').lean();
+      if (!fit?.jobProfileId) return facts;
+      const jd = await JobRequirementProfile.findOne({ _id: fit.jobProfileId, userId: session.userId })
+        .select('domain location employmentType responsibilities benefits')
+        .lean();
+      if (!jd) return facts;
+      return {
+        ...facts,
+        domain: jd.domain ?? null,
+        location: jd.location ?? null,
+        employmentType: jd.employmentType ?? null,
+        responsibilities: jd.responsibilities ?? [],
+        benefits: jd.benefits ?? [],
+      };
+    } catch {
+      return facts;
+    }
   }
 
   // CLARIFY-1: ghi mot luot hoi lai trong transaction: OperationRecord CLARIFY_TURN (chong gui lap) -> them lan hoi lai

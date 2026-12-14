@@ -37,6 +37,7 @@ import { InterviewEvaluationResultModel } from '../../src/models/interview-evalu
 import { UserQuotaLedgerModel } from '../../src/models/user-quota-ledger.model';
 import { ProviderUsageAttemptModel } from '../../src/models/provider-usage-attempt.model';
 import { ScriptedAiProvider } from '../helpers/ScriptedAiProvider';
+import { FAREWELL, UNKNOWN_ANSWER, withFarewell } from '../../src/services/conversation/closing-responder';
 import SkillNode from '../../src/models/skill-node.model';
 import { MongoInterviewRepository } from '../../src/repositories/interview.repository';
 
@@ -258,6 +259,8 @@ describe('Phong van hoi thoai theo luot (ConversationService)', () => {
     expect(turn.action).toBe('FINISH');
     expect(turn.status).toBe('EVALUATING');
     expect(turn.nextQuestion).toBeNull();
+    // CLOSE-1: kich ban khong co AI tra loi cau ket -> cau mau "chua co thong tin" + chao ket.
+    expect(turn.closingReply).toEqual(withFarewell(UNKNOWN_ANSWER));
 
     const questions = await InterviewQuestionModel.find({ sessionId }).sort({ order: 1 }).lean();
     const graded = questions.filter((q) => q.kind !== 'CLOSING');
@@ -653,5 +656,180 @@ describe('PROBE-1: ma ly do AI probe that bai', () => {
     expect(probeFailureReason(new Error('AI_PROBE_TIMEOUT'))).toBe('AI_TIMEOUT');
     expect(probeFailureReason(new AppError('x', 503, 'AI_PROVIDER_UNAVAILABLE'))).toBe('AI_DEPENDENCY_UNAVAILABLE');
     expect(probeFailureReason(new SyntaxError('bad json'))).toBe('AI_OUTPUT_INVALID');
+  });
+});
+
+describe('REDIRECT-1 keo ung vien ve cau hoi khi tra loi lac de', () => {
+  // Cau tra loi dai, khong nhac index / btree / tradeoff: noi ve Kafka (lac de so voi cau hoi index).
+  const OFF_TOPIC =
+    'Ở dự án trước em dùng Kafka, chia topic theo mã ví để giữ thứ tự giao dịch của cùng một ví trong một partition. ' +
+    'Consumer xử lý xong mới commit offset và mỗi message có khóa riêng nên khi xử lý lại cũng không ghi trùng dữ liệu.';
+
+  it('AI xac nhan lac de -> nguoi phong van nhac lai cau hoi, cau giu nguyen, khong tinh luot hoi lai; lan 2 thi coi la cau tra loi', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices(
+      new ScriptedAiProvider([], [], [], [], [{ data: { verdict: 'OFF_TOPIC' }, audit: { promptTokenCount: 10, candidatesTokenCount: 3, totalTokenCount: 13 } }])
+    );
+    const { userId, sessionId } = await startConversation(services, ids);
+    let session = await current(sessionId);
+    // Cau mo dau khong xet lac de.
+    let turn = await services.conversation.answerTurn(sessionId, userId, 'redirect-key-0001', session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: STRONG,
+    });
+    expect(turn.action).toBe('NEXT');
+    expect(services.aiProvider.relevanceCalls).toBe(0);
+    const questionId = turn.nextQuestion!.id;
+
+    const redirected = await services.conversation.answerTurn(sessionId, userId, 'redirect-key-0002', turn.version, {
+      questionId,
+      candidateAnswer: OFF_TOPIC,
+    });
+    expect(redirected.action).toBe('CLARIFY');
+    expect(redirected.nextQuestion?.id).toBe(questionId);
+    expect(redirected.clarification).toMatchObject({ outcome: 'REDIRECTED', trigger: 'AUTO', ask: OFF_TOPIC });
+    expect(redirected.clarification?.reply.vi).toContain('Câu mình hỏi là');
+    expect(redirected.conversation).toMatchObject({ clarificationsUsed: 0 });
+    expect(services.aiProvider.relevanceCalls).toBe(1);
+    const question = await InterviewQuestionModel.findById(questionId).lean();
+    expect(question!.answeredAt).toBeNull();
+    expect(question!.clarifications).toHaveLength(1);
+    session = await current(sessionId);
+    expect(session.metadata?.totalTokens).toBe(13);
+
+    // Lan 2 cung noi dung: khong keo lai nua, khong goi AI kiem tra -> luot binh thuong.
+    turn = await services.conversation.answerTurn(sessionId, userId, 'redirect-key-0003', redirected.version, {
+      questionId,
+      candidateAnswer: OFF_TOPIC,
+    });
+    expect(turn.action).not.toBe('CLARIFY');
+    expect(services.aiProvider.relevanceCalls).toBe(1);
+    expect((await InterviewQuestionModel.findById(questionId).lean())!.candidateAnswer).toBe(OFF_TOPIC);
+  });
+
+  it('AI noi dung chu de / AI loi / ung vien bam gui nhu cau tra loi -> khong keo lai', async () => {
+    for (const [index, outcome] of [{ data: { verdict: 'PARTIAL' }, audit: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } }, new Error('provider down')].entries()) {
+      await Promise.all(models.map((model) => (model as any).deleteMany({})));
+      const ids = await seedBank({ withFollowUps: true });
+      const services = buildServices(new ScriptedAiProvider([], [], [], [], [outcome as never]));
+      const { userId, sessionId } = await startConversation(services, ids);
+      const session = await current(sessionId);
+      const first = await services.conversation.answerTurn(sessionId, userId, `redirect-b-${index}-01`, session.version, {
+        questionId: session.conversation!.currentQuestionId!,
+        candidateAnswer: STRONG,
+      });
+      const turn = await services.conversation.answerTurn(sessionId, userId, `redirect-b-${index}-02`, first.version, {
+        questionId: first.nextQuestion!.id,
+        candidateAnswer: OFF_TOPIC,
+      });
+      expect(turn.action).not.toBe('CLARIFY');
+      expect(services.aiProvider.relevanceCalls).toBe(1);
+    }
+    await Promise.all(models.map((model) => (model as any).deleteMany({})));
+    const ids = await seedBank({ withFollowUps: true });
+    const services = buildServices(new ScriptedAiProvider([], [], [], [], [{ data: { verdict: 'OFF_TOPIC' }, audit: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } }]));
+    const { userId, sessionId } = await startConversation(services, ids);
+    const session = await current(sessionId);
+    const first = await services.conversation.answerTurn(sessionId, userId, 'redirect-c-0001', session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: STRONG,
+    });
+    const turn = await services.conversation.answerTurn(sessionId, userId, 'redirect-c-0002', first.version, {
+      questionId: first.nextQuestion!.id,
+      candidateAnswer: OFF_TOPIC,
+      intent: 'ANSWER',
+    });
+    expect(turn.action).not.toBe('CLARIFY');
+    expect(services.aiProvider.relevanceCalls).toBe(0);
+  });
+});
+
+
+describe('CLOSE-1 nguoi phong van tra loi cau hoi cua ung vien o cau ket roi chao ket', () => {
+  const closingUsage = { promptTokenCount: 30, candidatesTokenCount: 40, totalTokenCount: 70 };
+
+  // Tra loi tot cho den cau ket; tra ve luot CLOSING.
+  async function toClosing(services: ReturnType<typeof buildServices>, ids: Awaited<ReturnType<typeof seedBank>>, prefix: string) {
+    const { userId, sessionId } = await startConversation(services, ids);
+    const session = await current(sessionId);
+    let turn = await services.conversation.answerTurn(sessionId, userId, `${prefix}-0000`, session.version, {
+      questionId: session.conversation!.currentQuestionId!,
+      candidateAnswer: STRONG,
+    });
+    let guard = 0;
+    while (turn.action !== 'CLOSING' && guard < 12) {
+      guard += 1;
+      turn = await services.conversation.answerTurn(sessionId, userId, `${prefix}-loop-${guard}`, turn.version, {
+        questionId: turn.nextQuestion!.id,
+        candidateAnswer: STRONG,
+      });
+    }
+    expect(turn.action).toBe('CLOSING');
+    return { userId, sessionId, turn };
+  }
+
+  it('ung vien hoi -> AI tra loi tu JD + chao ket, luu vao cau ket, cong token, khong cham cau ket', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const reply = { vi: 'Mô tả công việc chưa nói về quy trình review code, bạn nên hỏi nhà tuyển dụng nhé.', en: 'The job description does not cover code review, worth asking the recruiter.' };
+    const services = buildServices(new ScriptedAiProvider([], [], [], [], [], [{ data: { hasQuestion: true, reply }, audit: closingUsage }]));
+    const { userId, sessionId, turn } = await toClosing(services, ids, 'close-a');
+    const before = (await current(sessionId)).metadata?.totalTokens ?? 0;
+    const done = await services.conversation.answerTurn(sessionId, userId, 'close-a-final', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: 'Team đang review code như thế nào ạ?',
+    });
+    expect(done.action).toBe('FINISH');
+    expect(done.status).toBe('EVALUATING');
+    expect(done.closingReply).toEqual(withFarewell(reply));
+    expect(services.aiProvider.closingCalls).toBe(1);
+    expect(services.aiProvider.lastClosingContent).toContain('Team đang review code');
+    // Phien thu cong: AI nhan TEN vi tri / cap do (setupData luu id), khong nhan id.
+    expect(services.aiProvider.lastClosingContent).toContain('Backend Developer');
+    expect(services.aiProvider.lastClosingContent).toContain('Junior');
+    expect(services.aiProvider.lastClosingContent).not.toContain(String(ids.roleId));
+    const closing = await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean();
+    expect(closing!.interviewerReply).toMatchObject({ source: 'AI', vi: withFarewell(reply).vi });
+    expect(closing!.candidateAnswer).toBe('Team đang review code như thế nào ạ?');
+    expect((await current(sessionId)).metadata?.totalTokens).toBe(before + closingUsage.totalTokenCount);
+    // Xem lai phien: cau ket co loi cuoi cua nguoi phong van.
+    const view = await new MongoInterviewRepository().forOwner(userId).findById(sessionId);
+    expect(view?.questions?.find((q) => q.kind === 'CLOSING')?.interviewerReply).toEqual(withFarewell(reply));
+  });
+
+  it('bam "Khong co cau hoi" / tra loi "khong a" -> chi chao ket, khong goi AI', async () => {
+    for (const [index, input] of [{ skipped: true }, { candidateAnswer: 'Dạ em không có câu hỏi ạ, cảm ơn anh' }].entries()) {
+      await Promise.all(models.map((model) => (model as any).deleteMany({})));
+      const ids = await seedBank({ withFollowUps: true });
+      const services = buildServices(new ScriptedAiProvider());
+      const { userId, sessionId, turn } = await toClosing(services, ids, `close-b${index}`);
+      const done = await services.conversation.answerTurn(sessionId, userId, `close-b${index}-final`, turn.version, {
+        questionId: turn.nextQuestion!.id,
+        ...input,
+      });
+      expect(done.action).toBe('FINISH');
+      expect(done.closingReply).toEqual(FAREWELL);
+      expect(services.aiProvider.closingCalls).toBe(0);
+      expect((await InterviewQuestionModel.findById(turn.nextQuestion!.id).lean())!.interviewerReply).toMatchObject({ source: 'TEMPLATE' });
+    }
+  });
+
+  it('AI bia con so -> cau mau, ghi log ma UNGROUNDED_REPLY (khong ghi noi dung)', async () => {
+    const ids = await seedBank({ withFollowUps: true });
+    const warn = vi.spyOn(logger, 'warn');
+    const services = buildServices(
+      new ScriptedAiProvider([], [], [], [], [], [
+        { data: { hasQuestion: true, reply: { vi: 'Lương khoảng 25 triệu một tháng.', en: 'Around 25 million a month.' } }, audit: closingUsage },
+      ])
+    );
+    const { userId, sessionId, turn } = await toClosing(services, ids, 'close-c');
+    const done = await services.conversation.answerTurn(sessionId, userId, 'close-c-final', turn.version, {
+      questionId: turn.nextQuestion!.id,
+      candidateAnswer: 'Mức lương cho vị trí này là bao nhiêu ạ?',
+    });
+    expect(done.closingReply).toEqual(withFarewell(UNKNOWN_ANSWER));
+    const call = warn.mock.calls.find(([event]) => event === 'ai.closing_reply_failed');
+    expect(call?.[1]).toMatchObject({ reasonCode: 'UNGROUNDED_REPLY', promptVersion: 'ICLOSING-v1' });
+    expect(JSON.stringify(call?.[1])).not.toContain('25');
+    warn.mockRestore();
   });
 });

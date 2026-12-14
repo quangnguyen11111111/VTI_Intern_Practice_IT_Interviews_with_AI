@@ -128,6 +128,23 @@ export class MockAiProvider implements IAiProvider {
         audit: { promptTokenCount: 12, candidatesTokenCount: 30, totalTokenCount: 42 },
       };
     }
+    if (kind === 'INTERVIEW_RELEVANCE') {
+      // REDIRECT-1: mock khong doc noi dung -> luon coi la dung chu de (khong keo lai).
+      return { data: { verdict: 'ON_TOPIC' }, audit: { promptTokenCount: 10, candidatesTokenCount: 4, totalTokenCount: 14 } };
+    }
+    if (kind === 'INTERVIEW_CLOSING') {
+      // CLOSE-1: mock tra loi chung, khong co con so (qua hau kiem chong bia).
+      return {
+        data: {
+          hasQuestion: true,
+          reply: {
+            en: '[Mock closing] Thanks for asking. The job description does not cover that, so it is a good one to ask the recruiter.',
+            vi: '[Mock closing] Cảm ơn bạn đã hỏi. Mô tả công việc chưa nói về điều này, bạn nên hỏi nhà tuyển dụng nhé.',
+          },
+        },
+        audit: { promptTokenCount: 20, candidatesTokenCount: 40, totalTokenCount: 60 },
+      };
+    }
     if (kind === 'INTERVIEW_PERSONALIZE') {
       return {
         data: mockPersonalizedQuestions(userContent),

@@ -46,6 +46,8 @@ export interface InterviewQuestionEntity {
   answeredAt?: Date | null;
   // CLARIFY-1: cac lan ung vien hoi lai ve cau nay + loi lam ro (khong co y chinh / dap an).
   clarifications?: ClarificationView[];
+  // CLOSE-1: chi o cau ket da tra loi: loi cuoi cua nguoi phong van (tra loi cau hoi cua ung vien + chao ket).
+  interviewerReply?: LocalizedContent | null;
   // Phase 4: chi co khi phien COMPLETED va cau co y chinh: y da neu / con thieu (0 token, AnswerAssessor.keyPointReport).
   // Truoc khi cham xong KHONG tra (y chinh = dap an goi y).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;

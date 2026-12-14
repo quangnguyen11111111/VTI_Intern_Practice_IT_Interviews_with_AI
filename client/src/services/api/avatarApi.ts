@@ -29,7 +29,8 @@ export const avatarApi = {
     request<{ closed: boolean }>(`interviews/${sessionId}/avatar/session`, { method: 'DELETE', keepalive }),
 
   // CLARIFY-1: part = CLARIFICATION -> doc loi lam ro moi nhat cua cau dang hoi (backend tu lay van ban).
-  speak: (sessionId: string, questionId: string, language: 'VI' | 'EN', part?: 'QUESTION' | 'CLARIFICATION') =>
+  // CLOSE-1: part = FAREWELL -> doc loi cuoi cua cau ket vua tra loi (phien da sang cham diem).
+  speak: (sessionId: string, questionId: string, language: 'VI' | 'EN', part?: 'QUESTION' | 'CLARIFICATION' | 'FAREWELL') =>
     request<{ durationMs: number }>(`interviews/${sessionId}/avatar/speak`, {
       method: 'POST',
       body: JSON.stringify(part ? { questionId, language, part } : { questionId, language }),

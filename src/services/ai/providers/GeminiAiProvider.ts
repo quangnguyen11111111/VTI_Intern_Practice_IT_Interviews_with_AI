@@ -20,7 +20,7 @@ import { providerRetry } from '../provider-retry';
 import { logRejectedOutput } from '../ai-output-log';
 import { createGeminiClient, GeminiClient } from './gemini-client';
 
-type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE' | 'CLARIFY';
+type RequestKind = 'GENERATION' | 'EVALUATION' | 'EXTRACTION' | 'PROBE' | 'CLARIFY' | 'CLOSING';
 
 // Cau hoi noi tiep (P4-6) chi ~30 tu/ngon ngu; tran nho de gioi han chi phi, van du cho JSON
 // song ngu (prompt da rang buoc do dai thuc te cua cau tra loi).
@@ -31,6 +31,10 @@ const PROBE_MAX_OUTPUT_TOKENS = 256;
 // ngan sach chung 1024 trung vi 16,6 s (8/10 lan qua 6 s), tat suy nghi 9,0 s. Cau lam ro (CLARIFY) van dung ngan
 // sach chung vi phai phan biet "hoi lai" voi "xin dap an".
 const PROBE_THINKING_BUDGET = 0;
+
+// CLOSE-1: tra loi cau hoi cuoi buoi (song ngu, <= 80 tu moi ngon ngu) dai hon cau noi tiep -> tran rieng; cung khong
+// suy nghi (ung vien dang cho, chi cau ngan tu thong tin JD).
+const CLOSING_MAX_OUTPUT_TOKENS = 640;
 
 @injectable()
 export class GeminiAiProvider implements IAiProvider {
@@ -51,6 +55,8 @@ export class GeminiAiProvider implements IAiProvider {
       case 'PROBE':
       case 'CLARIFY':
         return PROBE_MAX_OUTPUT_TOKENS;
+      case 'CLOSING':
+        return CLOSING_MAX_OUTPUT_TOKENS;
     }
   }
 
@@ -63,8 +69,8 @@ export class GeminiAiProvider implements IAiProvider {
         promptHash: createHash('sha256').update(systemInstruction).update(userContent).digest('hex'),
       });
     }
-    const thinkingBudget = kind === 'PROBE' ? PROBE_THINKING_BUDGET : (this.env.GEMINI_THINKING_BUDGET ?? 0);
-    const sendThinking = kind === 'PROBE' || thinkingBudget > 0;
+    const thinkingBudget = kind === 'PROBE' || kind === 'CLOSING' ? PROBE_THINKING_BUDGET : (this.env.GEMINI_THINKING_BUDGET ?? 0);
+    const sendThinking = kind === 'PROBE' || kind === 'CLOSING' || thinkingBudget > 0;
     const model = this.client.getModel({
       model: this.env.GEMINI_MODEL,
       systemInstruction,
@@ -131,7 +137,14 @@ export class GeminiAiProvider implements IAiProvider {
     const { value, audit } = await this.request(
       systemInstruction,
       userContent,
-      kind === 'INTERVIEW_PROBE' ? 'PROBE' : kind === 'INTERVIEW_CLARIFY' ? 'CLARIFY' : 'EXTRACTION'
+      // REDIRECT-1: kiem tra lac de chi tra mot nhan -> cung cau hinh voi cau noi tiep (khong suy nghi, 256 token).
+      kind === 'INTERVIEW_PROBE' || kind === 'INTERVIEW_RELEVANCE'
+        ? 'PROBE'
+        : kind === 'INTERVIEW_CLARIFY'
+          ? 'CLARIFY'
+          : kind === 'INTERVIEW_CLOSING'
+            ? 'CLOSING'
+            : 'EXTRACTION'
     );
     return { data: value, audit };
   }

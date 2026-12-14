@@ -131,6 +131,8 @@ export interface SystemPromptContext {
 
 // INTERVIEW_PROBE: mot cau hoi noi tiep ngan cho phien hoi thoai (output rat nho).
 // INTERVIEW_CLARIFY (CLARIFY-1): tra loi cau ung vien hoi lai ve cau hoi (lam ro, khong dua dap an; output rat nho).
+// INTERVIEW_RELEVANCE (REDIRECT-1): AI phan loai cau tra loi co dung chu de cau hoi khong (chi mot nhan).
+// INTERVIEW_CLOSING (CLOSE-1): tra loi cau hoi cua ung vien o cau ket, chi dua vao thong tin JD.
 export type AiDocumentKind =
   | 'CV'
   | 'JD'
@@ -139,7 +141,9 @@ export type AiDocumentKind =
   | 'CV_REWRITE'
   | 'INTERVIEW_PERSONALIZE'
   | 'INTERVIEW_PROBE'
-  | 'INTERVIEW_CLARIFY';
+  | 'INTERVIEW_CLARIFY'
+  | 'INTERVIEW_RELEVANCE'
+  | 'INTERVIEW_CLOSING';
 
 export interface IAiProvider {
   generateQuestions(

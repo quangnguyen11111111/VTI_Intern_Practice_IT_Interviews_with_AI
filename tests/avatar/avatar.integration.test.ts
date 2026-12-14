@@ -297,6 +297,27 @@ describe('POST /interviews/:id/avatar/speak', () => {
     expect(speak.status).toBe(200);
   });
 
+  it('CLOSE-1: FAREWELL đọc lời cuối đã lưu ở câu kết vừa trả lời, kể cả khi phiên đã sang chấm điểm', async () => {
+    const { sessionId, questionId, authorization } = await openCall();
+    const reply = { vi: 'Cảm ơn bạn đã dành thời gian cho buổi phỏng vấn hôm nay.', en: 'Thank you for your time today.' };
+    // Câu đang hỏi (chưa phải câu kết / chưa có lời cuối) → 409.
+    const notClosing = await request(app).post(`${base(sessionId)}/speak`).set('Authorization', authorization).send({ questionId, part: 'FAREWELL' });
+    expect(notClosing.status).toBe(409);
+    await InterviewQuestionModel.updateOne(
+      { _id: questionId },
+      { $set: { kind: 'CLOSING', answeredAt: new Date(), interviewerReply: { ...reply, source: 'TEMPLATE' } } }
+    );
+    await InterviewSessionModel.updateOne({ _id: sessionId }, { $set: { status: 'EVALUATING', 'conversation.currentQuestionId': null } });
+    const res = await request(app).post(`${base(sessionId)}/speak`).set('Authorization', authorization).send({ questionId, part: 'FAREWELL' });
+    expect(res.status).toBe(200);
+    expect(MockTextToSpeechProvider.synthesized).toEqual([{ language: 'VI', textLength: reply.vi.length }]);
+    expect(ops()).toEqual(['speak']);
+    // Trả lời đã lâu (quá 5 phút) → không đọc nữa.
+    await InterviewQuestionModel.updateOne({ _id: questionId }, { $set: { answeredAt: new Date(Date.now() - 10 * 60 * 1000) } });
+    const late = await request(app).post(`${base(sessionId)}/speak`).set('Authorization', authorization).send({ questionId, part: 'FAREWELL' });
+    expect(late.status).toBe(409);
+  });
+
   it('nod khi chưa mở kết nối video → 409', async () => {
     const { userId, authorization } = await createCandidate();
     const { sessionId } = await createSession(userId);
