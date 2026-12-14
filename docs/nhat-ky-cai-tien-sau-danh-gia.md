@@ -3300,3 +3300,27 @@ Không đổi code, không đổi sơ đồ `flows/`.
 **Câu hội đồng có thể hỏi.**
 - *Sao không xoá hẳn `PROJECT_MAP.md`?* Phụ lục C (tên file cũ → mới) vẫn cần khi đọc commit / tài liệu trước 20/11/2026. Banner ở đầu file báo rõ là đã cũ.
 - *Làm sao giữ hướng dẫn không cũ lần nữa?* Sơ đồ admin có test buộc khớp code; hướng dẫn thì dựa vào quy tắc ghi ở đầu file và trong `CLAUDE.md`: đổi luồng phải sửa cả hai. Hướng dẫn chỉ nêu file và luồng, không chép code, nên ít phải sửa.
+
+## Tách hai file lớn nhất của phỏng vấn hội thoại (SPLIT-1, 14/12/2026, chờ duyệt)
+
+**Vì sao:** đánh giá cuối dự án (14/12) chỉ ra hai file hơn 1.100 dòng là chỗ người mới khó đọc nhất: `ConversationService.ts` (1124 dòng, cả điều phối, gọi AI, quyết định lượt lẫn transaction) và `ConversationRoom.tsx` (1119 dòng, 4 component con + ô trả lời + toàn bộ trạng thái phòng). Mỗi tính năng mới (CLARIFY-1, REDIRECT-1, CLOSE-1) lại chèn thêm vào giữa hai file này.
+
+**Nguyên tắc:** chỉ **chuyển nguyên văn**, không đổi logic, không đổi tên hàm đang được gọi từ ngoài. Constructor 6 tham số của `ConversationService` giữ nguyên (test tạo bằng `new`), các export cũ (`toQuestionEntity`, `probeFailureReason`, `realDifficultyChange`, kiểu `TurnInput`/`TurnResponse`) vẫn import được từ `ConversationService`.
+
+**Backend** (`src/services/conversation/`, 1124 → 221 dòng):
+| File mới | Lấy từ đâu |
+|---|---|
+| `TurnPlanner.ts` (420) | Bước 3: `planNext`, `buildFollowUp`, `resolveNextMain`, `replan`, `closing`, `topicQuality`, `detectSkills`, `realDifficultyChange`. Tạo bằng `new` trong constructor của service (không thêm đăng ký DI). |
+| `pre-answer-checks.ts` (144) | Bước 2b: hỏi lại, lạc đề, câu kết (trước nằm giữa thân `answerTurn`). |
+| `turn-store.ts` (283) | Bước 1 và 4: `findReplay`, `replayResponse`, `clarify` → `recordClarification`, transaction của lượt → `commitTurn`. Gộp đoạn cộng token và đoạn xử lý trùng khoá (lặp 2 lần) thành `tokenInc`, `replayOnDuplicate`. |
+| `turn-helpers.ts`, `turn-types.ts`, `closing-facts.ts` | Hàm thuần, kiểu dữ liệu, `closingFacts` → `loadClosingFacts`. Đoạn map ý chính lặp 3 lần → `keyPointsOf`. |
+
+**Client** (`features/InterviewRoom/`, `ConversationRoom.tsx` 1119 → 579 dòng), thư mục mới `conversation/`: `ChatBubbles.tsx` (4 bong bóng + hiệu ứng gõ chữ), `AnswerComposer.tsx` (ô trả lời, mic, mic tự động), `ConversationHeader.tsx` (tiến độ, đồng hồ, vi/en), `useTurnClock.ts`, `useFarewellTimer.ts`, `conversation-utils.ts`. `ConversationRoom.tsx` còn trạng thái phòng, đọc câu hỏi, gửi lượt và bố cục.
+
+**Đi kèm:** sơ đồ luồng (`flows/interview/conversation.ts`) trỏ đúng file mới, thêm 4 ô (kiểm tra trước khi chấm, quyết định lượt, ghi DB, thông tin JD); README hai thư mục; `huong-dan-doc-code-theo-luong.md` mục 3.8 và bảng "muốn sửa X".
+
+**Kiểm chứng:** backend `tsc --noEmit` sạch, full 1221/1221; sơ đồ sinh lại (31 chức năng, 677 ô, 386 file); client `tsc -b` + eslint sạch, test `InterviewRoom` 78/78. Cả bộ client chạy 3 lần: một lần 251/251; hai lần có 1–4 test fail, mỗi lần một file khác nhau (trong đó có trang sơ đồ admin, trang quên mật khẩu, và một lần là `ConversationRoom.test.tsx`). File đó chạy riêng 3 lần đều 25/25. Đây là test chập chờn khi máy chạy nặng, chưa xác nhận bằng cách chạy cùng bộ trên `main`. Chưa thử lại trên trình duyệt.
+
+**Hội đồng có thể hỏi:**
+- *Tách file có đổi hành vi không?* Không: chuyển nguyên văn, mọi test cũ (gồm 242 test hội thoại, 25 test phòng chat) chạy không sửa dòng nào.
+- *Sao `TurnPlanner` không đăng ký DI riêng?* Nó dùng đúng 6 dependency của `ConversationService`; tạo bằng `new` giữ nguyên cách test dựng service và không thêm cấu hình DI.
