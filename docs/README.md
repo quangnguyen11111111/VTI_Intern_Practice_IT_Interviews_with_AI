@@ -33,7 +33,7 @@
 | [architecture/architecture.md](architecture/architecture.md) | Kiến trúc hiện tại, sơ đồ luồng hội thoại. |
 | [architecture/data_model.md](architecture/data_model.md) | Schema MongoDB. |
 | [architecture/kien-truc-tong-quan-ban-dau.md](architecture/kien-truc-tong-quan-ban-dau.md) | Phác thảo kiến trúc lúc khởi động dự án (đã cũ, giữ để tham khảo). |
-| [architecture/adrs/](architecture/adrs/) | Các quyết định kiến trúc (ADR), đánh số 001 → 005: AI provider, state machine, luồng Outbox, chọn MongoDB, chọn Express. |
+| [architecture/adrs/](architecture/adrs/) | Các quyết định kiến trúc (ADR), đánh số 001 → 006: AI provider, state machine, luồng Outbox, chọn MongoDB, chọn Express, giữ AI chấm một lần cuối buổi (006, đã chấp thuận 15/12/2026). |
 
 ### Quy ước làm việc
 | File | Nội dung |

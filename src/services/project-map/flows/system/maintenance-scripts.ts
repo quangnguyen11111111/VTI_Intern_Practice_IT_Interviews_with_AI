@@ -1,5 +1,5 @@
 // Tác dụng: Luồng "Script bảo trì & đo lường" trên sơ đồ: các lệnh npm chạy tay (seed, báo cáo token, hiệu chỉnh Fit,
-//   sửa câu seed, gỡ lỗi AI) và phần dọn dữ liệu cũ chưa gắn vào runtime.
+//   thực nghiệm chọn câu hỏi, sửa câu seed, gỡ lỗi AI) và phần dọn dữ liệu cũ chưa gắn vào runtime.
 import { FeatureFlowSpec } from '../../flow-types';
 import { script, service } from '../helpers';
 
@@ -44,6 +44,33 @@ export const flow: FeatureFlowSpec = {
           symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement'],
           does: 'Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.',
           note: 'Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`.'
+        })
+      ]
+    }),
+    script('npm run metrics:selection-experiment', 'scripts/selection-experiment.ts', {
+      does: 'Thực nghiệm P6-B: so 3 cách chọn câu hỏi RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, xuất báo cáo 5 chỉ số. 0 token, không cần DB.',
+      how: [
+        'Mỗi vị trí (FE / BE / QA) dùng 15 câu biên soạn C2; 50 ứng viên mô phỏng × 3 buổi × 20 lần lặp, cả 3 chiến lược trên cùng ứng viên, cùng seed.',
+        'ADAPTIVE gọi đúng hàm chọn câu của phỏng vấn hội thoại (`fillOneSlot`, `AdaptivePlanner.replan`), không viết lại thuật toán.',
+        'Ghi `docs/metrics/selection-strategy-experiment.md` (+ `.json`): trung bình ± độ lệch chuẩn, chênh lệch cặp có khoảng tin cậy 95%, phân tích độ nhạy trọng số phạt câu gần đây.'
+      ],
+      note: 'Ứng viên là mô phỏng (hàm sinh điểm kiểu IRT), chỉ so thuật toán chọn câu khi biết năng lực thật.',
+      children: [
+        script('Ứng viên mô phỏng + hàm sinh điểm', 'scripts/selection-experiment/simulated-candidates.ts', {
+          symbols: ['generateCandidates', 'simulateScore', 'expectedScore'],
+          does: 'Sinh ứng viên có năng lực θ theo từng kỹ năng, và điểm câu trả lời = 10·σ(8·(θ − độ khó)) + nhiễu; mọi số ngẫu nhiên lấy từ seed.'
+        }),
+        script('Ba chiến lược chọn câu', 'scripts/selection-experiment/strategies.ts', {
+          symbols: ['runSession', 'fixedSet'],
+          does: 'RANDOM xáo trộn kho; FIXED một bộ cố định theo ô độ khó; ADAPTIVE dùng engine chọn câu thật với điểm yếu, phạt câu gần đây, ngữ cảnh JD/CV.'
+        }),
+        script('Năm chỉ số', 'scripts/selection-experiment/metrics.ts', {
+          symbols: ['candidateMetrics', 'estimateTheta'],
+          does: 'Độ phủ kỹ năng, tỉ lệ lặp câu, lệch độ khó so với năng lực, phát hiện lỗ hổng, sai số ước lượng năng lực của một ứng viên.'
+        }),
+        script('Chạy và dựng báo cáo', 'scripts/selection-experiment/harness.ts', {
+          symbols: ['runExperiment', 'buildExperimentReport', 'pairedDiff'],
+          does: 'Chạy mọi chiến lược trên cùng ứng viên, gộp theo lần lặp, tính chênh lệch cặp và khoảng tin cậy, viết báo cáo markdown.'
         })
       ]
     }),

@@ -107,9 +107,10 @@ export const flow: FeatureFlowSpec = {
                           does: 'Hàm thuần chấm từng yêu cầu của JD theo CV, ra điểm 0–100, mức (band) và chế độ luyện tập gợi ý. Cùng đầu vào luôn ra cùng kết quả.',
                           how: [
                             'Mỗi yêu cầu kỹ năng: tìm kỹ năng CV khớp tốt nhất — EXACT (đúng kỹ năng), HIERARCHY (cha / con trong cây), RELATED (liên quan).',
+                            'FITAND-1: yêu cầu nhiều kỹ năng kiểu "và" (`skillMatch: ALL`, "JavaScript và ReactJS") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu "hoặc" ("Redux hoặc Zustand") lấy kỹ năng khớp tốt nhất như cũ.',
                             'Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.',
                             'F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.',
-                            'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), không tính là phủ đủ.',
+                            'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.',
                             'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.',
                             'Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET.'
                           ],
@@ -123,6 +124,16 @@ export const flow: FeatureFlowSpec = {
                                 '`computeDomainMatch`: 1 nếu CV có lĩnh vực JD cần, 0 nếu CV có lĩnh vực khác, 0.5 nếu CV không nói gì, null nếu JD không đòi.'
                               ],
                               note: 'Nguyên tắc: không đoán. Không có đường đi tới bằng chứng thì không chấm 0 mà ghi UNVERIFIABLE.'
+                            }),
+                            service('Yêu cầu "và" hay "hoặc"', 'services/fit/requirement-skill-match.ts', {
+                              symbols: ['requirementSkillMatch'],
+                              does: 'Đọc câu gốc của yêu cầu JD để biết các kỹ năng trong đó là cần cả (ALL) hay chỉ cần một (ANY). Không tốn token.',
+                              how: [
+                                'Có "hoặc", "or", "một trong", "ít nhất một", "một framework / ngôn ngữ…" hoặc dấu "/" giữa hai kỹ năng (trừ HTML/CSS, CI/CD…) → ANY.',
+                                'Còn lại → ALL. Câu gốc rỗng (hồ sơ cũ) → ANY như trước.',
+                                '`FitAssessmentService.buildContext` gắn kết quả vào yêu cầu. Kỹ năng mềm lẫn trong yêu cầu "và" (Teamwork, Mentoring) thành `optionalSkillIds`: CV có thì được tính, thiếu thì không bị trừ.'
+                              ],
+                              note: 'Vì sao: AI bóc "JavaScript và ReactJS" thành một yêu cầu hai kỹ năng; trước đây CV dùng Vue (có JavaScript, không có React) vẫn đạt yêu cầu đó.'
                             })
                           ]
                         }),
@@ -133,7 +144,8 @@ export const flow: FeatureFlowSpec = {
                             'SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng cha / con → ghi đúng tên JD dùng.',
                             'CONFIRM: không chắc người dùng có kỹ năng không → hỏi; trả lời "Có" thành SURFACE, "Không" thành LEARN (cần học thật).',
                             'QUANTIFY: tối đa 3 gạch đầu dòng thiếu con số cụ thể.',
-                            'Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt.'
+                            'Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt.',
+                            'Kỹ năng đích của hành động: yêu cầu "và" lấy kỹ năng yếu nhất (`targetSkillId`, FITAND-1); yêu cầu "hoặc" lấy kỹ năng đã khớp, không có thì kỹ năng đầu danh sách.'
                           ],
                           note: 'Nguyên tắc trung thực: thiếu số năm hay chỉ có kỹ năng liên quan là sự thật, sửa câu chữ không xoá được, nên phải hỏi xác nhận chứ không gợi ý "viết thêm".'
                         }),

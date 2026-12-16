@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 31,
-    "nodes": 677,
-    "files": 386
+    "nodes": 688,
+    "files": 397
   },
   "features": [
     {
@@ -1227,7 +1227,7 @@
       "title": "Tải & bóc tách JD / CV",
       "group": "USER",
       "summary": "Bước 1–2 của trang /setup (Trải nghiệm phỏng vấn) và /fit (Đối chiếu CV & JD), dùng chung component: người dùng tải JD (mô tả công việc) và CV (PDF / DOCX, hoặc dán chữ). Server đọc chữ trong file, làm sạch, nhờ AI bóc tách thành dữ liệu có cấu trúc (yêu cầu của JD, kỹ năng / kinh nghiệm trong CV) rồi lưu lại. Người dùng xem và sửa kết quả trước khi tính độ phù hợp.",
-      "nodeCount": 56,
+      "nodeCount": 57,
       "children": [
         {
           "id": "intake.0",
@@ -1804,11 +1804,30 @@
                               "does": "Khớp tên kỹ năng với cây kỹ năng, và tính độ mạnh 0–1 của từng kỹ năng trong CV.",
                               "how": [
                                 "`match`: khớp chính xác → cụm từ → gần đúng (như ở nhánh JD).",
-                                "`computeStrength` = 35% loại bằng chứng (chỉ liệt kê ở mục kỹ năng thì thấp hơn có trong dự án) + 30% số lần nhắc (tối đa 3) + 35% số năm dùng (tối đa 3)."
-                              ]
+                                "`computeStrength` = 35% nơi dùng (có trong kinh nghiệm / dự án: 1,0; chỉ liệt kê ở mục Kỹ năng: 0,6) + 30% số lần nhắc (tối đa 3) + 35% số năm dùng (tối đa 3)."
+                              ],
+                              "note": "FITYEARS-1: trước 15/12/2026 hệ số đầu lấy theo `evidence` (EXPLICIT → 0,6), lệch thiết kế §8.2: kỹ năng ghi rõ trong CV bị chấm thấp hơn kỹ năng AI suy ra."
                             },
                             {
                               "id": "intake.2.0.0.4.0.8",
+                              "title": "Số năm dùng kỹ năng từ mốc năm kinh nghiệm",
+                              "layer": "service",
+                              "children": [],
+                              "file": "src/services/intake/skill-usage.ts",
+                              "symbols": [
+                                "deriveSkillYears",
+                                "deriveTotalYears",
+                                "isUsedInWork"
+                              ],
+                              "does": "Tính số năm dùng, năm dùng gần nhất của từng kỹ năng và tổng số năm kinh nghiệm bằng code, từ năm bắt đầu / kết thúc của các mục kinh nghiệm. Không tốn token.",
+                              "how": [
+                                "Mục đang làm (`toYear` null) tính tới năm hiện tại; hai việc chồng thời gian không cộng đôi; việc trong cùng một năm tính 1 năm.",
+                                "`isUsedInWork`: kỹ năng có nguồn kinh nghiệm / dự án, hoặc nằm trong danh sách kỹ năng của một mục kinh nghiệm / dự án."
+                              ],
+                              "note": "Vì sao: prompt không cho AI biết năm nay, nên \"06/2023 - nay\" bị ghi 1 năm và không có năm dùng gần nhất; CV đủ mọi yêu cầu chỉ được ~79 điểm Fit."
+                            },
+                            {
+                              "id": "intake.2.0.0.4.0.9",
                               "title": "Hồ sơ ứng viên",
                               "layer": "model",
                               "children": [],
@@ -1826,9 +1845,10 @@
                             "`CvSanitizer` che email, số điện thoại, khối thông tin liên hệ và cắt độ dài; tính `sourceHash` trên chữ đã làm sạch.",
                             "Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.",
                             "Hậu kiểm: AI khai `documentType` khác \"CV\" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.",
-                            "Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.",
+                            "Map kinh nghiệm / dự án trước (FITYEARS-1). Với mỗi kỹ năng: đổi mã sang id. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.",
+                            "FITYEARS-1: số năm dùng / năm dùng gần nhất của kỹ năng lấy từ mốc năm các mục kinh nghiệm có kỹ năng đó (`deriveSkillYears`, \"nay\" = năm hiện tại); số AI đoán chỉ dùng khi không có mốc năm. Rồi mới tính `strength` bằng `computeStrength`.",
                             "Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.",
-                            "Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa."
+                            "Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tổng số năm tính từ mốc năm các mục kinh nghiệm (`deriveTotalYears`), không có mốc năm mới dùng số AI."
                           ]
                         }
                       ],
@@ -2021,7 +2041,7 @@
       "title": "Báo cáo độ phù hợp CV ↔ JD",
       "group": "USER",
       "summary": "Trang /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 35,
+      "nodeCount": 36,
       "children": [
         {
           "id": "fit-report.0",
@@ -2198,6 +2218,23 @@
                                     "`computeDomainMatch`: 1 nếu CV có lĩnh vực JD cần, 0 nếu CV có lĩnh vực khác, 0.5 nếu CV không nói gì, null nếu JD không đòi."
                                   ],
                                   "note": "Nguyên tắc: không đoán. Không có đường đi tới bằng chứng thì không chấm 0 mà ghi UNVERIFIABLE."
+                                },
+                                {
+                                  "id": "fit-report.1.0.0.1.0.2.1",
+                                  "title": "Yêu cầu \"và\" hay \"hoặc\"",
+                                  "layer": "service",
+                                  "children": [],
+                                  "file": "src/services/fit/requirement-skill-match.ts",
+                                  "symbols": [
+                                    "requirementSkillMatch"
+                                  ],
+                                  "does": "Đọc câu gốc của yêu cầu JD để biết các kỹ năng trong đó là cần cả (ALL) hay chỉ cần một (ANY). Không tốn token.",
+                                  "how": [
+                                    "Có \"hoặc\", \"or\", \"một trong\", \"ít nhất một\", \"một framework / ngôn ngữ…\" hoặc dấu \"/\" giữa hai kỹ năng (trừ HTML/CSS, CI/CD…) → ANY.",
+                                    "Còn lại → ALL. Câu gốc rỗng (hồ sơ cũ) → ANY như trước.",
+                                    "`FitAssessmentService.buildContext` gắn kết quả vào yêu cầu. Kỹ năng mềm lẫn trong yêu cầu \"và\" (Teamwork, Mentoring) thành `optionalSkillIds`: CV có thì được tính, thiếu thì không bị trừ."
+                                  ],
+                                  "note": "Vì sao: AI bóc \"JavaScript và ReactJS\" thành một yêu cầu hai kỹ năng; trước đây CV dùng Vue (có JavaScript, không có React) vẫn đạt yêu cầu đó."
                                 }
                               ],
                               "file": "src/services/fit/FitEngine.ts",
@@ -2207,9 +2244,10 @@
                               "does": "Hàm thuần chấm từng yêu cầu của JD theo CV, ra điểm 0–100, mức (band) và chế độ luyện tập gợi ý. Cùng đầu vào luôn ra cùng kết quả.",
                               "how": [
                                 "Mỗi yêu cầu kỹ năng: tìm kỹ năng CV khớp tốt nhất — EXACT (đúng kỹ năng), HIERARCHY (cha / con trong cây), RELATED (liên quan).",
+                                "FITAND-1: yêu cầu nhiều kỹ năng kiểu \"và\" (`skillMatch: ALL`, \"JavaScript và ReactJS\") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu \"hoặc\" (\"Redux hoặc Zustand\") lấy kỹ năng khớp tốt nhất như cũ.",
                                 "Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.",
                                 "F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.",
-                                "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), không tính là phủ đủ.",
+                                "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.",
                                 "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.",
                                 "Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET."
                               ]
@@ -2228,7 +2266,8 @@
                                 "SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng cha / con → ghi đúng tên JD dùng.",
                                 "CONFIRM: không chắc người dùng có kỹ năng không → hỏi; trả lời \"Có\" thành SURFACE, \"Không\" thành LEARN (cần học thật).",
                                 "QUANTIFY: tối đa 3 gạch đầu dòng thiếu con số cụ thể.",
-                                "Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt."
+                                "Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt.",
+                                "Kỹ năng đích của hành động: yêu cầu \"và\" lấy kỹ năng yếu nhất (`targetSkillId`, FITAND-1); yêu cầu \"hoặc\" lấy kỹ năng đã khớp, không có thì kỹ năng đầu danh sách."
                               ],
                               "note": "Nguyên tắc trung thực: thiếu số năm hay chỉ có kỹ năng liên quan là sự thật, sửa câu chữ không xoá được, nên phải hỏi xác nhận chứ không gợi ý \"viết thêm\"."
                             },
@@ -4809,7 +4848,7 @@
       "title": "Chấm điểm & xem kết quả",
       "group": "INTERVIEW",
       "summary": "Khi phiên kết thúc (lượt cuối của hội thoại, hoặc nộp bài kiểu cũ), lệnh chấm điểm đã nằm trong Outbox. Worker nền gửi TẤT CẢ câu hỏi + câu trả lời cho AI chấm trong MỘT lần gọi, kiểm tra kết quả đúng khuôn, lưu lại và chuyển phiên sang COMPLETED. Trình duyệt nhận tin qua SSE và mở trang kết quả: điểm tổng, radar theo tiêu chí, nhận xét từng câu, lộ trình học và mục \"Theo yêu cầu JD\".",
-      "nodeCount": 28,
+      "nodeCount": 32,
       "children": [
         {
           "id": "evaluation-result.0",
@@ -4828,11 +4867,60 @@
                   "children": [
                     {
                       "id": "evaluation-result.0.0.0.0",
+                      "title": "Bộ đệm kết quả chấm",
+                      "layer": "service",
+                      "children": [
+                        {
+                          "id": "evaluation-result.0.0.0.0.0",
+                          "title": "Bộ đệm kết quả chấm",
+                          "layer": "model",
+                          "children": [],
+                          "file": "src/models/evaluation-cache.model.ts",
+                          "symbols": [
+                            "EvaluationCacheModel"
+                          ],
+                          "does": "Collection `evaluationcaches`: userId + mã băm (duy nhất), kết quả AI đã kiểm tra, số lần dùng lại, ngày hết hạn."
+                        }
+                      ],
+                      "file": "src/services/interview/evaluation-cache.ts",
+                      "symbols": [
+                        "evaluationCacheKey",
+                        "readEvaluationCache",
+                        "writeEvaluationCache"
+                      ],
+                      "does": "Cùng người nộp lại đúng bài đó (cùng câu hỏi, ý chính, câu trả lời, prompt, model) → dùng lại kết quả chấm cũ: cùng điểm, không gọi AI.",
+                      "how": [
+                        "Khoá = sha256 của prompt, model, nhiệt độ, ngữ cảnh JD và danh sách câu (nội dung, giai đoạn, ý chính, câu trả lời), KHÔNG có id câu nên dùng được giữa các phiên.",
+                        "Lưu kết quả với câu hỏi đánh số theo thứ tự; đọc lại thì gắn id câu của phiên mới. Không lưu câu trả lời thô.",
+                        "Hạn 30 ngày (TTL index), xoá cùng tài khoản. Lỗi đọc / ghi bộ đệm không làm hỏng việc chấm."
+                      ],
+                      "note": "Cũng có ích khi worker sập sau khi AI đã chấm xong: lần chạy lại không tốn token lần hai."
+                    },
+                    {
+                      "id": "evaluation-result.0.0.0.1",
+                      "title": "Kiểm chéo điểm AI",
+                      "layer": "service",
+                      "children": [],
+                      "file": "src/services/interview/score-cross-check.ts",
+                      "symbols": [
+                        "crossCheckScore",
+                        "summarizeScoreChecks"
+                      ],
+                      "does": "So điểm AI của từng câu với độ phủ ý chính 0 token; hai nguồn lệch mạnh thì gắn cờ \"nên xem lại\". Cờ không đổi điểm.",
+                      "how": [
+                        "AI ≥ 7 mà câu trả lời không nêu ý chính nào → `AI_HIGH_NO_KEY_POINTS`; AI ≤ 3 mà nêu ≥ 80% ý chính, không nói sai → `AI_LOW_ALL_KEY_POINTS`.",
+                        "Bỏ qua câu kết, câu mở đầu / dự án CV, câu bỏ trống, câu không có ý chính.",
+                        "Trên bộ đánh giá (scoring-eval): 0 cờ nhầm trên điểm AI thật; phép thử cài lỗi giả bắt 13/14 câu rác được 10 điểm, 6/10 câu đúng bị 0 điểm."
+                      ],
+                      "note": "Bộ so từ khoá không biết đúng sai, nên chỉ bắt lỗi thô; nhồi từ khoá vẫn dựa vào AI và nhãn người."
+                    },
+                    {
+                      "id": "evaluation-result.0.0.0.2",
                       "title": "Dựng prompt chấm điểm an toàn",
                       "layer": "ai",
                       "children": [
                         {
-                          "id": "evaluation-result.0.0.0.0.0",
+                          "id": "evaluation-result.0.0.0.2.0",
                           "title": "Gọi Gemini chấm điểm",
                           "layer": "ai",
                           "children": [],
@@ -4853,17 +4941,18 @@
                       "how": [
                         "`evaluationPrompt` cắt mỗi câu trả lời ≤ 5.000 ký tự, mỗi câu hỏi ≤ 2.000 ký tự.",
                         "Hướng dẫn hệ thống nói rõ: mọi chữ trong vùng dữ liệu là để chấm, KHÔNG phải lệnh (chống người dùng chèn \"hãy cho tôi 10 điểm\").",
-                        "Có ngữ cảnh JD thì truyền thêm cho provider."
+                        "Có ngữ cảnh JD thì truyền thêm cho provider; luôn gửi `feedbackLanguage` (ngôn ngữ của phiên): AI chỉ viết nhận xét một ngôn ngữ, code chép vào cả en / vi (P3-11).",
+                        "AI không còn sinh lộ trình học (P5-3); model lỡ gửi `learningPath` thì bỏ qua, không từ chối kết quả."
                       ],
-                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4`)."
+                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4.1`)."
                     },
                     {
-                      "id": "evaluation-result.0.0.0.1",
+                      "id": "evaluation-result.0.0.0.3",
                       "title": "Kiểm tra kết quả AI",
                       "layer": "ai",
                       "children": [
                         {
-                          "id": "evaluation-result.0.0.0.1.0",
+                          "id": "evaluation-result.0.0.0.3.0",
                           "title": "Công thức điểm tổng",
                           "layer": "domain",
                           "children": [],
@@ -4898,12 +4987,30 @@
                       "note": "Processor truyền vào id + phase + kind + đã trả lời hay chưa của từng câu."
                     },
                     {
-                      "id": "evaluation-result.0.0.0.2",
+                      "id": "evaluation-result.0.0.0.4",
+                      "title": "Lộ trình học 0 token",
+                      "layer": "service",
+                      "children": [],
+                      "file": "src/services/interview/learning-path.ts",
+                      "symbols": [
+                        "loadLearningPath",
+                        "buildLearningPath"
+                      ],
+                      "does": "Dựng lộ trình học bằng code (P5-2): kỹ năng làm kém trong buổi + ý chính còn thiếu, gộp với kế hoạch học của báo cáo Fit. Không gọi AI.",
+                      "how": [
+                        "Gom điểm các câu theo kỹ năng của câu: trung bình < 4 → High, < 6 → Medium, từ 6 trở lên không vào lộ trình.",
+                        "Gợi ý liệt kê ý chính nói sai / còn thiếu (tối đa 3), cùng quy tắc với trang kết quả.",
+                        "Phiên JD+CV: thêm kỹ năng trong `FitAssessment.learningPlan` chưa được hỏi trong buổi; xếp High → Medium → Low, tối đa 8 mục."
+                      ],
+                      "note": "Lỗi đọc DB → lộ trình rỗng, không làm hỏng việc chấm."
+                    },
+                    {
+                      "id": "evaluation-result.0.0.0.5",
                       "title": "Lưu kết quả, phiên → COMPLETED",
                       "layer": "service",
                       "children": [
                         {
-                          "id": "evaluation-result.0.0.0.2.0",
+                          "id": "evaluation-result.0.0.0.5.0",
                           "title": "Kết quả chấm điểm",
                           "layer": "model",
                           "children": [],
@@ -4926,7 +5033,7 @@
                       ]
                     },
                     {
-                      "id": "evaluation-result.0.0.0.3",
+                      "id": "evaluation-result.0.0.0.6",
                       "title": "Phát STATE_CHANGED → SSE",
                       "layer": "infra",
                       "children": [],
@@ -4947,7 +5054,8 @@
                     "Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.",
                     "`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.",
                     "4.5: ưu tiên bản chụp `setupData.jdSnapshot` lưu lúc tạo phiên (JD bị sửa / xoá sau đó không ảnh hưởng); phiên cũ chưa có bản chụp mới tra JD sống qua FitAssessment.",
-                    "Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.",
+                    "SCORE-1: tra bộ đệm theo mã băm nội dung chấm trước; trúng → dùng lại kết quả cũ (0 token, cùng điểm), trượt → gọi AI qua `evaluateThroughBoundary`. Kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng, kết quả hợp lệ thì ghi vào bộ đệm.",
+                    "SCORE-1: ghi log `evaluation.score_check` đếm số câu bị cờ kiểm chéo (chỉ số đếm, không nội dung).",
                     "Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED (failedStage EVALUATION) kèm điểm sơ bộ 0 token (`computeProvisionalEvaluation` → provisional-evaluation.ts), giữ bản nộp, trả lại suất quota, phát `STATE_CHANGED`."
                   ]
                 }
@@ -5007,10 +5115,12 @@
                               "file": "src/repositories/interview.repository.ts",
                               "symbols": [
                                 "findById",
-                                "buildKeyPointReview"
+                                "buildKeyPointReview",
+                                "buildScoreCheckFlag"
                               ],
-                              "does": "Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} (nhãn en/vi), tính lại 0 token khi đọc.",
+                              "does": "Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} và `scoreCheckFlag`, tính lại 0 token khi đọc.",
                               "how": [
+                                "SCORE-1: `buildScoreCheckFlag` gọi `crossCheckScore` (score-cross-check.ts) → cờ kiểm chéo điểm AI hoặc null.",
                                 "Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (so theo từng mệnh đề, liệt kê từ khoá rời rạc không tính; từ có sẵn trong câu hỏi không tính).",
                                 "`misconception`: các ý còn thiếu mà câu trả lời trúng \"phát biểu sai hay gặp\"; giao diện ghi chú \"có dấu hiệu nói chưa đúng\".",
                                 "Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số / phát biểu sai."
@@ -5170,7 +5280,8 @@
               ],
               "does": "Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.",
               "how": [
-                "Phase 4: dưới nhận xét AI có khối \"Ý chính: đã nêu x/y\" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm."
+                "Phase 4: dưới nhận xét AI có khối \"Ý chính: đã nêu x/y\" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm.",
+                "SCORE-1: câu có `scoreCheckFlag` hiện ghi chú \"Điểm câu này nên xem lại\" kèm lý do theo loại cờ; điểm giữ nguyên."
               ]
             },
             {
@@ -9178,7 +9289,7 @@
       "title": "Script bảo trì & đo lường",
       "group": "SYSTEM",
       "summary": "Các lệnh chạy tay trong thư mục `backend/` (không chạy trong lúc app phục vụ người dùng): tạo dữ liệu mẫu, đo token AI, đo độ chính xác của điểm Fit, sửa dữ liệu seed, gỡ lỗi lần gọi AI thất bại. Kèm phần dọn dữ liệu cũ đã viết nhưng chưa bật.",
-      "nodeCount": 10,
+      "nodeCount": 15,
       "children": [
         {
           "id": "maintenance-scripts.0",
@@ -9257,6 +9368,71 @@
         },
         {
           "id": "maintenance-scripts.3",
+          "title": "npm run metrics:selection-experiment",
+          "layer": "script",
+          "children": [
+            {
+              "id": "maintenance-scripts.3.0",
+              "title": "Ứng viên mô phỏng + hàm sinh điểm",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/selection-experiment/simulated-candidates.ts",
+              "symbols": [
+                "generateCandidates",
+                "simulateScore",
+                "expectedScore"
+              ],
+              "does": "Sinh ứng viên có năng lực θ theo từng kỹ năng, và điểm câu trả lời = 10·σ(8·(θ − độ khó)) + nhiễu; mọi số ngẫu nhiên lấy từ seed."
+            },
+            {
+              "id": "maintenance-scripts.3.1",
+              "title": "Ba chiến lược chọn câu",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/selection-experiment/strategies.ts",
+              "symbols": [
+                "runSession",
+                "fixedSet"
+              ],
+              "does": "RANDOM xáo trộn kho; FIXED một bộ cố định theo ô độ khó; ADAPTIVE dùng engine chọn câu thật với điểm yếu, phạt câu gần đây, ngữ cảnh JD/CV."
+            },
+            {
+              "id": "maintenance-scripts.3.2",
+              "title": "Năm chỉ số",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/selection-experiment/metrics.ts",
+              "symbols": [
+                "candidateMetrics",
+                "estimateTheta"
+              ],
+              "does": "Độ phủ kỹ năng, tỉ lệ lặp câu, lệch độ khó so với năng lực, phát hiện lỗ hổng, sai số ước lượng năng lực của một ứng viên."
+            },
+            {
+              "id": "maintenance-scripts.3.3",
+              "title": "Chạy và dựng báo cáo",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/selection-experiment/harness.ts",
+              "symbols": [
+                "runExperiment",
+                "buildExperimentReport",
+                "pairedDiff"
+              ],
+              "does": "Chạy mọi chiến lược trên cùng ứng viên, gộp theo lần lặp, tính chênh lệch cặp và khoảng tin cậy, viết báo cáo markdown."
+            }
+          ],
+          "file": "src/scripts/selection-experiment.ts",
+          "does": "Thực nghiệm P6-B: so 3 cách chọn câu hỏi RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, xuất báo cáo 5 chỉ số. 0 token, không cần DB.",
+          "how": [
+            "Mỗi vị trí (FE / BE / QA) dùng 15 câu biên soạn C2; 50 ứng viên mô phỏng × 3 buổi × 20 lần lặp, cả 3 chiến lược trên cùng ứng viên, cùng seed.",
+            "ADAPTIVE gọi đúng hàm chọn câu của phỏng vấn hội thoại (`fillOneSlot`, `AdaptivePlanner.replan`), không viết lại thuật toán.",
+            "Ghi `docs/metrics/selection-strategy-experiment.md` (+ `.json`): trung bình ± độ lệch chuẩn, chênh lệch cặp có khoảng tin cậy 95%, phân tích độ nhạy trọng số phạt câu gần đây."
+          ],
+          "note": "Ứng viên là mô phỏng (hàm sinh điểm kiểu IRT), chỉ so thuật toán chọn câu khi biết năng lực thật."
+        },
+        {
+          "id": "maintenance-scripts.4",
           "title": "npm run db:fix-question-wording",
           "layer": "script",
           "children": [],
@@ -9264,7 +9440,7 @@
           "does": "Sửa các câu hỏi seed bị lặp tên công nghệ trong nội dung, sửa tại chỗ, không xoá dữ liệu."
         },
         {
-          "id": "maintenance-scripts.4",
+          "id": "maintenance-scripts.5",
           "title": "Gỡ lỗi lần gọi AI thất bại",
           "layer": "script",
           "children": [],
@@ -9273,12 +9449,12 @@
           "note": "Không có lệnh npm riêng; chạy bằng `npx tsx src/scripts/check-failed-ai-attempts.ts`."
         },
         {
-          "id": "maintenance-scripts.5",
+          "id": "maintenance-scripts.6",
           "title": "Dọn dữ liệu cũ (RETENTION_MUTATION_ENABLED)",
           "layer": "service",
           "children": [
             {
-              "id": "maintenance-scripts.5.0",
+              "id": "maintenance-scripts.6.0",
               "title": "Chính sách lưu trữ",
               "layer": "service",
               "children": [],
@@ -9498,6 +9674,7 @@
     "src/models/ai-settings.model.ts": "Bảng cấu hình AI dùng chung: trạng thái \"cầu dao\" (circuit breaker) theo từng loại thao tác AI để tạm ngắt khi AI lỗi liên tục.",
     "src/models/audit-log.model.ts": "Bảng nhật ký kiểm toán: ai làm hành động gì, lên tài nguyên nào, kết quả ra sao.",
     "src/models/candidate-profile.model.ts": "Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache theo sourceHash.",
+    "src/models/evaluation-cache.model.ts": "Bộ đệm kết quả AI chấm điểm (SCORE-1, ADR 006): cùng người dùng nộp lại đúng bài đó (cùng câu hỏi, ý chính, câu trả lời, prompt, model) thì dùng lại kết quả cũ, không gọi AI → cùng điểm, 0 token. Tự hết hạn sau 30 ngày.",
     "src/models/fit-assessment.model.ts": "Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD.",
     "src/models/fit-policy.model.ts": "Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).",
     "src/models/interview-blueprint.model.ts": "Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ.",
@@ -9557,6 +9734,11 @@
     "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. Chế độ `--set` (F-17) tự dựng MongoDB tạm, bóc tách 18 cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được, xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm mù cho người tuyển dụng.",
     "src/scripts/fix-question-bank-wording.ts": "`npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).",
     "src/scripts/generate-project-map.ts": "`npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng \"Tác dụng\" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi).",
+    "src/scripts/selection-experiment.ts": "`npm run metrics:selection-experiment`: chạy thực nghiệm P6-B so sánh RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, ghi báo cáo `docs/metrics/selection-strategy-experiment.md` và số liệu thô `.json`. 0 token, không DB.",
+    "src/scripts/selection-experiment/harness.ts": "Thực nghiệm P6-B: chạy cả 3 chiến lược chọn câu trên CÙNG ứng viên mô phỏng, cùng kho câu, cùng seed, lặp nhiều lần; gộp 5 chỉ số (trung bình ± độ lệch chuẩn, chênh lệch cặp có khoảng tin cậy 95%) và dựng báo cáo.",
+    "src/scripts/selection-experiment/metrics.ts": "Thực nghiệm P6-B: 5 chỉ số so sánh chiến lược chọn câu hỏi, tính trên các buổi của MỘT ứng viên mô phỏng: độ phủ kỹ năng, tỉ lệ lặp câu, độ khớp độ khó, phát hiện lỗ hổng, sai số ước lượng năng lực.",
+    "src/scripts/selection-experiment/simulated-candidates.ts": "Thực nghiệm P6-B: ứng viên mô phỏng (vector năng lực θ[kỹ năng] ∈ [0,1], CV tự khai) và hàm sinh điểm score(q) = 10 · σ(k · (θ[q] − b(độ khó))) + nhiễu Gauss. Mọi số ngẫu nhiên lấy từ seed nên chạy lại ra y hệt.",
+    "src/scripts/selection-experiment/strategies.ts": "Thực nghiệm P6-B: ba chiến lược chọn câu hỏi `selectionStrategy` = RANDOM | FIXED | ADAPTIVE cho một buổi QUESTION_COUNT câu. ADAPTIVE gọi đúng hàm chọn câu của phỏng vấn hội thoại (không viết lại thuật toán).",
     "src/scripts/token-baseline-format.ts": "Định dạng bảng token cho `npm run metrics:token-baseline` (hàm thuần, có test): tách số của TỪNG lần gọi AI (OUTBOX) với TỔNG cả phiên (SESSION_TOTAL, từ InterviewSession.metadata), mỗi loại một số trung bình riêng.",
     "src/scripts/token-baseline-report.ts": "`npm run metrics:token-baseline`: đọc ProviderUsageAttempt, ghi báo cáo token.",
     "src/seeds/index.ts": "`npm run db:seed`: xoá sạch và seed lại các collection.",
@@ -9624,6 +9806,7 @@
     "src/services/fit/FitComparison.ts": "So sánh 2 FitAssessment (trước/sau).",
     "src/services/fit/FitEngine.ts": "Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED.",
     "src/services/fit/GapClassifier.ts": "Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực.",
+    "src/services/fit/requirement-skill-match.ts": "FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là \"hoặc\" (ANY: \"Redux hoặc Zustand\", \"Java/Kotlin\", \"một trong các framework\") hay \"và\" (ALL: \"JavaScript và ReactJS\", \"Jest, RTL\").",
     "src/services/fit/RequirementEvidenceMatcher.ts": "Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain).",
     "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.",
     "src/services/fit/rules/index.ts": "Danh sách các luật lint CV.",
@@ -9634,11 +9817,15 @@
     "src/services/intake/DocumentKindClassifier.ts": "Chấm điểm 0 token \"văn bản này giống CV hay giống JD\" bằng tiêu đề mục và cụm từ đặc trưng, để ParseQualityGuard từ chối file không phải CV/JD hoặc bị tải nhầm ô (CV ↔ JD) trước khi gọi AI.",
     "src/services/intake/ParseQualityGuard.ts": "Từ chối file xấu hoặc sai loại trước khi gọi AI: CV (CV_NO_TEXT_LAYER, CV_UNREADABLE, CV_LAYOUT_COMPLEX, CV_NOT_A_CV, CV_LOOKS_LIKE_JD) và JD (JD_NO_TEXT_LAYER, JD_UNREADABLE, JD_NOT_A_JD, JD_LOOKS_LIKE_CV, CV_TOO_SHORT / JD_TOO_SHORT khi văn bản DÁN quá ngắn); loại tài liệu chấm bằng DocumentKindClassifier (0 token).",
     "src/services/intake/skill-text-verification.ts": "Hậu kiểm kỹ năng AI trích từ CV (H3, 0 token): kỹ năng mà tên/alias của nó (hoặc của một kỹ năng con) không xuất hiện trong chữ của CV bị đánh dấu `textVerified: false` và giảm bằng chứng trước khi vào Fit.",
+    "src/services/intake/skill-usage.ts": "FITYEARS-1 (0 token): tính số năm dùng, năm dùng gần nhất của từng kỹ năng và tổng số năm kinh nghiệm từ mốc năm các mục kinh nghiệm (`toYear` null = đang làm = năm hiện tại), thay cho số AI tự đoán; và tìm kỹ năng được dùng trong kinh nghiệm / dự án (để tính `strength` đúng thiết kế §8.2).",
+    "src/services/interview/evaluation-cache.ts": "Bộ đệm kết quả AI chấm điểm theo mã băm nội dung (SCORE-1, ADR 006): nộp lại đúng bài đó thì ra đúng điểm cũ, không gọi AI. Khoá không có id câu hỏi nên dùng được giữa các phiên của cùng một người.",
     "src/services/interview/InterviewAbandonmentService.ts": "Bỏ dở / kết thúc sớm phiên phỏng vấn (M2): người dùng bấm \"Bỏ phiên\" → ABANDONED; phiên hội thoại đã trả lời ≥ 2 câu chính có thể \"Kết thúc sớm\" và chấm phần đã trả lời; job quét phiên quá lâu không hoạt động → ABANDONED.",
     "src/services/interview/InterviewOperationProcessor.ts": "Worker xử lý OperationRecord: GENERATE_QUESTIONS → QuestionSelectionService (ngân hàng câu hỏi; AI chỉ là fallback; ADAPTIVE chỉ chuẩn bị kế hoạch + câu đầu); SUBMIT_ANSWERS → chấm điểm bằng AI; lease/retry/backoff; publish `STATE_CHANGED`.",
     "src/services/interview/InterviewService.ts": "Các thao tác phiên phỏng vấn không cần Outbox: tạo phiên (kiểm cổng báo cáo Fit, danh mục role/level/technology), tạo phiên từ file JD, xem phiên, lịch sử, thống kê.",
     "src/services/interview/InterviewWorkflowService.ts": "Luồng phỏng vấn hiện hành (ADR 003): trong transaction tạo `OperationRecord` (idempotency theo `Idempotency-Key`, hash request), đặt quota, ghi `OutboxEvent`, CAS theo `expectedVersion`. Export helper `enqueueEvaluation`, `transaction`, `sha256`… dùng chung với ConversationService.",
+    "src/services/interview/learning-path.ts": "Lộ trình học sau buổi phỏng vấn, 0 token (P5-2 + P5-3, 15/12/2026): hợp nhất 2 nguồn lỗ hổng: kỹ năng làm kém trong buổi (điểm từng câu + ý chính còn thiếu / nói sai) và kế hoạch học của báo cáo Fit (JD cần, CV thiếu).",
     "src/services/interview/practice-topics.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): từ một phiên đã chấm xong, tìm các kỹ năng làm kém (điểm trung bình các câu trong kho gắn kỹ năng đó < WEAK_TOPIC_SCORE), đếm số câu còn trong kho, gợi ý chủ đề gần khi không đủ câu.",
+    "src/services/interview/score-cross-check.ts": "Kiểm chéo điểm AI của từng câu với độ phủ ý chính 0 token (SCORE-1, ADR 006): hai nguồn độc lập lệch mạnh thì gắn cờ \"cần xem lại\". Cờ KHÔNG đổi điểm, chỉ báo hiệu.",
     "src/services/interview/topic-progress.ts": "So điểm chủ đề giữa các lần luyện (4.4, Phase 4): với phiên \"Luyện chủ đề này\" đã chấm xong, tính điểm TB của từng kỹ năng trọng tâm ở phiên này và ở các phiên đã chấm trước đó của cùng người dùng (tối đa MAX_POINTS lần gần nhất).",
     "src/services/project-map/flow-types.ts": "Kiểu dữ liệu của \"Sơ đồ luồng chức năng\" (trang admin /admin/project-map): khai báo luồng viết tay (FeatureFlowSpec/FlowStepSpec, có does / how / note cho người mới) và dạng đã dựng trả về client (ProjectMap/ProjectMapNode, schemaVersion 2); giới hạn độ dài `DOES_MAX_LENGTH`.",
     "src/services/project-map/flows/index.ts": "Gom toàn bộ khai báo luồng theo thứ tự hiển thị trên sơ đồ (Người dùng → Phỏng vấn → Admin → Hệ thống). Mỗi chức năng một file `flows/<nhóm>/<mã>.ts`; thêm chức năng mới thì tạo file đó, thêm vào file nhóm tương ứng rồi chạy `npm run project-map:generate`.",

@@ -3324,3 +3324,257 @@ Không đổi code, không đổi sơ đồ `flows/`.
 **Hội đồng có thể hỏi:**
 - *Tách file có đổi hành vi không?* Không: chuyển nguyên văn, mọi test cũ (gồm 242 test hội thoại, 25 test phòng chat) chạy không sửa dòng nào.
 - *Sao `TurnPlanner` không đăng ký DI riêng?* Nó dùng đúng 6 dependency của `ConversationService`; tạo bằng `new` giữ nguyên cách test dựng service và không thêm cấu hình DI.
+
+## ADR 006: giữ AI chấm một lần cuối buổi thay cho Scoring Engine của P3 (DOC-3, 15/12/2026, chờ duyệt)
+
+**Vì sao:** đối soát checklist phase ngày 15/12 (DOC-2) cho thấy P3 ("LLM không được cho điểm", `ScoringEngine` tất định) chưa làm, trong khi hệ thống đã chạy và đo được một hướng khác: AI chấm một lần cuối buổi, điểm tổng tính bằng công thức trong code (H2), điểm sơ bộ khi AI lỗi (C1), bộ đánh giá chấm điểm (C3, F-09). Chủ dự án đồng ý giữ hướng hiện tại; ADR ghi lại lý do và hệ quả.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`docs/architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md`](architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md) (**mới**) | Ngữ cảnh (thiết kế P3 so với cái đang chạy, kèm số đo C3 / F-09 / token), hai phương án, quyết định, hệ quả tích cực / tiêu cực, bảng đổi các mục P3 / P6 / G2 / G3 / G4 / G6 trong checklist, điều kiện xem xét lại, câu hội đồng có thể hỏi. |
+| [`docs/README.md`](README.md) | Mục lục ADR 001 → 006. |
+
+**Chưa làm (sau khi ADR được duyệt):** sửa `ke-hoach-phase-checklist.md` theo bảng ở mục 5 của ADR (các task P3 → "không làm theo ADR 006"; viết lại G2, G3, G4, G6, P6-2, P6-11, P6-12), đổi trạng thái ADR thành "Đã chấp thuận".
+
+**Hội đồng có thể hỏi:** xem mục 7 của ADR.
+
+## Gửi phiếu chấm cho người chấm độc lập (việc 0 sau ADR 006, 15/12/2026)
+
+**Vì sao:** mọi số "đúng khoảng" của C3 / F-09 vẫn so với nhãn do Claude soạn; bộ Fit calibration cũng chưa có nhãn người. Không có nhãn người thì ADR 006 không chứng minh được "AI chấm gần người". Việc này cần người thật nên làm sớm nhất.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`docs/metrics/gui-nguoi-cham.md`](metrics/gui-nguoi-cham.md) (**mới**) | Hướng dẫn cho chủ dự án: chọn 2 người chấm (không xem code, không trao đổi), file gửi đi (`scoring-eval-phieu-cham.md` + mẫu CSV, `fit-calibration-phieu-cham.md` + mẫu), file KHÔNG gửi, tin nhắn mẫu, cách nhận kết quả về (`--import-sheet --rater`, `--report`), ngưỡng kết luận. Giữ 18 cặp Fit (không thêm 2 cặp cho tròn 20). |
+
+**Chưa làm (cần người):** gửi phiếu, nhận điểm về, chạy `--report`.
+
+## Kiểm chéo điểm AI + bộ đệm kết quả chấm (SCORE-1, 15/12/2026, chờ duyệt)
+
+**Vì sao:** ADR 006 giữ AI chấm một lần cuối buổi. Hai điểm yếu còn lại của hướng này: (1) AI chấm sai thì không có gì báo; (2) AI có nhiệt độ > 0 nên nộp lại đúng bài đó có thể ra điểm khác (C3: SD trung bình 0,20, lớn nhất ~1,7). Hai việc vá dưới đây không đổi cách chấm, chỉ thêm lưới an toàn.
+
+**1. Kiểm chéo với độ phủ ý chính 0 token.** Hai nguồn độc lập (AI và bộ so ý chính `AnswerAssessor`) lệch mạnh thì gắn cờ "nên xem lại". Cờ không đổi điểm.
+- `AI_HIGH_NO_KEY_POINTS`: điểm AI ≥ 7 mà câu trả lời không nêu ý chính nào (tỉ lệ ý chính theo trọng số = 0).
+- `AI_LOW_ALL_KEY_POINTS`: điểm AI ≤ 3 mà nêu ≥ 80% ý chính và không có dấu hiệu nói sai.
+- Không kiểm: câu kết, câu mở đầu / dự án CV (không có đáp án chuẩn), câu bỏ trống, câu không có ý chính.
+
+**2. Bộ đệm kết quả chấm theo mã băm.** Khoá = sha256(phiên bản bộ đệm, `PROMPT_VERSION`, provider + model + nhiệt độ, ngữ cảnh JD, từng câu: nội dung, giai đoạn, loại, vị trí câu chính, ý chính, câu trả lời). Khoá **không** có id câu nên cùng người làm lại đúng bài đó ở phiên khác cũng trúng. Trúng → dùng lại kết quả cũ, không gọi AI (0 token, cùng điểm). Chỉ kết quả đã qua `validateEvaluationResult` mới được ghi. Hạn 30 ngày (TTL index), xoá cùng tài khoản, không lưu câu trả lời thô. Lỗi đọc / ghi bộ đệm thì chấm như thường.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`src/services/interview/score-cross-check.ts`](../src/services/interview/score-cross-check.ts) (**mới**) | `crossCheckScore` (một câu → `{keyPointShare, misconceptions, flag}` hoặc null), `summarizeScoreChecks` (đếm cờ cả buổi cho log). Dùng `keyPointReport` của AnswerAssessor, cùng quy tắc so khớp với lúc phỏng vấn. |
+| [`src/services/interview/evaluation-cache.ts`](../src/services/interview/evaluation-cache.ts) (**mới**) | `evaluationCacheKey`, `readEvaluationCache` (gắn id câu của phiên mới, tăng `hits`), `writeEvaluationCache` (upsert, câu đánh số theo thứ tự). |
+| [`src/models/evaluation-cache.model.ts`](../src/models/evaluation-cache.model.ts) (**mới**) | Collection `evaluationcaches`: unique `(userId, cacheKey)`, TTL `expiresAt`. |
+| [`src/services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | SUBMIT_ANSWERS: đọc bộ đệm trước khi gọi AI; trúng → usage 0, log `evaluation.cache_hit`; trượt → gọi AI như cũ rồi ghi bộ đệm sau khi kết quả hợp lệ. Sau khi chấm: log `evaluation.score_check` {checked, aiHigh, aiLow} (chỉ số đếm). `evaluationEngine()` đọc model / nhiệt độ, `getEnv` lỗi thì đọc thẳng biến môi trường (không làm hỏng việc chấm). |
+| [`src/repositories/interview.repository.ts`](../src/repositories/interview.repository.ts), `interfaces/IInterviewRepository.ts`, `domain/interview/types.ts` | Phiên COMPLETED: mỗi câu có `scoreCheckFlag` (tính lại khi đọc, như `keyPointReview`, không lưu DB). Kiểu `ScoreCheckFlag` đặt ở domain để repository không phụ thuộc services. |
+| [`src/infrastructure/logging/logger.ts`](../src/infrastructure/logging/logger.ts) | Thêm sự kiện `evaluation.score_check`, `evaluation.cache_hit`. |
+| [`src/services/auth/account-deletion.ts`](../src/services/auth/account-deletion.ts) | Xoá tài khoản xoá cả bộ đệm kết quả chấm của người đó. |
+| [`src/scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | Báo cáo có mục "Kiểm chéo với độ phủ ý chính 0 token": số cờ trên điểm AI thật + phép thử cài lỗi giả (giả sử AI cho câu rác 10 điểm / câu đúng 0 điểm thì bộ kiểm chéo bắt được bao nhiêu). Đã dựng lại 4 báo cáo `docs/metrics/scoring-eval*.md` từ kết quả có sẵn (không gọi AI); các mục khác không đổi. |
+| Client [`FeedbackList.tsx`](../client/src/features/InterviewResult/components/FeedbackList.tsx), `InterviewRoom/types.ts`, `i18n/messages/result.ts` | Câu có `scoreCheckFlag` hiện ô ghi chú "Điểm câu này nên xem lại" + lý do theo loại cờ (từ điển en/vi). Điểm giữ nguyên. |
+| `docs/openapi.yaml`, `docs/architecture/data_model.md`, `docs/huong-dan-doc-code-theo-luong.md` mục 3.10, `project-map/flows/interview/evaluation-result.ts` (+ sinh lại), README `models/`, `services/interview/`, `tests/interview/`, client `InterviewResult/components/` | Mô tả hai việc trên. |
+
+**Số đo (bộ đánh giá chấm điểm, 0 token):**
+| Bộ kết quả | Lần chấm kiểm được | Cờ trên điểm AI thật | Cài lỗi: câu rác được 10 → bắt | Cài lỗi: câu đúng bị 0 → bắt |
+|---|---|---|---|---|
+| `gemini-3.6-flash` SEC03-v4 | 110 | 0 | 13/14 (92,86%) | 6/10 (60%) |
+| `gemini-3.8-flash` SEC03-v4 | 120 | 0 | 13/14 | 6/10 |
+
+Đọc: không có báo động nhầm trên điểm thật; bắt tốt lỗi "điểm cao cho câu không có nội dung". Chiều ngược lại yếu hơn (60%) vì câu đúng diễn đạt khác / trộn Anh–Việt thường không trúng từ khoá (giới hạn đã biết của F-01). Câu nhồi từ khoá và nói sai mà dùng đúng thuật ngữ thì bộ so từ khoá không phân biệt được, nên không đưa vào phép thử: phần đó vẫn dựa vào AI và nhãn người.
+
+**Hệ quả cần biết:**
+- Test [`interview-concurrency.integration.test.ts`](../tests/interview/interview-concurrency.integration.test.ts) "recovers after a crash…" đổi kỳ vọng: worker sập sau khi AI chấm xong, lần chạy lại **dùng bộ đệm**, gọi AI 1 lần (trước là 2). Token thật của lần sập vẫn ghi ở `ProviderUsageAttempt` (UNKNOWN); `session.metadata.totalTokens` của lần dùng bộ đệm = 0.
+- `metadata.totalTokens` của phiên trúng bộ đệm = 0 (đúng là phiên đó không tốn token); báo cáo token (`metrics:token-baseline`) đọc `ProviderUsageAttempt` nên không đếm thiếu.
+- Đổi prompt chấm (`PROMPT_VERSION`) hoặc model thì khoá đổi, bộ đệm cũ tự bỏ.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/interview tests/auth tests/conversation tests/ai` 44 file / 621 test đạt (mới: `score-cross-check.unit` 8, `evaluation-cache.integration` 5, thêm 1 ở `key-point-review`, 1 ở `scoring-eval.unit`, bộ đệm trong `account-deletion`); project-map 25/25; client `tsc -b`, eslint, `InterviewResult` 18/18.
+
+**Hội đồng có thể hỏi:**
+- *"Cờ kiểm chéo có đổi điểm không?"* Không. Bộ so từ khoá không biết câu đúng hay sai, nên chỉ được báo hiệu. Hai nguồn bất đồng nghĩa là một trong hai có thể sai.
+- *"Bộ đệm có làm lộ câu trả lời không?"* Không lưu câu trả lời, chỉ mã băm và kết quả AI; tách theo người dùng, tự xoá sau 30 ngày và khi xoá tài khoản.
+- *"Vậy điểm có tái lập không?"* Cùng bài (cùng prompt, model) thì cùng điểm. Đổi một chữ trong câu trả lời là bài khác, AI chấm lại, điểm có thể lệch trong phạm vi SD đã đo.
+
+## ADR 006 được chấp thuận, áp vào checklist; điểm tổng không phụ thuộc thứ tự câu (DOC-3 tiếp, 15/12/2026)
+
+**Vì sao:** chủ dự án yêu cầu thực hiện bảng việc 0–4 sau ADR 006, trong đó việc 1 là "bổ sung hai việc vá vào ADR, duyệt, sửa checklist".
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`docs/architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md`](architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md) | Trạng thái → **Đã chấp thuận 15/12/2026**. Mục 3 thêm hai việc vá đã làm (SCORE-1: kiểm chéo, bộ đệm) kèm số đo; mục 4 sửa hệ quả "không tái lập" (nộp lại đúng bài → cùng điểm), thêm "bộ kiểm chéo chỉ bắt lỗi thô"; mục 5 thêm P3-22 / P3-23, G2 viết lại; mục 7 thêm câu "AI chấm sai thì ai phát hiện?". |
+| [`docs/ke-hoach-phase-checklist.md`](ke-hoach-phase-checklist.md) | Thêm ký hiệu ⊘ "không làm theo ADR" (không tính vào tổng). P3: 14 task ⊘ (P3-1→6, 8, 9, 10, 12→16); P3-7, 17, 19, 20 đóng `[x]` ở mức đã làm; thêm P3-22 kiểm chéo, P3-23 bộ đệm; nghiệm thu P3 viết lại theo ADR. P5-15 `EvaluationCache` → `[x]`. P6-2, P6-11 (→ `[x]`), P6-12 (→ `[x]`), P6-17 (→ ◐), G2 (→ `[x]`), G3, G4, G6 viết lại theo ADR mục 5. |
+| [`src/domain/interview/scoring.ts`](../src/domain/interview/scoring.ts) | `computeOverallScore` cộng theo thứ tự cố định (trọng số, rồi điểm). |
+| [`tests/interview/interview-scoring.unit.test.ts`](../tests/interview/interview-scoring.unit.test.ts) | Test P6-12: 50 buổi sinh cố định (LCG, không `Math.random`) × 100 lần so byte, và đảo thứ tự câu không đổi kết quả. |
+
+**Lỗi test tìm ra:** AI được phép cho điểm lẻ (`z.number().min(0).max(10)`). Cộng số thực theo thứ tự khác nhau lệch ở chữ số cuối, nên trung bình rơi đúng ranh giới x,x5 có thể làm tròn lệch **0,1 điểm** khi đảo thứ tự câu (test bắt được: 2,9 so với 2,8). Worker luôn sắp câu theo `order` nên thực tế chưa xảy ra, nhưng điểm tổng phụ thuộc thứ tự là trái với "tất định". Sửa: sắp các số hạng theo (trọng số, điểm) rồi mới cộng. Phiên có điểm từng câu là số nguyên không đổi kết quả (tổng là số chính xác trong dấu phẩy động).
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/interview tests/ai tests/conversation` 34 file / 417 test đạt.
+
+## Thực nghiệm so sánh chiến lược chọn câu hỏi Random / Fixed / Adaptive (P6-B, việc 3, 15/12/2026)
+
+**Vì sao:** đề xuất §9.2 và checklist P6-B: đây là phần "nghiên cứu" của đồ án, trả lời câu hỏi "chọn câu thích ứng có thật sự tốt hơn chọn ngẫu nhiên hay một bộ câu cố định không". Trước đó chưa có số đo nào.
+
+**Cách làm:** không có ứng viên thật đủ nhiều, nên dùng **ứng viên mô phỏng** biết trước năng lực thật θ, chạy cả 3 chiến lược trên cùng ứng viên, cùng kho, cùng seed rồi so. ADAPTIVE **gọi đúng hàm của phỏng vấn hội thoại** (`fillOneSlot` được `export` ra khỏi `AdaptiveQuestionPicker.ts`, không đổi logic; `AdaptivePlanner.replan`), không viết lại thuật toán, nên kết quả đo đúng code đang chạy. 0 token, không DB, chạy lại cùng tham số ra y hệt (mọi số ngẫu nhiên lấy từ seed).
+
+**Đã thêm:**
+| File | Tác dụng |
+|---|---|
+| [`src/scripts/selection-experiment/simulated-candidates.ts`](../src/scripts/selection-experiment/simulated-candidates.ts) | Ứng viên mô phỏng θ[kỹ năng] ∈ [0,1], CV tự khai; điểm = 10 · σ(8 · (θ − b(độ khó))) + N(0, 1), làm tròn 0,5. Lỗ hổng thật: θ < 0,4. |
+| [`src/scripts/selection-experiment/strategies.ts`](../src/scripts/selection-experiment/strategies.ts) | RANDOM (xáo kho), FIXED (cùng 5 câu gần độ khó blueprint nhất, buổi nào cũng vậy), ADAPTIVE (hàm thật, mang lịch sử điểm giữa các buổi). |
+| [`src/scripts/selection-experiment/metrics.ts`](../src/scripts/selection-experiment/metrics.ts) | 5 chỉ số: độ phủ kỹ năng, tỉ lệ lặp câu, lệch độ khó so với năng lực, phát hiện lỗ hổng, sai số ước lượng θ. |
+| [`src/scripts/selection-experiment/harness.ts`](../src/scripts/selection-experiment/harness.ts), [`src/scripts/selection-experiment.ts`](../src/scripts/selection-experiment.ts) | 50 ứng viên × 3 role × 3 buổi × 20 lần lặp; chênh lệch cặp có khoảng tin cậy 95%; phân tích độ nhạy; `npm run metrics:selection-experiment`. |
+| [`docs/metrics/selection-strategy-experiment.md`](metrics/selection-strategy-experiment.md) (+ `.json`) | Báo cáo sinh tự động. |
+| [`tests/experiments/selection-experiment.unit.test.ts`](../tests/experiments/selection-experiment.unit.test.ts) | 11 test: tất định, chiến lược đúng định nghĩa, chỉ số đúng trên dữ liệu tính tay. |
+
+Kèm: README thư mục mới, `src/scripts/README.md`, `tests/README.md`, mục 3.16 trong `huong-dan-doc-code-theo-luong.md`, nút script trên sơ đồ luồng (`flows/system/maintenance-scripts.ts`, đã sinh lại).
+
+**Kết quả** (trung bình 20 lần lặp):
+| Chỉ số | RANDOM | FIXED | ADAPTIVE |
+|---|---|---|---|
+| Độ phủ kỹ năng ↑ | 0,786 | 0,416 | **0,799** |
+| Tỉ lệ lặp câu ↓ | **0,442** | 1,000 | 0,461 |
+| Lệch độ khó ↓ | 0,252 | 0,227 | **0,191** |
+| Phát hiện lỗ hổng ↑ | 0,606 | 0,300 | **0,656** |
+| Sai số ước lượng ↓ | 0,159 | 0,186 | **0,154** |
+
+ADAPTIVE hơn FIXED rõ ở cả 5 chỉ số; hơn RANDOM có ý nghĩa ở 4/5 (rõ nhất: độ khó vừa sức −0,062, phát hiện lỗ hổng +0,05), **kém RANDOM ở tỉ lệ lặp câu** (+0,019).
+
+**Phát hiện:** trong công thức ưu tiên, trọng số "kỹ năng yếu" (1,0) lớn hơn phạt "câu đã hỏi gần đây" (0,7), nên câu trả lời kém bị hỏi lại **nguyên câu** ở buổi sau. Chạy thử ADAPTIVE với phạt 1,5: lặp câu −0,143, độ phủ +0,068, phát hiện lỗ hổng +0,017, sai số ước lượng −0,007, đổi lại độ khó lệch thêm 0,009. **Chưa đổi production**: hỏi lại đúng câu đã sai cũng có thể là chủ ý sư phạm, nên đây là quyết định của chủ dự án. Nếu đồng ý: đổi `recencyPenalty` trong `DEFAULT_PRIORITY_WEIGHTS` (và FitPolicy nếu admin đã lưu), chạy lại thực nghiệm.
+
+**Lệch so với checklist (ghi rõ):** cờ `selectionStrategy` nằm trong bộ chạy thực nghiệm, không thêm vào blueprint/session production (phiên thật luôn ADAPTIVE); file ứng viên mô phỏng ở `src/scripts/` thay vì `tests/experiments/` vì script npm import nó.
+
+**Giới hạn:** ứng viên là mô phỏng (giả định kiểu IRT); ADAPTIVE ở đây thiếu câu nối tiếp và tín hiệu "kỹ năng đã thể hiện" từ văn bản; kho mỗi role 15 câu nên độ khó cao chỉ có 1–2 câu mỗi mức.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/experiments` 11/11, `tests/project-map` 25/25.
+
+**Hội đồng có thể hỏi:**
+- *"Ứng viên mô phỏng thì kết quả có ý nghĩa gì?"* So **thuật toán** khi biết đáp án đúng (θ), điều không làm được với người thật. Nó không chứng minh câu hỏi hay, chỉ chứng minh cách chọn câu tìm ra lỗ hổng tốt hơn.
+- *"Khác biệt 0,012 độ phủ có đáng kể không?"* Có ý nghĩa thống kê (khoảng tin cậy không chứa 0) nhưng nhỏ; khác biệt đáng kể là độ khó vừa sức và phát hiện lỗ hổng. Báo cáo nói rõ ADAPTIVE thua ở lặp câu.
+
+## Nhận xét một ngôn ngữ, lộ trình học 0 token, đo lại token (P3-11 + P5-2 + P5-3, việc 4, 15/12/2026)
+
+**Vì sao:** theo ADR 006, cách giảm token còn lại nằm ở bước chấm điểm (64% token của một phiên). AI đang viết mỗi nhận xét hai lần (en + vi) và tự sinh lộ trình học, dù lộ trình dựng được từ dữ liệu đã có mà không tốn token.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`src/services/ai/prompt-security.ts`](../src/services/ai/prompt-security.ts) | `PROMPT_VERSION` → **`SEC03-v4.1`**. Prompt chấm: trả `{evaluations, overallScore, dimensions}`; `feedback` và `reasoning` là chuỗi viết CHỈ bằng `interview.feedbackLanguage`. `EvaluationContext.feedbackLanguage` (VI/EN, giá trị lạ bị bỏ). Schema: model lỡ gửi `learningPath` thì bỏ qua, không từ chối. Rubric giữ nguyên v4 nên bản nháp SEC03-v5 vẫn dựng được. |
+| [`src/services/ai/output-validation.ts`](../src/services/ai/output-validation.ts) | `learningPath` không còn bắt buộc, kết quả luôn trả `learningPath: []` (worker điền sau). |
+| [`src/services/interview/learning-path.ts`](../src/services/interview/learning-path.ts) (mới) | `buildLearningPath` (hàm thuần) + `loadLearningPath` (đọc DB, lỗi → `[]`). Quy tắc ở mục 3.10 của `huong-dan-doc-code-theo-luong.md`. |
+| [`src/services/interview/InterviewOperationProcessor.ts`](../src/services/interview/InterviewOperationProcessor.ts) | `loadEvaluationContext` luôn kèm `feedbackLanguage` = `setupData.language`; sau khi kiểm tra kết quả AI thì gọi `loadLearningPath` rồi mới lưu. `evaluationEngine` không đọc thẳng biến môi trường nữa (xem "Lỗi tìm ra"). |
+| [`src/domain/interview/types.ts`](../src/domain/interview/types.ts) | `IAiProvider.evaluateAnswers` trả `AiEvaluationOutput` (không cần `learningPath`); gỡ `generateLearningPath?` và `LearningPathResult` (không ai dùng). |
+| `MockAiProvider`, `scripts/scoring-eval.ts`, `logger.ts` | Mock bỏ `learningPath`; bộ đánh giá gửi `feedbackLanguage: 'VI'` như production; sự kiện log `evaluation.learning_path_failed`. |
+
+Client không đổi: nhận xét được chép vào cả `en` và `vi`, lộ trình học giữ đúng khuôn `{topic, priority, suggestion}`. **Hệ quả cần biết:** đổi ngôn ngữ giao diện ở trang kết quả thì nhận xét vẫn theo ngôn ngữ của phiên (phiên tiếng Việt → nhận xét tiếng Việt). Lộ trình học vẫn song ngữ vì là câu mẫu trong code.
+
+**Lộ trình học 0 token, quy tắc:** gom điểm các câu theo kỹ năng của câu; trung bình < 4 → High, < 6 → Medium, từ 6 trở lên không vào. Gợi ý nêu ý chính nói sai / còn thiếu (tối đa 3, qua `keyPointReport`). Phiên JD+CV thêm `FitAssessment.learningPlan` cho kỹ năng chưa được hỏi; kỹ năng đã hỏi thì theo bằng chứng phỏng vấn (làm tốt thì bỏ dù CV thiếu). Tối đa 8 mục, xếp High → Medium → Low, nguồn phỏng vấn trước. **Chưa có:** tra tài nguyên học (`LearningResource`, P5-1), nên P5-2 là ◐.
+
+**Đo lại token** (bộ đánh giá, `gemini-3.8-flash`, 24 lần gọi mỗi bên, 0 lỗi): chấm một buổi 5 câu **3.328 → 2.735 token (−18%)**; token đầu ra 1.542 → 945 (−39%), token vào giữ nguyên. Chất lượng không đổi: SD qua 3 lần chấm 0,19, lệch người chấm 0,71 → 0,69, Spearman 0,88 → 0,89; 100% đúng khoảng ở cả bộ cơ bản và bộ khó, chèn lệnh 0/6. Lỗi thứ hạng cũ ở S5-BE-SENIOR (câu yếu 1 điểm thấp hơn câu chung chung 1,33) có từ trước, không do thay đổi này. Ước tính phiên thật ≈ 6.000 token (trước 6.789), vẫn xa mốc 2.500 của G3; chưa đo lại 10 phiên thật (P6-14). Số liệu: `docs/metrics/token-baseline.md` mục "Sau SEC03-v4.1".
+
+**Lỗi tìm ra (do SCORE-1 trước đó):** chạy toàn bộ test thấy `runtime-env-boundary` fail: `evaluationEngine` (khoá bộ đệm) đọc thẳng biến môi trường khi `getEnv()` lỗi, trái quy tắc AIP-53 "chỉ `config/env.ts` được đọc". Sửa: lỗi thì để trống model / nhiệt độ (tên provider vẫn nằm trong khoá).
+
+**Kiểm tra:** `npx tsc --noEmit` sạch. Test mới: `learning-path.unit` 6, `learning-path.integration` 2, `evaluation-single-language.unit` 4; sửa kỳ vọng `jd-snapshot.integration` (ngữ cảnh luôn có `feedbackLanguage`) và `evaluation-prompt-v5-draft.unit` (tên phiên bản). Toàn bộ backend 1259/1260 trước khi sửa lỗi env ở trên; sau khi sửa, `runtime-env-boundary` + `tests/interview` 266/266.
+
+**Hội đồng có thể hỏi:**
+- *"Bỏ bản dịch thì người dùng đổi ngôn ngữ có mất nhận xét không?"* Không mất, nhận xét hiện bằng ngôn ngữ của buổi phỏng vấn. Buổi tiếng Việt thì nhận xét tiếng Việt, đúng như người dùng đã chọn khi tạo phiên.
+- *"Lộ trình do code dựng có kém hơn AI viết không?"* Kém về câu chữ, hơn về độ tin cậy: mỗi mục truy vết được về điểm câu hỏi, ý chính còn thiếu hoặc yêu cầu JD; cùng dữ liệu → cùng lộ trình; không tốn token và không có nguy cơ AI bịa chủ đề.
+
+## Fit: số năm kinh nghiệm và độ mạnh kỹ năng bị tính thấp (FITYEARS-1, 15/12/2026, chờ duyệt)
+
+**Vì sao:** khi so bộ hiệu chuẩn Fit 18 cặp với điểm do Claude chấm (file `docs/metrics/fit-calibration-ai-panel.claude.csv`, **không phải nhãn người**), CV đáp ứng đủ mọi yêu cầu chỉ được 77–88 điểm. Chạy lại FC01 thì thấy `mustCoverage` 0,66: cả 3 yêu cầu MUST đều khớp EXACT nhưng m chỉ 0,65–0,69, do hai nguyên nhân nhân dồn:
+1. **AI không biết "nay" là năm nào.** CV ghi "06/2023 - nay" (khoảng 3,5 năm) nhưng AI trả `totalYears` 1, mọi kỹ năng `yearsUsed` 1 và `lastUsedYear` null. Prompt bóc tách không có ngày hiện tại. Hậu quả: độ gần đây lấy mức "không rõ" 0,85, phần số năm trong `strength` chỉ được 1/3.
+2. **`computeStrength` lệch thiết kế §8.2.** Thiết kế ghi hệ số 1,0 nếu kỹ năng có trong kinh nghiệm / dự án, 0,6 nếu chỉ liệt kê ở mục Kỹ năng. Code lại lấy theo `evidence` (EXPLICIT → 0,6), nên kỹ năng ghi rõ trong CV bị chấm thấp hơn kỹ năng AI suy ra. AI thường trả một kỹ năng hai lần (mục Kỹ năng + kinh nghiệm) và bước gộp giữ mục đầu, thường là mục Kỹ năng, nên React / HTML / Git của FC01 đều bị 0,6.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`src/services/intake/skill-usage.ts`](../src/services/intake/skill-usage.ts) (mới) | Hàm thuần, 0 token: `deriveSkillYears` (số năm dùng = hợp các khoảng năm của mục kinh nghiệm có kỹ năng đó; năm dùng gần nhất), `deriveTotalYears`, `unionYears` (việc chồng thời gian không cộng đôi, việc trong một năm tính 1 năm), `isUsedInWork`. `toYear` null = năm hiện tại. |
+| [`src/services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) | `extractCandidateProfile`: map kinh nghiệm / dự án TRƯỚC kỹ năng; số năm và năm dùng gần nhất lấy từ mốc năm, số AI chỉ dùng khi kỹ năng không nằm trong mục nào có năm; `strength` tính sau cùng với `usedInWork`. `totalYears` = từ mốc năm, không có mới dùng số AI (trước đây ngược lại). `skillsFromUnmappedTerms` không tự tính `strength` nữa. `EXTRACTOR_VERSION` thêm `SKILL_USAGE_VERSION = 'SU1'` để CV đã cache được bóc tách lại. |
+| [`src/services/taxonomy/SkillNormalizer.ts`](../src/services/taxonomy/SkillNormalizer.ts) | `computeStrength({ usedInWork, mentions, yearsUsed })`: 1,0 / 0,6 theo `usedInWork`, đúng §8.2. |
+| [`src/services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `ENGINE_VERSION` **`FIT-v2.4` → `FIT-v2.5`** (công thức engine không đổi, đầu vào CV đổi, kết quả cache cũ phải tính lại). |
+| `project-map/flows/user/intake.ts` + `project-map.generated.json`, README `services/intake/`, `tests/intake/` | Mô tả bước mới và ô `skill-usage.ts` trên sơ đồ luồng. |
+
+**Luồng mới:** tải CV → AI bóc tách (mốc năm kinh nghiệm, kỹ năng) → `mapSkillCodes` cho kinh nghiệm / dự án → kỹ năng đổi sang id → `deriveSkillYears` + `isUsedInWork` → `computeStrength` → hậu kiểm H3 → lưu `CandidateProfile` → FitEngine như cũ.
+
+**Kết quả chạy lại 18 cặp** (`npm run metrics:fit-calibration -- --set --fresh`, Gemini, 15/12/2026). So với điểm Claude chấm (KHÔNG phải nhãn người):
+| | Trước (v2.4) | Sau (v2.5) |
+|---|---|---|
+| AI: MAE / Spearman | 12,0 / 0,95 | **11,1 / 0,92** |
+| LEXICAL: MAE / Spearman | 16,8 / 0,90 | 15,5 / 0,89 |
+| 6 CV đủ yêu cầu (FC01, 04, 07, 10, 13, 16) | 77–88 | 87–100 |
+
+**Chưa ổn, ghi lại để sửa riêng (không làm trong vấn đề này):**
+- **FC02 (Vue, JD bắt buộc React) lên 89 STRONG** (trước 72). Yêu cầu "1 năm JavaScript **và** ReactJS" được bóc thành một yêu cầu có hai kỹ năng `[JavaScript, React]`, và FitEngine lấy kỹ năng khớp tốt nhất (nghĩa là "hoặc"). JavaScript của FC02 giờ đủ mạnh nên yêu cầu thành MET dù không có React. Lỗi này có từ trước, giờ mới lộ vì `strength` không còn bị kéo thấp. Hướng sửa: yêu cầu nhiều kỹ năng nối bằng "và" phải tính theo kỹ năng yếu nhất (hoặc trung bình). Cần tăng `ENGINE_VERSION` lần nữa.
+- **Ứng viên không hợp vẫn 31–55 điểm** (FC06 must 0,00 mà 31; FC15 55). Đến từ phần NICE/domain (30%) và phần thưởng PLUS. Kết quả AI bóc tách JD cũng dao động giữa hai lần chạy (số yêu cầu, domain), nên một phần chênh lệch không do thay đổi này.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/intake` + `tests/taxonomy` + `tests/fit` 365/365 (trước khi thêm test mới), sau đó `tests/project-map` + `skill-usage.unit` (6 test mới) + `tests/taxonomy` 132/132.
+
+**Hội đồng có thể hỏi:**
+- *"Sao không đưa ngày hiện tại vào prompt cho AI tự tính?"* Đọc mốc năm thì AI làm tốt, còn cộng trừ năm thì không ổn định. Tính bằng code thì cùng CV luôn ra cùng số năm, không tốn token và test được. Đổi prompt còn phải tăng `EXTRACTION_PROMPT_VERSION` và đánh giá lại toàn bộ phần bóc tách.
+- *"Sửa xong điểm khớp với điểm Claude hơn, vậy có phải đang chỉnh engine cho giống AI không?"* Không. Cả hai lỗi đều được xác định bằng cách đọc breakdown và so với tài liệu thiết kế (số năm sai rõ ràng; hệ số §8.2 bị đảo), không phải dò tham số cho khớp điểm. Ngưỡng P6-1 vẫn phải kết luận bằng nhãn người.
+
+## Fit: yêu cầu "A và B" bị tính như "A hoặc B" (FITAND-1, 15/12/2026, chờ duyệt)
+
+**Vì sao:** sau FITYEARS-1, FC02 (CV dùng Vue, JD bắt buộc React) lên 89 STRONG. AI bóc "Tối thiểu 1 năm kinh nghiệm với JavaScript và ReactJS" thành MỘT yêu cầu có hai kỹ năng `[JavaScript, React]`, và FitEngine luôn lấy kỹ năng CV khớp tốt nhất, tức là "hoặc". CV có JavaScript thì yêu cầu MET dù không có React. Trong khi đó, JD cũng có yêu cầu thật sự là "hoặc" ("Redux hoặc Zustand", "Selenium hoặc Cypress", "Kafka hoặc RabbitMQ"), nên không thể đổi hết sang "và".
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`src/services/fit/requirement-skill-match.ts`](../src/services/fit/requirement-skill-match.ts) (mới) | `requirementSkillMatch(rawLabel)`, 0 token: câu gốc có "hoặc", "or", "một trong", "ít nhất một", "một framework / ngôn ngữ / hệ quản trị…", "bất kỳ" hoặc dấu "/" giữa hai kỹ năng (trừ HTML/CSS, CI/CD, UI/UX…) → `ANY`; còn lại → `ALL`; câu rỗng (hồ sơ cũ) → `ANY` như trước. |
+| [`src/services/fit/FitEngine.ts`](../src/services/fit/FitEngine.ts) | `FitEngineRequirement.skillMatch` + `optionalSkillIds`; `FitBreakdownItem.targetSkillId`. Bước 1b tách thành `bestMatch`. Yêu cầu `ALL` nhiều kỹ năng: chấm từng kỹ năng, **m = trung bình**; matchVia / kỹ năng khớp / lý do lấy theo kỹ năng yếu nhất, `targetSkillId` = kỹ năng của yêu cầu đang yếu nhất. Kỹ năng tuỳ chọn chỉ vào trung bình khi làm m tăng. |
+| [`src/services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `buildContext` gắn `skillMatch`; yêu cầu `ALL` có cả kỹ năng mềm lẫn kỹ thuật ("Git trong làm việc nhóm", "mentoring, code review") → kỹ năng mềm thành `optionalSkillIds`. Kế hoạch học dùng `targetSkillId`. `ENGINE_VERSION` **`FIT-v2.5` → `FIT-v2.6`**. |
+| [`src/services/fit/GapClassifier.ts`](../src/services/fit/GapClassifier.ts) | Hành động sửa CV nhắm `targetSkillId` (FC02 → React, không phải JavaScript). |
+| Sơ đồ luồng `flows/user/fit-report.ts` + JSON sinh lại, README `services/fit/`, `tests/fit/` | Ô mới `requirement-skill-match.ts`, mô tả bước 1b và GapClassifier. |
+
+**Các lựa chọn và lý do:**
+- *Trung bình, không lấy min:* lấy min thì thiếu một kỹ năng là cả yêu cầu về 0 và thành blocker, trong khi biết JavaScript + Vue rõ ràng là đã đáp ứng một phần "JavaScript và React". Trung bình cho FC02 khoảng (1 + 0,45) / 2 ≈ 0,72, mức PARTIAL.
+- *Kỹ năng mềm chỉ được cộng, không bị trừ:* bản đầu bỏ hẳn kỹ năng mềm, nhưng bản LEXICAL của FC04 cho thấy làm vậy là sai. "Có kinh nghiệm mentoring, code review" mất trắng dù CV ghi "mentoring 3 bạn junior" (FC04 giảm từ 67 xuống 57). Bản kế tiếp lại cho kỹ năng mềm vào trung bình khi có bằng chứng, thì test cho thấy bằng chứng yếu làm m GIẢM. Bản cuối lấy cách tính cho m lớn hơn, đúng nguyên tắc UNVERIFIABLE: thiếu bằng chứng kỹ năng mềm không bị trừ.
+- *Nhận dạng bằng code, không hỏi AI:* không phải tăng `EXTRACTION_PROMPT_VERSION`, cùng câu luôn ra cùng kết quả, hồ sơ JD đã lưu dùng được ngay.
+
+**Kết quả chạy lại 18 cặp** (Gemini, 15/12/2026; so với điểm Claude chấm, KHÔNG phải nhãn người):
+| | v2.4 | v2.5 (FITYEARS-1) | v2.6 (FITAND-1) |
+|---|---|---|---|
+| AI: MAE / Spearman | 12,0 / 0,95 | 11,1 / 0,92 | 12,7 / 0,95 |
+| LEXICAL: MAE / Spearman | 16,8 / 0,90 | 15,5 / 0,89 | 16,1 / 0,88 |
+| FC02 (AI) | 72 | 89 | 83, must 0,89 → 0,81 |
+
+**Vì sao FC02 vẫn STRONG (vấn đề riêng, chưa sửa):** JD-FE-J được AI bóc thành 3 MUST + 3 PLUS, **không có NICE**. `weightedCoverage([])` = 1 nên nhóm NICE rỗng được trọn 20 điểm miễn phí, giống lỗi F-17.1 trước đây với MUST rỗng. Cùng lỗi này giải thích "điểm sàn" của CV không hợp: FC06 có must 0,00 vẫn được 31 = 20 (NICE rỗng) + 10 (domain) + 1 (PLUS). Hướng sửa: NICE rỗng thì dồn trọng số sang MUST. Việc này đổi điểm nên phải tăng `ENGINE_VERSION` lần nữa.
+
+**Giới hạn của số liệu trên:** mỗi lần chạy bóc tách JD/CV lại bằng Gemini, và kết quả dao động. Ví dụ FC09 được 37 ở v2.5 nhưng 59 ở v2.6, trong khi thay đổi của FITAND-1 chỉ có thể giữ nguyên hoặc làm GIẢM m của từng yêu cầu (trung bình ≤ max). Vì vậy chênh lệch MAE giữa các phiên bản ở mức vài điểm chủ yếu là nhiễu bóc tách. Muốn so hai phiên bản engine cho công bằng thì phải chấm trên CÙNG bản bóc tách (lưu hồ sơ JD/CV lại, chạy engine hai lần). Script hiệu chuẩn hiện chưa làm được việc này.
+
+**Lỗi có sẵn, ghi lại:** bản LEXICAL bóc "CI/CD với GitHub Actions" thành `[Git, CI/CD, GitHub Actions]` (nhận nhầm "Git" trong "GitHub"). Với cách tính "và", CV không ghi Git bị kéo điểm xuống. Đây là lỗi nhận dạng alias của `SkillNormalizer`.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/fit` + `tests/project-map` 209/209 (gồm 20 test mới ở `requirement-skill-match.unit.test.ts`); trước đó `tests/fit` + `tests/intake` 282/282.
+
+**Hội đồng có thể hỏi:**
+- *"Nhận dạng 'và / hoặc' bằng từ khoá có sai không?"* Có thể. Ví dụ "Thành thạo React, Vue, Angular" (ý là một trong ba) không có từ "hoặc" nên bị tính là "và". Khi đó ứng viên chỉ biết React bị điểm thấp hơn thực tế, nhưng vẫn không về 0 vì lấy trung bình. Hướng cải tiến: cho AI trả cờ `skillMatch` khi bóc tách (tăng `EXTRACTION_PROMPT_VERSION`) và giữ luật từ khoá làm phương án dự phòng.
+- *"Vì sao kỹ năng mềm chỉ được cộng?"* CV chứng minh được khi có ghi, nhưng không ghi không có nghĩa là thiếu. Trừ điểm khi thiếu bằng chứng là đoán, trái nguyên tắc "không kiểm chứng được thì không chấm 0" của Fit.
+
+## Fit: nhóm NICE rỗng được 20 điểm cho không (FITNICE-1, 15/12/2026, chờ duyệt)
+
+**Vì sao:** lỗi đối xứng với F-17.1. `weightedCoverage([])` = 1, nên JD không có yêu cầu NICE nào (AI xếp hết mục "Ưu tiên" vào PLUS, như JD-FE-J: 3 MUST + 3 PLUS) cho MỌI CV trọn 20% điểm. Đây là "điểm sàn" của CV không hợp: FC06 đạt must 0,00 vẫn được 31 = 20 (NICE rỗng) + 10 (domain) + 1 (PLUS). Nó cũng là lý do FC02 vẫn STRONG sau FITAND-1.
+
+**Đã đổi:**
+| File | Thay đổi |
+|---|---|
+| [`src/services/fit/FitEngine.ts`](../src/services/fit/FitEngine.ts) bước 2 | NICE rỗng mà MUST có yêu cầu → `niceCoverage` = độ phủ MUST (trọng số NICE dồn sang MUST). Chiều MUST rỗng giữ như F-17.1. Cả hai rỗng (JD chỉ có PLUS / UNVERIFIABLE) giữ hành vi cũ. Lưu ý: NICE chỉ gồm yêu cầu UNVERIFIABLE cũng tính là rỗng. |
+| [`src/services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `ENGINE_VERSION` **`FIT-v2.6` → `FIT-v2.7`**. |
+| `tests/fit/fit-engine.unit.test.ts` | Test mới: JD chỉ MUST + PLUS, CV không khớp → 10 điểm (chỉ domain); CV khớp đủ → 100. |
+| Sơ đồ luồng `fit-report.ts` + JSON, CLAUDE.md | Mô tả bước tính điểm. |
+
+**Kết quả chạy lại 18 cặp** (Gemini, 15/12/2026; so với điểm Claude chấm, KHÔNG phải nhãn người):
+| | v2.4 | v2.5 | v2.6 | **v2.7** |
+|---|---|---|---|---|
+| AI: MAE / Spearman (so `fit-calibration-ai-panel.claude.csv`) | 12,0 / 0,95 | 11,1 / 0,92 | 12,7 / 0,95 | **6,5 / 0,94** |
+| AI: MAE / Spearman (so `draftScore` trong báo cáo) | | | | 7,7 / 0,93 |
+| LEXICAL: MAE (so `draftScore`) | | | | 13,2 |
+
+Điểm sàn của CV không hợp đã mất: FC06 31 → 13, FC12 29 → 12, FC14 31 → 12, FC15 52 → 34, FC03 43 → 28. Lần chạy này CV FC03 rơi về LEXICAL vì AI lỗi (báo cáo có cảnh báo). Bản LEXICAL không đổi điểm vì JD bóc bằng LEXICAL luôn có NICE.
+
+**Còn lệch, chờ chủ dự án quyết:** FC02 (Vue, JD bắt buộc React) vẫn 79 STRONG, trong khi Claude chấm 55. Yêu cầu "JavaScript và ReactJS" giờ chỉ được ~0,72 (JavaScript đủ, React chỉ "liên quan" qua Vue). Hai yêu cầu MUST còn lại (HTML/CSS, Git) CV đạt đủ, nên độ phủ MUST 0,81. Muốn FC02 xuống dưới STRONG thì phải coi thiếu framework chính là nặng hơn mức "trung bình" (ví dụ thiếu kỹ năng trong yêu cầu "và" thì thành blocker, hạ một bậc band). Đây là quyết định về chính sách chấm, nên nhãn người phải có trước. Chưa sửa.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/fit` + `tests/project-map` + `tests/intake` 310/310.
+
+**Hội đồng có thể hỏi:**
+- *"Dồn trọng số NICE sang MUST có làm CV mạnh bị điểm cao quá không?"* Không. CV đạt đủ MUST thì trước đây đã được 20/20 phần NICE (rỗng = đủ), giờ được bằng độ phủ MUST, nên CV mạnh gần như không đổi. Chỉ CV yếu mất phần "cho không".

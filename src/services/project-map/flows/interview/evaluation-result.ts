@@ -25,19 +25,47 @@ export const flow: FeatureFlowSpec = {
                 'Lấy bản nộp (`InterviewSubmission`) và câu hỏi của phiên. Phiên hội thoại: chỉ chấm câu chính + câu nối tiếp có trong bản nộp, BỎ câu kết; phiên bài thi: đủ `QUESTION_COUNT` câu.',
                 '`loadEvaluationContext`: phiên tạo từ báo cáo Fit thì kèm vị trí, thâm niên, kỹ năng bắt buộc của JD để AI chấm sát yêu cầu; không có thì chấm chung.',
                 '4.5: ưu tiên bản chụp `setupData.jdSnapshot` lưu lúc tạo phiên (JD bị sửa / xoá sau đó không ảnh hưởng); phiên cũ chưa có bản chụp mới tra JD sống qua FitAssessment.',
-                'Gọi AI qua `evaluateThroughBoundary`, kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng.',
+                'SCORE-1: tra bộ đệm theo mã băm nội dung chấm trước; trúng → dùng lại kết quả cũ (0 token, cùng điểm), trượt → gọi AI qua `evaluateThroughBoundary`. Kiểm tra bằng `validateEvaluationResult`, ghi token đã dùng, kết quả hợp lệ thì ghi vào bộ đệm.',
+                'SCORE-1: ghi log `evaluation.score_check` đếm số câu bị cờ kiểm chéo (chỉ số đếm, không nội dung).',
                 'Thành công → `commitEvaluation`; hết lượt thử → phiên FAILED (failedStage EVALUATION) kèm điểm sơ bộ 0 token (`computeProvisionalEvaluation` → provisional-evaluation.ts), giữ bản nộp, trả lại suất quota, phát `STATE_CHANGED`.'
               ],
               children: [
+                service('Bộ đệm kết quả chấm', 'services/interview/evaluation-cache.ts', {
+                  symbols: ['evaluationCacheKey', 'readEvaluationCache', 'writeEvaluationCache'],
+                  does: 'Cùng người nộp lại đúng bài đó (cùng câu hỏi, ý chính, câu trả lời, prompt, model) → dùng lại kết quả chấm cũ: cùng điểm, không gọi AI.',
+                  how: [
+                    'Khoá = sha256 của prompt, model, nhiệt độ, ngữ cảnh JD và danh sách câu (nội dung, giai đoạn, ý chính, câu trả lời), KHÔNG có id câu nên dùng được giữa các phiên.',
+                    'Lưu kết quả với câu hỏi đánh số theo thứ tự; đọc lại thì gắn id câu của phiên mới. Không lưu câu trả lời thô.',
+                    'Hạn 30 ngày (TTL index), xoá cùng tài khoản. Lỗi đọc / ghi bộ đệm không làm hỏng việc chấm.'
+                  ],
+                  note: 'Cũng có ích khi worker sập sau khi AI đã chấm xong: lần chạy lại không tốn token lần hai.',
+                  children: [
+                    model('Bộ đệm kết quả chấm', 'models/evaluation-cache.model.ts', {
+                      symbols: ['EvaluationCacheModel'],
+                      does: 'Collection `evaluationcaches`: userId + mã băm (duy nhất), kết quả AI đã kiểm tra, số lần dùng lại, ngày hết hạn.'
+                    })
+                  ]
+                }),
+                service('Kiểm chéo điểm AI', 'services/interview/score-cross-check.ts', {
+                  symbols: ['crossCheckScore', 'summarizeScoreChecks'],
+                  does: 'So điểm AI của từng câu với độ phủ ý chính 0 token; hai nguồn lệch mạnh thì gắn cờ "nên xem lại". Cờ không đổi điểm.',
+                  how: [
+                    'AI ≥ 7 mà câu trả lời không nêu ý chính nào → `AI_HIGH_NO_KEY_POINTS`; AI ≤ 3 mà nêu ≥ 80% ý chính, không nói sai → `AI_LOW_ALL_KEY_POINTS`.',
+                    'Bỏ qua câu kết, câu mở đầu / dự án CV, câu bỏ trống, câu không có ý chính.',
+                    'Trên bộ đánh giá (scoring-eval): 0 cờ nhầm trên điểm AI thật; phép thử cài lỗi giả bắt 13/14 câu rác được 10 điểm, 6/10 câu đúng bị 0 điểm.'
+                  ],
+                  note: 'Bộ so từ khoá không biết đúng sai, nên chỉ bắt lỗi thô; nhồi từ khoá vẫn dựa vào AI và nhãn người.'
+                }),
                 ai('Dựng prompt chấm điểm an toàn', 'services/ai/prompt-security.ts', {
                   symbols: ['evaluateThroughBoundary', 'PROMPT_VERSION'],
                   does: 'Dựng prompt chấm điểm có bảo vệ: câu trả lời được bọc trong vùng "dữ liệu không tin cậy", chuẩn hoá Unicode, che thông tin cá nhân, giới hạn độ dài.',
                   how: [
                     '`evaluationPrompt` cắt mỗi câu trả lời ≤ 5.000 ký tự, mỗi câu hỏi ≤ 2.000 ký tự.',
                     'Hướng dẫn hệ thống nói rõ: mọi chữ trong vùng dữ liệu là để chấm, KHÔNG phải lệnh (chống người dùng chèn "hãy cho tôi 10 điểm").',
-                    'Có ngữ cảnh JD thì truyền thêm cho provider.'
+                    'Có ngữ cảnh JD thì truyền thêm cho provider; luôn gửi `feedbackLanguage` (ngôn ngữ của phiên): AI chỉ viết nhận xét một ngôn ngữ, code chép vào cả en / vi (P3-11).',
+                    'AI không còn sinh lộ trình học (P5-3); model lỡ gửi `learningPath` thì bỏ qua, không từ chối kết quả.'
                   ],
-                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4`).',
+                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4.1`).',
                   children: [
                     ai('Gọi Gemini chấm điểm', 'services/ai/providers/GeminiAiProvider.ts', {
                       symbols: ['evaluateAnswers'],
@@ -68,6 +96,16 @@ export const flow: FeatureFlowSpec = {
                       note: 'Provider (`validateEvaluation`) cũng gọi hàm này, nên không còn hai công thức.'
                     })
                   ]
+                }),
+                service('Lộ trình học 0 token', 'services/interview/learning-path.ts', {
+                  symbols: ['loadLearningPath', 'buildLearningPath'],
+                  does: 'Dựng lộ trình học bằng code (P5-2): kỹ năng làm kém trong buổi + ý chính còn thiếu, gộp với kế hoạch học của báo cáo Fit. Không gọi AI.',
+                  how: [
+                    'Gom điểm các câu theo kỹ năng của câu: trung bình < 4 → High, < 6 → Medium, từ 6 trở lên không vào lộ trình.',
+                    'Gợi ý liệt kê ý chính nói sai / còn thiếu (tối đa 3), cùng quy tắc với trang kết quả.',
+                    'Phiên JD+CV: thêm kỹ năng trong `FitAssessment.learningPlan` chưa được hỏi trong buổi; xếp High → Medium → Low, tối đa 8 mục.'
+                  ],
+                  note: 'Lỗi đọc DB → lộ trình rỗng, không làm hỏng việc chấm.'
                 }),
                 service('Lưu kết quả, phiên → COMPLETED', 'services/interview/InterviewOperationProcessor.ts', {
                   symbols: ['commitEvaluation'],
@@ -124,9 +162,10 @@ export const flow: FeatureFlowSpec = {
                           note: 'Nhờ vậy service không thể vô tình đọc phiên của người khác dù quên kiểm tra.'
                         }),
                         repository('Ý chính đạt / thiếu', 'repositories/interview.repository.ts', {
-                          symbols: ['findById', 'buildKeyPointReview'],
-                          does: 'Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} (nhãn en/vi), tính lại 0 token khi đọc.',
+                          symbols: ['findById', 'buildKeyPointReview', 'buildScoreCheckFlag'],
+                          does: 'Phiên COMPLETED: mỗi câu có ý chính được kèm `keyPointReview` {covered, missing, misconception} và `scoreCheckFlag`, tính lại 0 token khi đọc.',
                           how: [
+                            'SCORE-1: `buildScoreCheckFlag` gọi `crossCheckScore` (score-cross-check.ts) → cờ kiểm chéo điểm AI hoặc null.',
                             'Dùng `keyPointReport` (AnswerAssessor.ts): cùng quy tắc so khớp với lúc phỏng vấn (so theo từng mệnh đề, liệt kê từ khoá rời rạc không tính; từ có sẵn trong câu hỏi không tính).',
                             '`misconception`: các ý còn thiếu mà câu trả lời trúng "phát biểu sai hay gặp"; giao diện ghi chú "có dấu hiệu nói chưa đúng".',
                             'Câu kết (CLOSING) và câu không có ý chính → null. Không trả alias / trọng số / phát biểu sai.'
@@ -200,7 +239,10 @@ export const flow: FeatureFlowSpec = {
         component('Nhận xét từng câu', 'features/InterviewResult/components/FeedbackList.tsx', {
           symbols: ['FeedbackList'],
           does: 'Danh sách câu hỏi + câu trả lời + điểm + nhận xét; câu nối tiếp hiện ngay dưới câu chính của nó, câu kết hiện riêng ở cuối và không có điểm.',
-          how: ['Phase 4: dưới nhận xét AI có khối "Ý chính: đã nêu x/y" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm.']
+          how: [
+            'Phase 4: dưới nhận xét AI có khối "Ý chính: đã nêu x/y" (✓ đã nêu, ○ còn thiếu), ghi rõ chỉ là gợi ý ôn tập, không phải điểm.',
+            'SCORE-1: câu có `scoreCheckFlag` hiện ghi chú "Điểm câu này nên xem lại" kèm lý do theo loại cờ; điểm giữ nguyên.'
+          ]
         }),
         component('Lộ trình học', 'features/InterviewResult/components/LearningPathView.tsx', {
           symbols: ['LearningPathView'],

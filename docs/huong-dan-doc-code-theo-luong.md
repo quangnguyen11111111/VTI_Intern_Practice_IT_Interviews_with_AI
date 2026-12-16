@@ -212,11 +212,14 @@ Logic: kiểm magic bytes ([audio-validation.ts](../src/services/speech/audio-va
 
 Chuỗi gọi (chạy nền, sau `enqueueEvaluation` ở lượt cuối hoặc nộp bài kiểu cũ):
 1. `OutboxDispatcher` → job `EVALUATE_ANSWERS` → [EvaluateAnswersJobHandler.ts](../src/domain/jobs/handlers/EvaluateAnswersJobHandler.ts) → `InterviewOperationProcessor.process(id, 'SUBMIT_ANSWERS')`.
-2. Lấy bản nộp + câu hỏi (phiên hội thoại: câu MAIN + FOLLOW_UP có trong bản nộp, bỏ CLOSING) → `loadEvaluationContext` (JD/Fit để chấm theo yêu cầu JD).
-3. [prompt-security.ts](../src/services/ai/prompt-security.ts) `evaluateThroughBoundary`: câu trả lời được chuẩn hoá NFKC, che PII, bọc trong vùng `UNTRUSTED_USER_CONTENT` → AI chấm **tất cả câu trong một lần gọi**.
+2. Lấy bản nộp + câu hỏi (phiên hội thoại: câu MAIN + FOLLOW_UP có trong bản nộp, bỏ CLOSING) → `loadEvaluationContext` (JD/Fit để chấm theo yêu cầu JD + `feedbackLanguage` = ngôn ngữ của phiên, P3-11: AI chỉ viết nhận xét một ngôn ngữ, code chép vào cả `{en, vi}`).
+3. **Bộ đệm (SCORE-1, ADR 006):** [evaluation-cache.ts](../src/services/interview/evaluation-cache.ts) `evaluationCacheKey` = sha256(prompt, provider + model + nhiệt độ, ngữ cảnh JD, từng câu: nội dung, giai đoạn, loại, ý chính, câu trả lời; **không** có id câu) → `readEvaluationCache(userId, …)`. Trúng → dùng lại kết quả cũ, bỏ qua bước gọi AI (0 token, cùng điểm), log `evaluation.cache_hit`. Trượt → bước gọi AI bên dưới, kết quả qua bước 4 thì `writeEvaluationCache` (hạn 30 ngày, xoá cùng tài khoản).
+   [prompt-security.ts](../src/services/ai/prompt-security.ts) `evaluateThroughBoundary`: câu trả lời được chuẩn hoá NFKC, che PII, bọc trong vùng `UNTRUSTED_USER_CONTENT` → AI chấm **tất cả câu trong một lần gọi**.
 4. [output-validation.ts](../src/services/ai/output-validation.ts) `validateEvaluationResult`: đúng khuôn, chấm đủ và đúng id câu đã gửi, câu bỏ trống bị ép 0. **Điểm tổng do code tự tính** bằng [domain/interview/scoring.ts](../src/domain/interview/scoring.ts) `computeOverallScore`, không lấy số AI đưa:
    `điểmTổng = Σ(điểmCâu × trọngSố) / Σ(trọngSố)`, trọng số OPENING 0,5 · CV_DEEP_DIVE 1 · JD_TECHNICAL 1,5 · SCENARIO 1,5 · câu nối tiếp 0,5 · không có giai đoạn 1.
    4 chiều kỹ năng (radar) chỉ để hiển thị; điểm gộp 4 chiều theo `RUBRIC_WEIGHTS` lệch điểm tổng quá 1,5 → `AiInconsistentOutputError` (được thử lại như lỗi tạm thời).
+   **Lộ trình học 0 token (P5-2, 15/12/2026):** AI không còn sinh lộ trình (P5-3). [learning-path.ts](../src/services/interview/learning-path.ts) `loadLearningPath` → `buildLearningPath`: gom điểm các câu theo kỹ năng của câu; trung bình < 4 → High, < 6 → Medium (≥ 6 bỏ); gợi ý nêu ý chính nói sai / còn thiếu (`keyPointReport`); thêm `FitAssessment.learningPlan` (JD cần, CV thiếu) cho kỹ năng chưa được hỏi; tối đa 8 mục. Lỗi → lộ trình rỗng, không làm hỏng việc chấm.
+   **Kiểm chéo (SCORE-1):** [score-cross-check.ts](../src/services/interview/score-cross-check.ts) `summarizeScoreChecks` → log `evaluation.score_check` (chỉ số đếm). Quy tắc `crossCheckScore`: `tỉLệÝChính = Σ trọng số ý đã nêu / Σ trọng số` (qua `AnswerAssessor.keyPointReport`); AI ≥ 7 mà tỉ lệ = 0 → `AI_HIGH_NO_KEY_POINTS`; AI ≤ 3 mà tỉ lệ ≥ 0,8 và không nói sai → `AI_LOW_ALL_KEY_POINTS`. Bỏ qua câu kết, mở đầu, dự án CV, câu bỏ trống, câu không có ý chính. Cờ **không đổi điểm**; repository `findById` tính lại khi đọc phiên COMPLETED (`scoreCheckFlag`), trang kết quả hiện ghi chú "Điểm câu này nên xem lại".
 5. `commitEvaluation` (transaction): lưu `InterviewEvaluationResult`, ghi điểm/nhận xét vào từng câu, phiên → COMPLETED, chốt quota → phát `STATE_CHANGED`.
 6. Client: [pages/InterviewResultPage.tsx](../client/src/pages/InterviewResultPage.tsx) → `GET /interviews/:id` → `InterviewService.getInterviewSession` (repository `forOwner` tự thêm điều kiện chủ sở hữu) → radar, nhận xét, lộ trình học, mục "Theo yêu cầu JD".
 
@@ -278,6 +281,19 @@ Logic của `AvatarService`:
 - Máy GPU lỗi → 503 `AVATAR_UNAVAILABLE` + cầu dao `avatar` → client chuyển **chế độ dự phòng**: ảnh tĩnh + giọng trình duyệt, buổi phỏng vấn vẫn chạy bình thường. `AVATAR_PROVIDER` không bật thì luôn ở chế độ dự phòng.
 
 Máy GPU: VM Google Cloud L4 chạy server Ditto ([scripts/avatar-server/vm/ditto_server.py](../scripts/avatar-server/vm/ditto_server.py)), giữ nguyên API kiểu LiveTalking. Bật / tắt bằng `scripts/avatar-server/avatar-server.sh` hoặc trang admin `/admin/avatar-server` (AVATAR-1): [admin-avatar-server.controller.ts](../src/controllers/admin-avatar-server.controller.ts) → [avatar/vm/AvatarVmService.ts](../src/services/avatar/vm/AvatarVmService.ts) → [GoogleComputeAvatarVmGateway.ts](../src/services/avatar/vm/GoogleComputeAvatarVmGateway.ts) (service account riêng, chỉ được xem / bật / tắt VM). Tắt chỉ **dừng** máy, không xoá. Chi tiết vận hành: [scripts/avatar-server/README.md](../scripts/avatar-server/README.md).
+
+### 3.16. Thực nghiệm chọn câu hỏi (P6-B, chạy tay)
+
+Không phải luồng người dùng: script so sánh 3 chiến lược chọn câu (RANDOM / FIXED / ADAPTIVE) trên ứng viên mô phỏng để trả lời "chọn câu thích ứng có tốt hơn chọn ngẫu nhiên / bộ cố định không". 0 token, không DB, chạy lại cùng seed ra y hệt. Lệnh: `npm run metrics:selection-experiment`, báo cáo [docs/metrics/selection-strategy-experiment.md](metrics/selection-strategy-experiment.md).
+
+Chuỗi gọi:
+1. [scripts/selection-experiment.ts](../src/scripts/selection-experiment.ts) đọc tham số → [selection-experiment/harness.ts](../src/scripts/selection-experiment/harness.ts) `runExperiment`: kho câu = ngân hàng biên soạn 45 câu (3 role), mỗi role sinh 50 ứng viên.
+2. [simulated-candidates.ts](../src/scripts/selection-experiment/simulated-candidates.ts): mỗi ứng viên có θ[kỹ năng] ∈ [0,1] và CV tự khai; điểm một câu = 10 · σ(8 · (θ − b(độ khó))) + nhiễu Gauss (SD 1), làm tròn 0,5. Kỹ năng θ < 0,4 là "lỗ hổng thật".
+3. [strategies.ts](../src/scripts/selection-experiment/strategies.ts) `runSession`: RANDOM xáo trộn; FIXED lấy cùng 5 câu gần độ khó blueprint nhất; ADAPTIVE gọi đúng `fillOneSlot` ([AdaptiveQuestionPicker.ts](../src/services/selection/AdaptiveQuestionPicker.ts)) và `AdaptivePlanner.replan` như phỏng vấn thật, mang lịch sử điểm giữa các buổi.
+4. [metrics.ts](../src/scripts/selection-experiment/metrics.ts): 5 chỉ số trên 3 buổi của một ứng viên (độ phủ kỹ năng, tỉ lệ lặp câu, độ khớp độ khó, phát hiện lỗ hổng, sai số ước lượng θ).
+5. `harness` lặp 20 seed, tính chênh lệch cặp có khoảng tin cậy 95%, chạy thêm ADAPTIVE với `recencyPenalty` 1,5 (phân tích độ nhạy) rồi ghi báo cáo.
+
+Muốn thử trọng số khác: truyền `weights` vào `runCandidate` (chỉ ảnh hưởng thực nghiệm, không đổi production).
 
 ---
 

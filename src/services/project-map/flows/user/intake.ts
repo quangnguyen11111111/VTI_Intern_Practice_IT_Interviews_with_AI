@@ -263,9 +263,10 @@ export const flow: FeatureFlowSpec = {
                         '`CvSanitizer` che email, số điện thoại, khối thông tin liên hệ và cắt độ dài; tính `sourceHash` trên chữ đã làm sạch.',
                         'Có bản AI cùng hash → trả luôn. Không thì gọi AI `extractCvSafely`; lỗi thì dùng bản cũ hoặc `lexicalExtractCv`.',
                         'Hậu kiểm: AI khai `documentType` khác "CV" → 422 `CV_LOOKS_LIKE_JD` / `CV_NOT_A_CV`; không ra kỹ năng, kinh nghiệm, dự án, học vấn hay chứng chỉ nào → 422 `CV_NO_CONTENT`. Không lưu gì.',
-                        'Với mỗi kỹ năng: đổi mã sang id, tính `strength` bằng `computeStrength`. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.',
+                        'Map kinh nghiệm / dự án trước (FITYEARS-1). Với mỗi kỹ năng: đổi mã sang id. Mã lạ / tên ở `unmappedTerms` khớp đúng alias thì đổi sang kỹ năng có sẵn (F-17.2, `resolveSkillTerms`); tên AI để ở `unmappedTerms` mà có trong chữ CV được thêm thành kỹ năng, nguồn theo mục CV chứa nó (`skillsFromUnmappedTerms`). Còn lại mới vào `unmappedTerms`.',
+                        'FITYEARS-1: số năm dùng / năm dùng gần nhất của kỹ năng lấy từ mốc năm các mục kinh nghiệm có kỹ năng đó (`deriveSkillYears`, "nay" = năm hiện tại); số AI đoán chỉ dùng khi không có mốc năm. Rồi mới tính `strength` bằng `computeStrength`.',
                         'Bản AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (`verifySkillsAgainstText`); không thấy thì gắn `textVerified: false` và hạ bằng chứng.',
-                        'Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tính tổng số năm từ các mốc năm nếu AI không đưa.'
+                        'Tên công ty trong kinh nghiệm luôn ghi `[REDACTED]`; tổng số năm tính từ mốc năm các mục kinh nghiệm (`deriveTotalYears`), không có mốc năm mới dùng số AI.'
                       ],
                       children: [
                         service('Từ chối file xấu / sai loại', 'services/intake/ParseQualityGuard.ts', {
@@ -329,8 +330,18 @@ export const flow: FeatureFlowSpec = {
                           does: 'Khớp tên kỹ năng với cây kỹ năng, và tính độ mạnh 0–1 của từng kỹ năng trong CV.',
                           how: [
                             '`match`: khớp chính xác → cụm từ → gần đúng (như ở nhánh JD).',
-                            '`computeStrength` = 35% loại bằng chứng (chỉ liệt kê ở mục kỹ năng thì thấp hơn có trong dự án) + 30% số lần nhắc (tối đa 3) + 35% số năm dùng (tối đa 3).'
-                          ]
+                            '`computeStrength` = 35% nơi dùng (có trong kinh nghiệm / dự án: 1,0; chỉ liệt kê ở mục Kỹ năng: 0,6) + 30% số lần nhắc (tối đa 3) + 35% số năm dùng (tối đa 3).'
+                          ],
+                          note: 'FITYEARS-1: trước 15/12/2026 hệ số đầu lấy theo `evidence` (EXPLICIT → 0,6), lệch thiết kế §8.2: kỹ năng ghi rõ trong CV bị chấm thấp hơn kỹ năng AI suy ra.'
+                        }),
+                        service('Số năm dùng kỹ năng từ mốc năm kinh nghiệm', 'services/intake/skill-usage.ts', {
+                          symbols: ['deriveSkillYears', 'deriveTotalYears', 'isUsedInWork'],
+                          does: 'Tính số năm dùng, năm dùng gần nhất của từng kỹ năng và tổng số năm kinh nghiệm bằng code, từ năm bắt đầu / kết thúc của các mục kinh nghiệm. Không tốn token.',
+                          how: [
+                            'Mục đang làm (`toYear` null) tính tới năm hiện tại; hai việc chồng thời gian không cộng đôi; việc trong cùng một năm tính 1 năm.',
+                            '`isUsedInWork`: kỹ năng có nguồn kinh nghiệm / dự án, hoặc nằm trong danh sách kỹ năng của một mục kinh nghiệm / dự án.'
+                          ],
+                          note: 'Vì sao: prompt không cho AI biết năm nay, nên "06/2023 - nay" bị ghi 1 năm và không có năm dùng gần nhất; CV đủ mọi yêu cầu chỉ được ~79 điểm Fit.'
                         }),
                         model('Hồ sơ ứng viên', 'models/candidate-profile.model.ts', {
                           does: 'Collection `CandidateProfile`: kỹ năng (độ mạnh, bằng chứng, số năm), kinh nghiệm, tổng số năm, chất lượng file, gợi ý phỏng vấn, `sourceHash`.'
