@@ -87,7 +87,7 @@ export const flow: FeatureFlowSpec = {
                       does: 'Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.',
                       how: [
                         '`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.',
-                        'Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`); đã có đánh giá cùng hash → trả luôn.',
+                        'Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; đã có đánh giá cùng hash → trả luôn.',
                         '`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.',
                         '`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.',
                         'Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.'

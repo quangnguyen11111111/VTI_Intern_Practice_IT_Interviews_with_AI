@@ -369,12 +369,13 @@ export const flow: FeatureFlowSpec = {
               children: [
                 controller('Sửa JD', 'controllers/intake.controller.ts', {
                   symbols: ['updateJobRequirementProfile'],
-                  does: 'Kiểm tra JD thuộc người dùng, lưu chỉnh sửa và đổi `sourceHash` để lần tính Fit sau không dùng kết quả cũ.',
+                  does: 'Kiểm tra JD thuộc người dùng, lưu chỉnh sửa và ghi `editHash` mới để lần tính Fit sau không dùng kết quả cũ.',
                   how: [
                     'Tìm theo `_id` + `userId`; không phải của mình → 404.',
-                    'Cập nhật các trường gửi lên, kèm `sourceHash` mới sinh từ hash cũ + nội dung sửa (`deriveEditedSourceHash`).'
+                    'Cập nhật các trường gửi lên, kèm `editHash` mới sinh từ mã trước (`editHash` hoặc `sourceHash`) + nội dung sửa (`deriveEditHash`).',
+                    'Giữ nguyên `sourceHash` (mã băm chữ gốc), nên tải lại đúng tài liệu này vẫn trúng bộ đệm bóc tách và trả bản đã sửa.'
                   ],
-                  note: 'Kết quả Fit được cache theo `sourceHash`; nếu không đổi hash thì tính lại Fit sau khi sửa vẫn ra kết quả trước khi sửa.'
+                  note: 'Kết quả Fit được cache theo `editHash ?? sourceHash`. Trước P6-14 bước này ghi đè `sourceHash` (kèm giờ), làm bộ đệm bóc tách không bao giờ trúng vì giao diện `/setup` luôn gửi PATCH ở bước xác nhận.'
                 })
               ]
             }),
@@ -383,7 +384,7 @@ export const flow: FeatureFlowSpec = {
               children: [
                 controller('Sửa CV', 'controllers/intake.controller.ts', {
                   symbols: ['updateCandidateProfile'],
-                  does: 'Giống sửa JD: kiểm tra chủ sở hữu, lưu chỉnh sửa, đổi `sourceHash`, trả về kèm tên kỹ năng.'
+                  does: 'Giống sửa JD: kiểm tra chủ sở hữu, lưu chỉnh sửa, ghi `editHash` mới (giữ `sourceHash`), trả về kèm tên kỹ năng.'
                 })
               ]
             }),

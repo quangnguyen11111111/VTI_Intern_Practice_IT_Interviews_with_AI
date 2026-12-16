@@ -98,6 +98,7 @@ erDiagram
         ObjectId userId FK "Ref: Users"
         String label
         String sourceHash "SHA-256 of sanitized text, Indexed — cache key (P1-8)"
+        String editHash "null until PATCH; chained hash of edits — Fit cache key only (P6-14)"
         String sourceFormat "Enum: PDF, DOCX, PASTED"
         Object parseQuality "hasTextLayer, interleavingScore, confidence, warnings"
         Number totalYears "Optional"
@@ -123,6 +124,7 @@ erDiagram
         ObjectId userId FK "Ref: Users"
         String label
         String sourceHash "SHA-256 of sanitized text, Indexed"
+        String editHash "null until PATCH; chained hash of edits — Fit cache key only (P6-14)"
         String sourceFormat "Enum: PDF, DOCX, PASTED"
         Object parseQuality
         ObjectId roleId FK "Ref: Role, optional"
@@ -147,7 +149,7 @@ erDiagram
         ObjectId candidateProfileId FK "Ref: CandidateProfiles"
         ObjectId jobProfileId FK "Ref: JobRequirementProfiles"
         Number fitPolicyVersion "Ref: FitPolicies.version"
-        String inputsHash "SHA-256(cv.sourceHash:jd.sourceHash:policyVersion:engineVersion), unique per (userId, inputsHash) — recompute cache"
+        String inputsHash "SHA-256(cv.editHash??sourceHash:jd.editHash??sourceHash:policyVersion:engineVersion), unique per (userId, inputsHash) — recompute cache"
         Number score "0-100"
         String band "Enum: STRONG, MODERATE, STRETCH, MISMATCH"
         Number mustCoverage "0-1"
@@ -203,7 +205,7 @@ erDiagram
 
 ### Lưu ý thiết kế riêng cho JD_CV
 
-- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản _sau sanitize_, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.sourceHash, jd.sourceHash, fitPolicyVersion, engineVersion)`.
+- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản _sau sanitize_, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.editHash ?? cv.sourceHash, jd.editHash ?? jd.sourceHash, fitPolicyVersion, engineVersion)`. Sửa hồ sơ (PATCH) chỉ ghi `editHash`, không đổi `sourceHash` (P6-14: trước đây đổi `sourceHash` làm cache bóc tách không bao giờ trúng sau bước xác nhận).
 - **Không lưu văn bản CV/JD gốc:** chỉ `rawTextTtlAt` (hiện luôn `null` — chưa bật TTL retention) được giữ lại làm placeholder; nội dung thô không được persist (xem `docs/data-retention.md`).
 - **Cascade delete (P1-3):** xóa `CandidateProfile` hoặc `JobRequirementProfile` phải xóa theo mọi `FitAssessment` tham chiếu tới nó — xem `IntakeController.deleteCandidateProfile/deleteJobProfile` và `tests/intake/intake-cascade-delete.integration.test.ts`.
 - **Cổng acknowledge (P1-20/P1-24):** `InterviewSession` với `setupData.fitAssessmentId` chỉ được tạo khi `FitAssessment.acknowledgedAt != null` — thực thi tại `InterviewService.assertFitAssessmentAcknowledged`, trả 409 `FIT_NOT_ACKNOWLEDGED`.

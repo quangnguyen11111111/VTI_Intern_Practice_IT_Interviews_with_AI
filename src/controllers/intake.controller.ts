@@ -1,5 +1,5 @@
-// Tác dụng: Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo
-//   `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).
+// Tác dụng: Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch ghi
+//   `editHash` mới để tránh cache Fit cũ, giữ `sourceHash` cho cache bóc tách; delete cascade FitAssessment).
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được gọi từ: routes/intake.route.ts (sau authenticate → authorize → intakeQuota → upload → verifyDocumentSignature → validate).
@@ -41,14 +41,15 @@ async function resolveRawText(req: Request): Promise<{ text: string; sourceForma
 }
 
 /**
- * FitAssessmentService caches by `sourceHash` (hash of the *raw* document), so a
- * user edit to the structured profile (ExtractionReview) must mint a new
- * sourceHash — otherwise re-computing the fit assessment after an edit would
- * silently hit the stale pre-edit cache entry.
+ * Khoá bộ đệm Fit lấy `editHash ?? sourceHash` (FitAssessmentService), nên sửa hồ sơ (bước xác nhận
+ * JD/CV) phải sinh `editHash` mới, không thì tính lại Fit sẽ trúng bản cũ trước khi sửa.
+ * P6-14: trước đây hàm này ghi đè `sourceHash` (kèm Date.now()), làm bộ đệm bóc tách theo `sourceHash`
+ * không bao giờ trúng nữa: tải lại đúng tài liệu cũ vẫn gọi AI. Nay `sourceHash` giữ mã băm chữ gốc.
+ * Nối chuỗi từ mã trước nên mỗi lần sửa ra mã khác, cùng chuỗi sửa thì ra cùng mã (không dùng giờ).
  */
-function deriveEditedSourceHash(originalSourceHash: string, patch: unknown): string {
+function deriveEditHash(profile: { sourceHash: string; editHash?: string | null }, patch: unknown): string {
   return createHash('sha256')
-    .update(`${originalSourceHash}:edited:${JSON.stringify(patch)}:${Date.now()}`)
+    .update(`${profile.editHash ?? profile.sourceHash}:edited:${JSON.stringify(patch)}`)
     .digest('hex');
 }
 
@@ -118,7 +119,7 @@ export class IntakeController {
     const patch = req.body as Record<string, unknown>;
     const updated = await this.jobRequirementProfileRepository.update(req.params.id as string, {
       ...patch,
-      sourceHash: deriveEditedSourceHash(profile.sourceHash, patch),
+      editHash: deriveEditHash(profile, patch),
     } as never);
 
     res.status(200).json({ success: true, message: 'Đã lưu chỉnh sửa yêu cầu công việc', data: updated });
@@ -132,7 +133,7 @@ export class IntakeController {
     const patch = req.body as Record<string, unknown>;
     const updated = await this.candidateProfileRepository.update(req.params.id as string, {
       ...patch,
-      sourceHash: deriveEditedSourceHash(profile.sourceHash, patch),
+      editHash: deriveEditHash(profile, patch),
     } as never);
     if (updated) await updated.populate('skills.skillId', 'name');
 

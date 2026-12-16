@@ -66,6 +66,9 @@ export interface ICandidateProfile extends Document {
   userId: Types.ObjectId;
   label: string;
   sourceHash: string;
+  // Mã băm bản đã chỉnh sửa (PATCH), null khi chưa sửa. Chỉ dùng cho khoá bộ đệm Fit; sourceHash giữ
+  // nguyên mã băm chữ gốc để tải lại cùng tài liệu vẫn trúng bộ đệm bóc tách (P6-14).
+  editHash?: string | null;
   sourceFormat: 'PDF' | 'DOCX' | 'PASTED';
   parseQuality: IParseQuality;
   totalYears: number | null;
@@ -106,6 +109,7 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     label: { type: String, required: true, trim: true, maxlength: 120 },
     sourceHash: { type: String, required: true },
+    editHash: { type: String, default: null },
     sourceFormat: { type: String, enum: ['PDF', 'DOCX', 'PASTED'], required: true },
     parseQuality: { type: parseQualitySchema, required: true },
     totalYears: { type: Number, default: null },

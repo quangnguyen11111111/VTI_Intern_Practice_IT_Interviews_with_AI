@@ -8,6 +8,8 @@
  *   1. ParseQualityGuard.evaluate: chặn file xấu / sai loại TRƯỚC khi gọi AI (0 token) → 422 kèm mã lý do.
  *   2. CvSanitizer: che email/SĐT, làm sạch chữ. sourceHash = sha256(chữ đã làm sạch).
  *   3. Cache: cùng user + cùng sourceHash, bản cũ do AI bóc tách với đúng EXTRACTOR_VERSION → trả bản cũ, không gọi AI.
+ *      Bản cũ có thể đã được người dùng sửa ở bước xác nhận (`editHash` khác null): trả nguyên bản đã sửa.
+ *      Sửa hồ sơ không đổi sourceHash (P6-14), nên tải lại đúng tài liệu vẫn trúng cache.
  *      (Bản cũ do LEXICAL tạo thì thử AI lại; AI vẫn lỗi thì giữ bản cũ đó vì có thể người dùng đã sửa tay.)
  *   4. extractCvSafely (AI). AI lỗi → lexicalExtractCv (dò tên kỹ năng bằng SkillNormalizer, 0 token).
  *   5. Kiểm tra sau trích xuất: AI khai sai documentType → 422; không có nội dung → CV_NO_CONTENT.
@@ -338,6 +340,8 @@ export class DocumentExtractionService {
       unmappedTerms: Array.from(unmappedTerms),
       interviewInsights: insights,
       extractorVersion: EXTRACTOR_VERSION,
+      // Bóc tách lại đè lên bản cũ (kể cả bản đã sửa) → bỏ dấu chỉnh sửa, khoá Fit quay về sourceHash.
+      editHash: null,
       extractionMode,
       rawTextTtlAt: null,
       status: 'ACTIVE',
@@ -451,6 +455,8 @@ export class DocumentExtractionService {
       unmappedTerms: Array.from(unmappedTerms),
       interviewInsights: extraction.interviewInsights,
       extractorVersion: EXTRACTOR_VERSION,
+      // Bóc tách lại đè lên bản cũ (kể cả bản đã sửa) → bỏ dấu chỉnh sửa, khoá Fit quay về sourceHash.
+      editHash: null,
       extractionMode,
       status: 'ACTIVE',
     } as any;

@@ -162,6 +162,10 @@ components:
         sourceHash:
           type: string
           description: SHA-256 của văn bản CV sau sanitize — khóa cache (P1-8)
+        editHash:
+          type: string
+          nullable: true
+          description: null khi chưa sửa; đổi sau mỗi PATCH, chỉ dùng làm khóa cache Fit (P6-14)
         sourceFormat:
           type: string
           enum: [PDF, DOCX, PASTED]
@@ -215,6 +219,10 @@ components:
           type: string
         sourceHash:
           type: string
+        editHash:
+          type: string
+          nullable: true
+          description: null khi chưa sửa; đổi sau mỗi PATCH, chỉ dùng làm khóa cache Fit (P6-14)
         sourceFormat:
           type: string
           enum: [PDF, DOCX, PASTED]
@@ -250,7 +258,7 @@ components:
           type: number
         inputsHash:
           type: string
-          description: SHA-256(cv.sourceHash:jd.sourceHash:fitPolicyVersion:engineVersion) — khóa cache tái tính
+          description: SHA-256(cv.editHash ?? cv.sourceHash:jd.editHash ?? jd.sourceHash:fitPolicyVersion:engineVersion) — khóa cache tái tính
         score:
           type: number
           minimum: 0

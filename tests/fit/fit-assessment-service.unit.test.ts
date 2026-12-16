@@ -3,7 +3,8 @@ import 'reflect-metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { FitAssessmentService } from '../../src/services/fit/FitAssessmentService';
+import { createHash } from 'node:crypto';
+import { ENGINE_VERSION, FitAssessmentService } from '../../src/services/fit/FitAssessmentService';
 import { CvQualityLinter } from '../../src/services/fit/CvQualityLinter';
 import { ICandidateProfileRepository } from '../../src/repositories/interfaces/ICandidateProfileRepository';
 import { IJobRequirementProfileRepository } from '../../src/repositories/interfaces/IJobRequirementProfileRepository';
@@ -152,6 +153,33 @@ describe('FitAssessmentService.assess — cache hit short-circuits before recomp
     const result = await service.assess(userId, candidateProfileId, jobProfileId);
     expect(result).toBe(cached);
     expect(findAllActiveCalls, 'a cache hit must return before resolving the SkillNode hierarchy').toHaveLength(0);
+  });
+});
+
+describe('FitAssessmentService.assess — khoá bộ đệm theo editHash (P6-14)', () => {
+  async function inputsHashFor(cv: any, jd: any): Promise<string> {
+    const { service, fitAssessmentRepo } = makeService({ cv, jd });
+    let seen = '';
+    fitAssessmentRepo.findByUserAndInputsHash = async (_userId: string, hash: string) => {
+      seen = hash;
+      return { _id: 'cached' } as any;
+    };
+    await service.assess(userId, candidateProfileId, jobProfileId);
+    return seen;
+  }
+
+  it('hồ sơ chưa sửa giữ đúng khoá cũ theo sourceHash (bản Fit đã lưu vẫn dùng lại được)', async () => {
+    const expected = createHash('sha256').update(`cv-hash:jd-hash:${FAKE_POLICY.version}:${ENGINE_VERSION}`).digest('hex');
+    expect(await inputsHashFor(baseCv(), baseJd())).toBe(expected);
+    expect(await inputsHashFor(baseCv({ editHash: null }), baseJd({ editHash: null }))).toBe(expected);
+  });
+
+  it('sửa CV hoặc JD (editHash) đổi khoá, nên Fit được tính lại thay vì dùng bản trước khi sửa', async () => {
+    const plain = await inputsHashFor(baseCv(), baseJd());
+    const cvEdited = await inputsHashFor(baseCv({ editHash: 'cv-edit-1' }), baseJd());
+    const jdEdited = await inputsHashFor(baseCv(), baseJd({ editHash: 'jd-edit-1' }));
+    const cvEditedAgain = await inputsHashFor(baseCv({ editHash: 'cv-edit-2' }), baseJd());
+    expect(new Set([plain, cvEdited, jdEdited, cvEditedAgain]).size).toBe(4);
   });
 });
 

@@ -3749,3 +3749,29 @@ Không đổi code ứng dụng.
 - *Một buổi luyện tốn bao nhiêu tiền?* Khoảng 0,026 USD (~670 đồng) cả luồng, ~0,013 USD nếu dùng lại JD/CV và bộ đệm được sửa. 100 buổi / ngày ≈ 2,6 USD.
 - *Sao không đạt G3 ≤ 2.500 token?* Mốc đó thiết kế cho hướng "AI chỉ trích bằng chứng, code chấm điểm" đã bỏ ở ADR 006; riêng bước AI chấm cả buổi đã ~4.200 token. Đã đề xuất mục tiêu mới theo số đo thật.
 - *Số đo có đáng tin không?* Cùng script và kịch bản cố định với 03/12, 10 phiên, độ lệch chuẩn phiên phỏng vấn ≈ 767. Giới hạn: câu trả lời mẫu (không phải người thật), lời gọi lỗi không được đếm, đo trên v5 chưa commit (ảnh chụp diff có mã băm `4b055df7739ccc58`).
+
+## Bộ đệm bóc tách JD/CV không trúng sau bước xác nhận (CACHE-1, 16/12/2026, chờ duyệt)
+
+**Vì sao:** lỗi tìm ra khi đo P6-14: tải lại đúng file JD/CV cũ vẫn gọi AI bóc tách (≈ 7.100 token mỗi lần), không lần nào trúng bộ đệm. Bước xác nhận ở `/setup` luôn gửi `PATCH` hồ sơ (kể cả khi người dùng không sửa), và `PATCH` ghi đè `sourceHash` bằng mã băm có `Date.now()` để báo cáo Fit không dùng bản trước khi sửa. Nhưng `sourceHash` cũng là khoá bộ đệm bóc tách (`findByUserAndHash`), nên sau đó tài liệu không còn khớp.
+
+**Cách sửa:** tách hai khoá. `sourceHash` luôn là mã băm chữ gốc (khoá bộ đệm bóc tách). Thêm `editHash` (mặc định `null`) chỉ dùng cho khoá bộ đệm Fit.
+
+| File | Đổi gì |
+|---|---|
+| [`src/models/candidate-profile.model.ts`](../src/models/candidate-profile.model.ts), [`job-requirement-profile.model.ts`](../src/models/job-requirement-profile.model.ts) | Thêm trường `editHash` (chuỗi, mặc định `null`). |
+| [`src/controllers/intake.controller.ts`](../src/controllers/intake.controller.ts) | `deriveEditedSourceHash` → `deriveEditHash`: ghi `editHash` = sha256(`editHash` trước hoặc `sourceHash` + nội dung sửa), không dùng giờ, không đụng `sourceHash`. Validator `PATCH` vẫn `.strict()` nên client không tự gửi được hai trường này. |
+| [`src/services/fit/FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `inputsHash` dùng `editHash ?? sourceHash` mỗi bên. Hồ sơ chưa sửa ra đúng khoá cũ, nên bản Fit đã lưu vẫn dùng được; không đổi cách chấm nên không tăng `ENGINE_VERSION`. |
+| [`src/services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) | Khi bóc tách lại đè lên bản cũ (bản cũ LEXICAL / khác phiên bản bộ bóc tách) thì đặt `editHash: null`. Trúng bộ đệm thì trả nguyên bản người dùng đã sửa. |
+| Test | `tests/intake/intake-cv-cache.integration.test.ts`: 2 test mới (CV: sửa kỹ năng rồi tải lại → cùng hồ sơ, giữ bản sửa, AI chỉ gọi 1 lần; JD: sửa 2 lần ra 2 `editHash` khác nhau, `sourceHash` giữ nguyên, tải lại trúng bộ đệm). `tests/fit/fit-assessment-service.unit.test.ts`: 2 test (hồ sơ chưa sửa giữ khoá cũ; sửa CV / JD đổi khoá). |
+| Tài liệu | `data_model.md`, `openapi.yaml`, `huong-dan-doc-code-theo-luong.md`, `controllers/README.md`, sơ đồ luồng (`flows/user/intake.ts`, `fit-report.ts`, sinh lại), kiểu `client/src/types/intake.ts`. |
+
+**Luồng sau khi sửa:** tải JD/CV → bóc tách (AI) → bước xác nhận `PATCH` (ghi `editHash`) → báo cáo Fit theo khoá mới. Lần sau tải lại cùng tài liệu → trúng bộ đệm, trả bản đã sửa, 0 token.
+
+**Dữ liệu cũ:** hồ sơ đã bị `PATCH` trước bản sửa này mang `sourceHash` đã bị đổi, nên lần tải lại đầu tiên vẫn gọi AI một lần và tạo hồ sơ mới; từ đó về sau trúng bộ đệm. Không cần chạy migration.
+
+**Kiểm chứng:** `tsc --noEmit` (backend) và `tsc -b` (client) sạch; `tests/intake`, `tests/fit`, `tests/project-map`, `tests/taxonomy` 40 file / 419 test pass. Chưa đo lại token trên app thật.
+
+**Hội đồng có thể hỏi:**
+- *Sao không để client khỏi gửi PATCH khi không sửa gì?* Như vậy chỉ né lỗi cho người không sửa; người đã sửa thì tải lại vẫn mất bộ đệm. Gốc của lỗi là một trường làm hai việc (khoá bóc tách và khoá Fit), nên tách trường.
+- *Tải lại tài liệu cũ thì nhận bản đã sửa hay bản AI gốc?* Bản đã sửa, vì đó là bản người dùng đã xác nhận.
+- *Đổi khoá Fit có làm sai các báo cáo đã lưu không?* Không. Hồ sơ chưa sửa ra đúng khoá cũ (có test so với công thức cũ); hồ sơ đã sửa có khoá mới nên Fit được tính lại, đúng như mục đích ban đầu.

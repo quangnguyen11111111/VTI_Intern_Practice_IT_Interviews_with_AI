@@ -1923,12 +1923,13 @@
                       "symbols": [
                         "updateJobRequirementProfile"
                       ],
-                      "does": "Kiểm tra JD thuộc người dùng, lưu chỉnh sửa và đổi `sourceHash` để lần tính Fit sau không dùng kết quả cũ.",
+                      "does": "Kiểm tra JD thuộc người dùng, lưu chỉnh sửa và ghi `editHash` mới để lần tính Fit sau không dùng kết quả cũ.",
                       "how": [
                         "Tìm theo `_id` + `userId`; không phải của mình → 404.",
-                        "Cập nhật các trường gửi lên, kèm `sourceHash` mới sinh từ hash cũ + nội dung sửa (`deriveEditedSourceHash`)."
+                        "Cập nhật các trường gửi lên, kèm `editHash` mới sinh từ mã trước (`editHash` hoặc `sourceHash`) + nội dung sửa (`deriveEditHash`).",
+                        "Giữ nguyên `sourceHash` (mã băm chữ gốc), nên tải lại đúng tài liệu này vẫn trúng bộ đệm bóc tách và trả bản đã sửa."
                       ],
-                      "note": "Kết quả Fit được cache theo `sourceHash`; nếu không đổi hash thì tính lại Fit sau khi sửa vẫn ra kết quả trước khi sửa."
+                      "note": "Kết quả Fit được cache theo `editHash ?? sourceHash`. Trước P6-14 bước này ghi đè `sourceHash` (kèm giờ), làm bộ đệm bóc tách không bao giờ trúng vì giao diện `/setup` luôn gửi PATCH ở bước xác nhận."
                     }
                   ],
                   "file": "src/routes/intake.route.ts",
@@ -1953,7 +1954,7 @@
                       "symbols": [
                         "updateCandidateProfile"
                       ],
-                      "does": "Giống sửa JD: kiểm tra chủ sở hữu, lưu chỉnh sửa, đổi `sourceHash`, trả về kèm tên kỹ năng."
+                      "does": "Giống sửa JD: kiểm tra chủ sở hữu, lưu chỉnh sửa, ghi `editHash` mới (giữ `sourceHash`), trả về kèm tên kỹ năng."
                     }
                   ],
                   "file": "src/routes/intake.route.ts",
@@ -2337,7 +2338,7 @@
                           "does": "Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.",
                           "how": [
                             "`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.",
-                            "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`); đã có đánh giá cùng hash → trả luôn.",
+                            "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; đã có đánh giá cùng hash → trả luôn.",
                             "`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.",
                             "`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.",
                             "Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh."
@@ -9414,7 +9415,7 @@
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
     "src/controllers/avatar.controller.ts": "`/interviews/:id/avatar/*` (người phỏng vấn ảo, CALL-1 C3): GET status, POST/DELETE session (SDP), POST speak (đọc câu hiện tại), POST interrupt, POST nod (gật đầu). Gọi AvatarService; không đổi trạng thái phiên phỏng vấn.",
     "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions.",
-    "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment).",
+    "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch ghi `editHash` mới để tránh cache Fit cũ, giữ `sourceHash` cho cache bóc tách; delete cascade FitAssessment).",
     "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService), abandon (InterviewAbandonmentService, M2).",
     "src/controllers/level.controller.ts": "Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).",
     "src/controllers/profile.controller.ts": "Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent), xoá tài khoản (M3).",

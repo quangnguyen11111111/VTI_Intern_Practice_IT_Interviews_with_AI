@@ -116,6 +116,8 @@ export interface JobRequirementProfile {
   userId: string;
   label: string;
   sourceHash: string;
+  /** null khi chưa sửa; server đổi sau mỗi PATCH (khóa cache Fit, P6-14). */
+  editHash?: string | null;
   sourceFormat: 'PDF' | 'DOCX' | 'PASTED';
   parseQuality: IParseQuality;
   roleId: string | null;
@@ -192,6 +194,8 @@ export interface CandidateProfile {
   userId: string;
   label: string;
   sourceHash: string;
+  /** null khi chưa sửa; server đổi sau mỗi PATCH (khóa cache Fit, P6-14). */
+  editHash?: string | null;
   sourceFormat: 'PDF' | 'DOCX' | 'PASTED';
   parseQuality: IParseQuality;
   totalYears: number | null;

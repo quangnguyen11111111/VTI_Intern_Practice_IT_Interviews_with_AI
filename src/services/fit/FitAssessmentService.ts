@@ -305,7 +305,10 @@ export class FitAssessmentService {
   async assess(userId: string, candidateProfileId: string, jobProfileId: string): Promise<IFitAssessment> {
     const { cv, jd, policy } = await this.loadInputs(userId, candidateProfileId, jobProfileId);
 
-    const inputsHash = sha256(`${cv.sourceHash}:${jd.sourceHash}:${policy.version}:${ENGINE_VERSION}`);
+    // editHash: hồ sơ đã sửa ở bước xác nhận (intake.controller) → khoá mới; chưa sửa → giữ khoá cũ theo sourceHash.
+    const cvKey = cv.editHash ?? cv.sourceHash;
+    const jdKey = jd.editHash ?? jd.sourceHash;
+    const inputsHash = sha256(`${cvKey}:${jdKey}:${policy.version}:${ENGINE_VERSION}`);
     const cached = await this.fitAssessmentRepository.findByUserAndInputsHash(userId, inputsHash);
     if (cached) return cached;
 

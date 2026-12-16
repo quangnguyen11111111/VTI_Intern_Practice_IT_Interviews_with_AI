@@ -20,7 +20,7 @@
 | [`admin-user.controller.ts`](admin-user.controller.ts) | Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản. |
 | [`auth.controller.ts`](auth.controller.ts) | Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user. |
 | [`fit.controller.ts`](fit.controller.ts) | Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions. |
-| [`intake.controller.ts`](intake.controller.ts) | Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch tạo `sourceHash` mới để tránh cache Fit cũ; delete cascade FitAssessment). |
+| [`intake.controller.ts`](intake.controller.ts) | Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch ghi `editHash` mới để tránh cache Fit cũ, giữ `sourceHash` cho cache bóc tách; delete cascade FitAssessment). |
 | [`interview.controller.ts`](interview.controller.ts) | Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress (có `Idempotency-Key` → InterviewWorkflowService, không có → InterviewService cũ), turns (ConversationService). |
 | [`level.controller.ts`](level.controller.ts) | Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá). |
 | [`profile.controller.ts`](profile.controller.ts) | Xem/sửa hồ sơ, đặt đồng ý xử lý CV (cv-consent). |

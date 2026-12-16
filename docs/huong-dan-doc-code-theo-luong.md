@@ -103,14 +103,14 @@ Chuỗi gọi (CV; JD tương tự, thay `Cv` bằng `Jd`):
 Logic của `extractCandidateProfile` (đọc kèm code):
 1. **Chặn sớm, 0 token**: [ParseQualityGuard.ts](../src/services/intake/ParseQualityGuard.ts) `evaluate(text, 'CV')` từ chối ảnh scan, chữ rác, bố cục phức tạp, không phải CV, hoặc thực ra là JD. "Giống CV / giống JD" do [DocumentKindClassifier.ts](../src/services/intake/DocumentKindClassifier.ts) đếm nhóm dấu hiệu.
 2. **Làm sạch + che PII**: [CvSanitizer.ts](../src/services/intake/CvSanitizer.ts) thay email/SĐT bằng `[REDACTED]` trước khi gửi AI.
-3. **Cache theo `sourceHash`** (sha256 của chữ đã làm sạch): cùng người, cùng nội dung → trả bản cũ, không gọi AI.
+3. **Cache theo `sourceHash`** (sha256 của chữ đã làm sạch): cùng người, cùng nội dung → trả bản cũ (kể cả bản người dùng đã sửa), không gọi AI.
 4. **Gọi AI** `extractCvSafely` ([services/ai/extraction-prompt.ts](../src/services/ai/extraction-prompt.ts)) với danh sách mã kỹ năng được phép. AI lỗi → **dự phòng lexical** `lexicalExtractCv` (dò tên kỹ năng bằng `SkillNormalizer`: exact → n-gram → fuzzy với alias ≥ 7 ký tự; alias "mơ hồ" như `go`, `rest`, `bi`, `cap` nằm giữa câu cần từ ngữ cảnh, xem [ambiguous-aliases.ts](../src/services/taxonomy/ambiguous-aliases.ts), F-02). F-05: bản lexical chia CV theo tiêu đề mục ([cv-sections.ts](../src/services/intake/cv-sections.ts)); dòng ở kinh nghiệm / dự án / học vấn / chứng chỉ được dò thêm bằng `findAllExact`; nguồn kỹ năng = mục có bằng chứng mạnh nhất, chỉ ở mục Kỹ năng → `SKILL_SECTION`, kèm `listedInSkillsSection`.
 5. **Kiểm tra sau trích xuất**: AI khai sai `documentType` → 422; không ra nội dung → `CV_NO_CONTENT`.
 6. Đổi mã kỹ năng → `skillId`, tính `strength` 0–1 ([SkillNormalizer.ts](../src/services/taxonomy/SkillNormalizer.ts) `computeStrength`), mã không khớp gom vào `unmappedTerms` (job 24h đề xuất thành kỹ năng mới).
 7. **Hậu kiểm kỹ năng (H3, chỉ bản AI)**: [skill-text-verification.ts](../src/services/intake/skill-text-verification.ts) dò tên/alias từng kỹ năng (hoặc kỹ năng con) trong chữ CV bằng `SkillNormalizer.findAllExact`; không thấy → `textVerified: false`, `INFERRED`, bỏ `yearsUsed`, `strength` × 0,5. Bảng duyệt (`ExtractionReview`) hiện nhãn "Không thấy trong CV".
 8. Lưu `CandidateProfile`.
 
-Đọc tiếp: người dùng sửa kết quả (`PATCH /intake/candidate-profiles/:id`, đổi `sourceHash` để Fit không dùng cache cũ) rồi sang mục 3.5.
+Đọc tiếp: người dùng sửa kết quả (`PATCH /intake/candidate-profiles/:id`, ghi `editHash` mới để Fit không dùng cache cũ; `sourceHash` giữ nguyên nên tải lại vẫn trúng cache bóc tách, P6-14) rồi sang mục 3.5.
 
 ### 3.5. Báo cáo độ phù hợp (Fit)
 
