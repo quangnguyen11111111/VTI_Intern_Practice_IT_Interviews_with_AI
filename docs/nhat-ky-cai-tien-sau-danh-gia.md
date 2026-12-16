@@ -3719,3 +3719,33 @@ Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (ch�
 **Hội đồng có thể hỏi:**
 - *Ghi log token có làm lộ CV không?* Không. Logger chỉ cho qua tên sự kiện cố định và trường đã khai báo kiểu / mẫu; test dùng chuỗi canh gác để chứng minh chữ tài liệu không vào log.
 - *Sao không lưu token bóc tách vào DB như sinh câu / chấm điểm?* Bóc tách không đi qua luồng Outbox (`ProviderUsageAttempt` gắn với thao tác của phiên phỏng vấn). Log đủ cho đo đạc; muốn có bảng chi phí cho admin (P5-17) thì sau này mới cần lưu bền.
+
+## Đo token 10 phiên thật trên app (P6-14, 16/12/2026, chờ duyệt)
+
+**Vì sao:** checklist P6-14 và mục tiêu G3 cần số token của **phiên thật**, tách "phiên đầu" (phải bóc tách JD/CV) và "phiên lặp" (dùng lại JD/CV đã tải). Bảng 03/12 chỉ có phần trong phiên phỏng vấn, thiếu bóc tách JD/CV và STT (đã thêm log ở TOKEN-1). Chủ dự án chọn đo luôn trên prompt chấm `SEC03-v5` dù bản này chưa commit (việc V5-1 của phiên làm việc khác).
+
+**Đã làm:** chạy `e2e-insights/run-f20-gemini.mjs` trên một backend riêng (cổng 3001, không theo dõi file nên code đứng yên suốt lúc đo) và một client riêng (cổng 5175), không đụng backend / client đang chạy của người khác. Xoá hết JD/CV cũ của tài khoản test trước khi đo. 10 phiên: FE 3, BE 4, QA 3. Gom số bằng script tạm (không commit) đọc `ProviderUsageAttempt`, `session.metadata` và log `intake.extracted` / `stt.transcribed`.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`docs/metrics/token-baseline.md`](metrics/token-baseline.md) | Thêm mục "P6-14": bảng 10 phiên, phiên đầu / phiên lặp, quy ra tiền, so với 03/12, đề xuất G3; điền bảng "So sánh". |
+| [`docs/ke-hoach-phase-checklist.md`](ke-hoach-phase-checklist.md) | P6-14 xong; P6-16 ghi chi phí / phiên; G3 ghi số đo + đề xuất; sửa dòng tiến độ P6 đã cũ; tổng **109 xong · 15 một phần · 26 chưa làm / 150**. |
+| `e2e-insights/run-f20-gemini.mjs` (ngoài git) | Bấm "Phỏng vấn dạng chat" ở màn hình chờ phòng gọi; coi lời nhắc quay lại câu hỏi (REDIRECT-1, `clarification-reply`) là một lượt. |
+
+Không đổi code ứng dụng.
+
+**Kết quả chính:**
+- Phiên phỏng vấn (sinh câu + hội thoại + chấm) TB **9.473** token, 03/12 là 6.789 (**+40%**). Chấm điểm 4.214 (−3%, v5 không rẻ hơn v4 như ước tính 15/12), sinh câu 2.019 (+2%). Phần tăng nằm ở hội thoại: 458 → **3.240** do REDIRECT-1 (AI kiểm tra lạc đề), CLOSE-1, CLARIFY-1 thêm sau 03/12; bộ câu trả lời mẫu cố ý lạc đề nên đây là cận trên.
+- Cả luồng (thêm bóc tách JD 3.050 + CV 4.066 + STT 244) TB **16.833** token ≈ **0,026 USD / buổi** theo giá Vertex `gemini-3.8-flash` hiện tại (0,75 / 3,75 USD cho 1 triệu token vào / ra). Bóc tách JD/CV chiếm 42%.
+- **Phiên lặp không rẻ hơn phiên đầu** (16.890 so với 16.698).
+
+**Lỗi tìm ra khi đo (chưa sửa, cần chủ dự án quyết):**
+1. **Bộ đệm bóc tách JD/CV không bao giờ trúng khi đi qua `/setup`.** Bước xác nhận luôn gọi `PATCH` hồ sơ (`useFitFlow.confirmJdRequirements` / `confirmCvSkills`, kể cả khi không sửa), backend đổi `sourceHash` thành mã băm có `Date.now()` (`deriveEditedSourceHash`, `intake.controller.ts`) để báo cáo Fit không dùng bản cũ. Lần tải sau tính `sourceHash` từ chữ gốc nên không khớp → gọi AI lại. Sửa xong thì phiên lặp tiết kiệm ≈ 7.100 token (−43%). Hướng sửa có thể: giữ `sourceHash` gốc cho bộ đệm bóc tách và dùng một trường khác (ví dụ `contentRevision`) cho khoá bộ đệm Fit; hoặc client không gửi `PATCH` khi người dùng không sửa.
+2. **Lời gọi AI bị cắt** 5 lần (`PROVIDER_FINISH_MAX_TOKENS`, chữ ra 2–9 ký tự; ít nhất 4 lần là kiểm tra lạc đề, khớp 4 dòng `ai.redirect_check_failed` / `AI_OUTPUT_INVALID`), kiểm tra lạc đề quá 12 s 8 lần: có vẻ phần "suy nghĩ" của model ăn hết hạn mức đầu ra. Token của các lần lỗi không đếm được nên số đo là cận dưới. Hướng sửa có thể: `thinkingBudget` 0 cho lời gọi này như đã làm cho câu nối tiếp (PROBE-1).
+3. Bóc tách quá thời gian 7 lần (một lần JD mất 127 s); một lần đọc PDF quá 5 s → 422 `FILE_PARSE_FAILED` (máy đang chạy nặng). Chỉ ghi nhận.
+
+**Hội đồng có thể hỏi:**
+- *Một buổi luyện tốn bao nhiêu tiền?* Khoảng 0,026 USD (~670 đồng) cả luồng, ~0,013 USD nếu dùng lại JD/CV và bộ đệm được sửa. 100 buổi / ngày ≈ 2,6 USD.
+- *Sao không đạt G3 ≤ 2.500 token?* Mốc đó thiết kế cho hướng "AI chỉ trích bằng chứng, code chấm điểm" đã bỏ ở ADR 006; riêng bước AI chấm cả buổi đã ~4.200 token. Đã đề xuất mục tiêu mới theo số đo thật.
+- *Số đo có đáng tin không?* Cùng script và kịch bản cố định với 03/12, 10 phiên, độ lệch chuẩn phiên phỏng vấn ≈ 767. Giới hạn: câu trả lời mẫu (không phải người thật), lời gọi lỗi không được đếm, đo trên v5 chưa commit (ảnh chụp diff có mã băm `4b055df7739ccc58`).

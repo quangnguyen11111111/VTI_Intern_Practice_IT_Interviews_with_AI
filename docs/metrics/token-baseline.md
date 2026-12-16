@@ -68,8 +68,10 @@ _(trống: điền khi có thay đổi prompt / model / `maxOutputTokens` tiếp
 ## So sánh
 | Chỉ số | Trước | Sau | Chênh lệch |
 |---|--:|--:|--:|
-| Trung bình tổng token / phiên | 6.789 | — | — |
-| Trung bình token chấm điểm / phiên | 4.358 | — | — |
+| Trung bình tổng token / phiên phỏng vấn (sinh + hội thoại + chấm) | 6.789 (03/12, `SEC03-v4`) | 9.473 (16/12, `SEC03-v5`) | +40% |
+| Trung bình token chấm điểm / phiên | 4.358 | 4.214 | −3% |
+
+Chi tiết và lý do ở mục "P6-14" bên dưới.
 
 ## Sau SEC03-v4.1 (15/12/2026): nhận xét một ngôn ngữ + bỏ lộ trình học khỏi prompt chấm
 
@@ -84,3 +86,73 @@ _(trống: điền khi có thay đổi prompt / model / `maxOutputTokens` tiếp
 - Giảm toàn bộ ở token **ra**: AI không còn viết mỗi nhận xét hai lần và không viết lộ trình học. Token vào gần như giữ nguyên (prompt ngắn đi vài dòng, thêm `feedbackLanguage`).
 - Chất lượng chấm không đổi: độ lệch chuẩn qua 3 lần chấm TB 0,19 (như cũ), lệch tuyệt đối với người chấm 0,71 → 0,69, Spearman 0,88 → 0,89 (báo cáo `scoring-eval.gemini-3.8-flash.md`; kết quả v4 giữ ở `scoring-eval-results.gemini-3.8-flash.gemini-3.8-flash.SEC03-v4.t0.5.json`).
 - **Ước tính** trên phiên thật (chưa đo lại): chấm điểm TB 4.358 × 0,82 ≈ 3.570 → tổng phiên ≈ 6.789 − 790 ≈ **6.000 token**. Số chính thức cần 10 phiên thật trên app (P6-14).
+
+## P6-14: 10 phiên thật trên app, prompt chấm SEC03-v5 (16/12/2026)
+
+> **Đọc trước:** đo trên bản `SEC03-v5` **chưa commit** (việc V5-1 của một phiên làm việc khác, đang chờ duyệt). Ảnh chụp diff `prompt-security.ts` lúc đo có mã băm `4b055df7739ccc58`; cả 10 phiên đều lưu `aiPromptVersions.evaluation = "SEC03-v5"`. Nếu v5 đổi thêm trước khi commit thì phần chấm điểm cần đo lại.
+
+**Cách chạy:**
+- Cùng script và kịch bản cố định như ngày 03/12 (`e2e-insights/run-f20-gemini.mjs`: tải JD → tải CV → phỏng vấn hội thoại → trang kết quả, trên giao diện). FE Junior 3 phiên (câu chính đầu tiên trả lời bằng giọng nói), BE Senior 4 phiên, QA Junior 3 phiên. Model `gemini-3.8-flash` qua Vertex, sinh câu `IPERS-v1`, bóc tách `EXTRACT-v4`, STT `STT-v1`.
+- Backend riêng cổng 3001, không bật chế độ theo dõi file, nên code được giữ nguyên trong suốt lúc đo. Trước khi đo đã xoá hết JD/CV cũ của tài khoản test để phiên đầu mỗi role bắt buộc bóc tách thật.
+- Script phải sửa 2 chỗ cho khớp giao diện hiện tại: bấm "Phỏng vấn dạng chat" ở màn hình chờ (UI phòng gọi) và coi lời nhắc "quay lại câu hỏi" (REDIRECT-1) là một lượt.
+- Nguồn số: sinh câu và chấm điểm từ `ProviderUsageAttempt`; nối tiếp / hỏi lại / lạc đề / câu kết = `session.metadata.totalTokens` trừ sinh câu và chấm điểm; bóc tách JD/CV từ log `intake.extracted` (TOKEN-1); STT từ log `stt.transcribed`.
+
+| Phiên | Role | Bóc tách JD | Bóc tách CV | Sinh câu | Nối tiếp / hỏi lại / lạc đề / câu kết* | STT | Chấm điểm | **Phiên phỏng vấn** (sinh + hội thoại + chấm) | **Cả luồng** | Lượt (nhắc lại) | Điểm |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `6b2249d4…` | FE-1 | 2.887 | 3.707 | 1.896 | 2.551 | 825 | 4.386 | **8.833** | **16.252** | 9 (2) | 3,2 |
+| `6b224bd3…` | FE-2 | 2.865 | 4.655 | 1.765 | 3.850 | 807 | 4.383 | **9.998** | **18.325** | 9 (3) | 2,4 |
+| `6b224d70…` | FE-3 | 2.799 | 4.537 | 1.703 | 3.483 | 806 | 3.977 | **9.163** | **17.305** | 8 (3) | 1,8 |
+| `6b224ab8…` | BE-1 | 3.344 | 4.081 | 2.137 | 4.080 | 0 | 4.445 | **10.662** | **18.087** | 9 (3) | 1,0 |
+| `6b224c4d…` | BE-2 | 3.376 | 4.931 | 2.144 | 3.652 | 0 | 4.478 | **10.274** | **18.581** | 9 (2) | 1,7 |
+| `6b224e18…` | BE-3 | 3.323 | 4.241 | 2.042 | 3.566 | 0 | 4.504 | **10.112** | **17.676** | 9 (3) | 1,3 |
+| `6b225065…` | BE-4 | 3.432 | 4.118 | 2.019 | 3.083 | 0 | 4.231 | **9.333** | **16.883** | 9 (2) | 1,7 |
+| `6b224b63…` | QA-1 | 2.884 | 3.481 | 2.303 | 3.024 | 0 | 4.063 | **9.390** | **15.755** | 8 (3) | 1,9 |
+| `6b224ca2…` | QA-2 | 2.767 | 3.454 | 2.060 | 2.511 | 0 | 3.742 | **8.313** | **14.534** | 7 (3) | 0,6 |
+| `6b225194…` | QA-3 | 2.820 | 3.459 | 2.117 | 2.600 | 0 | 3.931 | **8.648** | **14.927** | 7 (3) | 0,8 |
+| **Trung bình** | | **3.050** | **4.066** | **2.019** | **3.240** | **244** | **4.214** | **9.473** | **16.833** | | |
+
+\* Gồm AI hỏi nối tiếp (probe), kiểm tra lạc đề (`IRELEVANCE-v1`), trả lời câu hỏi cuối buổi (`ICLOSING-v1`) và hỏi lại (`ICLARIFY-v1`). `session.metadata` chỉ lưu tổng nên không tách được từng loại. "Lượt" là số lượt `ANSWER_TURN`; "nhắc lại" là số lần người phỏng vấn nhắc quay lại câu hỏi (`CLARIFY_TURN`).
+
+**Theo role (cả luồng / phiên phỏng vấn):** FE **17.294** / 9.331, BE **17.807** / 10.095, QA **15.072** / 8.784. Cả luồng: nhỏ nhất 14.534, lớn nhất 18.581, độ lệch chuẩn ≈ 1.422. Riêng phiên phỏng vấn: 8.313–10.662, độ lệch chuẩn ≈ 767.
+
+**Cơ cấu (cả luồng):** bóc tách JD + CV **42%**, chấm điểm 25%, hội thoại (nối tiếp / lạc đề / câu kết) 19%, sinh câu 12%, STT 1,4%.
+
+**Phiên đầu và phiên lặp:**
+| | Cả luồng (TB) | Phiên phỏng vấn (TB) |
+|---|--:|--:|
+| Phiên đầu (FE-1, BE-1, QA-1) | 16.698 | 9.628 |
+| Phiên lặp (7 phiên còn lại, cùng file JD/CV) | 16.890 | 9.406 |
+| Phiên lặp **nếu bộ đệm bóc tách hoạt động** (bóc tách = 0) | ≈ 9.636 | 9.406 |
+
+Phiên lặp **không rẻ hơn** phiên đầu: cả 26 lần bóc tách trong lúc đo đều gọi AI, không lần nào trúng bộ đệm, kể cả BE tải lại đúng file `jd.pdf` / `cv.pdf` (token vào giống hệt từng lần: 2.284 / 2.541). Nguyên nhân: ở bước xác nhận, giao diện `/setup` luôn gửi `PATCH` hồ sơ JD / CV (`useFitFlow.confirmJdRequirements` / `confirmCvSkills`, kể cả khi người dùng không sửa gì), và backend đổi `sourceHash` thành mã băm có `Date.now()` (`deriveEditedSourceHash` trong `intake.controller.ts`). Lần tải sau tính ra `sourceHash` của chữ gốc nên không còn khớp. **Đây là lỗi**, chưa sửa trong lượt đo này (ghi ở nhật ký mục P6-14). Sửa xong thì phiên lặp tiết kiệm ≈ 7.100 token (−43%).
+
+**Quy ra tiền** (giá Vertex `gemini-3.8-flash` giai đoạn giới thiệu tới 31/12/2026: 0,75 USD / 1 triệu token vào, 3,75 USD / 1 triệu token ra; theo [trang giá Vertex AI](https://cloud.google.com/vertex-ai/generative-ai/pricing), cần xem lại trên trang khi dùng số này):
+| Phần | Token vào / ra (TB mỗi phiên) | USD / phiên |
+|---|--:|--:|
+| Phiên phỏng vấn | 7.434 / 2.038 | 0,0132 |
+| Bóc tách JD + CV | 4.570 / 2.546 | 0,0130 |
+| STT (tính theo giá chữ; giá âm thanh có thể cao hơn) | 244 / — | 0,0002 |
+| **Cả luồng** | | **≈ 0,026 USD** (~670 đồng với 25.500 đ/USD) |
+
+Nếu bộ đệm bóc tách hoạt động thì phiên lặp còn ≈ 0,013 USD. Từ 2027 giá có thể tăng gấp đôi (một trang của Google nêu 1,5 / 7,5 USD nhưng chưa xác nhận cho model này).
+
+**So với ngày 03/12 (cùng kịch bản, cùng cách đếm phiên phỏng vấn):**
+| Chỉ số | 03/12 (`SEC03-v4`) | 16/12 (`SEC03-v5`) | Chênh lệch |
+|---|--:|--:|--:|
+| Sinh câu / phiên | 1.973 | 2.019 | +2% |
+| Chấm điểm / phiên | 4.358 | 4.214 | −3% |
+| Nối tiếp / hỏi lại / lạc đề / câu kết | 458 | 3.240 | **×7** |
+| **Phiên phỏng vấn** | **6.789** | **9.473** | **+40%** |
+| Bóc tách JD + CV, STT | chưa đo | 7.116 + 244 | |
+
+**Đọc kết quả:**
+- **Chấm điểm gần như không đổi** (−3%). Ước tính 15/12 (giảm còn ≈ 3.570 nhờ v4.1) không thành hiện thực: v5 viết lý do chấm dài hơn (ý chính phải được giải thích, phát biểu sai mất ý), bù lại phần v4.1 đã cắt. Số này chỉ đúng cho v5 đang chờ duyệt.
+- **Phần tăng nằm ở hội thoại:** từ 03/12 đã thêm REDIRECT-1 (AI kiểm tra lạc đề), CLOSE-1 (AI trả lời câu hỏi cuối buổi), CLARIFY-1. Bộ câu trả lời mẫu cố ý có câu lạc đề, nên mỗi phiên bị nhắc lại 2–3 lần và gọi AI kiểm tra lạc đề nhiều lần; người dùng thật trả lời đúng ý sẽ tốn ít hơn. Số 3.240 nên xem là **cận trên** cho phần hội thoại.
+- **Bóc tách JD/CV là phần đắt nhất của cả luồng** (42%) và hiện tốn lại mỗi lần tải do lỗi bộ đệm ở trên.
+- **Số đo là cận dưới của chi phí thật:** lời gọi AI bị lỗi không trả `usage` nên không đếm được. Trong lúc đo có 7 lần bóc tách quá thời gian rồi thử lại (`PROVIDER_TIMEOUT`, một lần bóc tách JD mất 127 s), 8 lần kiểm tra lạc đề quá 12 s và 5 lần trả về bị cắt (`PROVIDER_FINISH_MAX_TOKENS`, chữ ra chỉ 2–9 ký tự; ít nhất 4 lần là kiểm tra lạc đề, có vẻ phần "suy nghĩ" của model ăn hết hạn mức đầu ra). Google có thể vẫn tính tiền các lần này.
+- **G3 (≤ 2.500 token / phiên) không đạt được với kiến trúc hiện tại:** riêng chấm điểm đã 4.214. Mốc 2.500 thiết kế cho hướng "AI chỉ trích bằng chứng" đã bỏ ở ADR 006. Đề xuất mục tiêu mới để chủ dự án chốt: **phiên phỏng vấn ≤ 11.000 token, cả luồng ≤ 19.000 token, chi phí ≤ 0,03 USD / buổi** theo giá hiện tại. Cả 10 phiên đều đạt (lớn nhất 10.662 / 18.581 / ≈ 0,029 USD); mốc chặt hơn 10.000 / 18.000 thì 3 phiên vượt (BE-1, BE-2, BE-3 / FE-2, BE-1, BE-2). Sửa lỗi bộ đệm bóc tách thì phiên lặp còn ≈ 9.600 token cả luồng.
+
+**Phiên hỏng và mẫu bị loại (không tính vào bảng):**
+- 2 phiên ở lượt chạy đầu (`6b224604…`, `6b22474e…`): script chưa biết màn hình chờ mới nên dừng ở đó; đã sinh câu (có token sinh câu) nhưng không trả lời. Bóc tách JD/CV của 2 lượt này nằm trong log nhưng không tính.
+- 1 phiên FE dừng ở lượt 3 vì script chưa nhận lời nhắc quay lại câu hỏi là một lượt.
+- QA-3 lượt đầu: tải JD lỗi 422 `FILE_PARSE_FAILED` (bộ đọc PDF quá 5 s do máy đang chạy nặng; cùng file đã đọc được 2 lần trước đó). Đã chạy bù (`6b225194…`).

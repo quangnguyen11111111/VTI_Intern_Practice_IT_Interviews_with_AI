@@ -32,6 +32,7 @@ Quy tắc khác:
 
 | Ngày | Phạm vi | Thay đổi | Người cập nhật |
 |---|---|---|---|
+| 16/12/2026 (lần 2) | P6-14, P6-16, G3, bảng tổng P6 | P6-14 xong: đo token 10 phiên thật trên app (FE 3, BE 4, QA 3), tách bóc tách JD/CV, sinh câu, hội thoại, STT, chấm điểm; quy ra tiền (ghi thêm vào P6-16); G3 ghi số đo và đề xuất mục tiêu mới, chờ chốt. Sửa dòng tiến độ P6 đã cũ (LABEL-1 tick P6-1 / P6-2 nhưng chưa sửa dòng này). Kết quả: **109 xong · 15 một phần · 26 chưa làm / 150**. | Claude |
 | 16/12/2026 | P5-19, P5-20, mục "không còn code chết" | PROMPT-1: gỡ trang admin quản lý system prompt (không tác động tới AI). P5-19 thành ⊘ (chủ dự án quyết, không nâng cấp thành prompt template); P5-20 ghi thêm còn `promptVersions` cũ. Kết quả: **106 xong · 18 một phần · 26 chưa làm / 150**. | Claude |
 | 15/12/2026 (lần 2) | P3, P5, P6, G2, G3, G10 | Làm bảng việc 0–4 sau ADR 006 (chi tiết từng việc trong `nhat-ky-cai-tien-sau-danh-gia.md`, 15/12). **(1)** ADR 006 được chấp thuận: thêm ký hiệu ⊘ "không làm" (không tính vào tổng), 14 task P3 thành ⊘, thêm P3-22 kiểm chéo điểm và P3-23 bộ đệm kết quả chấm (SCORE-1), P6-11 / P6-12 xong (test tất định `computeOverallScore` tìm ra lỗi làm tròn phụ thuộc thứ tự câu, đã sửa). **(2)** P6-B: thực nghiệm RANDOM / FIXED / ADAPTIVE trên 50 ứng viên mô phỏng × 3 role × 20 lần → P6-4..8, P6-13, G10 xong. **(3)** P3-11 nhận xét một ngôn ngữ, P5-3 gỡ `learningPath` khỏi prompt (`SEC03-v4.1`), P5-2 lộ trình học 0 token (◐, chưa có thư viện tài nguyên). Token chấm 1 buổi −18% trên bộ đánh giá. Kết quả: **106 xong · 18 một phần · 27 chưa làm / 151** (14 task ⊘ không tính). | Claude |
 | 15/12/2026 | Toàn bộ P0–P6 + mục tiêu nghiệm thu | Đối soát với `main` @ `283fb0c` bằng git, đọc code và tìm test. **(1)** P0, P1, P2: mọi commit đã vào `main` (kiểm bằng `git merge-base --is-ancestor` cho `77ce1f9`, `a988d7f`, `0047b21`, `4433b56`, `dba11e3`, `b5c1b5a`) → đổi 🔄 thành `[x]`. Ngoại lệ: P1-25 (thiếu `blueprintId`, `jdText` vẫn vào prompt) và P2-16 (ngân hàng nay là 45 câu biên soạn đã duyệt, dưới mốc 150) thành ◐. **(2)** Nhiều task P3–P6 đã được làm dưới tên khác trong đợt sửa theo báo cáo đánh giá 25/11 và báo cáo kiểm thử 26/11 (`keyPointReview`, `provisionalEvaluation`, bộ đánh giá chấm điểm, hiệu chuẩn Fit 18 cặp, baseline token 10 phiên, xoá tài khoản…): ghi `[x]` hoặc ◐ kèm mã mục trong nhật ký cải tiến. **(3)** Thêm ký hiệu ◐ "một phần" vào thang trạng thái. **(4)** Ghi rõ điểm lệch thiết kế ở P3: chưa có `ScoringEngine`, AI vẫn chấm điểm (một lần cuối buổi, `SEC03-v4`); chủ dự án cần quyết làm P3 hay ghi ADR đổi hướng. Kết quả: **89 xong · 22 một phần · 52 chưa làm / 163**. | Claude |
@@ -63,12 +64,12 @@ Quy tắc khác:
 | **P3** | Rubric + Scoring Engine + AI trích bằng chứng | 1–1.5 tuần | 9 | 0 | 0 | **100%** | 100% | ✅ Xong theo ADR 006 (14 task ⊘ không làm, không tính) |
 | **P4** | Phỏng vấn tuần tự + Follow-up + Telemetry | 1 tuần | 13 | 6 | 7 | **50%** | 73% | 🔄 Phần lõi xong; thiếu telemetry, persona, mức suy giảm AI |
 | **P5** | Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí | 5–6 ngày | 2 | 3 | 15 | **10%** | 25% | 🔄 Lộ trình học 0 token đã có; thư viện tài nguyên, hồ sơ năng lực, chi phí chưa làm |
-| **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 10 | 5 | 4 | **53%** | 79% | 🔄 Thực nghiệm P6-B và nhãn người P6-1 / P6-2 xong (16/12); thiếu đo trên phiên thật |
-| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **108** | **16** | **26** | **108/150 — 72%** | **124/150 — 83%** | |
+| **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 11 | 4 | 4 | **58%** | 79% | 🔄 Thực nghiệm P6-B, nhãn người P6-1 / P6-2 và đo token 10 phiên thật P6-14 xong (16/12); G3 chờ chốt mục tiêu mới |
+| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **109** | **15** | **26** | **109/150 — 73%** | **124/150 — 83%** | |
 
 > **Cách đọc:** "Xong" là đã vào `main` và đủ yêu cầu. "Một phần" là đã vào `main` nhưng còn thiếu, ghi chú ở từng task nói rõ thiếu gì. Không có task nào ở trạng thái 🔄 (code trên máy chưa merge) tại lần đối soát 15/12/2026.
 
-> **Nếu thiếu thời gian:** P0–P3 đã xong, thực nghiệm P6-B đã có báo cáo. Nhãn người P6-1 / P6-2 đã có (16/12, nhật ký LABEL-1). Thứ tự ưu tiên còn lại: đo lại token 10 phiên thật (P6-14) rồi chốt G3 → P6-15 (ngắt AI trọn luồng) → slide + kịch bản demo (P6-19) → P4 / P5 còn lại.
+> **Nếu thiếu thời gian:** P0–P3 đã xong, thực nghiệm P6-B đã có báo cáo. Nhãn người P6-1 / P6-2 đã có (16/12, nhật ký LABEL-1). Token 10 phiên thật đã đo (16/12, P6-14). Thứ tự ưu tiên còn lại: chủ dự án chốt mục tiêu G3 mới, sửa lỗi bộ đệm bóc tách JD/CV (tìm ra khi đo P6-14) → P6-15 (ngắt AI trọn luồng) → slide + kịch bản demo (P6-19) → P4 / P5 còn lại.
 
 > ✅ **Điểm lệch thiết kế ở P3 đã chốt (15/12/2026):** chủ dự án chọn hướng (b): [ADR 006](architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md) giữ AI chấm một lần cuối buổi, thêm kiểm chéo điểm (P3-22) và bộ đệm kết quả chấm (P3-23); 14 task P3 thành ⊘ "không làm", G2, G3, G4, G6 viết lại theo ADR.
 
@@ -508,7 +509,7 @@ Quy tắc khác:
 
 > **Phase quan trọng nhất về mặt điểm đồ án.** Đây là phần biến "làm được một website" thành "có nội dung nghiên cứu". Không được cắt phần này dù thiếu thời gian.
 
-**Tiến độ: 8 xong · 7 một phần · 4 chưa làm (19 tổng) — 42%** · Ước lượng 5–6 ngày
+**Tiến độ: 11 xong · 4 một phần · 4 chưa làm (19 tổng) — 58%** · Ước lượng 5–6 ngày
 
 ### A. Hiệu chỉnh engine
 - [x] **P6-1** Hiệu chỉnh `FitEngine` trên **20 cặp CV–JD**, 2–3 người chấm độc lập → MAE < 12, Spearman > 0.8 · `docs/metrics/fit-calibration.md` — *(F-17 + LABEL-1 16/12: bộ 18 cặp (6 JD × 3 CV), nhãn 2 người (`nguoi_cham_2`, `nguoi_cham_3`, file `fit-calibration-human-ratings.csv`). Bóc tách AI so nhãn người: **MAE 6,9 / Spearman 0,91** ✅ (chỉ người 3: 8,7 / 0,89, vẫn đạt); lệch giữa hai người 6,9. LEXICAL (dự phòng): MAE 17,7 / Spearman 0,83, không đạt MAE. Chênh so kế hoạch: 18 cặp thay 20; `nguoi_cham_2` nghi không độc lập (sát bảng Claude soạn 16/18 cặp), xem nhật ký mục LABEL-1)*
@@ -536,9 +537,9 @@ Quy tắc khác:
 - [x] **P6-13** Viết báo cáo thực nghiệm · `docs/metrics/selection-strategy-experiment.md` — *(15/12: ADAPTIVE hơn RANDOM có ý nghĩa ở 4/5 chỉ số, kém nhẹ ở tỉ lệ lặp câu (+0,019); hơn FIXED cả 5. Phân tích độ nhạy: `recencyPenalty` 1,5 giảm lặp câu 0,14, tăng độ phủ 0,07; đổi trọng số production chờ chủ dự án quyết)*
 
 ### C. Đo đạc vận hành
-- [ ] **P6-14** ◐ Đo lại token 10 phiên theo kịch bản baseline, tách "phiên đầu" / "phiên lặp" — *(10 phiên ngày 03/12/2026 trong `token-baseline.md`: TB 6.789 token/phiên; chưa tách phiên đầu / phiên lặp, chưa tính token bóc tách JD/CV và STT)*
+- [x] **P6-14** Đo lại token 10 phiên theo kịch bản baseline, tách "phiên đầu" / "phiên lặp" — *(16/12/2026, `token-baseline.md` mục "P6-14", đo trên `SEC03-v5` lúc chưa commit: phiên phỏng vấn TB **9.473** token (03/12: 6.789, +40%, phần tăng ở hội thoại: kiểm tra lạc đề / câu kết), cả luồng kể cả bóc tách JD/CV + STT **16.833** token ≈ **0,026 USD**. Phiên lặp không rẻ hơn phiên đầu vì bộ đệm bóc tách không bao giờ trúng (lỗi `PATCH` hồ sơ đổi `sourceHash`, chưa sửa))*
 - [ ] **P6-15** ◐ Kiểm thử degraded mode end-to-end (ngắt AI): intake + đối chiếu + chọn câu hỏi + chấm điểm — *(từng phần có test: bóc tách LEXICAL + Fit, câu mẫu khi AI lỗi, chấm lỗi → điểm sơ bộ; chưa chạy một lần trọn luồng khi ngắt AI)*
-- [ ] **P6-16** ◐ Đo `Latency` và `Cost per session` — *(đã đo độ trễ phòng gọi (CALL-1 C6: vào phòng → có video ~6 s, STT trung vị 2,9 s) và token/phiên; chưa quy ra tiền/phiên, chưa đo độ trễ luồng chat)*
+- [ ] **P6-16** ◐ Đo `Latency` và `Cost per session` — *(đã đo độ trễ phòng gọi (CALL-1 C6: vào phòng → có video ~6 s, STT trung vị 2,9 s) và token/phiên; đã quy ra tiền ở P6-14: ≈ 0,026 USD / buổi cả luồng theo giá Vertex 12/2026; chưa đo độ trễ luồng chat)*
 
 ### D. Tài liệu & bảo vệ
 - [ ] **P6-17** ◐ ADR mới cho chấm điểm lai, ngân hàng câu hỏi thay sinh runtime, Fit tất định — *(ADR 006 (15/12, đã chấp thuận): chấm điểm. Chưa có ADR cho ngân hàng câu hỏi và Fit tất định)*
@@ -551,7 +552,7 @@ Quy tắc khác:
 
 - [ ] **G1** ◐ Tri thức nghiệp vụ nằm trong hệ thống — bank ≥ 150 câu đã duyệt, taxonomy ≥ 200 node — *(taxonomy 229 node ✅; ngân hàng: 45 câu biên soạn + 90 câu nối tiếp đã duyệt 08/12/2026, dưới mốc 150 vì 160 câu sinh bằng template đã bị thay (C2))*
 - [x] **G2** Điểm số tái lập được và giải thích được — *(viết lại theo ADR 006: điểm Fit tái lập, sai lệch 0 ✅. Điểm phỏng vấn: điểm tổng tính bằng công thức công khai từ điểm từng câu ✅; nộp lại đúng bài đó ra cùng điểm (bộ đệm P3-23) ✅; điểm từng câu ổn định SD ≤ 1,0 (C3: 0,20) ✅, truy vết tới ý đã nêu / còn thiếu ✅ và được kiểm chéo với độ phủ ý chính (P3-22) ✅)*
-- [ ] **G3** Token ≤ 2.500/phiên *(baseline ~8.400)* — *(đo 03/12/2026: TB **6.789**/phiên, chấm điểm 64%. Sau P3-11 + P5-3 (15/12): bước chấm giảm 18% trên bộ đánh giá → ước tính **~6.000**/phiên, vẫn gấp ~2,4 lần mục tiêu. Mốc 2.500 thiết kế cho hướng "AI chỉ trích bằng chứng" đã bỏ ở ADR 006; cần chủ dự án chốt mục tiêu mới sau khi đo lại phiên thật (P6-14))*
+- [ ] **G3** Token ≤ 2.500/phiên *(baseline ~8.400)* — *(đo 03/12/2026: TB **6.789**/phiên, chấm điểm 64%. Sau P3-11 + P5-3 (15/12): bước chấm giảm 18% trên bộ đánh giá → ước tính **~6.000**/phiên, vẫn gấp ~2,4 lần mục tiêu. Mốc 2.500 thiết kế cho hướng "AI chỉ trích bằng chứng" đã bỏ ở ADR 006; đã đo lại phiên thật 16/12 (P6-14): phiên phỏng vấn TB **9.473**, cả luồng **16.833**; riêng chấm điểm 4.214 nên mốc 2.500 không đạt được. Đề xuất chờ chủ dự án chốt: phiên phỏng vấn ≤ 11.000, cả luồng ≤ 19.000, ≤ 0,03 USD / buổi (10/10 phiên hiện đạt))*
 - [ ] **G4** ◐ Admin điều khiển được taxonomy, blueprint, bank, fit policy, chi phí **mà không cần dev deploy** — *(bỏ "rubric" theo ADR 006. Taxonomy, blueprint, bank, fit policy ✅; chi phí chưa có)*
 - [ ] **G5** ◐ Trải nghiệm giống buổi phỏng vấn — tuần tự, có follow-up, có áp lực thời gian, có telemetry — *(tuần tự, nối tiếp, đồng hồ từng lượt, phòng gọi video ✅; telemetry chưa có)*
 - [ ] **G6** ◐ Khi ngắt AI: Fit chạy ở LEXICAL; phỏng vấn không mất phiên, có điểm sơ bộ 0 token và chấm lại được (viết lại theo ADR 006) — *(Fit LEXICAL ✅; câu hỏi có câu mẫu ✅; chấm lỗi → điểm sơ bộ + chấm lại ✅ (C1). Còn thiếu: chạy một lần trọn luồng khi ngắt AI (P6-15))*
