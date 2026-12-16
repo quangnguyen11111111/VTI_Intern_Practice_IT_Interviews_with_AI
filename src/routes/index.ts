@@ -14,7 +14,6 @@ import interviewRoutes from './interview.route';
 import authRoutes from './auth.route';
 import profileRoutes from './profile.route';
 import adminUserRoutes from './admin-user.route';
-import adminSystemPromptRoutes from './admin-system-prompt.route';
 import adminMetricsRoutes from './admin-metrics.route';
 import adminSkillNodeRoutes from './admin-skill-node.route';
 import intakeRoutes from './intake.route';
@@ -38,7 +37,6 @@ router.use('/fit-assessments', fitRoutes);
 
 router.use('/admin', adminMetricsRoutes);
 router.use('/admin', adminUserRoutes);
-router.use('/admin/prompts', adminSystemPromptRoutes);
 router.use('/admin/skill-nodes', adminSkillNodeRoutes);
 router.use('/admin/fit-policy', adminFitPolicyRoutes);
 router.use('/admin/blueprints', adminInterviewBlueprintRoutes);

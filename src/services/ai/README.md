@@ -2,7 +2,7 @@
 
 <!-- README này được sinh tự động từ dòng "Tác dụng" đầu mỗi file. Khi thêm/xoá file, cập nhật bảng bên dưới. -->
 
-**Thư mục này để làm gì:** Mọi thứ liên quan tới gọi AI: tạo prompt (có số phiên bản), bảo mật prompt, kiểm tra kết quả AI, thử lại khi lỗi, "cầu dao" tạm ngắt AI, quản lý system prompt.
+**Thư mục này để làm gì:** Mọi thứ liên quan tới gọi AI: tạo prompt (có số phiên bản), bảo mật prompt, kiểm tra kết quả AI, thử lại khi lỗi, "cầu dao" tạm ngắt AI. Prompt dùng thật nằm trong code ở thư mục này (trang admin quản lý system prompt đã gỡ ở PROMPT-1).
 
 **Quy ước đặt tên:** File prompt: `ten-prompt.ts` và có hằng số `*_PROMPT_VERSION`; sửa prompt nào thì tăng phiên bản prompt đó.
 
@@ -33,4 +33,3 @@
 | [`provider-retry.ts`](provider-retry.ts) | Retry gọi provider; không retry 429 do hết hạn mức ngày. |
 | [`question-draft-prompt.ts`](question-draft-prompt.ts) | Prompt AI soạn nháp câu hỏi cho ngân hàng. |
 | [`question-review-prompt.ts`](question-review-prompt.ts) | Prompt AI kiểm duyệt (SCOPE/CLARITY) câu hỏi nháp. |
-| [`SystemPromptService.ts`](SystemPromptService.ts) | Admin system prompt: tạo draft, publish (idempotent), rollback, lấy bản published; bản archived không publish lại. |

@@ -37,7 +37,6 @@
 | [`role.model.ts`](role.model.ts) | Bảng vị trí công việc (Frontend, Backend, Tester, ...). |
 | [`skill-node.model.ts`](skill-node.model.ts) | Bảng cây kỹ năng (taxonomy): tên chuẩn, bí danh, quan hệ cha-con, trạng thái duyệt. |
 | [`stt-quota.model.ts`](stt-quota.model.ts) | Bảng hạn mức chuyển giọng nói thành chữ mỗi ngày của từng người dùng. |
-| [`system-prompt.model.ts`](system-prompt.model.ts) | Bảng system prompt cho AI theo loại và ngôn ngữ, có phiên bản và trạng thái. |
 | [`technology.model.ts`](technology.model.ts) | Bảng danh mục công nghệ (React, Node.js, ...). |
 | [`user-quota-ledger.model.ts`](user-quota-ledger.model.ts) | Sổ cái hạn mức: ghi từng lần giữ chỗ / trừ / hoàn hạn mức của người dùng. |
 | [`user.model.ts`](user.model.ts) | Bảng tài khoản người dùng: email, mật khẩu băm, vai trò, trạng thái khoá, cấp độ. |

@@ -36,7 +36,6 @@ import { AdminMetricsPage } from './pages/AdminMetricsPage';
 import { InterviewResultPage } from './pages/InterviewResultPage';
 import { InterviewHistoryPage } from './pages/InterviewHistoryPage';
 import { InterviewAnalyticsPage } from './pages/InterviewAnalyticsPage';
-import AdminSystemPromptsPage from './pages/AdminSystemPromptsPage';
 import AdminSkillTaxonomyPage from './pages/AdminSkillTaxonomyPage';
 import AdminRoleLevelTechPage from './pages/AdminRoleLevelTechPage';
 import AdminFitPolicyPage from './pages/AdminFitPolicyPage';
@@ -119,11 +118,6 @@ function App() {
               <Route
                 path="/admin/metrics"
                 element={<AdminMetricsPage />}
-              />
-
-              <Route
-                path="/admin/system-prompts"
-                element={<AdminSystemPromptsPage />}
               />
 
               <Route

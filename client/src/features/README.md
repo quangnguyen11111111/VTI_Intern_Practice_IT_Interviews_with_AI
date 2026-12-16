@@ -18,7 +18,6 @@
 | [`AdminQuestionBank/`](AdminQuestionBank/README.md) | Màn hình admin quản lý ngân hàng câu hỏi (kể cả AI soạn nháp, AI rà soát). |
 | [`AdminRoleLevelTech/`](AdminRoleLevelTech/README.md) | Màn hình admin quản lý danh mục vị trí / cấp độ / công nghệ. |
 | [`AdminSkillTaxonomy/`](AdminSkillTaxonomy/README.md) | Màn hình admin quản lý cây kỹ năng. |
-| [`AdminSystemPrompts/`](AdminSystemPrompts/README.md) | Màn hình admin quản lý system prompt cho AI. |
 | [`AdminUsers/`](AdminUsers/README.md) | Màn hình admin quản lý người dùng. |
 | [`AuthForms/`](AuthForms/README.md) | Các form đăng nhập / đăng ký / nút Google (phần giao diện; phần phiên đăng nhập nằm ở src/auth). |
 | [`CvJdMatch/`](CvJdMatch/README.md) | "Đối chiếu CV & JD" (/fit): tải JD → tải CV → mở báo cáo độ phù hợp; danh sách CV theo JD đã soạn. |

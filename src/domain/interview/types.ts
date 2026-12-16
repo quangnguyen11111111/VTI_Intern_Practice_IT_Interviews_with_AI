@@ -123,13 +123,6 @@ export interface AiUsageMetadata {
   totalTokenCount: number;
 }
 
-export interface SystemPromptContext {
-  content: string;
-  promptId: string;
-  version: number;
-  language: 'EN' | 'VI';
-}
-
 // INTERVIEW_PROBE: mot cau hoi noi tiep ngan cho phien hoi thoai (output rat nho).
 // INTERVIEW_CLARIFY (CLARIFY-1): tra loi cau ung vien hoi lai ve cau hoi (lam ro, khong dua dap an; output rat nho).
 // INTERVIEW_RELEVANCE (REDIRECT-1): AI phan loai cau tra loi co dung chu de cau hoi khong (chi mot nhan).
@@ -148,8 +141,7 @@ export type AiDocumentKind =
 
 export interface IAiProvider {
   generateQuestions(
-    setupData: InterviewSetupPayload,
-    systemPrompt?: SystemPromptContext
+    setupData: InterviewSetupPayload
   ): Promise<{
     data: GeneratedQuestion[];
     audit: AiUsageMetadata;
@@ -158,7 +150,6 @@ export interface IAiProvider {
   evaluateAnswers(
     questions: any[],
     answers: AnswerPayload[],
-    systemPrompt?: SystemPromptContext,
     // Tom tat vi tri (phien JD+CV) + ngon ngu nhan xet — xem EvaluationContext trong prompt-security.ts.
     context?: { position?: string | null; seniority?: string | null; mustHaveSkills?: string[]; feedbackLanguage?: 'VI' | 'EN' | null }
   ): Promise<{

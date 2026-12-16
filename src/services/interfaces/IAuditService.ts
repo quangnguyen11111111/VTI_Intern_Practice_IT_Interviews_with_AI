@@ -12,7 +12,7 @@ export interface CreateAuditLogInput {
   actorId?: string;
   targetId?: string;
   resourceType?: AuditResourceType;
-  // Legacy aliases are retained for system-prompt mutations.
+  // Truong cu (actor/target/targetType): giu de doc log audit cu cua trang system prompt (da go o PROMPT-1).
   actor?: string;
   target?: string;
   targetType?: AuditTargetType;

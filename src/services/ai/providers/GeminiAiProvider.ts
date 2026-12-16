@@ -126,7 +126,7 @@ export class GeminiAiProvider implements IAiProvider {
     return { data: validateGeneration(value), audit };
   }
 
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], context?: EvaluationContext) {
     const prompt = evaluationPrompt(questions, answers, context);
     logger.info('ai.evaluating');
     const { value, audit } = await this.request(prompt.systemInstruction, prompt.userContent, 'EVALUATION');

@@ -250,7 +250,6 @@ Mọi trang admin cùng một khuôn: `pages/AdminXxxPage.tsx` → `features/Adm
 |---|---|
 | `/admin/users` | [admin/AdminUserService.ts](../src/services/admin/AdminUserService.ts) |
 | `/admin/metrics` | [admin/AdminMetricsService.ts](../src/services/admin/AdminMetricsService.ts) |
-| `/admin/system-prompts` | [ai/SystemPromptService.ts](../src/services/ai/SystemPromptService.ts) (chỉ ghi nhận phiên bản; prompt dùng thật nằm trong code) |
 | `/admin/skill-taxonomy` | [taxonomy/SkillNodeService.ts](../src/services/taxonomy/SkillNodeService.ts) (sửa xong gọi `SkillNormalizer.invalidateCache`) |
 | `/admin/taxonomy` | [catalog/](../src/services/catalog/) Role / Level / Technology |
 | `/admin/fit-policy` | trọng số cho `FitEngine` (mục 3.5) |

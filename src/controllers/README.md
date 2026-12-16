@@ -17,7 +17,6 @@
 | [`admin-project-map.controller.ts`](admin-project-map.controller.ts) | Nhận request API admin xem sơ đồ luồng chức năng của dự án và trả JSON. |
 | [`admin-question-bank.controller.ts`](admin-question-bank.controller.ts) | Nhận request API admin ngân hàng câu hỏi: thêm/sửa/duyệt câu hỏi, nhờ AI soạn nháp và rà soát. |
 | [`admin-skill-node.controller.ts`](admin-skill-node.controller.ts) | Nhận request API admin cây kỹ năng: xem danh sách, sửa, duyệt kỹ năng do hệ thống đề xuất. |
-| [`admin-system-prompt.controller.ts`](admin-system-prompt.controller.ts) | Nhận request API admin quản lý system prompt cho AI (tạo phiên bản, kích hoạt, xem). |
 | [`admin-user.controller.ts`](admin-user.controller.ts) | Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản. |
 | [`auth.controller.ts`](auth.controller.ts) | Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user. |
 | [`fit.controller.ts`](fit.controller.ts) | Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions. |

@@ -19,5 +19,4 @@
 | [`provider-retry-limits.unit.test.ts`](provider-retry-limits.unit.test.ts) | Kiểm thử giới hạn thời gian gọi AI (T3): 60 giây mỗi lần, tổng 150 giây, khoá worker dài hơn tổng thời gian gọi AI. |
 | [`scoring-eval-agreement.unit.test.ts`](scoring-eval-agreement.unit.test.ts) | Kiểm thử hàm đo đồng thuận (F-09): kappa trọng số, ICC(2,1) với ví dụ Shrout & Fleiss, Spearman có hạng bằng nhau, MAE, trung vị. |
 | [`scoring-eval.unit.test.ts`](scoring-eval.unit.test.ts) | Kiểm thử bộ đánh giá chấm điểm C3 + F-09 (không gọi AI): dữ liệu hợp lệ (bộ cơ bản, bộ khó), báo cáo tính đúng độ lệch chuẩn / đúng khoảng / thứ hạng / chèn lệnh, phiếu chấm mù không lộ nhãn, đọc CSV điểm người chấm, so AI với người. |
-| [`system-prompt.integration.test.ts`](system-prompt.integration.test.ts) | Kiểm thử API quản lý system prompt. |
 | [`token-baseline-format.unit.test.ts`](token-baseline-format.unit.test.ts) | Kiểm thử định dạng báo cáo token: tách trung bình theo lần gọi và theo phiên (F-17). |

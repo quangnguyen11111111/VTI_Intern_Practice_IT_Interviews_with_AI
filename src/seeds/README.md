@@ -20,6 +20,5 @@
 | [`question-bank.seed.ts`](question-bank.seed.ts) | Sinh 150 câu theo template (3 role × 3 level × 5 stack) ở trạng thái DRAFT, không dùng khi phỏng vấn (C2). |
 | [`role.seed.ts`](role.seed.ts) | Seed dữ liệu role. |
 | [`skill-node.seed.ts`](skill-node.seed.ts) | Taxonomy ≥ 200 SkillNode, mỗi node ≥ 3 alias (kể cả tiếng Việt không dấu). |
-| [`system-prompt.seed.ts`](system-prompt.seed.ts) | Seed dữ liệu system-prompt. |
 | [`technology.seed.ts`](technology.seed.ts) | Seed danh mục công nghệ (47 mục, mã trùng mã SkillNode để gợi ý thiết lập tự nối kỹ năng JD → công nghệ; upsert theo `code`). |
 | [`user.seed.ts`](user.seed.ts) | Seed dữ liệu user. |

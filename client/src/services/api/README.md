@@ -18,7 +18,6 @@
 | [`adminQuestionBankApi.ts`](adminQuestionBankApi.ts) | Các hàm gọi API backend cho ngân hàng câu hỏi (admin). |
 | [`adminRoleLevelTechApi.ts`](adminRoleLevelTechApi.ts) | Các hàm gọi API backend cho danh mục vị trí / cấp độ / công nghệ. |
 | [`adminSkillNodeApi.ts`](adminSkillNodeApi.ts) | Các hàm gọi API backend cho cây kỹ năng (admin). |
-| [`adminSystemPromptApi.ts`](adminSystemPromptApi.ts) | Các hàm gọi API backend cho system prompt (admin). |
 | [`adminUserApi.ts`](adminUserApi.ts) | Các hàm gọi API backend cho quản lý người dùng (admin). |
 | [`avatarApi.ts`](avatarApi.ts) | API người phỏng vấn ảo (CALL-1): trạng thái máy dựng hình, mở/đóng kết nối WebRTC, đọc câu hiện tại, ngắt lời, gật đầu (`nod`, C5b). |
 | [`fitApi.ts`](fitApi.ts) | Các hàm gọi API backend cho đánh giá độ phù hợp và CV theo JD. |

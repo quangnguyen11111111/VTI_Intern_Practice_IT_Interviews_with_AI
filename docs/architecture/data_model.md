@@ -5,7 +5,6 @@ Dưới đây là sơ đồ Mermaid mô tả các Entity (Collection) chính tro
 ```mermaid
 erDiagram
     USERS ||--o{ INTERVIEWS : "creates"
-    SYSTEM_PROMPTS ||--o{ INTERVIEWS : "applies_to"
 
     USERS {
         ObjectId _id PK
@@ -24,25 +23,11 @@ erDiagram
         Date updatedAt
     }
 
-    SYSTEM_PROMPTS {
-        ObjectId _id PK
-        String name
-        String description "Optional"
-        String promptText
-        String type "Enum: SYSTEM, INTERVIEWER, EVALUATOR"
-        Boolean isActive
-        String version
-        ObjectId createdBy FK "Ref: Users"
-        Date createdAt
-        Date updatedAt
-    }
-
     INTERVIEWS {
         ObjectId _id PK
         String title
         String description "Optional"
         ObjectId candidateId FK "Ref: Users"
-        ObjectId promptId FK "Ref: SystemPrompts"
         String status "Enum: PENDING, GENERATING, IN_PROGRESS, EVALUATING, COMPLETED, FAILED, ABANDONED (M2)"
         Array requiredSkills "List of skills (String)"
         String targetLevel "Enum: FRESHER, JUNIOR, MIDDLE, SENIOR"
@@ -90,7 +75,7 @@ erDiagram
 
 3. **Cơ chế Soft Delete**:
    - Hiện tại hệ thống ưu tiên cập nhật trạng thái `status: 'INACTIVE'` cho Users thay vì xoá cứng (hard delete).
-   - Với `SystemPrompts`, trường `isActive` dùng để vô hiệu hoá một prompt khi nó không còn phù hợp với version mới của LLM.
+   - Collection `systemprompts` (trang admin quản lý system prompt) đã gỡ ở PROMPT-1 (16/12/2026): prompt dùng thật nằm trong code, mỗi prompt có hằng số phiên bản, phiên ghi lại ở `aiPromptVersions`. DB cũ còn collection này thì có thể xoá tay.
 
 ## Phase 1 — JD_CV Fit Assessment (bổ sung)
 

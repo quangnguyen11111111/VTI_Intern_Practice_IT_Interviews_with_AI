@@ -7,7 +7,6 @@ import { seedUsers } from './user.seed';
 import { seedRoles } from './role.seed';
 import { seedLevels } from './level.seed';
 import { seedTechnologies } from './technology.seed';
-import { seedSystemPrompts } from './system-prompt.seed';
 import { seedSkillNodes } from './skill-node.seed';
 import { seedFitPolicy } from './fit-policy.seed';
 import { seedQuestionBank } from './question-bank.seed';
@@ -30,7 +29,6 @@ const runSeeder = async () => {
     await seedLevels();
     await seedRoles();
     await seedTechnologies(); // Chạy sau role để lấy ID của role
-    await seedSystemPrompts();
     await seedSkillNodes();
     await seedFitPolicy();
     await seedQuestionBank(); // cau template -> DRAFT

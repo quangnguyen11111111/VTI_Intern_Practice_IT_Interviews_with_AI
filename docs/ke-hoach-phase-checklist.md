@@ -32,6 +32,7 @@ Quy tắc khác:
 
 | Ngày | Phạm vi | Thay đổi | Người cập nhật |
 |---|---|---|---|
+| 16/12/2026 | P5-19, P5-20, mục "không còn code chết" | PROMPT-1: gỡ trang admin quản lý system prompt (không tác động tới AI). P5-19 thành ⊘ (chủ dự án quyết, không nâng cấp thành prompt template); P5-20 ghi thêm còn `promptVersions` cũ. Kết quả: **106 xong · 18 một phần · 26 chưa làm / 150**. | Claude |
 | 15/12/2026 (lần 2) | P3, P5, P6, G2, G3, G10 | Làm bảng việc 0–4 sau ADR 006 (chi tiết từng việc trong `nhat-ky-cai-tien-sau-danh-gia.md`, 15/12). **(1)** ADR 006 được chấp thuận: thêm ký hiệu ⊘ "không làm" (không tính vào tổng), 14 task P3 thành ⊘, thêm P3-22 kiểm chéo điểm và P3-23 bộ đệm kết quả chấm (SCORE-1), P6-11 / P6-12 xong (test tất định `computeOverallScore` tìm ra lỗi làm tròn phụ thuộc thứ tự câu, đã sửa). **(2)** P6-B: thực nghiệm RANDOM / FIXED / ADAPTIVE trên 50 ứng viên mô phỏng × 3 role × 20 lần → P6-4..8, P6-13, G10 xong. **(3)** P3-11 nhận xét một ngôn ngữ, P5-3 gỡ `learningPath` khỏi prompt (`SEC03-v4.1`), P5-2 lộ trình học 0 token (◐, chưa có thư viện tài nguyên). Token chấm 1 buổi −18% trên bộ đánh giá. Kết quả: **106 xong · 18 một phần · 27 chưa làm / 151** (14 task ⊘ không tính). | Claude |
 | 15/12/2026 | Toàn bộ P0–P6 + mục tiêu nghiệm thu | Đối soát với `main` @ `283fb0c` bằng git, đọc code và tìm test. **(1)** P0, P1, P2: mọi commit đã vào `main` (kiểm bằng `git merge-base --is-ancestor` cho `77ce1f9`, `a988d7f`, `0047b21`, `4433b56`, `dba11e3`, `b5c1b5a`) → đổi 🔄 thành `[x]`. Ngoại lệ: P1-25 (thiếu `blueprintId`, `jdText` vẫn vào prompt) và P2-16 (ngân hàng nay là 45 câu biên soạn đã duyệt, dưới mốc 150) thành ◐. **(2)** Nhiều task P3–P6 đã được làm dưới tên khác trong đợt sửa theo báo cáo đánh giá 25/11 và báo cáo kiểm thử 26/11 (`keyPointReview`, `provisionalEvaluation`, bộ đánh giá chấm điểm, hiệu chuẩn Fit 18 cặp, baseline token 10 phiên, xoá tài khoản…): ghi `[x]` hoặc ◐ kèm mã mục trong nhật ký cải tiến. **(3)** Thêm ký hiệu ◐ "một phần" vào thang trạng thái. **(4)** Ghi rõ điểm lệch thiết kế ở P3: chưa có `ScoringEngine`, AI vẫn chấm điểm (một lần cuối buổi, `SEC03-v4`); chủ dự án cần quyết làm P3 hay ghi ADR đổi hướng. Kết quả: **89 xong · 22 một phần · 52 chưa làm / 163**. | Claude |
 | 20/11/2026 | DEVMAP-1 — sơ đồ luồng chức năng cho admin (ngoài kế hoạch phase) | Trang `/admin/project-map`: chọn một trong 27 chức năng (Người dùng / Phỏng vấn / Quản trị / Hệ thống), xem luồng dạng mind-map ngang (trang → hook → API client → route → controller → service → repository/model), bấm ô để mở rộng nhánh, khung chi tiết hiện file, hàm, endpoint, tác dụng file và vai trò trong luồng; tìm kiếm không dấu toàn dự án; vị trí đang xem lưu trên URL. Dữ liệu: luồng khai báo tay ở `src/services/project-map/flows/`, mô tả file lấy tự động từ dòng `// Tác dụng:`, `npm run project-map:generate` kiểm tra file/hàm/endpoint còn tồn tại rồi ghi `project-map.generated.json`; API `GET /admin/project-map` (chỉ ADMIN, không nhúng vào bundle client). Test mới: `tests/project-map/*` (gồm test đồng bộ: fail khi sơ đồ lệch code), `tests/admin/admin-project-map.integration.test.ts`; client `layoutTree.test.ts`, `treeUtils.test.ts`, `AdminProjectMapPage.test.tsx`. Backend 744/745 (fail còn lại là `google-identity` #3 có sẵn), client 159/159. Đã chạy app thật (backend + Vite, đăng nhập admin seed) và chụp màn hình bằng Playwright: mở rộng ô, mở tất cả, tìm kiếm rồi nhảy tới ô, giao diện điện thoại; sửa lỗi cuộn tới ô khi đổi chức năng qua tìm kiếm. Theo yêu cầu người dùng: trang hiển thị toàn màn hình (`MainLayout` bỏ Header/Footer cho route này), giao diện đen - trắng, cột danh sách / cột chi tiết thu gọn được (nhớ trên localStorage), hiệu ứng mượt khi mở / thu gọn nhánh, cột bên và chú giải (tôn trọng `prefers-reduced-motion`); thêm `MainLayout.test.tsx`. Viết lời giải thích cho người mới ở cả 583 ô (`does` bắt buộc — script báo lỗi nếu thiếu; `how` cho 155 ô có logic; `note` 120 ô), đọc code thật từng hàm để viết; tách mỗi chức năng một file `flows/<nhóm>/<mã>.ts` (cấu trúc sơ đồ đối chiếu khớp 100% bản cũ); khung chi tiết thêm "Tầng này là gì", "Bước này làm gì", "Làm như thế nào", "Lưu ý"; schemaVersion 2. Backend 743/746 (3 fail đều là lỗi có sẵn / flaky đã ghi, chạy riêng pass), client 160/160. **Chưa commit.** | Claude |
@@ -61,9 +62,9 @@ Quy tắc khác:
 | **P2** | Ngân hàng câu hỏi + Thuật toán tuyển chọn | 1.5–2 tuần | 21 | 1 | 0 | **95%** | 100% | 🔄 Task xong; nghiệm thu còn 7/10 mục chưa đạt (chủ yếu chưa đo) |
 | **P3** | Rubric + Scoring Engine + AI trích bằng chứng | 1–1.5 tuần | 9 | 0 | 0 | **100%** | 100% | ✅ Xong theo ADR 006 (14 task ⊘ không làm, không tính) |
 | **P4** | Phỏng vấn tuần tự + Follow-up + Telemetry | 1 tuần | 13 | 6 | 7 | **50%** | 73% | 🔄 Phần lõi xong; thiếu telemetry, persona, mức suy giảm AI |
-| **P5** | Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí | 5–6 ngày | 2 | 3 | 16 | **10%** | 24% | 🔄 Lộ trình học 0 token đã có; thư viện tài nguyên, hồ sơ năng lực, chi phí chưa làm |
+| **P5** | Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí | 5–6 ngày | 2 | 3 | 15 | **10%** | 25% | 🔄 Lộ trình học 0 token đã có; thư viện tài nguyên, hồ sơ năng lực, chi phí chưa làm |
 | **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 8 | 7 | 4 | **42%** | 79% | 🔄 Thực nghiệm P6-B xong; thiếu nhãn người (P6-1, P6-2) và đo trên phiên thật |
-| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **106** | **18** | **27** | **106/151 — 70%** | **124/151 — 82%** | |
+| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **106** | **18** | **26** | **106/150 — 71%** | **124/150 — 83%** | |
 
 > **Cách đọc:** "Xong" là đã vào `main` và đủ yêu cầu. "Một phần" là đã vào `main` nhưng còn thiếu, ghi chú ở từng task nói rõ thiếu gì. Không có task nào ở trạng thái 🔄 (code trên máy chưa merge) tại lần đối soát 15/12/2026.
 
@@ -92,7 +93,7 @@ Quy tắc khác:
 ### Quản trị
 - [x] Admin quản lý người dùng (API + UI, lọc, khóa/mở)
 - [x] Admin xem chỉ số hệ thống (`AdminMetrics`)
-- [x] Admin CRUD System Prompt có versioning (API + UI) — *lưu ý: hiện không tác động tới AI, xử lý ở P5-19*
+- [x] Admin CRUD System Prompt có versioning (API + UI) — *lưu ý: không tác động tới AI; **đã gỡ ở PROMPT-1 (16/12/2026)**, xem P5-19*
 - [x] API CRUD danh mục `role` / `level` / `technology`
 - [x] Audit log cho mọi thao tác thay đổi dữ liệu
 
@@ -447,7 +448,7 @@ Quy tắc khác:
 
 ## P5 — Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí
 
-**Tiến độ: 2 xong · 3 một phần · 16 chưa làm (21 tổng) — 10%** · Nhánh dự kiến `feat/P5-learning-path-cost-control` (chưa tạo)
+**Tiến độ: 2 xong · 3 một phần · 15 chưa làm (20 tổng, P5-19 ⊘) — 10%** · Nhánh dự kiến `feat/P5-learning-path-cost-control` (chưa tạo)
 
 ### A. Lộ trình học
 - [ ] **P5-1** Model `LearningResource` + seed
@@ -456,7 +457,7 @@ Quy tắc khác:
   - [x] Nguồn B — gap từ điểm phỏng vấn *(điểm TB theo kỹ năng < 4 High, < 6 Medium; gợi ý nêu ý chính còn thiếu / nói sai)*
   - [ ] ◐ Hợp nhất, xếp hạng top 5, ưu tiên skill `MUST`, tra `LearningResource` — *(hợp nhất + xếp hạng, tối đa 8 mục; kỹ năng đã hỏi thì theo bằng chứng phỏng vấn; chưa tra tài nguyên)*
   - [x] Phân biệt được nguồn của từng mục khi hiển thị *(lời gợi ý khác nhau: "Điểm trung bình phần này…" / "JD yêu cầu kỹ năng này nhưng CV chưa thể hiện…")*
-- [x] **P5-3** Gỡ `learningPath` khỏi mọi prompt và schema AI — *(15/12, `SEC03-v4.1`: prompt không còn yêu cầu; model lỡ gửi thì bỏ qua; gỡ `IAiProvider.generateLearningPath?` không ai gọi. Seed System Prompt admin còn nhắc `learningPath` nhưng không đi tới AI (P5-19))*
+- [x] **P5-3** Gỡ `learningPath` khỏi mọi prompt và schema AI — *(15/12, `SEC03-v4.1`: prompt không còn yêu cầu; model lỡ gửi thì bỏ qua; gỡ `IAiProvider.generateLearningPath?` không ai gọi. Seed System Prompt admin từng nhắc `learningPath` nhưng không đi tới AI; đã gỡ cùng trang ở PROMPT-1)*
 - [ ] **P5-4** API + màn admin quản trị thư viện tài nguyên học tập
 - [ ] **P5-5** ★ ◐ Tính lại độ phù hợp → *"58 → 64 nếu bạn cập nhật CV theo gợi ý"* — *(đã có ở "CV theo JD": `TailoredCvService.projectedScore` tính lại 0 token khi người dùng chấp nhận gợi ý; chưa tính lại **sau phỏng vấn**)*
 
@@ -484,12 +485,12 @@ Quy tắc khác:
 - [ ] **P5-16.1** ★ `v2.1` Màn admin chỉnh `AiSettings.dailyTokenCeiling` + xem `degradationLevel`
 - [ ] **P5-17** Cost Dashboard admin — *(`AdminMetricsService` chưa có số token; số token hiện chỉ xem bằng `npm run metrics:token-baseline`)*
 - [ ] **P5-18** ★ Panel vận hành admin: lỗi AI gần đây, câu hỏi bị validator từ chối, trạng thái tác vụ — *(trang `/admin/avatar-server` (AVATAR-1) chỉ điều khiển máy GPU, không phải panel này)*
-- [ ] **P5-19** Nâng System Prompt CRUD → **Prompt Template có kiểm soát** — *(System Prompt CRUD vẫn không tác động tới AI: chỉ controller admin dùng `SystemPromptService`)*
-  - [ ] Template bắt buộc chứa đủ placeholder
-  - [ ] Luôn bọc trong `boundary` hiện có
-  - [ ] **Sandbox test bắt buộc trước khi publish**
-  - [ ] Version + rollback
-- [ ] **P5-20** ◐ Gỡ / làm sống nốt code chết còn lại — *(25/11 dọn bằng TypeScript compiler API; M1 gỡ luồng cũ; CLEAN-1 (14/12) gỡ `OllamaAiProvider`. Còn: System Prompt CRUD (P5-19), `rubricVersion` (chưa có rubric))*
+- [-] **P5-19** ⊘ Nâng System Prompt CRUD → **Prompt Template có kiểm soát** — *(PROMPT-1, 16/12/2026: chủ dự án chọn **gỡ** trang quản lý system prompt (không tác động tới AI) thay vì nâng cấp; không có ADR riêng, lý do ở nhật ký mục PROMPT-1. Prompt dùng thật nằm trong code, mỗi prompt có hằng số phiên bản, phiên ghi `aiPromptVersions`)*
+  - [-] Template bắt buộc chứa đủ placeholder
+  - [-] Luôn bọc trong `boundary` hiện có
+  - [-] **Sandbox test bắt buộc trước khi publish**
+  - [-] Version + rollback
+- [ ] **P5-20** ◐ Gỡ / làm sống nốt code chết còn lại — *(25/11 dọn bằng TypeScript compiler API; M1 gỡ luồng cũ; CLEAN-1 (14/12) gỡ `OllamaAiProvider`. PROMPT-1 (16/12) gỡ System Prompt CRUD. Còn: `rubricVersion` (chưa có rubric), `promptVersions` cũ trong `InterviewSession` (không còn ai ghi))*
 
 ### Nghiệm thu P5
 - [ ] Lộ trình học sinh ra **không phát sinh token nào**
@@ -560,4 +561,4 @@ Quy tắc khác:
 - [x] **G10** ★ Có báo cáo thực nghiệm so sánh Random / Fixed / Adaptive — *(`docs/metrics/selection-strategy-experiment.md`, 15/12; ứng viên mô phỏng, chưa có ứng viên thật)*
 - [x] **G11** ★ Dữ liệu cá nhân trong CV được xử lý đúng chính sách — *(consent + thu hồi ở `/profile`, xoá tài khoản (M3), retention xoá nội dung theo lịch, test canary rỗng; thông tin liên hệ của "CV theo JD" chỉ lưu ở trình duyệt)*
 - [ ] ◐ Coverage ≥ 90% branch cho `fit/`, `intake/`, `selection/`, `scoring/`, `taxonomy/` — **không gọi mạng** — *(ngưỡng CI: `fit/`, `intake/`, `discovery/` 90%; `conversation/` 80%; `selection/` 60%; `scoring/` chưa có; `taxonomy/` chưa đo)*
-- [ ] ◐ Không còn code chết: `promptVersions`, `rubricVersion`, `strategy: ADAPTIVE`, System Prompt CRUD đều có tác dụng thật hoặc đã gỡ — *(`strategy: ADAPTIVE` bật thật ✅; phiên bản prompt thật ghi ở `aiPromptVersions` ✅; System Prompt CRUD vẫn không tác động AI; `rubricVersion` chưa có rubric)*
+- [ ] ◐ Không còn code chết: `promptVersions`, `rubricVersion`, `strategy: ADAPTIVE`, System Prompt CRUD đều có tác dụng thật hoặc đã gỡ — *(`strategy: ADAPTIVE` bật thật ✅; phiên bản prompt thật ghi ở `aiPromptVersions` ✅; System Prompt CRUD đã gỡ (PROMPT-1, 16/12) ✅; `rubricVersion` chưa có rubric; trường `promptVersions` cũ còn trong model)*

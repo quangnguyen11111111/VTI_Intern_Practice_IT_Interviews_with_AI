@@ -25,7 +25,6 @@ import { UserRepository } from '../repositories/user.repository';
 
 import { AuditRepository } from '../repositories/audit.repository';
 
-import { SystemPromptRepository } from '../repositories/system-prompt.repository';
 
 import { AdminMetricsRepository } from '../repositories/admin-metrics.repository';
 
@@ -57,7 +56,6 @@ import { LevelService } from '../services/catalog/LevelService';
 
 import { TechnologyService } from '../services/catalog/TechnologyService';
 
-import { SystemPromptService } from '../services/ai/SystemPromptService';
 
 import { AdminMetricsService } from '../services/admin/AdminMetricsService';
 
@@ -284,10 +282,6 @@ container.register('IAuditRepository', {
   useClass: AuditRepository
 });
 
-container.register('ISystemPromptRepository', {
-  useClass: SystemPromptRepository
-});
-
 container.register('IAdminMetricsRepository', {
   useClass: AdminMetricsRepository
 });
@@ -316,10 +310,6 @@ container.register('IAdminUserService', {
 
 container.register('IAuditService', {
   useClass: AuditService
-});
-
-container.register('ISystemPromptService', {
-  useClass: SystemPromptService
 });
 
 container.register('IAdminMetricsService', {

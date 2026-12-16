@@ -217,6 +217,8 @@ describe('evaluation prompt with interview context', () => {
     await evaluateThroughBoundary(provider as never, questions, answers);
     await evaluateThroughBoundary(provider as never, questions, answers, { position: 'Backend Engineer' });
     expect(calls[0]).toHaveLength(2);
-    expect(calls[1][3]).toEqual({ position: 'Backend Engineer' });
+    // PROMPT-1: bo tham so systemPrompt -> context la tham so thu 3.
+    expect(calls[1]).toHaveLength(3);
+    expect(calls[1][2]).toEqual({ position: 'Backend Engineer' });
   });
 });

@@ -32,6 +32,5 @@
 | [`question-bank-item.repository.ts`](question-bank-item.repository.ts) | Đọc/ghi MongoDB cho ngân hàng câu hỏi (tìm theo mã, trạng thái; lấy câu đã công bố để chọn cho phiên). |
 | [`role.repository.ts`](role.repository.ts) | Đọc/ghi MongoDB cho vị trí công việc (Frontend, Backend, Tester, ...) (cài đặt của interface tương ứng trong repositories/interfaces/). |
 | [`skill-node.repository.ts`](skill-node.repository.ts) | Đọc/ghi MongoDB cho cây kỹ năng (kỹ năng đang dùng, tìm theo bí danh, kỹ năng chờ duyệt). |
-| [`system-prompt.repository.ts`](system-prompt.repository.ts) | Version hoá system prompt: draft, publish, archive bản publish cũ, rollback, next version. |
 | [`technology.repository.ts`](technology.repository.ts) | Đọc/ghi MongoDB cho công nghệ (React, Node.js, ...) (cài đặt của interface tương ứng trong repositories/interfaces/). |
 | [`user.repository.ts`](user.repository.ts) | User: truy vấn danh sách admin (lọc/phân trang). |

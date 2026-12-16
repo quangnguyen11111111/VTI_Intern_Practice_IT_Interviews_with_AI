@@ -136,7 +136,7 @@ export function outputPaths(temperatureOverride?: number, draftPrompt = false, m
 // Giong GeminiAiProvider, chi thay system instruction cham diem bang ban nhap SEC03-v5 (cung model, nhiet do, retry,
 // kiem tra output). Production khong dung lop nay.
 class DraftPromptGeminiProvider extends GeminiAiProvider {
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], context?: EvaluationContext) {
     const prompt = evaluationPrompt(questions, answers, context);
     const { value, audit } = await this.request(EVALUATION_SYSTEM_V5_DRAFT, prompt.userContent, 'EVALUATION');
     return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };

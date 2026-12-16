@@ -3578,3 +3578,37 @@ Client không đổi: nhận xét được chép vào cả `en` và `vi`, lộ t
 
 **Hội đồng có thể hỏi:**
 - *"Dồn trọng số NICE sang MUST có làm CV mạnh bị điểm cao quá không?"* Không. CV đạt đủ MUST thì trước đây đã được 20/20 phần NICE (rỗng = đủ), giờ được bằng độ phủ MUST, nên CV mạnh gần như không đổi. Chỉ CV yếu mất phần "cho không".
+
+## Gỡ trang admin quản lý system prompt (PROMPT-1, 16/12/2026, chờ duyệt)
+
+**Vì sao:** trang `/admin/system-prompts` (tạo bản nháp, phát hành, quay lại phiên bản) **không tác động tới AI**: chỉ controller admin gọi `SystemPromptService`; prompt dùng thật nằm trong code (`services/ai/*-prompt.ts`, `prompt-security.ts`), mỗi prompt có hằng số phiên bản, phiên ghi lại ở `aiPromptVersions`. Trang đã có dòng cảnh báo "để tham khảo, chưa được dùng khi gọi AI", nhưng khi demo hội đồng sửa thử sẽ thấy không có gì thay đổi. Checklist P5-19 đề xuất nâng thành "prompt template có kiểm soát" (placeholder, sandbox test, rollback); chủ dự án chọn **gỡ** (16/12) vì đồ án không cần admin sửa prompt khi chạy, và prompt trong code đã có phiên bản + test.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| `src/routes/admin-system-prompt.route.ts`, `src/controllers/admin-system-prompt.controller.ts` | Xoá. API `/api/v1/admin/prompts` không còn (trả 404). |
+| `src/services/ai/SystemPromptService.ts`, `src/services/interfaces/ISystemPromptService.ts` | Xoá. |
+| `src/repositories/system-prompt.repository.ts`, `src/repositories/interfaces/ISystemPromptRepository.ts`, `src/models/system-prompt.model.ts` | Xoá. |
+| `src/seeds/system-prompt.seed.ts` + [`src/seeds/index.ts`](../src/seeds/index.ts) | Xoá seed, bỏ lời gọi `seedSystemPrompts()`. |
+| [`src/config/di.ts`](../src/config/di.ts), [`src/routes/index.ts`](../src/routes/index.ts) | Bỏ đăng ký `ISystemPromptRepository` / `ISystemPromptService` và route. |
+| [`src/domain/interview/types.ts`](../src/domain/interview/types.ts) | Bỏ kiểu `SystemPromptContext` và tham số `systemPrompt` (không ai truyền) khỏi `IAiProvider.generateQuestions` / `evaluateAnswers`: giờ là `evaluateAnswers(questions, answers, context?)`. |
+| [`prompt-security.ts`](../src/services/ai/prompt-security.ts), [`GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts), [`MockAiProvider.ts`](../src/services/ai/providers/MockAiProvider.ts), [`scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | Theo chữ ký mới (bỏ `undefined` / `_systemPrompt`). Không đổi prompt nào, không tăng phiên bản prompt. |
+| [`src/models/audit-log.model.ts`](../src/models/audit-log.model.ts), `IAuditService.ts` | **Giữ** `SYSTEM_PROMPT` và các action `*_PROMPT`, thêm chú thích: log audit cũ trong DB vẫn đọc / validate được. |
+| `tests/ai/system-prompt.integration.test.ts` | Xoá (test của API đã gỡ). |
+| [`tests/selection/interview-jd-cv-plan.unit.test.ts`](../tests/selection/interview-jd-cv-plan.unit.test.ts) | Test "forwards context": `context` giờ ở vị trí tham số thứ 3. |
+| [`tests/security/quota-rate-limit.integration.test.ts`](../tests/security/quota-rate-limit.integration.test.ts) | Bỏ hàm `createPublishedGenerationPrompt` (yêu cầu cũ ADM-04 "sinh câu cần prompt đã phát hành", từ lâu không còn đúng) và 2 lời gọi. |
+| `src/services/project-map/flows/admin/admin-system-prompts.ts` + `admin-flows.ts` | Xoá ô "Admin: system prompt" khỏi sơ đồ luồng, sinh lại (30 chức năng, 670 ô, 385 file). |
+| Client: `features/AdminSystemPrompts/` (9 file), `pages/AdminSystemPromptsPage.tsx`, `services/api/adminSystemPromptApi.ts` | Xoá. |
+| [`client/src/App.tsx`](../client/src/App.tsx), [`AdminMetricsPage.tsx`](../client/src/pages/AdminMetricsPage.tsx) | Bỏ route `/admin/system-prompts` và nút "Quản lý prompt" trên trang thống kê. |
+| [`client/src/i18n/messages/admin.ts`](../client/src/i18n/messages/admin.ts) | Bỏ 41 key `admin.prompts.*` / `admin.nav.prompts` / `admin.na` mỗi ngôn ngữ (không còn ai dùng). |
+| README các thư mục, `docs/architecture/data_model.md` (bỏ thực thể `SYSTEM_PROMPTS` khỏi sơ đồ ER), `huong-dan-doc-code-theo-luong.md`, checklist (P5-19 ⊘) | Cập nhật theo. |
+
+**DB đang chạy:** collection `systemprompts` cũ không ai đọc nữa, để nguyên không lỗi; muốn gọn thì xoá tay (`db.systemprompts.drop()`). `npm run db:seed` không tạo lại nó.
+
+**Chưa đụng:** trường `promptVersions` cũ trong `InterviewSession` (có `promptId` trỏ tới system prompt, không còn ai ghi; repository vẫn trả ra cho phiên cũ). Gỡ thì cần sửa model + repository + test lịch sử, để việc riêng nếu chủ dự án muốn (P5-20).
+
+**Kiểm chứng:** backend `tsc --noEmit` + `tsc -p tsconfig.build.json` sạch; client `tsc -b` + eslint sạch; full backend 115 file / 1279 test pass (một test `interview-jd-cv-plan` kiểm `context` ở vị trí tham số thứ 4 theo chữ ký cũ, đã sửa thành vị trí thứ 3); client các trang admin 55/55.
+
+**Hội đồng có thể hỏi:**
+- *Admin không sửa được prompt thì muốn đổi cách AI hỏi / chấm phải làm sao?* Sửa file prompt trong code, tăng hằng số phiên bản (vd. `PROMPT_VERSION`), chạy bộ đánh giá chấm điểm (`npm run metrics:scoring-eval`) rồi mới deploy. Prompt ảnh hưởng trực tiếp tới điểm nên cố ý không cho sửa trên web mà không qua test; mỗi phiên lưu `aiPromptVersions` để biết điểm đó do bản prompt nào chấm.
+- *Sao trước đây lại có trang này?* Làm từ giai đoạn đầu (ADM-04) khi dự định nạp prompt từ DB; sau đó prompt chuyển vào code kèm lớp bảo mật (`prompt-security.ts`: delimiter, chống chèn lệnh) nên trang mất tác dụng. Gỡ để không còn chức năng "giả" trên giao diện.

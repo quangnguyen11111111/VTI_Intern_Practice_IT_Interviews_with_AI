@@ -22,5 +22,4 @@
 | [`IQuestionReviewService.ts`](IQuestionReviewService.ts) | Khai báo (interface) các hàm của service nhờ AI rà soát chất lượng câu hỏi. Dùng làm token để inject qua DI. |
 | [`IRoleService.ts`](IRoleService.ts) | Khai báo (interface) các hàm của service quản lý vị trí công việc. Dùng làm token để inject qua DI. |
 | [`ISkillNodeService.ts`](ISkillNodeService.ts) | Khai báo (interface) các hàm của service quản lý cây kỹ năng. Dùng làm token để inject qua DI. |
-| [`ISystemPromptService.ts`](ISystemPromptService.ts) | Khai báo (interface) các hàm của service quản lý system prompt cho AI. Dùng làm token để inject qua DI. |
 | [`ITechnologyService.ts`](ITechnologyService.ts) | Khai báo (interface) các hàm của service quản lý danh mục công nghệ. Dùng làm token để inject qua DI. |

@@ -71,7 +71,7 @@ export class MockAiProvider implements IAiProvider {
     };
   }
 
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], _systemPrompt?: unknown, context?: EvaluationContext) {
+  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], context?: EvaluationContext) {
     const prompt = evaluationPrompt(questions, answers, context);
     logger.info('ai.evaluating');
     const data = validateEvaluation({

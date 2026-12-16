@@ -55,10 +55,6 @@ import { InterviewOperationProcessor } from '../../src/services/interview/Interv
 import { AiProviderContractError } from '../../src/services/ai/provider-errors';
 
 import {
-  SystemPromptModel,
-} from '../../src/models/system-prompt.model';
-
-import {
   getEnv,
 } from '../../src/config/env';
 
@@ -251,7 +247,6 @@ beforeEach(async () => {
   await ApiRateLimitModel.deleteMany({});
   await InterviewQuotaModel.deleteMany({});
   await InterviewSessionModel.deleteMany({});
-  await SystemPromptModel.deleteMany({});
 });
 
 const createCandidate = async (
@@ -290,28 +285,6 @@ const createPendingInterview = async (
     },
   });
 };
-
-/**
- * ADM-04 compatibility:
- * interview generation now requires a published
- * GENERATION system prompt in the test environment.
- */
-const createPublishedGenerationPrompt =
-  async (
-    userId: mongoose.Types.ObjectId
-  ) => {
-    return SystemPromptModel.create({
-      promptKey: 'interview',
-      type: 'GENERATION',
-      language: 'EN',
-      version: 1,
-      content:
-        'Generate interview questions for the candidate.',
-      status: 'PUBLISHED',
-      createdBy: userId,
-      publishedAt: new Date(),
-    });
-  };
 
 describe(
   'QUO-01: Daily Quota & Technical Rate Limiting',
@@ -1282,10 +1255,6 @@ describe(
                 'generate@example.com'
               );
 
-            await createPublishedGenerationPrompt(
-              user._id
-            );
-
             const interview =
               await createPendingInterview(
                 user._id.toString()
@@ -1438,10 +1407,6 @@ describe(
               await createCandidate(
                 'idempotent@example.com'
               );
-
-            await createPublishedGenerationPrompt(
-              user._id
-            );
 
             const interview =
               await createPendingInterview(

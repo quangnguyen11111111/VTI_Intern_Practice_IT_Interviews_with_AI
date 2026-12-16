@@ -115,9 +115,6 @@ export const AdminMetricsPage = () => {
             <p className="mt-2 text-fg-muted font-medium">{t('admin.metrics.subtitle')}</p>
           </div>
           <div className="flex gap-3">
-            <Link to="/admin/system-prompts" className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium shadow hover:bg-primary-700 transition">
-              {t('admin.nav.prompts')}
-            </Link>
             <Link to="/admin/users" className="px-4 py-2 bg-surface text-primary-600 border border-primary-400/30 rounded-lg font-medium shadow-sm hover:bg-primary-500/15 transition">
               {t('admin.nav.users')}
             </Link>

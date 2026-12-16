@@ -295,7 +295,7 @@ export async function evaluateThroughBoundary(
   const prompt = evaluationPrompt(questions, answers, context);
   // Chi truyen tham so ngu canh khi co, giu nguyen chu ky goi cu cho provider/test hien co.
   return prompt.context
-    ? provider.evaluateAnswers(prompt.questions, prompt.answers, undefined, prompt.context)
+    ? provider.evaluateAnswers(prompt.questions, prompt.answers, prompt.context)
     : provider.evaluateAnswers(prompt.questions, prompt.answers);
 }
 // All service/state/job call sites use these functions, including injected/mock providers.

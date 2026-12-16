@@ -19,7 +19,6 @@
 | [`AdminQuestionBankPage.tsx`](AdminQuestionBankPage.tsx) | Trang admin quản lý ngân hàng câu hỏi. |
 | [`AdminRoleLevelTechPage.tsx`](AdminRoleLevelTechPage.tsx) | Trang admin quản lý danh mục vị trí / cấp độ / công nghệ. |
 | [`AdminSkillTaxonomyPage.tsx`](AdminSkillTaxonomyPage.tsx) | Trang admin quản lý cây kỹ năng. |
-| [`AdminSystemPromptsPage.tsx`](AdminSystemPromptsPage.tsx) | Trang admin quản lý system prompt cho AI. |
 | [`AdminUsersPage.tsx`](AdminUsersPage.tsx) | Trang admin quản lý người dùng. |
 | [`ChangePasswordPage.tsx`](ChangePasswordPage.tsx) | Trang đổi mật khẩu. |
 | [`CvJdMatchPage.tsx`](CvJdMatchPage.tsx) | Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn. |

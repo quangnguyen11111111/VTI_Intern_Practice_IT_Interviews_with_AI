@@ -33,6 +33,7 @@ export type AuditAction =
   | 'STOP_AVATAR_VM';
 
 export type AuditResourceType = 'USER' | 'ROLE' | 'LEVEL' | 'TECHNOLOGY' | 'SKILL_NODE' | 'QUESTION_BANK_ITEM' | 'INTERVIEW_BLUEPRINT' | 'AVATAR_VM';
+// PROMPT-1: trang system prompt da go; giu 'SYSTEM_PROMPT' va cac action *_PROMPT de log audit cu van doc / validate duoc.
 export type AuditTargetType = 'USER' | 'SYSTEM_PROMPT';
 
 export interface IAuditLog extends Document {

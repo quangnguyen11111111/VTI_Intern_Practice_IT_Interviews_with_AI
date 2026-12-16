@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "stats": {
-    "features": 31,
-    "nodes": 688,
-    "files": 397
+    "features": 30,
+    "nodes": 670,
+    "files": 385
   },
   "features": [
     {
@@ -6480,240 +6480,6 @@
       ]
     },
     {
-      "id": "admin-system-prompts",
-      "title": "Admin: system prompt cho AI",
-      "group": "ADMIN",
-      "summary": "Trang /admin/system-prompts quản lý các phiên bản \"system prompt\" theo khoá + loại (GENERATION / EVALUATION / LEARNING_PATH) + ngôn ngữ: tạo bản nháp, công bố (bản đang công bố trước đó tự lưu trữ), quay lại nội dung bản cũ. Lưu ý quan trọng: prompt mà AI thật sự dùng hiện nằm trong code (`services/ai/*-prompt.ts`, có hằng số phiên bản riêng); bản trong DB chưa được dùng khi gọi AI (để tham khảo). Từ M1 (25/11/2026), phiên phỏng vấn ghi phiên bản prompt THẬT trong code vào `aiPromptVersions`.",
-      "nodeCount": 18,
-      "children": [
-        {
-          "id": "admin-system-prompts.0",
-          "title": "Trang /admin/system-prompts",
-          "layer": "page",
-          "children": [
-            {
-              "id": "admin-system-prompts.0.0",
-              "title": "Bộ lọc",
-              "layer": "component",
-              "children": [],
-              "file": "client/src/features/AdminSystemPrompts/components/SystemPromptFilter.tsx",
-              "symbols": [
-                "SystemPromptFilter"
-              ],
-              "does": "Lọc theo loại prompt (GENERATION / EVALUATION / LEARNING_PATH), ngôn ngữ và trạng thái (nháp / đang công bố / đã lưu trữ)."
-            },
-            {
-              "id": "admin-system-prompts.0.1",
-              "title": "Danh sách phiên bản",
-              "layer": "component",
-              "children": [],
-              "file": "client/src/features/AdminSystemPrompts/components/SystemPromptList.tsx",
-              "symbols": [
-                "SystemPromptList"
-              ],
-              "does": "Bảng các phiên bản: khoá, loại, ngôn ngữ, số phiên bản, trạng thái; mỗi dòng có nút Xem, Công bố (bản nháp) hoặc Quay lại (bản đang công bố)."
-            },
-            {
-              "id": "admin-system-prompts.0.2",
-              "title": "Form tạo / sửa",
-              "layer": "component",
-              "children": [],
-              "file": "client/src/features/AdminSystemPrompts/components/SystemPromptFormModal.tsx",
-              "symbols": [
-                "SystemPromptFormModal"
-              ],
-              "does": "Hộp thoại nhập khoá prompt, loại, ngôn ngữ và nội dung để tạo một bản nháp mới.",
-              "note": "Không sửa đè bản cũ: mỗi lần lưu là một phiên bản mới, giữ lịch sử đầy đủ."
-            },
-            {
-              "id": "admin-system-prompts.0.3",
-              "title": "Tải danh sách",
-              "layer": "hook",
-              "children": [],
-              "file": "client/src/features/AdminSystemPrompts/hooks/useSystemPrompts.ts",
-              "symbols": [
-                "useSystemPrompts"
-              ],
-              "does": "Tải danh sách prompt theo bộ lọc, giữ trạng thái đang tải / lỗi."
-            },
-            {
-              "id": "admin-system-prompts.0.4",
-              "title": "Tạo / công bố / rollback",
-              "layer": "hook",
-              "children": [
-                {
-                  "id": "admin-system-prompts.0.4.0",
-                  "title": "API system prompt",
-                  "layer": "api-client",
-                  "children": [
-                    {
-                      "id": "admin-system-prompts.0.4.0.0",
-                      "title": "POST /api/v1/admin/prompts",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "admin-system-prompts.0.4.0.0.0",
-                          "title": "Tạo nháp",
-                          "layer": "controller",
-                          "children": [],
-                          "file": "src/controllers/admin-system-prompt.controller.ts",
-                          "symbols": [
-                            "createDraft"
-                          ],
-                          "does": "Lấy id admin và các trường khoá / loại / ngôn ngữ / nội dung, gọi `service.createDraft`, trả 201."
-                        }
-                      ],
-                      "file": "src/routes/admin-system-prompt.route.ts",
-                      "endpoint": {
-                        "method": "POST",
-                        "path": "/",
-                        "fullPath": "/api/v1/admin/prompts"
-                      },
-                      "does": "Cửa vào tạo bản nháp prompt (chỉ ADMIN)."
-                    },
-                    {
-                      "id": "admin-system-prompts.0.4.0.1",
-                      "title": "GET /api/v1/admin/prompts",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "admin-system-prompts.0.4.0.1.0",
-                          "title": "Danh sách",
-                          "layer": "controller",
-                          "children": [],
-                          "file": "src/controllers/admin-system-prompt.controller.ts",
-                          "symbols": [
-                            "listVersions"
-                          ],
-                          "does": "Đọc bộ lọc `promptKey`, `type`, `language`, `status` và gọi `service.listVersions`."
-                        }
-                      ],
-                      "file": "src/routes/admin-system-prompt.route.ts",
-                      "endpoint": {
-                        "method": "GET",
-                        "path": "/",
-                        "fullPath": "/api/v1/admin/prompts"
-                      },
-                      "does": "Cửa vào danh sách các phiên bản prompt, lọc qua query."
-                    },
-                    {
-                      "id": "admin-system-prompts.0.4.0.2",
-                      "title": "POST /api/v1/admin/prompts/:id/publish",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "admin-system-prompts.0.4.0.2.0",
-                          "title": "Công bố",
-                          "layer": "controller",
-                          "children": [],
-                          "file": "src/controllers/admin-system-prompt.controller.ts",
-                          "symbols": [
-                            "publish"
-                          ],
-                          "does": "Gọi `service.publish(id, adminId)` và trả bản vừa công bố."
-                        }
-                      ],
-                      "file": "src/routes/admin-system-prompt.route.ts",
-                      "endpoint": {
-                        "method": "POST",
-                        "path": "/:id/publish",
-                        "fullPath": "/api/v1/admin/prompts/:id/publish"
-                      },
-                      "does": "Cửa vào công bố một phiên bản."
-                    },
-                    {
-                      "id": "admin-system-prompts.0.4.0.3",
-                      "title": "POST /api/v1/admin/prompts/:id/rollback",
-                      "layer": "route",
-                      "children": [
-                        {
-                          "id": "admin-system-prompts.0.4.0.3.0",
-                          "title": "Quay lại",
-                          "layer": "controller",
-                          "children": [],
-                          "file": "src/controllers/admin-system-prompt.controller.ts",
-                          "symbols": [
-                            "rollback"
-                          ],
-                          "does": "Gọi `service.rollback(id, adminId)` và trả bản mới được công bố."
-                        }
-                      ],
-                      "file": "src/routes/admin-system-prompt.route.ts",
-                      "endpoint": {
-                        "method": "POST",
-                        "path": "/:id/rollback",
-                        "fullPath": "/api/v1/admin/prompts/:id/rollback"
-                      },
-                      "does": "Cửa vào quay lại phiên bản đã công bố trước đó."
-                    }
-                  ],
-                  "file": "client/src/services/api/adminSystemPromptApi.ts",
-                  "symbols": [
-                    "getPrompts",
-                    "createDraft",
-                    "publishPrompt",
-                    "rollbackPrompt"
-                  ],
-                  "does": "Gọi các API /admin/prompts: GET danh sách, POST tạo nháp, POST /:id/publish, POST /:id/rollback."
-                }
-              ],
-              "file": "client/src/features/AdminSystemPrompts/hooks/usePromptMutations.ts",
-              "symbols": [
-                "usePromptMutations"
-              ],
-              "does": "Ba thao tác ghi: tạo bản nháp, công bố một bản, quay lại; mỗi thao tác có trạng thái đang xử lý và thông báo lỗi riêng."
-            }
-          ],
-          "file": "client/src/pages/AdminSystemPromptsPage.tsx",
-          "does": "Màn hình quản lý prompt: bộ lọc, danh sách phiên bản, nút tạo bản nháp, xem nội dung, công bố, quay lại."
-        },
-        {
-          "id": "admin-system-prompts.1",
-          "title": "Version hoá prompt",
-          "layer": "service",
-          "children": [
-            {
-              "id": "admin-system-prompts.1.0",
-              "title": "Draft / publish / archive",
-              "layer": "repository",
-              "children": [],
-              "file": "src/repositories/system-prompt.repository.ts",
-              "symbols": [
-                "SystemPromptRepository"
-              ],
-              "does": "Đọc / ghi collection prompt: tạo nháp, tính số phiên bản kế, lưu trữ bản đang công bố, công bố một bản, tìm bản đang công bố."
-            },
-            {
-              "id": "admin-system-prompts.1.1",
-              "title": "System prompt",
-              "layer": "model",
-              "children": [],
-              "file": "src/models/system-prompt.model.ts",
-              "symbols": [
-                "SystemPromptModel"
-              ],
-              "does": "Collection prompt: khoá, loại, ngôn ngữ, nội dung, số phiên bản, trạng thái, người tạo, thời điểm công bố."
-            }
-          ],
-          "file": "src/services/ai/SystemPromptService.ts",
-          "symbols": [
-            "createDraft",
-            "publish",
-            "rollback",
-            "getPublished"
-          ],
-          "does": "Quản lý vòng đời từng phiên bản prompt: DRAFT → PUBLISHED → ARCHIVED; mỗi bộ (khoá, loại, ngôn ngữ) chỉ có đúng một bản đang công bố.",
-          "how": [
-            "`createDraft`: kiểm tra nội dung hợp lệ, lấy số phiên bản kế tiếp, tạo bản DRAFT.",
-            "`publish`: bản đã công bố thì thôi (gọi lại không sao); bản đã lưu trữ không công bố lại được; còn lại thì lưu trữ bản đang công bố cũ rồi công bố bản này.",
-            "`rollback` (gọi trên bản đang công bố): tìm bản đã từng công bố ngay trước nó, tạo một phiên bản MỚI chép nội dung bản đó và công bố.",
-            "`getPublished`: lấy bản đang công bố theo (khoá, loại, ngôn ngữ)."
-          ],
-          "note": "Hiện không luồng phỏng vấn nào gọi `getPublished` (luồng cũ từng ghi số phiên bản này vào phiên đã gỡ ở M1). Nội dung prompt AI dùng thật nằm trong code: sửa ở `services/ai/*-prompt.ts` và tăng hằng số phiên bản tương ứng."
-        }
-      ]
-    },
-    {
       "id": "admin-skill-taxonomy",
       "title": "Admin: cây kỹ năng",
       "group": "ADMIN",
@@ -9516,11 +9282,6 @@
     "client/src/features/AdminSkillTaxonomy/components/SkillNodeList.tsx": "Danh sách kỹ năng trong cây kỹ năng.",
     "client/src/features/AdminSkillTaxonomy/hooks/useSkillNodeMutations.ts": "Hook sửa / duyệt kỹ năng.",
     "client/src/features/AdminSkillTaxonomy/hooks/useSkillNodes.ts": "Hook tải danh sách kỹ năng theo bộ lọc.",
-    "client/src/features/AdminSystemPrompts/components/SystemPromptFilter.tsx": "Thanh lọc system prompt (loại, ngôn ngữ, trạng thái).",
-    "client/src/features/AdminSystemPrompts/components/SystemPromptFormModal.tsx": "Hộp thoại tạo/sửa system prompt cho AI.",
-    "client/src/features/AdminSystemPrompts/components/SystemPromptList.tsx": "Danh sách system prompt và các phiên bản.",
-    "client/src/features/AdminSystemPrompts/hooks/usePromptMutations.ts": "Hook tạo / kích hoạt / sửa system prompt.",
-    "client/src/features/AdminSystemPrompts/hooks/useSystemPrompts.ts": "Hook tải danh sách system prompt theo bộ lọc.",
     "client/src/features/AdminUsers/AdminUserFilters.tsx": "Thanh lọc danh sách người dùng (vai trò, trạng thái, từ khoá).",
     "client/src/features/AdminUsers/AdminUserTable.tsx": "Bảng danh sách người dùng kèm nút khoá / mở khoá.",
     "client/src/features/AdminUsers/ConfirmActionModal.tsx": "Hộp thoại xác nhận trước khi khoá / mở khoá tài khoản.",
@@ -9593,7 +9354,6 @@
     "client/src/pages/AdminQuestionBankPage.tsx": "Trang admin quản lý ngân hàng câu hỏi.",
     "client/src/pages/AdminRoleLevelTechPage.tsx": "Trang admin quản lý danh mục vị trí / cấp độ / công nghệ.",
     "client/src/pages/AdminSkillTaxonomyPage.tsx": "Trang admin quản lý cây kỹ năng.",
-    "client/src/pages/AdminSystemPromptsPage.tsx": "Trang admin quản lý system prompt cho AI.",
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
     "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
@@ -9617,7 +9377,6 @@
     "client/src/services/api/adminQuestionBankApi.ts": "Các hàm gọi API backend cho ngân hàng câu hỏi (admin).",
     "client/src/services/api/adminRoleLevelTechApi.ts": "Các hàm gọi API backend cho danh mục vị trí / cấp độ / công nghệ.",
     "client/src/services/api/adminSkillNodeApi.ts": "Các hàm gọi API backend cho cây kỹ năng (admin).",
-    "client/src/services/api/adminSystemPromptApi.ts": "Các hàm gọi API backend cho system prompt (admin).",
     "client/src/services/api/adminUserApi.ts": "Các hàm gọi API backend cho quản lý người dùng (admin).",
     "client/src/services/api/fitApi.ts": "Các hàm gọi API backend cho đánh giá độ phù hợp và CV theo JD.",
     "client/src/services/api/intakeApi.ts": "Các hàm gọi API backend cho tải / xem / sửa / xoá JD và CV.",
@@ -9633,7 +9392,6 @@
     "src/controllers/admin-project-map.controller.ts": "Nhận request API admin xem sơ đồ luồng chức năng của dự án và trả JSON.",
     "src/controllers/admin-question-bank.controller.ts": "Nhận request API admin ngân hàng câu hỏi: thêm/sửa/duyệt câu hỏi, nhờ AI soạn nháp và rà soát.",
     "src/controllers/admin-skill-node.controller.ts": "Nhận request API admin cây kỹ năng: xem danh sách, sửa, duyệt kỹ năng do hệ thống đề xuất.",
-    "src/controllers/admin-system-prompt.controller.ts": "Nhận request API admin quản lý system prompt cho AI (tạo phiên bản, kích hoạt, xem).",
     "src/controllers/admin-user.controller.ts": "Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản.",
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
     "src/controllers/avatar.controller.ts": "`/interviews/:id/avatar/*` (người phỏng vấn ảo, CALL-1 C3): GET status, POST/DELETE session (SDP), POST speak (đọc câu hiện tại), POST interrupt, POST nod (gật đầu). Gọi AvatarService; không đổi trạng thái phiên phỏng vấn.",
@@ -9692,7 +9450,6 @@
     "src/models/refresh-token.model.ts": "Bảng refresh token (chỉ lưu bản băm sha256), dùng để xoay vòng và thu hồi phiên đăng nhập.",
     "src/models/role.model.ts": "Bảng vị trí công việc (Frontend, Backend, Tester, ...).",
     "src/models/skill-node.model.ts": "Bảng cây kỹ năng (taxonomy): tên chuẩn, bí danh, quan hệ cha-con, trạng thái duyệt.",
-    "src/models/system-prompt.model.ts": "Bảng system prompt cho AI theo loại và ngôn ngữ, có phiên bản và trạng thái.",
     "src/models/technology.model.ts": "Bảng danh mục công nghệ (React, Node.js, ...).",
     "src/models/user-quota-ledger.model.ts": "Sổ cái hạn mức: ghi từng lần giữ chỗ / trừ / hoàn hạn mức của người dùng.",
     "src/models/user.model.ts": "Bảng tài khoản người dùng: email, mật khẩu băm, vai trò, trạng thái khoá, cấp độ.",
@@ -9708,7 +9465,6 @@
     "src/repositories/question-bank-item.repository.ts": "Đọc/ghi MongoDB cho ngân hàng câu hỏi (tìm theo mã, trạng thái; lấy câu đã công bố để chọn cho phiên).",
     "src/repositories/role.repository.ts": "Đọc/ghi MongoDB cho vị trí công việc (Frontend, Backend, Tester, ...) (cài đặt của interface tương ứng trong repositories/interfaces/).",
     "src/repositories/skill-node.repository.ts": "Đọc/ghi MongoDB cho cây kỹ năng (kỹ năng đang dùng, tìm theo bí danh, kỹ năng chờ duyệt).",
-    "src/repositories/system-prompt.repository.ts": "Version hoá system prompt: draft, publish, archive bản publish cũ, rollback, next version.",
     "src/repositories/technology.repository.ts": "Đọc/ghi MongoDB cho công nghệ (React, Node.js, ...) (cài đặt của interface tương ứng trong repositories/interfaces/).",
     "src/repositories/user.repository.ts": "User: truy vấn danh sách admin (lọc/phân trang).",
     "src/routes/admin-avatar-server.route.ts": "Khai báo API admin bật/tắt máy GPU L4 người phỏng vấn ảo (/api/v1/admin/avatar-server, AVATAR-1). Các endpoint: GET / (trạng thái) · POST /start · POST /stop",
@@ -9718,7 +9474,6 @@
     "src/routes/admin-project-map.route.ts": "Khai báo API admin sơ đồ luồng chức năng (/api/v1/admin/project-map). Các endpoint: GET /",
     "src/routes/admin-question-bank.route.ts": "Khai báo API admin ngân hàng câu hỏi (/api/v1/admin/question-bank). Các endpoint: GET / · GET /:id · POST / · POST /ai-draft · PUT /:id · POST /:id/review · POST /:id/publish · POST /:id/retire",
     "src/routes/admin-skill-node.route.ts": "Khai báo API admin cây kỹ năng (/api/v1/admin/skill-nodes). Các endpoint: GET / · GET /:id · PUT /:id · POST /:id/approve",
-    "src/routes/admin-system-prompt.route.ts": "Khai báo API admin system prompt (/api/v1/admin/prompts). Các endpoint: POST / · GET / · GET /:id · POST /:id/publish · POST /:id/rollback",
     "src/routes/admin-user.route.ts": "Khai báo API admin quản lý người dùng (/api/v1/admin). Các endpoint: GET /users · PATCH /users/:id/lock · PATCH /users/:id/unlock",
     "src/routes/auth.route.ts": "Khai báo API đăng ký, đăng nhập, Google, refresh, đổi/quên mật khẩu (/api/v1/auth). Các endpoint: POST /register · POST /login · POST /google · POST /refresh · POST /logout · PATCH /users/:id/lock · PATCH /lock/:id · PATCH /password · POST /password/forgot · POST /password/reset",
     "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
@@ -9763,7 +9518,6 @@
     "src/services/ai/providers/MockAiProvider.ts": "IAiProvider giả dùng khi NODE_ENV=test.",
     "src/services/ai/question-draft-prompt.ts": "Prompt AI soạn nháp câu hỏi cho ngân hàng.",
     "src/services/ai/question-review-prompt.ts": "Prompt AI kiểm duyệt (SCOPE/CLARITY) câu hỏi nháp.",
-    "src/services/ai/SystemPromptService.ts": "Admin system prompt: tạo draft, publish (idempotent), rollback, lấy bản published; bản archived không publish lại.",
     "src/services/audit/audited-mutation.ts": "Bọc thao tác ghi nghiệp vụ + audit SUCCESS trong một transaction; unique requestId/action chống trùng.",
     "src/services/audit/AuditService.ts": "Ghi nhật ký kiểm toán (ai làm gì, lên tài nguyên nào, kết quả).",
     "src/services/auth/account-deletion.ts": "Xoá tài khoản theo yêu cầu của chính người dùng (M3): xác nhận lại danh tính, rồi xoá hẳn trong MỘT transaction mọi dữ liệu gắn với người đó (CV, JD, Fit, CV theo JD, phiên phỏng vấn, hạn mức, token) và tài khoản.",
