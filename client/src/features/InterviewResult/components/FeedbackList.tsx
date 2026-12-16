@@ -58,8 +58,20 @@ const KeyPointReview: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, l
   );
 };
 
+// SCORE-1 (ADR 006): diem AI va bo doi chieu 0 token lech manh -> ghi chu trung tinh, khong doi diem.
+const ScoreCheckNote: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, language }) => {
+  if (!q.scoreCheckFlag) return null;
+  return (
+    <div data-testid="score-check-note" role="note" className="rounded-xl p-3 border border-amber-400/40 bg-amber-500/10 text-sm">
+      <span className="font-semibold text-amber-800">{translate(language, 'result.feedback.scoreCheck.title')}</span>
+      <p className="mt-1 text-amber-800">{translate(language, `result.feedback.scoreCheck.${q.scoreCheckFlag}`)}</p>
+    </div>
+  );
+};
+
 const AnswerAndFeedback: React.FC<{ q: Question; language: 'vi' | 'en' }> = ({ q, language }) => (
   <>
+    <ScoreCheckNote q={q} language={language} />
     <div className="bg-surface-2 rounded-xl p-4 border border-line">
       <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider mb-2 block">
         {language === 'vi' ? 'Câu trả lời của bạn' : 'Your Answer'}

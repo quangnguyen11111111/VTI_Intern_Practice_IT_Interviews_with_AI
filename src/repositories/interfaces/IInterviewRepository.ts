@@ -1,7 +1,7 @@
 // Tác dụng: Khai báo (interface) các hàm đọc/ghi dữ liệu phiên phỏng vấn, câu hỏi và câu trả lời. Bản
 //   cài đặt thật nằm ở repositories/*.repository.ts, được gắn qua DI trong config/di.ts.
 import { InterviewStatus } from '../../domain/interview/types';
-import { InterviewSetupPayload, LocalizedContent } from '../../domain/interview/types';
+import { InterviewSetupPayload, LocalizedContent, ScoreCheckFlag } from '../../domain/interview/types';
 
 export interface InterviewPromptVersion {
   promptId: string;
@@ -51,6 +51,9 @@ export interface InterviewQuestionEntity {
   // Phase 4: chi co khi phien COMPLETED va cau co y chinh: y da neu / con thieu (0 token, AnswerAssessor.keyPointReport).
   // Truoc khi cham xong KHONG tra (y chinh = dap an goi y).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;
+  // SCORE-1 (ADR 006): chi co khi phien COMPLETED: diem AI lech manh voi do phu y chinh 0 token -> co (khong doi diem).
+  // null = khong lech hoac cau khong kiem duoc (khong co y chinh, cau ket, giai doan ca nhan, bo trong).
+  scoreCheckFlag?: ScoreCheckFlag | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -56,6 +56,27 @@ describe('scoreWeightOf / computeOverallScore', () => {
   it('danh sách rỗng = 0, không chia cho 0', () => {
     expect(computeOverallScore([])).toBe(0);
   });
+
+  it('P6-12 (ADR 006): tất định — 100 lần trên cùng điểm từng câu cho kết quả giống hệt (so byte), đảo thứ tự câu không đổi', () => {
+    const phases = ['OPENING', 'CV_DEEP_DIVE', 'JD_TECHNICAL', 'SCENARIO', null];
+    // Sinh 50 bo diem co dinh bang LCG (khong dung Math.random) de lan chay nao cung cung du lieu.
+    let seed = 20261215;
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const sessions = Array.from({ length: 50 }, () =>
+      Array.from({ length: 1 + Math.floor(next() * 8) }, () => ({
+        score: Math.round(next() * 100) / 10,
+        phase: phases[Math.floor(next() * phases.length)],
+        kind: next() < 0.25 ? 'FOLLOW_UP' : 'MAIN',
+      }))
+    );
+    const first = JSON.stringify(sessions.map((s) => computeOverallScore(s)));
+    for (let run = 0; run < 100; run += 1) {
+      expect(JSON.stringify(sessions.map((s) => computeOverallScore(s.map((q) => ({ ...q })))))).toBe(first);
+    }
+    for (const session of sessions) {
+      expect(computeOverallScore([...session].reverse())).toBe(computeOverallScore(session));
+    }
+  });
 });
 
 describe('dimensionsConsistent', () => {

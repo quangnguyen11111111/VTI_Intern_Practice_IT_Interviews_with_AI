@@ -370,14 +370,18 @@ describe('AIP-56 queue, idempotency, and race contracts', () => {
     expect(scheduler.jobs).toHaveLength(2);
     const restartedWorker = processor(provider, { now: () => new Date(nowMs), leaseMs: 100 });
     await restartedWorker.process(accepted.body.data.operationId, 'SUBMIT_ANSWERS');
-    expect(provider.evaluateCalls).toBe(2);
+    // SCORE-1 (ADR 006): ket qua AI cua lan sap da vao bo dem -> worker chay lai dung lai, KHONG goi AI lan hai.
+    expect(provider.evaluateCalls).toBe(1);
     expect(await InterviewEvaluationResultModel.countDocuments()).toBe(1);
     expect(await ProviderUsageAttemptModel.countDocuments({ status: 'UNKNOWN' })).toBe(1);
     expect(await ProviderUsageAttemptModel.countDocuments({ status: 'SUCCEEDED' })).toBe(1);
+    // Token that da tieu o lan sap van duoc ghi (bao cao token doc ProviderUsageAttempt); lan dung bo dem = 0 token.
     expect(await ProviderUsageAttemptModel.findOne({ status: 'UNKNOWN' }).lean())
       .toMatchObject({ usage: { totalTokens: evaluationUsage.totalTokenCount } });
+    expect(await ProviderUsageAttemptModel.findOne({ status: 'SUCCEEDED' }).lean())
+      .toMatchObject({ usage: { totalTokens: 0 } });
     expect(await UserQuotaLedgerModel.countDocuments({ status: 'SETTLED' })).toBe(1);
-    expect((await InterviewSessionModel.findById(interview._id).lean())!.metadata!.totalTokens).toBe(90);
+    expect((await InterviewSessionModel.findById(interview._id).lean())!.metadata!.totalTokens).toBe(0);
   });
 
   it('keeps the outbox event durable when Agenda publish fails and publishes it once available', async () => {

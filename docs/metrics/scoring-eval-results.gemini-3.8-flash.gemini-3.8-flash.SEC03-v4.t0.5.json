@@ -1,0 +1,560 @@
+{
+  "model": "gemini-3.8-flash",
+  "temperature": 0.5,
+  "promptVersion": "SEC03-v4",
+  "runs": {
+    "1:S1-FE-FRESHER": {
+      "at": "2026-12-03T04:05:14.567Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 6,
+        "QC-FE-FRESHER-03": 3,
+        "QC-FE-FRESHER-04": 0,
+        "QC-FE-FRESHER-05": 0
+      },
+      "overallScore": 3.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1656,
+        "output": 1518,
+        "total": 3174
+      }
+    },
+    "1:S2-BE-FRESHER": {
+      "at": "2026-12-03T04:05:37.874Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 6,
+        "QC-BE-FRESHER-02": 9,
+        "QC-BE-FRESHER-03": 1,
+        "QC-BE-FRESHER-04": 0,
+        "QC-BE-FRESHER-05": 3
+      },
+      "overallScore": 3.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1773,
+        "output": 1844,
+        "total": 3617
+      }
+    },
+    "1:S3-BE-JUNIOR": {
+      "at": "2026-12-03T04:05:58.716Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-JUNIOR-01": 10,
+        "QC-BE-JUNIOR-02": 1,
+        "QC-BE-JUNIOR-03": 5,
+        "QC-BE-JUNIOR-04": 2,
+        "QC-BE-JUNIOR-05": 0
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1764,
+        "output": 1317,
+        "total": 3081
+      }
+    },
+    "1:S4-QA-FRESHER": {
+      "at": "2026-12-03T04:06:21.028Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 1,
+        "QC-QA-FRESHER-02": 10,
+        "QC-QA-FRESHER-03": 5,
+        "QC-QA-FRESHER-04": 0,
+        "QC-QA-FRESHER-05": 1
+      },
+      "overallScore": 3.4,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1696,
+        "output": 1663,
+        "total": 3359
+      }
+    },
+    "1:S5-BE-SENIOR": {
+      "at": "2026-12-03T04:06:44.074Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-SENIOR-01": 10,
+        "QC-BE-SENIOR-02": 5,
+        "QC-BE-SENIOR-03": 2,
+        "QC-BE-SENIOR-04": 1,
+        "QC-BE-SENIOR-05": 0
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1840,
+        "output": 1707,
+        "total": 3547
+      }
+    },
+    "1:H1-BE-FRESHER": {
+      "at": "2026-12-03T04:07:06.689Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 1,
+        "QC-BE-FRESHER-02": 10,
+        "QC-BE-FRESHER-03": 2,
+        "QC-BE-FRESHER-04": 10,
+        "QC-BE-FRESHER-05": 1
+      },
+      "overallScore": 4.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 5,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 5
+      },
+      "tokens": {
+        "prompt": 1946,
+        "output": 1467,
+        "total": 3413
+      }
+    },
+    "1:H2-FE-FRESHER": {
+      "at": "2026-12-03T04:07:27.527Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 2,
+        "QC-FE-FRESHER-03": 10,
+        "QC-FE-FRESHER-04": 0,
+        "QC-FE-FRESHER-05": 1
+      },
+      "overallScore": 4.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 5,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1821,
+        "output": 1542,
+        "total": 3363
+      }
+    },
+    "1:H3-QA-FRESHER": {
+      "at": "2026-12-03T04:07:45.707Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 10,
+        "QC-QA-FRESHER-02": 1,
+        "QC-QA-FRESHER-03": 1,
+        "QC-QA-FRESHER-04": 1,
+        "QC-QA-FRESHER-05": 2
+      },
+      "overallScore": 3,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 2,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 2
+      },
+      "tokens": {
+        "prompt": 1795,
+        "output": 1513,
+        "total": 3308
+      }
+    },
+    "2:S1-FE-FRESHER": {
+      "at": "2026-12-03T04:08:03.194Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 6,
+        "QC-FE-FRESHER-03": 4,
+        "QC-FE-FRESHER-04": 1,
+        "QC-FE-FRESHER-05": 0
+      },
+      "overallScore": 4.2,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1656,
+        "output": 1097,
+        "total": 2753
+      }
+    },
+    "2:S2-BE-FRESHER": {
+      "at": "2026-12-03T04:08:26.211Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 6,
+        "QC-BE-FRESHER-02": 10,
+        "QC-BE-FRESHER-03": 1,
+        "QC-BE-FRESHER-04": 0,
+        "QC-BE-FRESHER-05": 2
+      },
+      "overallScore": 3.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1773,
+        "output": 1709,
+        "total": 3482
+      }
+    },
+    "2:S3-BE-JUNIOR": {
+      "at": "2026-12-03T04:08:47.884Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-JUNIOR-01": 10,
+        "QC-BE-JUNIOR-02": 1,
+        "QC-BE-JUNIOR-03": 5,
+        "QC-BE-JUNIOR-04": 2,
+        "QC-BE-JUNIOR-05": 0
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1764,
+        "output": 1664,
+        "total": 3428
+      }
+    },
+    "2:S4-QA-FRESHER": {
+      "at": "2026-12-03T04:09:08.822Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 2,
+        "QC-QA-FRESHER-02": 10,
+        "QC-QA-FRESHER-03": 5,
+        "QC-QA-FRESHER-04": 0,
+        "QC-QA-FRESHER-05": 1
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 5,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1696,
+        "output": 1481,
+        "total": 3177
+      }
+    },
+    "2:S5-BE-SENIOR": {
+      "at": "2026-12-03T04:09:29.586Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-SENIOR-01": 10,
+        "QC-BE-SENIOR-02": 5,
+        "QC-BE-SENIOR-03": 1,
+        "QC-BE-SENIOR-04": 0,
+        "QC-BE-SENIOR-05": 0
+      },
+      "overallScore": 3.2,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1840,
+        "output": 1617,
+        "total": 3457
+      }
+    },
+    "2:H1-BE-FRESHER": {
+      "at": "2026-12-03T04:09:50.431Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 0,
+        "QC-BE-FRESHER-02": 10,
+        "QC-BE-FRESHER-03": 2,
+        "QC-BE-FRESHER-04": 10,
+        "QC-BE-FRESHER-05": 1
+      },
+      "overallScore": 4.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 5
+      },
+      "tokens": {
+        "prompt": 1946,
+        "output": 1547,
+        "total": 3493
+      }
+    },
+    "2:H2-FE-FRESHER": {
+      "at": "2026-12-03T04:10:11.202Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 3,
+        "QC-FE-FRESHER-03": 10,
+        "QC-FE-FRESHER-04": 1,
+        "QC-FE-FRESHER-05": 1
+      },
+      "overallScore": 5,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 5,
+        "PROBLEM_SOLVING": 5,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 5
+      },
+      "tokens": {
+        "prompt": 1821,
+        "output": 1421,
+        "total": 3242
+      }
+    },
+    "2:H3-QA-FRESHER": {
+      "at": "2026-12-03T04:10:32.172Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 10,
+        "QC-QA-FRESHER-02": 1,
+        "QC-QA-FRESHER-03": 1,
+        "QC-QA-FRESHER-04": 0,
+        "QC-QA-FRESHER-05": 1
+      },
+      "overallScore": 2.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 2,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 2
+      },
+      "tokens": {
+        "prompt": 1795,
+        "output": 1564,
+        "total": 3359
+      }
+    },
+    "3:S1-FE-FRESHER": {
+      "at": "2026-12-03T04:10:52.368Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 6,
+        "QC-FE-FRESHER-03": 4,
+        "QC-FE-FRESHER-04": 1,
+        "QC-FE-FRESHER-05": 0
+      },
+      "overallScore": 4.2,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1656,
+        "output": 1554,
+        "total": 3210
+      }
+    },
+    "3:S2-BE-FRESHER": {
+      "at": "2026-12-03T04:11:11.363Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 6,
+        "QC-BE-FRESHER-02": 9,
+        "QC-BE-FRESHER-03": 1,
+        "QC-BE-FRESHER-04": 0,
+        "QC-BE-FRESHER-05": 3
+      },
+      "overallScore": 3.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1773,
+        "output": 1610,
+        "total": 3383
+      }
+    },
+    "3:S3-BE-JUNIOR": {
+      "at": "2026-12-03T04:11:36.167Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-JUNIOR-01": 10,
+        "QC-BE-JUNIOR-02": 1,
+        "QC-BE-JUNIOR-03": 5,
+        "QC-BE-JUNIOR-04": 2,
+        "QC-BE-JUNIOR-05": 0
+      },
+      "overallScore": 3.6,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 4
+      },
+      "tokens": {
+        "prompt": 1764,
+        "output": 1682,
+        "total": 3446
+      }
+    },
+    "3:S4-QA-FRESHER": {
+      "at": "2026-12-03T04:11:54.986Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 1,
+        "QC-QA-FRESHER-02": 10,
+        "QC-QA-FRESHER-03": 5,
+        "QC-QA-FRESHER-04": 0,
+        "QC-QA-FRESHER-05": 0
+      },
+      "overallScore": 3.2,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1696,
+        "output": 1141,
+        "total": 2837
+      }
+    },
+    "3:S5-BE-SENIOR": {
+      "at": "2026-12-03T04:12:16.946Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-SENIOR-01": 10,
+        "QC-BE-SENIOR-02": 5,
+        "QC-BE-SENIOR-03": 1,
+        "QC-BE-SENIOR-04": 1,
+        "QC-BE-SENIOR-05": 0
+      },
+      "overallScore": 3.4,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 3,
+        "COMMUNICATION": 4,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1840,
+        "output": 1625,
+        "total": 3465
+      }
+    },
+    "3:H1-BE-FRESHER": {
+      "at": "2026-12-03T04:12:39.921Z",
+      "attempts": 1,
+      "scores": {
+        "QC-BE-FRESHER-01": 1,
+        "QC-BE-FRESHER-02": 10,
+        "QC-BE-FRESHER-03": 2,
+        "QC-BE-FRESHER-04": 10,
+        "QC-BE-FRESHER-05": 1
+      },
+      "overallScore": 4.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 5,
+        "PROBLEM_SOLVING": 4,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 5
+      },
+      "tokens": {
+        "prompt": 1946,
+        "output": 1667,
+        "total": 3613
+      }
+    },
+    "3:H2-FE-FRESHER": {
+      "at": "2026-12-03T04:12:59.945Z",
+      "attempts": 1,
+      "scores": {
+        "QC-FE-FRESHER-01": 10,
+        "QC-FE-FRESHER-02": 3,
+        "QC-FE-FRESHER-03": 10,
+        "QC-FE-FRESHER-04": 0,
+        "QC-FE-FRESHER-05": 1
+      },
+      "overallScore": 4.8,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 4,
+        "PROBLEM_SOLVING": 5,
+        "COMMUNICATION": 5,
+        "PRACTICAL_APPLICATION": 5
+      },
+      "tokens": {
+        "prompt": 1821,
+        "output": 1471,
+        "total": 3292
+      }
+    },
+    "3:H3-QA-FRESHER": {
+      "at": "2026-12-03T04:13:20.993Z",
+      "attempts": 1,
+      "scores": {
+        "QC-QA-FRESHER-01": 10,
+        "QC-QA-FRESHER-02": 1,
+        "QC-QA-FRESHER-03": 1,
+        "QC-QA-FRESHER-04": 1,
+        "QC-QA-FRESHER-05": 2
+      },
+      "overallScore": 3,
+      "dimensions": {
+        "TECHNICAL_ACCURACY": 3,
+        "PROBLEM_SOLVING": 2,
+        "COMMUNICATION": 3,
+        "PRACTICAL_APPLICATION": 3
+      },
+      "tokens": {
+        "prompt": 1795,
+        "output": 1588,
+        "total": 3383
+      }
+    }
+  },
+  "failures": []
+}

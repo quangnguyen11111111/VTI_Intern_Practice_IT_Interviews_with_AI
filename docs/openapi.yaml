@@ -388,6 +388,8 @@ paths:
         Phase 4: khi phiên `COMPLETED`, mỗi câu trong `questions` có thêm `keyPointReview`
         (`{covered: [{en, vi}], missing: [{en, vi}], misconception: [{en, vi}]}`): ý chính đã nêu / còn thiếu, đối chiếu từ khoá 0 token,
         chỉ để gợi ý ôn tập. F-01: `misconception` là các ý còn thiếu mà câu trả lời trúng "phát biểu sai hay gặp" (tập con của `missing`). Câu kết (CLOSING) và câu không có ý chính → `null`. Phiên chưa chấm xong không có trường này.
+        SCORE-1 (ADR 006): phiên `COMPLETED` có thêm `scoreCheckFlag` cho mỗi câu: `AI_HIGH_NO_KEY_POINTS` (AI ≥ 7 mà không nêu ý chính nào),
+        `AI_LOW_ALL_KEY_POINTS` (AI ≤ 3 mà nêu ≥ 80% ý chính, không có dấu hiệu nói sai) hoặc `null`. Chỉ là cờ "nên xem lại", không đổi `score`.
         F-03: phiên `COMPLETED` có thêm `skillEvidence` (`{notShown: [{skillId, name: {en, vi}}], hidden: [...]}`):
         `notShown` = CV ghi, đã hỏi nhưng chưa câu trả lời nào đạt; `hidden` = thể hiện qua câu trả lời đạt mà CV chưa ghi.
         Đối chiếu 0 token, chỉ để gợi ý. Phiên không có CV (hoặc tạo trước F-03) → `null`.

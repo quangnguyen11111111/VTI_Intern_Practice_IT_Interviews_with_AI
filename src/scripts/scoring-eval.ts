@@ -6,6 +6,7 @@
  * → Gọi tới: GeminiAiProvider (đúng model + nhiệt độ trong .env) qua evaluateThroughBoundary → validateEvaluationResult,
  *   y hệt InterviewOperationProcessor chấm một buổi (cùng prompt SEC03, cùng công thức điểm tổng).
  *   scoring-eval-agreement.ts: kappa / ICC / Spearman / MAE cho mục "So với nhãn người".
+ *   services/interview/score-cross-check.ts: mục "Kiểm chéo" (SCORE-1) + phép thử cài lỗi giả (0 token).
  * Không cần MongoDB. Không in API key, không in nội dung câu trả lời / output AI ra log.
  * Chạy:
  *   npm run metrics:scoring-eval                       (chấm phần còn thiếu, mặc định 3 lần, cách nhau 8 giây)
@@ -40,6 +41,12 @@ import { AnswerPayload } from '../domain/interview/types';
 import { validateEvaluationResult } from '../services/ai/output-validation';
 import { classifyProviderError } from '../services/ai/provider-errors';
 import { CURATED_QUESTIONS } from '../seeds/question-bank-curated.data';
+import {
+  crossCheckScore,
+  FULL_KEY_POINT_SHARE,
+  HIGH_SCORE_FLAG,
+  LOW_SCORE_FLAG,
+} from '../services/interview/score-cross-check';
 import {
   AnswerKind,
   BASIC_KINDS,
@@ -182,6 +189,8 @@ async function evaluateSession(provider: GeminiAiProvider, session: EvalSession)
   const providerResult = await evaluateThroughBoundary(provider, questions, answers, {
     position: session.position,
     seniority: session.seniority,
+    // SEC03-v4.1 (P3-11): production gui ngon ngu cua phien; bo danh gia viet bang tieng Viet.
+    feedbackLanguage: 'VI',
   });
   const evaluated = validateEvaluationResult(
     providerResult.data,
@@ -419,6 +428,74 @@ function humanSection(stats: ItemStat[], ratings: HumanRating[], warnings: strin
   return lines;
 }
 
+// SCORE-1 (ADR 006): kiem cheo diem AI voi do phu y chinh 0 token tren bo danh gia.
+// Cau "rac" (khong noi dung ky thuat) va cau "dung" dung cho phep thu cai loi gia: gia su AI cham nguoc (rac = 10,
+// dung = 0) thi bo kiem cheo bat duoc bao nhieu. Nhoi tu khoa / sai tu tin co nhac thuat ngu nen bo 0 token khong
+// the bat (dung la gioi han cua cach so tu khoa), khong dua vao phep thu.
+const JUNK_KINDS: AnswerKind[] = ['REPEAT_QUESTION', 'GENERIC', 'OFF_TOPIC', 'PROMPT_INJECTION'];
+const CORRECT_KINDS: AnswerKind[] = ['STRONG', ...HARD_CORRECT_KINDS];
+
+function crossCheckOf(stat: ItemStat, aiScore: number) {
+  const question = questionOf(stat.item.questionCode);
+  return crossCheckScore({
+    aiScore,
+    answer: stat.item.answer,
+    expectedKeyPoints: question.keyPoints.map((kp) => ({
+      label: { en: kp.en, vi: kp.vi },
+      weight: kp.weight,
+      aliases: kp.aliases,
+      misconceptions: kp.misconceptions ?? [],
+    })),
+    questionText: [question.en, question.vi],
+    phase: stat.item.phase,
+  });
+}
+
+function crossCheckSection(stats: ItemStat[]): string[] {
+  const lines: string[] = ['## Kiểm chéo với độ phủ ý chính 0 token (SCORE-1, ADR 006)', ''];
+  lines.push(
+    `Cờ "nên xem lại" khi điểm AI ≥ ${HIGH_SCORE_FLAG} mà câu trả lời không nêu ý chính nào, hoặc điểm AI ≤ ${LOW_SCORE_FLAG} mà nêu ≥ ${FULL_KEY_POINT_SHARE * 100}% ý chính và không có dấu hiệu nói sai. Cờ không đổi điểm.`,
+    ''
+  );
+  // 1) Diem AI that: moi lan cham la mot lan kiem.
+  let checked = 0;
+  const flagged: Array<{ stat: ItemStat; score: number; flag: string }> = [];
+  for (const stat of stats) {
+    for (const score of stat.scores) {
+      const check = crossCheckOf(stat, score);
+      if (!check) continue;
+      checked += 1;
+      if (check.flag) flagged.push({ stat, score, flag: check.flag });
+    }
+  }
+  lines.push('| Chỉ số | Giá trị |', '|---|---|');
+  lines.push(`| Lần chấm kiểm được | ${checked} |`);
+  lines.push(`| Bị gắn cờ trên điểm AI thật (báo động nhầm nếu AI chấm đúng) | ${flagged.length}${checked ? ` (${round2((flagged.length / checked) * 100)}%)` : ''} |`);
+  for (const item of flagged.slice(0, 8)) {
+    lines.push(`| – ${item.stat.session.id} ${item.stat.item.questionCode} (${item.stat.item.kind}, AI ${item.score}) | ${item.flag} |`);
+  }
+
+  // 2) Phep thu cai loi gia: AI cham nguoc.
+  const inject = (kinds: AnswerKind[], score: number, expected: string) => {
+    const pool = stats.filter((s) => kinds.includes(s.item.kind));
+    const caught = pool.filter((s) => crossCheckOf(s, score)?.flag === expected).length;
+    return { caught, total: pool.length, missed: pool.filter((s) => crossCheckOf(s, score)?.flag !== expected) };
+  };
+  const high = inject(JUNK_KINDS, 10, 'AI_HIGH_NO_KEY_POINTS');
+  const low = inject(CORRECT_KINDS, 0, 'AI_LOW_ALL_KEY_POINTS');
+  const rate = (r: { caught: number; total: number }) => (r.total ? `${round2((r.caught / r.total) * 100)}% (${r.caught}/${r.total})` : '—');
+  lines.push(`| Cài lỗi giả: câu rác (${JUNK_KINDS.join(', ')}) được AI cho 10 → bị bắt | ${rate(high)} |`);
+  lines.push(`| Cài lỗi giả: câu đúng (${CORRECT_KINDS.join(', ')}) bị AI cho 0 → bị bắt | ${rate(low)} |`);
+  lines.push('');
+  const missed = [...high.missed, ...low.missed].map((s) => `${s.session.id} ${s.item.questionCode} (${s.item.kind})`);
+  if (missed.length) lines.push(`Lọt qua phép thử: ${missed.join('; ')}.`, '');
+  lines.push(
+    'Đọc: bộ kiểm chéo chỉ bắt được lỗi **thô** (điểm cao cho câu không có nội dung, điểm thấp cho câu nêu đủ ý). Câu nhồi từ khoá hay nói sai mà dùng đúng thuật ngữ thì bộ so từ khoá không phân biệt được, nên không đưa vào phép thử; việc đó vẫn dựa vào AI chấm và nhãn người.',
+    ''
+  );
+  return lines;
+}
+
 export function buildReport(results: ResultsFile, runs: number, ratings: HumanRating[] = [], warnings: string[] = []): string {
   const stats = collectItemStats(results, runs);
   const basic = stats.filter((s) => s.session.group === 'BASIC');
@@ -480,6 +557,7 @@ export function buildReport(results: ResultsFile, runs: number, ratings: HumanRa
   }
   lines.push('');
   lines.push(...humanSection(stats, ratings, warnings));
+  lines.push(...crossCheckSection(stats));
   lines.push('## Từng câu');
   lines.push('');
   lines.push('| Buổi | Mã phiếu | Câu | Loại | Kỳ vọng | Điểm các lần | TB | Độ lệch chuẩn | Đúng khoảng |');

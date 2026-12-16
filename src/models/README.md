@@ -18,6 +18,7 @@
 | [`fit-policy.model.ts`](fit-policy.model.ts) | Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản). |
 | [`intake-quota.model.ts`](intake-quota.model.ts) | Bảng hạn mức tải JD/CV mỗi ngày của từng người dùng (giữ chỗ / xác nhận / trả lại). |
 | [`interview-blueprint.model.ts`](interview-blueprint.model.ts) | Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ. |
+| [`evaluation-cache.model.ts`](evaluation-cache.model.ts) | Bộ đệm kết quả AI chấm điểm theo mã băm nội dung (SCORE-1): nộp lại đúng bài đó → cùng điểm, 0 token; hạn 30 ngày, xoá cùng tài khoản. |
 | [`interview-evaluation-result.model.ts`](interview-evaluation-result.model.ts) | Bảng kết quả chấm điểm cuối buổi phỏng vấn do AI trả về. |
 | [`interview-question.model.ts`](interview-question.model.ts) | Bảng câu hỏi của một phiên phỏng vấn (nội dung, giai đoạn, nguồn gốc: ngân hàng / CV / AI). |
 | [`interview-quota.model.ts`](interview-quota.model.ts) | Bảng hạn mức số phiên phỏng vấn mỗi ngày của từng người dùng; mỗi lượt RESERVED → COMMITTED, hoặc REFUNDED khi worker sinh câu hỏi thất bại hẳn. |

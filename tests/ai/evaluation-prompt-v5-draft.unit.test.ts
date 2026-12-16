@@ -12,8 +12,8 @@ import {
 import { outputPaths } from '../../src/scripts/scoring-eval';
 
 describe('Prompt chấm điểm SEC03-v5 (nháp)', () => {
-  it('production chưa đổi: vẫn SEC03-v4, vẫn dòng rubric cũ, không có luật mới', () => {
-    expect(PROMPT_VERSION).toBe('SEC03-v4');
+  it('production chưa đổi rubric: SEC03-v4.1 (v4 + nhận xét một ngôn ngữ), vẫn dòng rubric cũ, không có luật mới', () => {
+    expect(PROMPT_VERSION).toBe('SEC03-v4.1');
     expect(EVALUATION_SYSTEM).toContain(RUBRIC_V4_LINE);
     expect(EVALUATION_SYSTEM).not.toContain('scores at most 2');
   });

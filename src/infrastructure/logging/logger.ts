@@ -35,6 +35,11 @@ export const events = [
   // REDIRECT-1: AI kiem tra lac de loi / qua gio -> khong keo lai (luot di tiep). Chi ma ly do + thoi gian cho.
   'ai.redirect_check_failed',
   'ai.closing_reply_failed',
+  // SCORE-1 (ADR 006): dem co lech giua diem AI va do phu y chinh luc cham xong. Chi so dem + id phien.
+  'evaluation.score_check',
+  // SCORE-1: dung lai ket qua cham trong bo dem (khong goi AI). Chi id phien.
+  'evaluation.cache_hit',
+  'evaluation.learning_path_failed',
 ] as const;
 export type LogEvent = typeof events[number];
 type Level = 'debug' | 'info' | 'warn' | 'error';

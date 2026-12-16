@@ -88,7 +88,7 @@ describe('4.5: bản chụp JD trong phiên', () => {
     await FitAssessment.collection.deleteOne({ _id: fitId });
 
     const context = await evaluationContextOf(session._id);
-    expect(context).toEqual({ position: INSIGHTS.jobTitle, seniority: 'JUNIOR', mustHaveSkills: INSIGHTS.mustHaveSkills.slice(0, 15) });
+    expect(context).toEqual({ position: INSIGHTS.jobTitle, seniority: 'JUNIOR', mustHaveSkills: INSIGHTS.mustHaveSkills.slice(0, 15), feedbackLanguage: 'VI' });
   });
 
   it('bản chụp không đổi khi JD bị sửa sau khi tạo phiên', async () => {
@@ -107,13 +107,13 @@ describe('4.5: bản chụp JD trong phiên', () => {
     expect(context.mustHaveSkills).toContain('Node.js');
   });
 
-  it('phiên cũ (chưa có bản chụp) vẫn tra JD sống; JD đã xoá → không có ngữ cảnh', async () => {
+  it('phiên cũ (chưa có bản chụp) vẫn tra JD sống; JD đã xoá → chỉ còn ngôn ngữ nhận xét (P3-11)', async () => {
     const { jdId, fitId } = await seedJdAndFit();
     const legacy = await InterviewSessionModel.create({ userId, status: 'EVALUATING', setupData: { fitAssessmentId: fitId.toString() } });
     expect((await evaluationContextOf(legacy._id)).position).toBe(INSIGHTS.jobTitle);
 
     await JobRequirementProfile.collection.deleteOne({ _id: jdId });
-    expect(await evaluationContextOf(legacy._id)).toBeUndefined();
+    expect(await evaluationContextOf(legacy._id)).toEqual({ feedbackLanguage: 'VI' });
   });
 
   it('toJdSnapshot cắt độ dài, bỏ kỹ năng rỗng / không phải chuỗi, che dòng có thông tin liên hệ', () => {

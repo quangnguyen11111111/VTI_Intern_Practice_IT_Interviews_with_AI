@@ -51,9 +51,14 @@ export function scoreWeightOf(question: Pick<ScoredQuestion, 'phase' | 'kind'>):
 }
 
 export function computeOverallScore(questions: ScoredQuestion[]): number {
-  const totalWeight = questions.reduce((sum, q) => sum + scoreWeightOf(q), 0);
+  // P6-12 (ADR 006): cong theo thu tu co dinh (trong so, roi diem) de ket qua khong phu thuoc thu tu cau. Cong so thuc
+  // theo thu tu khac nhau co the lech o chu so cuoi va lam tron 0,05 lech 0,1 diem.
+  const terms = questions
+    .map((q) => ({ weight: scoreWeightOf(q), score: q.score }))
+    .sort((a, b) => a.weight - b.weight || a.score - b.score);
+  const totalWeight = terms.reduce((sum, t) => sum + t.weight, 0);
   if (totalWeight === 0) return 0;
-  const weighted = questions.reduce((sum, q) => sum + q.score * scoreWeightOf(q), 0);
+  const weighted = terms.reduce((sum, t) => sum + t.score * t.weight, 0);
   return round1(weighted / totalWeight);
 }
 

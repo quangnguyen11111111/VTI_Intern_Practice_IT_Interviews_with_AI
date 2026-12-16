@@ -99,6 +99,8 @@ export interface ProvisionalEvaluationItem {
   // So y chinh chua duoc nhac toi (chi so luong, khong lo nhan y chinh = dap an).
   missingKeyPoints: number;
 }
+// SCORE-1 (ADR 006): co kiem cheo diem AI voi do phu y chinh 0 token (services/interview/score-cross-check.ts).
+export type ScoreCheckFlag = 'AI_HIGH_NO_KEY_POINTS' | 'AI_LOW_ALL_KEY_POINTS';
 export interface ProvisionalEvaluation {
   overallScore: number;
   items: ProvisionalEvaluationItem[];
@@ -112,9 +114,8 @@ export interface EvaluationResult {
   learningPath: LearningPathItem[];
 }
 
-export interface LearningPathResult {
-  learningPath: LearningPathItem[];
-}
+// P5-3 (15/12/2026): phan AI tra ve khi cham; learningPath do code dung sau (services/interview/learning-path.ts).
+export type AiEvaluationOutput = Omit<EvaluationResult, 'learningPath'> & { learningPath?: LearningPathItem[] };
 
 export interface AiUsageMetadata {
   promptTokenCount: number;
@@ -158,20 +159,10 @@ export interface IAiProvider {
     questions: any[],
     answers: AnswerPayload[],
     systemPrompt?: SystemPromptContext,
-    // Tom tat vi tri (phien JD+CV) — xem EvaluationContext trong prompt-security.ts.
-    context?: { position?: string | null; seniority?: string | null; mustHaveSkills?: string[] }
+    // Tom tat vi tri (phien JD+CV) + ngon ngu nhan xet — xem EvaluationContext trong prompt-security.ts.
+    context?: { position?: string | null; seniority?: string | null; mustHaveSkills?: string[]; feedbackLanguage?: 'VI' | 'EN' | null }
   ): Promise<{
-    data: EvaluationResult;
-    audit: AiUsageMetadata;
-  }>;
-
-  generateLearningPath?(
-    questions: any[],
-    answers: AnswerPayload[],
-    evaluation: EvaluationResult,
-    systemPrompt?: SystemPromptContext
-  ): Promise<{
-    data: LearningPathResult;
+    data: AiEvaluationOutput;
     audit: AiUsageMetadata;
   }>;
 

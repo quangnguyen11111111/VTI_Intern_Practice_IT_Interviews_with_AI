@@ -82,6 +82,14 @@ async function seed(status: 'COMPLETED' | 'IN_PROGRESS') {
       candidateAnswer: 'Blocking event loop thì không sao, microtask vẫn chạy trước và server vẫn phục vụ bình thường.',
       answeredAt: new Date(), score: status === 'COMPLETED' ? 3 : null,
     },
+    {
+      // SCORE-1: AI cho diem cao ma cau tra loi khong neu y chinh nao -> co "can xem lai".
+      sessionId: session._id, order: 5, difficulty: 2, kind: 'MAIN', phase: 'JD_TECHNICAL',
+      content: { en: 'How does the Node.js event loop work?', vi: 'Event loop của Node.js hoạt động thế nào?' },
+      expectedKeyPoints: KEY_POINTS,
+      candidateAnswer: 'Cuối tuần tôi hay đi đá bóng với bạn bè.',
+      answeredAt: new Date(), score: status === 'COMPLETED' ? 9 : null,
+    },
   ]);
   return { token, sessionId: session._id.toString() };
 }
@@ -111,11 +119,21 @@ describe('Phase 4: ý chính đạt / thiếu trên trang kết quả', () => {
     expect(technical.expectedKeyPoints).toBeUndefined();
   });
 
+  it('SCORE-1: phiên COMPLETED có scoreCheckFlag; chỉ câu lệch mạnh bị gắn cờ, câu không kiểm được → null', async () => {
+    const { token, sessionId } = await seed('COMPLETED');
+    const res = await request(app).get(`/api/v1/interviews/${sessionId}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const flags = res.body.data.questions.map((q: any) => q.scoreCheckFlag);
+    // technical (6 diem, 1/2 y), opening, closing, wrong (3 diem nhung noi sai), off-topic 9 diem.
+    expect(flags).toEqual([null, null, null, null, 'AI_HIGH_NO_KEY_POINTS']);
+  });
+
   it('phiên chưa chấm xong (IN_PROGRESS): không trả keyPointReview, không lộ nhãn ý chính', async () => {
     const { token, sessionId } = await seed('IN_PROGRESS');
     const res = await request(app).get(`/api/v1/interviews/${sessionId}`).set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.data.questions.every((q: any) => q.keyPointReview === undefined)).toBe(true);
+    expect(res.body.data.questions.every((q: any) => q.scoreCheckFlag === undefined)).toBe(true);
     expect(JSON.stringify(res.body)).not.toContain('Microtask queue runs first');
   });
 });

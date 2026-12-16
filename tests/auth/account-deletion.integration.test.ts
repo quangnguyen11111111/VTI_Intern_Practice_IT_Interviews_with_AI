@@ -34,6 +34,7 @@ import { IntakeQuotaModel } from '../../src/models/intake-quota.model';
 import SttQuotaModel from '../../src/models/stt-quota.model';
 import RefreshToken from '../../src/models/refresh-token.model';
 import PasswordResetOtp from '../../src/models/password-reset-otp.model';
+import { EvaluationCacheModel } from '../../src/models/evaluation-cache.model';
 import { ACCOUNT_DELETION_CONFIRMATION } from '../../src/services/auth/account-deletion';
 
 let replSet: MongoMemoryReplSet;
@@ -42,7 +43,7 @@ const OWNED = [
   InterviewSessionModel, InterviewQuestionModel, InterviewSubmissionModel, InterviewEvaluationResultModel,
   OperationRecordModel, OutboxEventModel, ProviderUsageAttemptModel, UserQuotaLedgerModel,
   CandidateProfile, JobRequirementProfile, FitAssessment, InterviewQuotaModel, IntakeQuotaModel, SttQuotaModel,
-  RefreshToken, PasswordResetOtp,
+  RefreshToken, PasswordResetOtp, EvaluationCacheModel,
 ] as unknown as mongoose.Model<any>[];
 
 beforeAll(async () => {
@@ -82,6 +83,7 @@ async function seedOwnedData(userId: mongoose.Types.ObjectId) {
   await raw(SttQuotaModel, { userId: id });
   await raw(RefreshToken, { userId, sessionId: `s-${id}`, tokenHash: `th-${id}`, jti: `jti-${id}` });
   await raw(PasswordResetOtp, { userId });
+  await raw(EvaluationCacheModel, { userId: id, cacheKey: `ck-${id}` });
 }
 
 const countFor = async () => Promise.all(OWNED.map((model) => model.countDocuments({})));

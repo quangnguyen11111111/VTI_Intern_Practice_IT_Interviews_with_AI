@@ -136,6 +136,15 @@ describe('buildReport', () => {
     expect(report).toContain('H1-BE-FRESHER: KEYWORD_STUFFING ≥ câu đúng');
   });
 
+  it('SCORE-1: mục kiểm chéo không gắn cờ khi AI chấm hợp lý; AI cho câu rác 10 điểm thì bị gắn cờ', () => {
+    const fine = buildReport(fakeResults(), 3);
+    expect(fine).toContain('## Kiểm chéo với độ phủ ý chính 0 token (SCORE-1, ADR 006)');
+    expect(fine).toMatch(/\| Bị gắn cờ trên điểm AI thật \(báo động nhầm nếu AI chấm đúng\) \| 0 \(0%\) \|/);
+    expect(fine).toMatch(/\| Cài lỗi giả: câu rác .* được AI cho 10 → bị bắt \| \d+(\.\d+)?% \(\d+\/\d+\) \|/);
+    const fooled = buildReport(fakeResults(SCORING_EVAL_SET, (kind, run) => (kind === 'GENERIC' ? 10 : fakeScore(kind, run))), 3);
+    expect(fooled).toMatch(/\| – \S+ QC-[A-Z-]+\d+ \(GENERIC, AI 10\) \| AI_HIGH_NO_KEY_POINTS \|/);
+  });
+
   it('chưa có nhãn người thì nói rõ số "đúng khoảng" chỉ so với nhãn Claude', () => {
     expect(buildReport(fakeResults([s1]), 3)).toContain('Chưa có nhãn người');
   });

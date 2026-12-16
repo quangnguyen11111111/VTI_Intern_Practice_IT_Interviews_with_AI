@@ -70,3 +70,17 @@ _(trống: điền khi có thay đổi prompt / model / `maxOutputTokens` tiếp
 |---|--:|--:|--:|
 | Trung bình tổng token / phiên | 6.789 | — | — |
 | Trung bình token chấm điểm / phiên | 4.358 | — | — |
+
+## Sau SEC03-v4.1 (15/12/2026): nhận xét một ngôn ngữ + bỏ lộ trình học khỏi prompt chấm
+
+Đo bằng bộ đánh giá chấm điểm (`npm run metrics:scoring-eval`, 8 buổi × 5 câu × 3 lần = 24 lần gọi), cùng model `gemini-3.8-flash`, nhiệt độ 0,5, cùng bộ câu trả lời; chỉ đổi prompt.
+
+| Prompt | Token vào (TB) | Token ra (TB) | Tổng / lần chấm 1 buổi | Lỗi |
+|---|---|---|---|---|
+| `SEC03-v4` (nhận xét song ngữ + `learningPath` do AI sinh) | 1.786 | 1.542 | **3.328** | 0/24 |
+| `SEC03-v4.1` (nhận xét một ngôn ngữ, lộ trình học do code dựng) | 1.790 | 945 | **2.735** | 0/24 |
+| Chênh lệch | +0% | **−39%** | **−18%** | |
+
+- Giảm toàn bộ ở token **ra**: AI không còn viết mỗi nhận xét hai lần và không viết lộ trình học. Token vào gần như giữ nguyên (prompt ngắn đi vài dòng, thêm `feedbackLanguage`).
+- Chất lượng chấm không đổi: độ lệch chuẩn qua 3 lần chấm TB 0,19 (như cũ), lệch tuyệt đối với người chấm 0,71 → 0,69, Spearman 0,88 → 0,89 (báo cáo `scoring-eval.gemini-3.8-flash.md`; kết quả v4 giữ ở `scoring-eval-results.gemini-3.8-flash.gemini-3.8-flash.SEC03-v4.t0.5.json`).
+- **Ước tính** trên phiên thật (chưa đo lại): chấm điểm TB 4.358 × 0,82 ≈ 3.570 → tổng phiên ≈ 6.789 − 790 ≈ **6.000 token**. Số chính thức cần 10 phiên thật trên app (P6-14).

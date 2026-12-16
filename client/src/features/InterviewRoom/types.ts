@@ -34,6 +34,8 @@ export interface Question {
   // Phase 4: chi co khi phien da cham xong: y chinh da neu / con thieu (server tinh 0 token).
   // F-01 (30/11/2026): misconception = cac y co dau hieu noi sai (tap con cua missing).
   keyPointReview?: { covered: LocalizedContent[]; missing: LocalizedContent[]; misconception?: LocalizedContent[] } | null;
+  // SCORE-1 (ADR 006): diem AI lech manh voi do phu y chinh 0 token -> ghi chu "nen xem lai" (khong doi diem).
+  scoreCheckFlag?: 'AI_HIGH_NO_KEY_POINTS' | 'AI_LOW_ALL_KEY_POINTS' | null;
 }
 
 export type InterviewPhase = 'OPENING' | 'CV_DEEP_DIVE' | 'JD_TECHNICAL' | 'SCENARIO' | 'CLOSING';

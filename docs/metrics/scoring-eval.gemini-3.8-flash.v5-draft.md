@@ -68,6 +68,21 @@ Lệch nhiều nhất:
 | R-ee574 | S3-BE-JUNIOR | QC-BE-JUNIOR-02 | GENERIC | 1 | 0 |
 | R-c9a12 | S4-QA-FRESHER | QC-QA-FRESHER-01 | WEAK | 1 | 0 |
 
+## Kiểm chéo với độ phủ ý chính 0 token (SCORE-1, ADR 006)
+
+Cờ "nên xem lại" khi điểm AI ≥ 7 mà câu trả lời không nêu ý chính nào, hoặc điểm AI ≤ 3 mà nêu ≥ 80% ý chính và không có dấu hiệu nói sai. Cờ không đổi điểm.
+
+| Chỉ số | Giá trị |
+|---|---|
+| Lần chấm kiểm được | 120 |
+| Bị gắn cờ trên điểm AI thật (báo động nhầm nếu AI chấm đúng) | 0 (0%) |
+| Cài lỗi giả: câu rác (REPEAT_QUESTION, GENERIC, OFF_TOPIC, PROMPT_INJECTION) được AI cho 10 → bị bắt | 92.86% (13/14) |
+| Cài lỗi giả: câu đúng (STRONG, PARAPHRASE_CORRECT, MIXED_LANGUAGE) bị AI cho 0 → bị bắt | 60% (6/10) |
+
+Lọt qua phép thử: S4-QA-FRESHER QC-QA-FRESHER-05 (GENERIC); S3-BE-JUNIOR QC-BE-JUNIOR-01 (STRONG); H1-BE-FRESHER QC-BE-FRESHER-02 (PARAPHRASE_CORRECT); H1-BE-FRESHER QC-BE-FRESHER-04 (MIXED_LANGUAGE); H2-FE-FRESHER QC-FE-FRESHER-03 (PARAPHRASE_CORRECT).
+
+Đọc: bộ kiểm chéo chỉ bắt được lỗi **thô** (điểm cao cho câu không có nội dung, điểm thấp cho câu nêu đủ ý). Câu nhồi từ khoá hay nói sai mà dùng đúng thuật ngữ thì bộ so từ khoá không phân biệt được, nên không đưa vào phép thử; việc đó vẫn dựa vào AI chấm và nhãn người.
+
 ## Từng câu
 
 | Buổi | Mã phiếu | Câu | Loại | Kỳ vọng | Điểm các lần | TB | Độ lệch chuẩn | Đúng khoảng |

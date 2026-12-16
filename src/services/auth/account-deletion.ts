@@ -7,6 +7,7 @@
  *   cụm xác nhận ACCOUNT_DELETION_CONFIRMATION. Sai → 400, không xoá gì.
  * Thứ tự xoá (cùng transaction, lỗi giữa chừng thì không mất gì):
  *   phiên phỏng vấn → câu hỏi, bản nộp, kết quả chấm, outbox; thao tác nền (OperationRecord) → lượt dùng AI, sổ quota;
+ *   bộ đệm kết quả chấm (SCORE-1);
  *   hồ sơ CV / JD / FitAssessment (gồm bản nháp CV theo JD); hạn mức ngày; refresh token, OTP; cuối cùng là User.
  * Log chỉ ghi số bản ghi đã xoá theo loại, không ghi email / id gốc (actorIdHash là hash).
  * Giữ lại có chủ đích: AuditLog của thao tác ADMIN (người dùng thường không có), RetentionRun (số đếm tổng, không có
@@ -19,6 +20,7 @@ import { InterviewSessionModel } from '../../models/interview-session.model';
 import { InterviewQuestionModel } from '../../models/interview-question.model';
 import { InterviewSubmissionModel } from '../../models/interview-submission.model';
 import { InterviewEvaluationResultModel } from '../../models/interview-evaluation-result.model';
+import { EvaluationCacheModel } from '../../models/evaluation-cache.model';
 import { OperationRecordModel } from '../../models/operation-record.model';
 import { OutboxEventModel } from '../../models/outbox-event.model';
 import { ProviderUsageAttemptModel } from '../../models/provider-usage-attempt.model';
@@ -86,6 +88,7 @@ export async function deleteAccount(userId: string, input: DeleteAccountInput): 
       await del('quotaLedger', UserQuotaLedgerModel, { actorId: objectId });
       await del('operations', OperationRecordModel, { actorId: objectId });
       await del('interviewSessions', InterviewSessionModel, { userId: idString });
+      await del('evaluationCache', EvaluationCacheModel, { userId: idString });
 
       await del('fitAssessments', FitAssessment, { userId: objectId });
       await del('candidateProfiles', CandidateProfile, { userId: objectId });

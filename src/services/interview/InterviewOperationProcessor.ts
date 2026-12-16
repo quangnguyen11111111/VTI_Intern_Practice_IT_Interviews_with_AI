@@ -7,7 +7,8 @@
  * process(operationId, action):
  *   1. Nhận khoá thao tác (PENDING, hoặc PROCESSING đã hết hạn khoá) → tăng attempts.
  *   2. GENERATE_QUESTIONS → QuestionSelectionService.selectForSession (ADAPTIVE: chỉ kế hoạch + câu đầu).
- *      SUBMIT_ANSWERS → lấy bản nộp → evaluateThroughBoundary (AI chấm cả buổi 1 lần) → validateEvaluationResult.
+ *      SUBMIT_ANSWERS → lấy bản nộp → bộ đệm kết quả chấm (evaluation-cache.ts, SCORE-1: trúng thì 0 token) hoặc
+ *      evaluateThroughBoundary (AI chấm cả buổi 1 lần) → validateEvaluationResult → ghi bộ đệm, log đếm cờ kiểm chéo.
  *   3. commitGeneratedQuestions / commitEvaluation trong transaction: lưu kết quả, đổi trạng thái phiên, chốt quota.
  *   4. Phát STATE_CHANGED (InterviewEventBus) → SSE báo trình duyệt.
  *   Lỗi → handleProviderFailure: lỗi tạm thời và còn lượt → PENDING + chờ lùi dần; không thì FAILED + trả lại quota.
@@ -40,11 +41,15 @@ import { RETRY_LIMITS } from '../ai/provider-retry';
 export const DEFAULT_OPERATION_LEASE_MS = RETRY_LIMITS.totalMs + 30_000;
 import { logger } from '../../infrastructure/logging/logger';
 import { buildProvisionalEvaluation } from './provisional-evaluation';
+import { summarizeScoreChecks } from './score-cross-check';
+import { evaluationCacheKey, readEvaluationCache, writeEvaluationCache } from './evaluation-cache';
+import { GradedQuestionDoc, loadLearningPath } from './learning-path';
+import { getEnv } from '../../config/env';
 import { PROMPT_VERSION } from '../ai/prompt-security';
 import { INTERVIEW_PERSONALIZE_PROMPT_VERSION } from '../ai/interview-personalize-prompt';
-import { ProvisionalEvaluation } from '../../domain/interview/types';
+import { EvaluationResult, ProvisionalEvaluation } from '../../domain/interview/types';
 import { validateEvaluationResult } from '../ai/output-validation';
-import { EvaluationContext, evaluateThroughBoundary } from '../ai/prompt-security';
+import { EvaluationContext, EvaluationQuestion, evaluateThroughBoundary } from '../ai/prompt-security';
 import FitAssessment from '../../models/fit-assessment.model';
 import JobRequirementProfile from '../../models/job-requirement-profile.model';
 import { QuestionSelectionService } from '../selection/QuestionSelectionService';
@@ -201,9 +206,7 @@ export class InterviewOperationProcessor {
           candidateAnswer: answer.state === 'ANSWERED' ? answer.candidateAnswer ?? '' : ''
         }));
         const evaluationContext = await this.loadEvaluationContext(operation.targetId);
-        const providerResult = await evaluateThroughBoundary(
-          this.aiProvider,
-          questions.map((question) => ({
+        const evaluationQuestions: EvaluationQuestion[] = questions.map((question) => ({
             id: question._id.toString(),
             content: question.content,
             // Phien JD+CV: gui giai doan, nhan ngu canh va y chinh can co de cham theo rubric.
@@ -215,16 +218,33 @@ export class InterviewOperationProcessor {
             // Phien hoi thoai: cau noi tiep duoc cham cung ngu canh cau chinh.
             ...(question.kind ? { kind: question.kind } : {}),
             ...(question.parentQuestionId ? { parentQuestionId: question.parentQuestionId.toString() } : {}),
-          })),
+        }));
+        // SCORE-1 (ADR 006): cung nguoi nop lai dung bai do -> dung lai ket qua cu, khong goi AI (cung diem, 0 token).
+        const questionIds = evaluationQuestions.map((question) => question.id);
+        const ownerId = (await InterviewSessionModel.findById(operation.targetId).select('userId').lean())?.userId ?? '';
+        const cacheKey = evaluationCacheKey({
+          promptVersion: PROMPT_VERSION,
+          engine: this.evaluationEngine(),
+          questions: evaluationQuestions,
           answers,
-          evaluationContext,
-        );
-        usage = providerResult.audit;
+          context: evaluationContext,
+        });
+        const cached = ownerId ? await readEvaluationCache(ownerId, cacheKey, questionIds) : null;
+        let rawEvaluation: unknown;
+        if (cached) {
+          rawEvaluation = cached;
+          usage = { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 };
+          logger.info('evaluation.cache_hit', { resourceType: 'interview', resourceId: operation.targetId.toString() });
+        } else {
+          const providerResult = await evaluateThroughBoundary(this.aiProvider, evaluationQuestions, answers, evaluationContext);
+          rawEvaluation = providerResult.data;
+          usage = providerResult.audit;
+        }
         await this.recordObservedUsage(operation._id, operation.attempts, usage);
         // Diem tong tinh lai o day theo trong so giai doan (domain/interview/scoring.ts); cau bo trong = 0.
         const answeredIds = new Set(answers.filter((a) => a.candidateAnswer.trim()).map((a) => a.questionId));
         evaluated = validateEvaluationResult(
-          providerResult.data,
+          rawEvaluation,
           questions.map((question) => ({
             id: question._id.toString(),
             phase: question.phase ?? null,
@@ -232,6 +252,25 @@ export class InterviewOperationProcessor {
             answered: answeredIds.has(question._id.toString()),
           }))
         );
+        if (!cached && ownerId) {
+          await writeEvaluationCache(ownerId, cacheKey, PROMPT_VERSION, questionIds, rawEvaluation as EvaluationResult, this.now());
+        }
+        // P5-2 (15/12/2026): lo trinh hoc 0 token tu diem tung cau + y chinh con thieu + learningPlan cua Fit.
+        evaluated = {
+          ...evaluated,
+          learningPath: await loadLearningPath(
+            operation.targetId,
+            questions as unknown as GradedQuestionDoc[],
+            answers,
+            new Map(evaluated.evaluations.map((item) => [item.questionId, item.score])),
+          ),
+        };
+        // SCORE-1 (ADR 006): dem co lech giua diem AI va do phu y chinh (chi so luong, khong co noi dung).
+        logger.info('evaluation.score_check', {
+          resourceType: 'interview',
+          resourceId: operation.targetId.toString(),
+          ...summarizeScoreChecks(questions, answers, evaluated.evaluations),
+        });
       }
     } catch (error) {
       // Chi ghi ma loi da phan loai, khong in object loi (co the chua output AI / gia tri du lieu).
@@ -275,6 +314,22 @@ export class InterviewOperationProcessor {
     await this.hooks.afterCommitBeforeAck?.(operation._id.toString());
   }
 
+  // Provider + model + nhiet do cua lan cham: mot phan khoa bo dem (doi model thi khong dung lai diem cu).
+  // getEnv co the nem loi khi env thieu (vd test dung processor rieng) -> de trong model / nhiet do, khong lam hong viec
+  // cham (AIP-53: chi getEnv duoc doc bien moi truong). Ten provider van nam trong khoa.
+  private evaluationEngine(): string {
+    let model = '';
+    let temperature = '';
+    try {
+      const env = getEnv();
+      model = env.GEMINI_MODEL;
+      temperature = String(env.GEMINI_TEMPERATURE);
+    } catch {
+      // env chua hop le: giu chuoi rong
+    }
+    return `${this.aiProvider.constructor?.name ?? 'provider'}:${model}:${temperature}`;
+  }
+
   private async startUsageAttempt(
     operationId: mongoose.Types.ObjectId,
     attempt: number,
@@ -288,33 +343,36 @@ export class InterviewOperationProcessor {
     });
   }
 
-  // Tom tat vi tri tu JD (chi khi phien co fitAssessmentId); khong co thi tra undefined, cham nhu cu.
+  // Tom tat vi tri tu JD (chi khi phien co fitAssessmentId) + ngon ngu nhan xet (P3-11, moi phien).
   // 4.5: uu tien ban chup JD luu trong phien (khong doi khi JD bi sua / xoa); phien cu chua co ban chup -> tra JD song
   // qua FitAssessment (JD da xoa thi khong co ngu canh, cham nhu phien thu cong).
   private async loadEvaluationContext(sessionId: mongoose.Types.ObjectId): Promise<EvaluationContext | undefined> {
     const session = await InterviewSessionModel.findById(sessionId)
-      .select('setupData.fitAssessmentId setupData.jdSnapshot')
+      .select('setupData.fitAssessmentId setupData.jdSnapshot setupData.language')
       .lean();
+    // P3-11: AI chi viet nhan xet bang ngon ngu cua phien (mac dinh VI nhu schema phien).
+    const language = session?.setupData?.language === 'EN' ? 'EN' : 'VI';
+    const withLanguage = (context?: EvaluationContext): EvaluationContext => ({ ...(context ?? {}), feedbackLanguage: language });
     const snapshot = session?.setupData?.jdSnapshot;
     if (snapshot) {
-      return {
+      return withLanguage({
         position: snapshot.jobTitle ?? null,
         seniority: snapshot.seniority ?? null,
         mustHaveSkills: snapshot.mustHaveSkills ?? [],
-      };
+      });
     }
     const fitAssessmentId = session?.setupData?.fitAssessmentId;
-    if (!fitAssessmentId || !mongoose.isValidObjectId(fitAssessmentId)) return undefined;
+    if (!fitAssessmentId || !mongoose.isValidObjectId(fitAssessmentId)) return withLanguage();
     const assessment = await FitAssessment.findById(fitAssessmentId).select('jobProfileId').lean();
-    if (!assessment) return undefined;
+    if (!assessment) return withLanguage();
     const jd = await JobRequirementProfile.findById(assessment.jobProfileId).select('interviewInsights').lean();
     const insights = jd?.interviewInsights;
-    if (!insights) return undefined;
-    return {
+    if (!insights) return withLanguage();
+    return withLanguage({
       position: insights.jobTitle ?? null,
       seniority: insights.seniority ?? null,
       mustHaveSkills: insights.mustHaveSkills ?? [],
-    };
+    });
   }
 
   private async recordObservedUsage(

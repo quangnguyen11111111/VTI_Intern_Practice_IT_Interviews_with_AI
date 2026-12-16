@@ -48,11 +48,9 @@ const evaluationResultSchema = z.object({
     score: z.number().min(0).max(10),
     reasoning: z.string().trim().min(1).max(4000)
   }).strict()).length(4),
-  learningPath: z.array(z.object({
-    topic: localizedSchema,
-    priority: z.enum(['High', 'Medium', 'Low']),
-    suggestion: localizedSchema
-  }).strict()).max(20)
+  // P5-3 (15/12/2026): lo trinh hoc do code dung (services/interview/learning-path.ts), khong lay tu AI.
+  // Ket qua cu trong bo dem / provider cu con gui truong nay thi chap nhan roi bo.
+  learningPath: z.unknown().optional()
 }).strict();
 
 const parseOrContractError = <T>(schema: z.ZodType<T>, value: unknown): T => {
@@ -117,5 +115,7 @@ export const validateEvaluationResult = (
     throw new AiInconsistentOutputError();
   }
 
-  return { ...result, evaluations, overallScore };
+  const { learningPath: _ignoredLearningPath, ...rest } = result;
+  // learningPath rong o day; InterviewOperationProcessor dien lo trinh 0 token truoc khi luu.
+  return { ...rest, evaluations, overallScore, learningPath: [] };
 };

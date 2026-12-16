@@ -89,14 +89,6 @@ export class MockAiProvider implements IAiProvider {
         score: 8,
         reasoning: 'Demonstrates technical understanding.',
       })),
-      learningPath: [{
-        topic: { en: 'Language fundamentals', vi: 'Kiến thức ngôn ngữ' },
-        priority: 'Medium',
-        suggestion: {
-          en: 'Practice with small examples.',
-          vi: 'Luyện tập với các ví dụ nhỏ.',
-        },
-      }],
     }, prompt.questions, prompt.answers);
     return {
       data,

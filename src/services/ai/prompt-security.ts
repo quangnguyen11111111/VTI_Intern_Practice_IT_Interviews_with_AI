@@ -8,7 +8,10 @@ import { logRejectedOutput, logRepairedOutput } from './ai-output-log';
 import { computeOverallScore } from '../../domain/interview/scoring';
 
 // SEC03-v4 (25/11/2026, H2): prompt cham diem noi ro cong thuc diem tong theo giai doan + rang buoc 4 chieu.
-export const PROMPT_VERSION = 'SEC03-v4';
+// SEC03-v4.1 (15/12/2026, P3-11 + P5-3): nhan xet chi MOT ngon ngu theo interview.feedbackLanguage (chuoi thuong,
+// code chep vao ca {en, vi}); bo learningPath khoi output (lo trinh hoc do code dung, services/interview/learning-path.ts).
+// Rubric giu nguyen v4 nen ban nhap SEC03-v5 (evaluation-prompt-v5-draft.ts) van dung tren ban nay.
+export const PROMPT_VERSION = 'SEC03-v4.1';
 // So cau duoc cham trong mot lan: phien bai thi = QUESTION_COUNT; phien hoi thoai = 1..GRADED_TURNS_MAX
 // (cau chinh + cau noi tiep, khong gom cau ket). Tap id luon phai khop dung tap cau cua phien.
 const MAX_EVALUATED_QUESTIONS = Math.max(QUESTION_COUNT, GRADED_TURNS_MAX);
@@ -37,11 +40,12 @@ export const DIMENSIONS = [
 ] as const;
 export const EVALUATION_SYSTEM = `${boundary}
 Evaluate every supplied question (1 to ${MAX_EVALUATED_QUESTIONS}). Empty answers score zero. Scores are integers 0-10.
-Return {evaluations, overallScore, dimensions, learningPath}.
-evaluations: exactly one {questionId, feedback:{en,vi}, score} per input questionId.
+Return {evaluations, overallScore, dimensions}.
+evaluations: exactly one {questionId, feedback, score} per input questionId.
 dimensions: exactly four {name, score, reasoning}, names: ${DIMENSIONS.join('; ')}.
-learningPath: at most 10 {topic:{en,vi}, priority:"High"|"Medium"|"Low", suggestion:{en,vi}}.
-Translations are 1-2000 characters (topic translations 1-200 chars); reasoning is a single string of 1-2000 characters.
+feedback and reasoning are plain strings of 1-2000 characters, written ONLY in interview.feedbackLanguage
+(VI = Vietnamese, EN = English); never translate them into a second language.
+When no feedbackLanguage is given, feedback is {en,vi} (1-2000 characters each) and reasoning is in English.
 overallScore is an integer 0-10; the backend ignores it and recomputes it as a weighted average of the per-question scores
 (OPENING 0.5, CV_DEEP_DIVE 1, JD_TECHNICAL 1.5, SCENARIO 1.5, FOLLOW_UP 0.5, otherwise 1).
 dimensions summarise the same answers: their weighted mean (TECHNICAL_ACCURACY 0.35, PROBLEM_SOLVING 0.30,
@@ -112,11 +116,14 @@ export interface EvaluationContext {
   position?: string | null;
   seniority?: string | null;
   mustHaveSkills?: string[];
+  // P3-11: ngon ngu cua phien (setupData.language) -> AI chi viet nhan xet mot ngon ngu (giam token dau ra).
+  feedbackLanguage?: 'VI' | 'EN' | null;
 }
 const EVALUATION_PHASES = new Set(['OPENING', 'CV_DEEP_DIVE', 'JD_TECHNICAL', 'SCENARIO']);
 function sanitizeEvaluationContext(context: EvaluationContext | undefined) {
   if (!context) return undefined;
-  const out: { position?: string; seniority?: string; mustHaveSkills?: string[] } = {};
+  const out: { position?: string; seniority?: string; mustHaveSkills?: string[]; feedbackLanguage?: 'VI' | 'EN' } = {};
+  if (context.feedbackLanguage === 'VI' || context.feedbackLanguage === 'EN') out.feedbackLanguage = context.feedbackLanguage;
   if (typeof context.position === 'string' && context.position.trim()) out.position = textInput(context.position.slice(0, 200), 200);
   if (typeof context.seniority === 'string' && context.seniority.trim()) out.seniority = textInput(context.seniority.slice(0, 40), 40);
   if (Array.isArray(context.mustHaveSkills)) {
@@ -192,7 +199,8 @@ const evaluationSchema = z.object({
   overallScore: score,
   dimensions: z.array(z.object({ name: z.enum(DIMENSIONS), score, reasoning: safeText(2000) }).strict()).length(4)
     .refine(d => new Set(d.map(v => v.name)).size === 4),
-  learningPath: z.array(z.object({ topic: localized(200), priority: z.enum(['High', 'Medium', 'Low']), suggestion: localized(2000) }).strict()).max(10).optional().default([]),
+  // P5-3: lo trinh hoc khong con do AI sinh. Model van gui (thoi quen cu) thi bo qua, khong tu choi ca ket qua cham.
+  learningPath: z.unknown().optional().transform(() => undefined),
 }).strict();
 export function parseProviderJson(value: string): unknown {
   if (typeof value !== 'string' || value.length > INPUT_LIMITS.output) {
@@ -250,7 +258,7 @@ export function validateEvaluation(value: unknown, questions: EvaluationQuestion
     );
     throw outputError();
   }
-  const data = result.data;
+  const { learningPath: _ignoredLearningPath, ...data } = result.data;
   if (data.evaluations.length !== expected.size || new Set(data.evaluations.map(e => e.questionId)).size !== expected.size ||
       data.evaluations.some(e => !expected.has(e.questionId))) {
      logRejectedOutput('EVALUATION_ID_MISMATCH');

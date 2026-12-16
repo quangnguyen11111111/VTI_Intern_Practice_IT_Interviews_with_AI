@@ -32,6 +32,11 @@ const vi = {
   'result.radar.average': 'Điểm trung bình',
   'result.radar.candidate': 'Ứng viên',
   'result.feedback.empty': 'Không có câu hỏi nào.',
+  'result.feedback.scoreCheck.title': 'Điểm câu này nên xem lại',
+  'result.feedback.scoreCheck.AI_HIGH_NO_KEY_POINTS':
+    'AI chấm điểm cao nhưng bộ đối chiếu tự động không thấy ý chính nào trong câu trả lời. Có thể bạn diễn đạt theo cách khác, hoặc điểm này cao hơn thực tế.',
+  'result.feedback.scoreCheck.AI_LOW_ALL_KEY_POINTS':
+    'AI chấm điểm thấp dù câu trả lời có nhắc gần đủ ý chính. Có thể điểm này thấp hơn thực tế, bạn có thể nhờ người hướng dẫn xem lại.',
   'result.learning.title': 'Lộ trình học tập đề xuất',
   'result.learning.priority': 'Ưu tiên: {level}',
   'result.learning.priority.high': 'Cao',
@@ -99,6 +104,11 @@ const en = {
   'result.radar.average': 'Average score',
   'result.radar.candidate': 'Candidate',
   'result.feedback.empty': 'No questions.',
+  'result.feedback.scoreCheck.title': 'This score may need a second look',
+  'result.feedback.scoreCheck.AI_HIGH_NO_KEY_POINTS':
+    'The AI gave a high score, but automatic matching found none of the key points in your answer. You may have phrased them differently, or the score may be higher than deserved.',
+  'result.feedback.scoreCheck.AI_LOW_ALL_KEY_POINTS':
+    'The AI gave a low score even though your answer mentions almost all key points. The score may be lower than deserved; consider asking a mentor to review it.',
   'result.learning.title': 'Suggested learning path',
   'result.learning.priority': 'Priority: {level}',
   'result.learning.priority.high': 'High',

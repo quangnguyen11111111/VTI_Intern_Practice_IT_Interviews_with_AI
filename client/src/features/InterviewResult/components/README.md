@@ -11,7 +11,7 @@
 | [`EvaluationFailedView.tsx`](EvaluationFailedView.tsx) | Màn kết quả khi AI chấm điểm thất bại (C1): câu trả lời vẫn lưu, điểm sơ bộ từng câu, nút "Chấm lại bằng AI". |
 | [`EvaluationFailedView.test.tsx`](EvaluationFailedView.test.tsx) | Kiểm thử màn chấm lỗi: hiện điểm sơ bộ, bỏ câu kết, nút chấm lại, hiện lỗi. |
 | [`FeedbackList.tsx`](FeedbackList.tsx) | Danh sách nhận xét chi tiết cho từng câu trả lời, kèm ý chính đã nêu / còn thiếu (Phase 4) khi phiên đã chấm xong. |
-| [`FeedbackList.test.tsx`](FeedbackList.test.tsx) | Kiểm thử danh sách nhận xét (Phase 4): hiện ý chính đã nêu / còn thiếu khi server trả `keyPointReview`; không có thì không hiện. |
+| [`FeedbackList.test.tsx`](FeedbackList.test.tsx) | Kiểm thử danh sách nhận xét (Phase 4): hiện ý chính đã nêu / còn thiếu khi server trả `keyPointReview`; không có thì không hiện. SCORE-1: ghi chú "điểm nên xem lại" theo `scoreCheckFlag`. |
 | [`JdCoverageSummary.tsx`](JdCoverageSummary.tsx) | Khối "Theo yêu cầu JD": các yêu cầu của JD đã được thể hiện qua câu trả lời hay chưa. |
 | [`SkillEvidenceSummary.tsx`](SkillEvidenceSummary.tsx) | Khối "Đối chiếu với CV" trên trang kết quả (F-03): kỹ năng CV ghi nhưng buổi này chưa thể hiện được, và kỹ năng bạn thể hiện nhưng CV chưa ghi. Server tính 0 token; không có dữ liệu thì ẩn. |
 | [`SkillEvidenceSummary.test.tsx`](SkillEvidenceSummary.test.tsx) | Kiểm thử khối "Đối chiếu với CV" (F-03): hiện hai nhóm kỹ năng theo ngôn ngữ, có ghi chú "chỉ để gợi ý"; không có dữ liệu / cả hai nhóm rỗng thì ẩn. |

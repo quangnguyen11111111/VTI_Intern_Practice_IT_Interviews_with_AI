@@ -3,7 +3,8 @@
 //   Ghi trạng thái/câu trả lời/điểm nằm ở luồng Outbox (transaction trên model, M1 25/11/2026). Đăng ký cho 3 token: IInterviewRepository,
 //   IInterviewHistoryRepository, IInterviewAnalyticsRepository.
 import { keyPointReport } from '../services/conversation/AnswerAssessor';
-import { LocalizedContent } from '../domain/interview/types';
+import { crossCheckScore } from '../services/interview/score-cross-check';
+import { LocalizedContent, ScoreCheckFlag } from '../domain/interview/types';
 import {
   IInterviewHistoryRepository,
   InterviewHistoryQuery,
@@ -122,6 +123,8 @@ export class MongoInterviewRepository
     if (session.status === 'COMPLETED') {
       entity.questions.forEach((entityQuestion, index) => {
         entityQuestion.keyPointReview = buildKeyPointReview(questions[index]);
+        // SCORE-1 (ADR 006): kiem cheo diem AI voi do phu y chinh (0 token, chi gan co, khong doi diem).
+        entityQuestion.scoreCheckFlag = buildScoreCheckFlag(questions[index]);
       });
       entity.skillEvidence = await buildSkillEvidence(session.conversation);
     }
@@ -630,6 +633,24 @@ async function buildSkillEvidence(conversation: any): Promise<InterviewSkillEvid
   const toItems = (list: string[]) =>
     list.filter((id) => nameById.has(id)).map((id) => ({ skillId: id, name: nameById.get(id)! }));
   return { notShown: toItems(notShownIds), hidden: toItems(hiddenIds) };
+}
+
+// SCORE-1 (ADR 006): co lech giua diem AI va do phu y chinh cua mot cau; null = khong lech / khong kiem duoc.
+function buildScoreCheckFlag(doc: any): ScoreCheckFlag | null {
+  const check = crossCheckScore({
+    aiScore: doc.score,
+    answer: doc.candidateAnswer,
+    expectedKeyPoints: (doc.expectedKeyPoints ?? []).map((kp: any) => ({
+      label: { en: kp.label?.en ?? '', vi: kp.label?.vi ?? kp.label?.en ?? '' },
+      weight: typeof kp.weight === 'number' ? kp.weight : 1,
+      aliases: Array.isArray(kp.aliases) ? kp.aliases : [],
+      misconceptions: Array.isArray(kp.misconceptions) ? kp.misconceptions : [],
+    })),
+    questionText: [doc.content?.en, doc.content?.vi],
+    phase: doc.phase ?? null,
+    kind: doc.kind ?? null,
+  });
+  return check?.flag ?? null;
 }
 
 // Phase 4: y chinh da neu / con thieu cua mot cau (0 token). Dung cung quy tac so khop voi AnswerAssessor
