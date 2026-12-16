@@ -17,11 +17,13 @@
  *      tổng số năm tính từ mốc năm các mục kinh nghiệm (skill-usage.ts, 0 token), rồi mới tính strength.
  *   7. (H3) Nhánh AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (skill-text-verification.ts, 0 token);
  *      không thấy → textVerified false, hạ bằng chứng trước khi vào Fit.
+ *   (TOKEN-1) Mỗi lần bóc tách ghi log `intake.extracted`: loại (CV/JD), chế độ (AI / LEXICAL / CACHE), số token AI,
+ *      thời gian. Chỉ số đo, không có chữ CV/JD; dùng cho đo token và độ trễ (P6-14, P6-16).
  * → Đọc tiếp: services/ai/extraction-prompt.ts (prompt + schema zod), services/fit/FitAssessmentService.ts (bước sau).
  */
 import { injectable, inject } from 'tsyringe';
 import { createHash } from 'node:crypto';
-import { IAiProvider } from '../../domain/interview/types';
+import { AiUsageMetadata, IAiProvider } from '../../domain/interview/types';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
@@ -78,6 +80,20 @@ const SEGMENT_DELIMITERS = /[,;|•\/]|(?:\bva\b)|(?:\band\b)|[-–]\s|:/gi;
 // are re-extracted so users get the full interview briefing once the AI path works again.
 function isReusable(cached: { extractionMode: string; extractorVersion: string }): boolean {
   return cached.extractionMode === 'AI' && cached.extractorVersion === EXTRACTOR_VERSION;
+}
+
+// TOKEN-1: token bóc tách trước đây bị bỏ (audit không ai đọc) nên báo cáo token không tính được bước này.
+// CACHE / LEXICAL ghi 0 token; lần AI lỗi rồi rơi về LEXICAL thì token của lần lỗi không biết được (provider không trả).
+function logExtraction(kind: 'CV' | 'JD', mode: 'AI' | 'LEXICAL' | 'CACHE', startedAt: number, usage?: AiUsageMetadata): void {
+  logger.info('intake.extracted', {
+    extractionKind: kind,
+    extractionMode: mode,
+    promptVersion: EXTRACTION_PROMPT_VERSION,
+    promptTokens: usage?.promptTokenCount ?? 0,
+    candidatesTokens: usage?.candidatesTokenCount ?? 0,
+    totalTokens: usage?.totalTokenCount ?? 0,
+    durationMs: Date.now() - startedAt,
+  });
 }
 
 function logFallback(kind: 'CV' | 'JD', error: unknown): void {
@@ -163,6 +179,7 @@ export class DocumentExtractionService {
   ) {}
 
   async extractCandidateProfile(params: ExtractCandidateProfileParams): Promise<ICandidateProfile> {
+    const startedAt = Date.now();
     const guard = this.parseQualityGuard.evaluate(params.rawText, 'CV', { pasted: params.sourceFormat === 'PASTED' });
     if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
@@ -171,7 +188,10 @@ export class DocumentExtractionService {
     const hasPortfolioLink = /\[GITHUB_(REPO|PROFILE)\]|\[LINKEDIN\]/.test(text);
 
     const cached = await this.candidateProfileRepository.findByUserAndHash(params.userId, sourceHash);
-    if (cached && isReusable(cached)) return cached;
+    if (cached && isReusable(cached)) {
+      logExtraction('CV', 'CACHE', startedAt);
+      return cached;
+    }
 
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const codeToId = new Map(skillNodes.map((n) => [n.code, (n._id as any).toString()]));
@@ -184,12 +204,17 @@ export class DocumentExtractionService {
       const result = await extractCvSafely(this.aiProvider, text, allowedCodes);
       extraction = result.data;
       extractionMode = 'AI';
+      logExtraction('CV', 'AI', startedAt, result.audit);
     } catch (error) {
       logFallback('CV', error);
       // Keep the existing (possibly user-reviewed) profile rather than replacing it with another lexical pass.
-      if (cached) return cached;
+      if (cached) {
+        logExtraction('CV', 'CACHE', startedAt);
+        return cached;
+      }
       extraction = await this.lexicalExtractCv(text, idToCode);
       extractionMode = 'LEXICAL';
+      logExtraction('CV', 'LEXICAL', startedAt);
     }
     // Kiểm tra nằm NGOÀI try/catch ở trên: lỗi "sai loại tài liệu" không được rơi xuống LEXICAL fallback.
     assertExpectedDocumentType('CV', extraction);
@@ -326,6 +351,7 @@ export class DocumentExtractionService {
   }
 
   async extractJobRequirementProfile(params: ExtractJobRequirementProfileParams): Promise<IJobRequirementProfile> {
+    const startedAt = Date.now();
     const guard = this.parseQualityGuard.evaluate(params.rawText, 'JD', { pasted: params.sourceFormat === 'PASTED' });
     if (!guard.accepted) throw rejectionError(guard.rejectReason!);
 
@@ -333,7 +359,10 @@ export class DocumentExtractionService {
     const sourceHash = sha256(text);
 
     const cached = await this.jobRequirementProfileRepository.findByUserAndHash(params.userId, sourceHash);
-    if (cached && isReusable(cached)) return cached;
+    if (cached && isReusable(cached)) {
+      logExtraction('JD', 'CACHE', startedAt);
+      return cached;
+    }
 
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const codeToId = new Map(skillNodes.map((n) => [n.code, (n._id as any).toString()]));
@@ -346,11 +375,16 @@ export class DocumentExtractionService {
       const result = await extractJdSafely(this.aiProvider, text, allowedCodes);
       extraction = result.data;
       extractionMode = 'AI';
+      logExtraction('JD', 'AI', startedAt, result.audit);
     } catch (error) {
       logFallback('JD', error);
-      if (cached) return cached;
+      if (cached) {
+        logExtraction('JD', 'CACHE', startedAt);
+        return cached;
+      }
       extraction = await this.lexicalExtractJd(text, idToCode);
       extractionMode = 'LEXICAL';
+      logExtraction('JD', 'LEXICAL', startedAt);
     }
     assertExpectedDocumentType('JD', extraction);
     if (extraction.requirements.length === 0) throw rejectionError('JD_NO_REQUIREMENTS');

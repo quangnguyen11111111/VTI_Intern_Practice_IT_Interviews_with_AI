@@ -3700,3 +3700,22 @@ Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (ch�
 - *CV có bị gửi ra nước ngoài không, người dùng có biết không?* Có: phần chữ CV (đã che email/SĐT) gửi tới Google Gemini để bóc tách. Lời đồng ý ở bước tải CV nói rõ điều đó và dẫn tới trang chính sách; chưa đồng ý thì backend chặn 403, không chỉ chặn ở giao diện.
 - *Bằng chứng người dùng đã đồng ý?* `users.cvConsentAt` (thời điểm). Chưa lưu phiên bản chính sách; nếu cần chặt hơn thì thêm `cvConsentPolicyVersion` và bắt đồng ý lại khi phiên bản tăng.
 - *Sao không hứa tự xoá sau 30 / 365 ngày như thiết kế?* Job xoá theo thời hạn mới chạy chế độ thử (chỉ đếm), bật thật cần quyết định về chính sách; trang chính sách chỉ ghi điều hệ thống đang làm.
+
+## Ghi số token bóc tách JD/CV vào log (TOKEN-1, 16/12/2026, chờ duyệt)
+
+**Vì sao:** chuẩn bị đo token 10 phiên thật (P6-14). Bảng ngày 03/12 ghi "chưa có token bóc tách JD/CV" vì số đó **không được ghi ở đâu cả**: `extractCvSafely` / `extractJdSafely` trả `audit` (token Gemini) nhưng `DocumentExtractionService` bỏ đi. Các loại lời gọi khác đã có chỗ ghi: sinh câu và chấm điểm ở `ProviderUsageAttempt`; hỏi nối tiếp / hỏi lại / lạc đề / câu kết cộng vào `session.metadata.totalTokens`; STT ở log `stt.transcribed`.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`src/services/intake/DocumentExtractionService.ts`](../src/services/intake/DocumentExtractionService.ts) | Hàm `logExtraction` ghi log `intake.extracted` ở mọi nhánh của `extractCandidateProfile` / `extractJobRequirementProfile`: **AI** (token lấy từ `audit`, ghi ngay khi AI trả về nên token đã tiêu vẫn được đếm kể cả khi bước kiểm tra sau đó từ chối tài liệu), **CACHE** (trúng bộ đệm `sourceHash`, hoặc AI lỗi mà còn bản cũ) và **LEXICAL** (AI lỗi, dò từ khoá); hai nhánh sau ghi 0 token. Kèm `durationMs` tính từ lúc nhận chữ, dùng được cho đo độ trễ (P6-16). Không đổi logic bóc tách. |
+| [`src/infrastructure/logging/logger.ts`](../src/infrastructure/logging/logger.ts) | Thêm sự kiện `intake.extracted` vào danh sách được phép; trường số `promptTokens`, `candidatesTokens`; trường chữ có mẫu cố định `extractionKind` (`CV`/`JD`), `extractionMode` (`AI`/`LEXICAL`/`CACHE`). Trường lạ hoặc sai mẫu vẫn bị bỏ như mọi sự kiện khác. |
+| [`tests/intake/extraction-token-log.unit.test.ts`](../tests/intake/extraction-token-log.unit.test.ts) (mới) | 4 test: nhánh AI ghi đúng token; trúng bộ đệm ghi CACHE, 0 token, không gọi AI; AI lỗi ghi LEXICAL; dòng log thật không chứa chữ tài liệu (chuỗi canh gác) và bỏ giá trị sai mẫu. |
+
+**Giới hạn:** lần AI lỗi (quá giờ, sai khuôn) rồi rơi về LEXICAL vẫn có thể đã tốn token nhưng không biết được số (provider không trả `usage` khi lỗi). Sơ đồ luồng không đổi: thêm log, không đổi bước nào đã mô tả.
+
+**Kiểm chứng:** `tsc --noEmit` sạch; `tests/intake`, `tests/security`, `tests/fit`, `tests/infrastructure`, `tests/project-map` 45 file / 377 test pass.
+
+**Hội đồng có thể hỏi:**
+- *Ghi log token có làm lộ CV không?* Không. Logger chỉ cho qua tên sự kiện cố định và trường đã khai báo kiểu / mẫu; test dùng chuỗi canh gác để chứng minh chữ tài liệu không vào log.
+- *Sao không lưu token bóc tách vào DB như sinh câu / chấm điểm?* Bóc tách không đi qua luồng Outbox (`ProviderUsageAttempt` gắn với thao tác của phiên phỏng vấn). Log đủ cho đo đạc; muốn có bảng chi phí cho admin (P5-17) thì sau này mới cần lưu bền.

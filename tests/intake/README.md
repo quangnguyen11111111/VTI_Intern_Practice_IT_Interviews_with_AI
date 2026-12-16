@@ -12,6 +12,7 @@
 | [`skill-text-verification.unit.test.ts`](skill-text-verification.unit.test.ts) | Kiểm thử H3: kỹ năng AI trích từ CV mà tên/alias (hoặc kỹ năng con) không có trong chữ CV bị đánh dấu textVerified false, hạ về INFERRED, bỏ số năm, giảm độ mạnh; kỹ năng có thật giữ nguyên; nhánh LEXICAL luôn true. |
 | [`skill-usage.unit.test.ts`](skill-usage.unit.test.ts) | Kiểm thử FITYEARS-1: số năm dùng / năm dùng gần nhất / tổng số năm tính từ mốc năm kinh nghiệm ("nay" = năm hiện tại, việc chồng thời gian không cộng đôi), nhận ra kỹ năng được dùng trong công việc. |
 | [`document-kind-guard.unit.test.ts`](document-kind-guard.unit.test.ts) | Kiểm thử bộ chấm "giống CV / giống JD" (DocumentKindClassifier) và ParseQualityGuard theo loại tài liệu: chặn file không phải CV/JD và tải nhầm ô (JD vào ô CV, CV vào ô JD). |
+| [`extraction-token-log.unit.test.ts`](extraction-token-log.unit.test.ts) | Kiểm thử TOKEN-1: bóc tách JD/CV ghi log `intake.extracted` với loại, chế độ (AI / LEXICAL / CACHE), số token, thời gian; dòng log không chứa chữ tài liệu. |
 | [`cv-sections.unit.test.ts`](cv-sections.unit.test.ts) | Kiểm thử F-05: chia CV theo mục (tiêu đề viết hoa / có dấu, "Kỹ năng sử dụng:" trong dự án vẫn thuộc dự án, "Kỹ năng:" trơn vẫn mở mục Kỹ năng, Mục tiêu là OTHER, CV không có tiêu đề) và thứ tự chọn nguồn kỹ năng của bản LEXICAL. |
 | [`cv-sanitizer.unit.test.ts`](cv-sanitizer.unit.test.ts) | Kiểm thử làm sạch / che thông tin cá nhân trong CV. |
 | [`file-parsers.unit.test.ts`](file-parsers.unit.test.ts) | Kiểm thử đọc file PDF / DOCX. |

@@ -19,6 +19,8 @@ export const events = [
   'interview.retry_generation', 'interview.retry_submission', 'audit.unavailable',
   'taxonomy.proposal.scan.empty', 'taxonomy.proposal.scan.completed',
   'intake.extraction_fallback',
+  // TOKEN-1: moi lan boc tach JD/CV — loai, che do (AI/LEXICAL/CACHE), so token, thoi gian. Khong co chu CV/JD.
+  'intake.extracted',
   // M3: xoa tai khoan / job retention — chi so dem, actorIdHash.
   'account.deleted', 'retention.dry_run', 'retention.failed',
   // M2: bo phien / job dong phien khong hoat dong — chi so dem.
@@ -75,6 +77,11 @@ export interface LogFields {
   textLength?: number;
   textHash?: string;
   totalTokens?: number;
+  // TOKEN-1 (boc tach JD/CV)
+  promptTokens?: number;
+  candidatesTokens?: number;
+  extractionKind?: 'CV' | 'JD';
+  extractionMode?: 'AI' | 'LEXICAL' | 'CACHE';
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const hashActorId = (id: string): string | undefined =>
@@ -89,7 +96,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens', 'deleted', 'contentEligible', 'recordEligible', 'expired']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens', 'promptTokens', 'candidatesTokens', 'deleted', 'contentEligible', 'recordEligible', 'expired']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }
@@ -107,6 +114,8 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       provider: /^(gemini|whisper|mock|disabled|livetalking|google-cloud-tts)$/,
       promptVersion: /^[A-Z0-9]{1,12}-v[0-9]{1,4}$/,
       textHash: /^[a-f0-9]{16,64}$/,
+      extractionKind: /^(CV|JD)$/,
+      extractionMode: /^(AI|LEXICAL|CACHE)$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {
       const value = scalar(key);
