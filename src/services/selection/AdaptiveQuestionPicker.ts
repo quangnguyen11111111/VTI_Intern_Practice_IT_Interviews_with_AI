@@ -35,7 +35,8 @@ export interface AdaptivePickInput {
 
 // Chon 1 cau cho 1 o, noi long dan: dung nguon+loai uu tien -> cung nguon -> lien quan JD/CV -> tat ca;
 // moi tang thu bien do kho +-1 roi +-2. Dung tin hieu ky nang (CONFIRMED/INFLATED) khi cham diem ung vien.
-function fillOneSlot(
+// Export cho thuc nghiem P6-B (scripts/selection-experiment/): chien luoc ADAPTIVE dung dung ham nay.
+export function fillOneSlot(
   scored: ScoredCandidate[],
   slot: AdaptivePickSlot,
   skillCounts: Map<string, number>,

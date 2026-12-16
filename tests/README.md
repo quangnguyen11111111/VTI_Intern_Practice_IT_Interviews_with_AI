@@ -15,6 +15,7 @@
 | [`admin/`](admin/README.md) | Test chức năng quản trị. |
 | [`ai/`](ai/README.md) | Test phần gọi AI, bảo vệ dữ liệu gửi AI, system prompt, báo cáo token. |
 | [`auth/`](auth/README.md) | Test đăng nhập, phân quyền, Google, quên mật khẩu, hồ sơ. |
+| [`experiments/`](experiments/README.md) | Test các thực nghiệm chạy tay (P6-B so sánh chiến lược chọn câu hỏi). |
 | [`fit/`](fit/README.md) | Test đánh giá độ phù hợp CV ↔ JD và CV theo JD. |
 | [`fixtures/`](fixtures/README.md) | Dữ liệu mẫu dạng file (không phải code). |
 | [`helpers/`](helpers/README.md) | Code hỗ trợ viết test: dữ liệu mẫu, hàm tạo dữ liệu nhanh, AI giả. |
