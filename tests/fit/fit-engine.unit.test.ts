@@ -412,6 +412,22 @@ describe('FitEngine.compute — JD khong co MUST (F-17.1)', () => {
     expect(result.score).toBeGreaterThanOrEqual(75);
   });
 
+  it('FITNICE-1: JD chi co MUST (+ PLUS), khong NICE: NICE lay theo do phu MUST, khong con 20 diem cho khong', () => {
+    const mustOnly = [
+      { id: 'REQ-01', skillIds: ['react'], necessity: 'MUST' as const, minYears: null, weight: 1 },
+      { id: 'REQ-02', skillIds: ['aws'], necessity: 'PLUS' as const, minYears: null, weight: 0.25 },
+    ];
+    const none = compute(baseInput({ cvSkills: [java], requirements: mustOnly }));
+    expect(none.mustCoverage).toBe(0);
+    expect(none.niceCoverage).toBe(0);
+    expect(none.score).toBe(10); // chi con 10 diem domain (domainMatch null = 1)
+
+    const react = { ...java, skillId: 'react' };
+    const full = compute(baseInput({ cvSkills: [react], requirements: mustOnly }));
+    expect(full.niceCoverage).toBe(full.mustCoverage);
+    expect(full.score).toBe(100);
+  });
+
   it('JD chi co PLUS (khong MUST, khong NICE) giu hanh vi cu: nhom rong tinh la phu du', () => {
     const result = compute(
       baseInput({ requirements: [{ id: 'REQ-01', skillIds: ['aws'], necessity: 'PLUS', minYears: null, weight: 0.25 }] })

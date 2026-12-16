@@ -1,17 +1,17 @@
 {
   "mode": "LEXICAL",
   "model": null,
-  "engineVersion": "FIT-v2.4",
+  "engineVersion": "FIT-v2.7",
   "policyVersion": 1,
   "pairs": {
     "FC01": {
-      "score": 64,
+      "score": 68,
       "band": "MODERATE",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.6275833333333333,
-      "at": "2026-12-03T07:59:48.858Z"
+      "mustCoverage": 0.68,
+      "at": "2026-12-15T09:14:38.181Z"
     },
     "FC02": {
       "score": 59,
@@ -19,8 +19,8 @@
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.6134166666666666,
-      "at": "2026-12-03T07:59:48.937Z"
+      "mustCoverage": 0.61253125,
+      "at": "2026-12-15T09:14:38.305Z"
     },
     "FC03": {
       "score": 32,
@@ -29,79 +29,79 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.2854583333333333,
-      "at": "2026-12-03T07:59:49.007Z"
+      "at": "2026-12-15T09:14:38.450Z"
     },
     "FC04": {
-      "score": 62,
+      "score": 61,
       "band": "MODERATE",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.61625,
-      "at": "2026-12-03T07:59:49.126Z"
+      "mustCoverage": 0.6084583333333333,
+      "at": "2026-12-15T09:14:38.630Z"
     },
     "FC05": {
-      "score": 49,
+      "score": 50,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.49639999999999995,
-      "at": "2026-12-03T07:59:49.184Z"
+      "mustCoverage": 0.5355,
+      "at": "2026-12-15T09:14:38.719Z"
     },
     "FC06": {
-      "score": 11,
+      "score": 10,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0,
-      "at": "2026-12-03T07:59:49.252Z"
+      "at": "2026-12-15T09:14:38.810Z"
     },
     "FC07": {
-      "score": 64,
+      "score": 67,
       "band": "MODERATE",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.59925,
-      "at": "2026-12-03T07:59:49.343Z"
+      "mustCoverage": 0.6340468749999999,
+      "at": "2026-12-15T09:14:38.975Z"
     },
     "FC08": {
-      "score": 47,
+      "score": 48,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.44943749999999993,
-      "at": "2026-12-03T07:59:49.398Z"
+      "mustCoverage": 0.49406249999999996,
+      "at": "2026-12-15T09:14:39.082Z"
     },
     "FC09": {
-      "score": 43,
-      "band": "MISMATCH",
-      "cvMode": "LEXICAL",
-      "jdMode": "LEXICAL",
-      "hasBlocker": true,
-      "mustCoverage": 0.43881249999999994,
-      "at": "2026-12-03T07:59:49.468Z"
-    },
-    "FC10": {
-      "score": 62,
-      "band": "MODERATE",
-      "cvMode": "LEXICAL",
-      "jdMode": "LEXICAL",
-      "hasBlocker": false,
-      "mustCoverage": 0.61625,
-      "at": "2026-12-03T07:59:49.600Z"
-    },
-    "FC11": {
       "score": 46,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.41522499999999996,
-      "at": "2026-12-03T07:59:49.672Z"
+      "mustCoverage": 0.47812499999999997,
+      "at": "2026-12-15T09:14:39.189Z"
+    },
+    "FC10": {
+      "score": 67,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": false,
+      "mustCoverage": 0.67575,
+      "at": "2026-12-15T09:14:39.360Z"
+    },
+    "FC11": {
+      "score": 48,
+      "band": "MISMATCH",
+      "cvMode": "LEXICAL",
+      "jdMode": "LEXICAL",
+      "hasBlocker": true,
+      "mustCoverage": 0.45092499999999996,
+      "at": "2026-12-15T09:14:39.502Z"
     },
     "FC12": {
       "score": 17,
@@ -109,17 +109,17 @@
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.08497874999999999,
-      "at": "2026-12-03T07:59:49.733Z"
+      "mustCoverage": 0.08285374999999999,
+      "at": "2026-12-15T09:14:39.680Z"
     },
     "FC13": {
-      "score": 60,
+      "score": 65,
       "band": "MODERATE",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.59925,
-      "at": "2026-12-03T07:59:49.819Z"
+      "mustCoverage": 0.6544999999999999,
+      "at": "2026-12-15T09:14:39.841Z"
     },
     "FC14": {
       "score": 15,
@@ -128,43 +128,43 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.055674999999999995,
-      "at": "2026-12-03T07:59:49.870Z"
+      "at": "2026-12-15T09:14:39.951Z"
     },
     "FC15": {
-      "score": 22,
+      "score": 17,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.11984999999999998,
-      "at": "2026-12-03T07:59:49.923Z"
+      "mustCoverage": 0.06587499999999999,
+      "at": "2026-12-15T09:14:40.054Z"
     },
     "FC16": {
-      "score": 54,
-      "band": "STRETCH",
+      "score": 58,
+      "band": "MODERATE",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": false,
-      "mustCoverage": 0.60775,
-      "at": "2026-12-03T07:59:50.008Z"
+      "mustCoverage": 0.6672499999999999,
+      "at": "2026-12-15T09:14:40.280Z"
     },
     "FC17": {
-      "score": 26,
+      "score": 28,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.2312,
-      "at": "2026-12-03T07:59:50.065Z"
+      "mustCoverage": 0.255,
+      "at": "2026-12-15T09:14:40.341Z"
     },
     "FC18": {
-      "score": 44,
+      "score": 47,
       "band": "MISMATCH",
       "cvMode": "LEXICAL",
       "jdMode": "LEXICAL",
       "hasBlocker": true,
-      "mustCoverage": 0.48789999999999994,
-      "at": "2026-12-03T07:59:50.116Z"
+      "mustCoverage": 0.5355,
+      "at": "2026-12-15T09:14:40.416Z"
     }
   }
 }

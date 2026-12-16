@@ -11,9 +11,10 @@
  *      (Bản cũ do LEXICAL tạo thì thử AI lại; AI vẫn lỗi thì giữ bản cũ đó vì có thể người dùng đã sửa tay.)
  *   4. extractCvSafely (AI). AI lỗi → lexicalExtractCv (dò tên kỹ năng bằng SkillNormalizer, 0 token).
  *   5. Kiểm tra sau trích xuất: AI khai sai documentType → 422; không có nội dung → CV_NO_CONTENT.
- *   6. Đổi mã kỹ năng → skillId, tính strength. (F-17.2) Mã lạ và tên AI để ở unmappedTerms được thử khớp đúng alias
+ *   6. Đổi mã kỹ năng → skillId. (F-17.2) Mã lạ và tên AI để ở unmappedTerms được thử khớp đúng alias
  *      trước (resolveSkillTerms; "Kafka" → MESSAGE_QUEUE), CV thêm kỹ năng đó theo mục chứa nó (skillsFromUnmappedTerms);
- *      còn lại mới gom vào unmappedTerms (job 24h đề xuất kỹ năng mới).
+ *      còn lại mới gom vào unmappedTerms (job 24h đề xuất kỹ năng mới). (FITYEARS-1) Số năm dùng / năm dùng gần nhất /
+ *      tổng số năm tính từ mốc năm các mục kinh nghiệm (skill-usage.ts, 0 token), rồi mới tính strength.
  *   7. (H3) Nhánh AI: hậu kiểm từng kỹ năng có thật trong chữ CV không (skill-text-verification.ts, 0 token);
  *      không thấy → textVerified false, hạ bằng chứng trước khi vào Fit.
  * → Đọc tiếp: services/ai/extraction-prompt.ts (prompt + schema zod), services/fit/FitAssessmentService.ts (bước sau).
@@ -35,13 +36,16 @@ import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { supportedSkillIds, verifySkillsAgainstText } from './skill-text-verification';
 import { CvSectionKind, EVIDENCE_SECTIONS, lexicalSkillSource, splitCvBySection } from './cv-sections';
+import { deriveSkillYears, deriveTotalYears, isUsedInWork } from './skill-usage';
 
 // Phien ban bo boc tach = phien ban prompt + phien ban hau kiem (H3). Doi mot trong hai thi cache CV cu (AI) duoc
 // boc tach lai lan tai sau, de ho so cu cung duoc hau kiem.
 export const SKILL_VERIFICATION_VERSION = 'SV1';
 // F-17.2: phien ban buoc doi ten / ma AI tra ve sang skillId (khop alias cho ma la va unmappedTerms). Tang khi doi luat.
 export const SKILL_MAPPING_VERSION = 'SM2';
-export const EXTRACTOR_VERSION = `${EXTRACTION_PROMPT_VERSION}+${SKILL_VERIFICATION_VERSION}+${SKILL_MAPPING_VERSION}`;
+// FITYEARS-1: phien ban buoc tinh so nam / nam dung gan nhat / strength tu cac muc kinh nghiem (skill-usage.ts).
+export const SKILL_USAGE_VERSION = 'SU1';
+export const EXTRACTOR_VERSION = `${EXTRACTION_PROMPT_VERSION}+${SKILL_VERIFICATION_VERSION}+${SKILL_MAPPING_VERSION}+${SKILL_USAGE_VERSION}`;
 
 export type SourceFormat = 'PDF' | 'DOCX' | 'PASTED';
 
@@ -203,8 +207,27 @@ export class DocumentExtractionService {
       codeToId
     );
     const idFor = (code: string): string | undefined => codeToId.get(code) ?? resolved.get(code);
+    const mapSkillCodes = (codes: string[]): string[] =>
+      Array.from(new Set(codes.map(idFor).filter((id): id is string => Boolean(id))));
+
+    // FITYEARS-1: map kinh nghiệm / dự án TRƯỚC kỹ năng, vì số năm và strength của kỹ năng tính từ chúng.
+    const experiences = extraction.experiences.map((e) => ({
+      title: e.title,
+      company: '[REDACTED]',
+      fromYear: e.fromYear,
+      toYear: e.toYear,
+      skillIds: mapSkillCodes(e.skillCodes),
+      hasQuantifiedImpact: e.hasQuantifiedImpact,
+    }));
+    const projects = extraction.projects.map((p) => ({
+      title: p.title,
+      summary: p.summary,
+      skillIds: mapSkillCodes(p.skillCodes),
+      role: p.role,
+    }));
+
     const seenSkillIds = new Set<string>();
-    const skills = extraction.skills
+    const mappedSkills = extraction.skills
       .map((skill) => {
         const skillId = idFor(skill.skillCode);
         if (!skillId) {
@@ -214,18 +237,12 @@ export class DocumentExtractionService {
         // Hai mục AI trả về cùng trỏ một kỹ năng (vd "KAFKA" và "MESSAGE_QUEUE"): giữ mục đầu.
         if (seenSkillIds.has(skillId)) return null;
         seenSkillIds.add(skillId);
-        const strength = this.skillNormalizer.computeStrength({
-          evidence: skill.evidence,
-          mentions: skill.mentions,
-          yearsUsed: skill.yearsUsed,
-        });
         return {
           skillId,
           evidence: skill.evidence,
           source: skill.source,
           yearsUsed: skill.yearsUsed,
           lastUsedYear: skill.lastUsedYear,
-          strength,
           mentions: skill.mentions,
           // F-05: chỉ bản LEXICAL điền (AI không trả trường này → null, Fit dựa vào source + experiences/projects).
           listedInSkillsSection: (skill as { listedInSkillsSection?: boolean }).listedInSkillsSection ?? null,
@@ -234,8 +251,27 @@ export class DocumentExtractionService {
       .filter((s): s is NonNullable<typeof s> => s !== null);
 
     if (extractionMode === 'AI') {
-      skills.push(...(await this.skillsFromUnmappedTerms(text, extraction.unmappedTerms, resolved, seenSkillIds, unmappedTerms)));
+      mappedSkills.push(
+        ...(await this.skillsFromUnmappedTerms(text, extraction.unmappedTerms, resolved, seenSkillIds, unmappedTerms))
+      );
     }
+
+    // FITYEARS-1: số năm dùng / năm dùng gần nhất lấy từ mốc năm các mục kinh nghiệm (toYear null = năm nay), số AI
+    // tự đoán chỉ dùng khi kỹ năng không nằm trong mục kinh nghiệm nào có năm. strength tính sau cùng, theo §8.2.
+    const currentYear = new Date().getFullYear();
+    const derivedYears = deriveSkillYears(experiences, currentYear);
+    const workSkillIds = new Set([...experiences, ...projects].flatMap((x) => x.skillIds));
+    const skills = mappedSkills.map((skill) => {
+      const derived = derivedYears.get(skill.skillId);
+      const yearsUsed = derived?.yearsUsed ?? skill.yearsUsed;
+      const lastUsedYear = derived?.lastUsedYear ?? skill.lastUsedYear;
+      const strength = this.skillNormalizer.computeStrength({
+        usedInWork: isUsedInWork(skill, workSkillIds),
+        mentions: skill.mentions,
+        yearsUsed,
+      });
+      return { ...skill, yearsUsed, lastUsedYear, strength };
+    });
 
     // H3: AI co the gan ky nang khong co trong CV. Nhanh LEXICAL do thang tu chu CV nen luon co that.
     const checkedSkills =
@@ -249,20 +285,9 @@ export class DocumentExtractionService {
           )
         : skills.map((skill) => ({ ...skill, textVerified: true }));
 
-    const mapSkillCodes = (codes: string[]): string[] =>
-      Array.from(new Set(codes.map(idFor).filter((id): id is string => Boolean(id))));
-
-    const experiences = extraction.experiences.map((e) => ({
-      title: e.title,
-      company: '[REDACTED]',
-      fromYear: e.fromYear,
-      toYear: e.toYear,
-      skillIds: mapSkillCodes(e.skillCodes),
-      hasQuantifiedImpact: e.hasQuantifiedImpact,
-    }));
-
-    const years = experiences.flatMap((e) => [e.fromYear, e.toYear]).filter((y): y is number => y !== null);
-    const totalYears = extraction.totalYears ?? (years.length > 0 ? Math.max(...years) - Math.min(...years) : null);
+    // FITYEARS-1: tổng số năm tính từ mốc năm kinh nghiệm (hợp các khoảng, toYear null = năm nay); không có mốc
+    // năm nào thì mới dùng số AI. Trước đây AI đoán trước, và vì không biết năm nay nên "06/2023 - nay" thành 1 năm.
+    const totalYears = deriveTotalYears(experiences, currentYear) ?? extraction.totalYears;
 
     const insights = extraction.interviewInsights;
     const profileData = {
@@ -277,12 +302,7 @@ export class DocumentExtractionService {
       targetRoleIds: [],
       skills: checkedSkills as any,
       experiences: experiences as any,
-      projects: extraction.projects.map((p) => ({
-        title: p.title,
-        summary: p.summary,
-        skillIds: mapSkillCodes(p.skillCodes),
-        role: p.role,
-      })) as any,
+      projects: projects as any,
       educations: extraction.educations as any,
       certifications: extraction.certifications.map((c) => ({
         name: c.name,
@@ -442,7 +462,6 @@ export class DocumentExtractionService {
       source: ReturnType<typeof lexicalSkillSource>;
       yearsUsed: number | null;
       lastUsedYear: number | null;
-      strength: number;
       mentions: number;
       listedInSkillsSection: boolean;
     }> = [];
@@ -474,7 +493,6 @@ export class DocumentExtractionService {
         source: lexicalSkillSource(sections, hasHeadings),
         yearsUsed: null,
         lastUsedYear: null,
-        strength: this.skillNormalizer.computeStrength({ evidence: 'EXPLICIT', mentions: found.length, yearsUsed: null }),
         mentions: found.length,
         listedInSkillsSection: sections.has('SKILLS'),
       });

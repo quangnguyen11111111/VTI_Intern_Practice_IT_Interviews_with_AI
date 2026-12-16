@@ -44,6 +44,7 @@ import { IFitPolicy } from '../../models/fit-policy.model';
 import { ISkillNode } from '../../models/skill-node.model';
 import Level from '../../models/level.model';
 import Role from '../../models/role.model';
+import { requirementSkillMatch } from './requirement-skill-match';
 
 // v2: non-skill requirements (language/education/experience/unmapped tech) are matched or marked
 // UNVERIFIABLE instead of scored 0, domain is computed from extracted insights, PLUS is a bonus.
@@ -54,7 +55,13 @@ import Role from '../../models/role.model';
 // education or certificate, scores m × 0.5 capped below PARTIAL (reason LISTED_ONLY) and does not clear a MUST blocker.
 // v2.4 (F-17.1): a JD with no scorable MUST requirement takes the MUST group's coverage from the NICE group instead
 // of counting it as fully met (which gave every CV 70 free points).
-export const ENGINE_VERSION = 'FIT-v2.4';
+// v2.5 (FITYEARS-1): no formula change here; CV inputs changed (years from experience dates, strength by usage),
+// so assessments cached under v2.4 must be recomputed.
+// v2.6 (FITAND-1): a requirement with several skills is ALL (mean of each skill, report points at the weakest)
+// unless its wording offers a choice ("hoặc", "or", "/"); soft skills inside a technical requirement are dropped.
+// v2.7 (FITNICE-1): an empty NICE group takes the MUST group's coverage instead of counting as fully met (20 free
+// points for every CV when the JD has only MUST + PLUS), mirroring v2.4 for an empty MUST group.
+export const ENGINE_VERSION = 'FIT-v2.7';
 
 type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
 
@@ -192,13 +199,23 @@ export class FitAssessmentService {
     const requirements: FitEngineRequirement[] = jd.requirements.map((r) => {
       // Soft skills can be mapped to taxonomy nodes ("Giải quyết vấn đề"), but a CV cannot prove
       // them: scoring them as MISSING would make "teamwork" a MUST blocker. Always UNVERIFIABLE.
-      const skillIds = r.category === 'SOFT' ? [] : r.skillIds.map((id) => id.toString());
+      const allIds = r.category === 'SOFT' ? [] : r.skillIds.map((id) => id.toString());
+      // FITAND-1: "JavaScript và ReactJS" = cần cả hai (ALL); "Redux hoặc Zustand" = một trong hai (ANY).
+      const skillMatch = requirementSkillMatch(r.rawLabel);
+      // Cùng lý do với SOFT ở trên: kỹ năng mềm nằm lẫn trong yêu cầu "và" có kỹ năng kỹ thuật ("Git trong làm việc
+      // nhóm", "mentoring, code review") thành tuỳ chọn: CV có thì được tính, thiếu thì không bị trừ.
+      // Yêu cầu "hoặc" và yêu cầu chỉ có kỹ năng mềm giữ như cũ.
+      const softIds = allIds.filter((id) => idToNode.get(id)?.kind === 'SOFT_SKILL');
+      const splitSoft = skillMatch === 'ALL' && softIds.length > 0 && softIds.length < allIds.length;
+      const skillIds = splitSoft ? allIds.filter((id) => !softIds.includes(id)) : allIds;
       const base: FitEngineRequirement = {
         id: r.id,
         skillIds,
         necessity: r.necessity,
         minYears: r.minYears,
         weight: r.weight,
+        skillMatch,
+        ...(splitSoft ? { optionalSkillIds: softIds } : {}),
       };
       if (skillIds.length > 0) return base;
       return {
@@ -351,7 +368,8 @@ export class FitAssessmentService {
       const requirement = engineInput.requirements.find((r) => r.id === b.requirementId);
       if (!requirement || requirement.skillIds.length === 0) continue;
       const skillId =
-        b.matchedSkillId && requirement.skillIds.includes(b.matchedSkillId) ? b.matchedSkillId : requirement.skillIds[0];
+        b.targetSkillId ??
+        (b.matchedSkillId && requirement.skillIds.includes(b.matchedSkillId) ? b.matchedSkillId : requirement.skillIds[0]);
       const item = {
         skillId,
         priority: (requirement.necessity === 'MUST' ? 'High' : requirement.necessity === 'NICE' ? 'Medium' : 'Low') as

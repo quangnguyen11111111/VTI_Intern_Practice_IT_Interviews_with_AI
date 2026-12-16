@@ -21,7 +21,8 @@
 | [`FitAssessmentService.ts`](FitAssessmentService.ts) | Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge. |
 | [`FitCalibration.ts`](FitCalibration.ts) | Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration). |
 | [`FitComparison.ts`](FitComparison.ts) | So sánh 2 FitAssessment (trước/sau). |
-| [`FitEngine.ts`](FitEngine.ts) | Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED. F-05: kỹ năng chỉ được liệt kê (`listedOnly`) tính × `LISTED_ONLY_FACTOR` (0,5), trần 0,49, lý do `LISTED_ONLY`. |
+| [`FitEngine.ts`](FitEngine.ts) | Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED. F-05: kỹ năng chỉ được liệt kê (`listedOnly`) tính × `LISTED_ONLY_FACTOR` (0,5), trần 0,49, lý do `LISTED_ONLY`. FITAND-1: yêu cầu `skillMatch: ALL` = trung bình từng kỹ năng, `targetSkillId` là kỹ năng yếu nhất. |
+| [`requirement-skill-match.ts`](requirement-skill-match.ts) | FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là "hoặc" (ANY: "Redux hoặc Zustand", "Java/Kotlin", "một trong các framework") hay "và" (ALL: "JavaScript và ReactJS", "Jest, RTL"). |
 | [`GapClassifier.ts`](GapClassifier.ts) | Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực. |
 | [`RequirementEvidenceMatcher.ts`](RequirementEvidenceMatcher.ts) | Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain). |
 | [`RewriteGuard.ts`](RewriteGuard.ts) | Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc. |

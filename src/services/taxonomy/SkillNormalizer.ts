@@ -13,7 +13,8 @@ export interface SkillMatch {
 }
 
 export interface SkillEvidenceInput {
-  evidence: 'EXPLICIT' | 'INFERRED';
+  /** Có trong kinh nghiệm / dự án (skill-usage.ts `isUsedInWork`), không chỉ được liệt kê ở mục Kỹ năng. */
+  usedInWork: boolean;
   mentions: number;
   yearsUsed: number | null;
 }
@@ -174,8 +175,13 @@ export class SkillNormalizer {
     return [...found];
   }
 
+  /**
+   * strength theo thiết kế §8.2 (redesign-hybrid-ai-architecture.md): 1,0 nếu kỹ năng xuất hiện ở kinh nghiệm / dự án,
+   * 0,6 nếu chỉ liệt kê ở mục Kỹ năng. FITYEARS-1: trước đây hệ số này lấy theo `evidence` (EXPLICIT → 0,6), tức là
+   * kỹ năng ghi rõ trong CV lại bị chấm thấp hơn kỹ năng AI suy ra.
+   */
   computeStrength(input: SkillEvidenceInput): number {
-    const evidenceFactor = input.evidence === 'EXPLICIT' ? 0.6 : 1.0;
+    const evidenceFactor = input.usedInWork ? 1.0 : 0.6;
     const mentionsFactor = Math.min(1, input.mentions / 3);
     const yearsFactor = Math.min(1, (input.yearsUsed ?? 0) / 3);
     const strength = 0.35 * evidenceFactor + 0.3 * mentionsFactor + 0.35 * yearsFactor;

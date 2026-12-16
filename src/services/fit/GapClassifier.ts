@@ -162,8 +162,9 @@ export function classifyGaps(params: ClassifyGapsParams): GapAction[] {
 
     const confirmation = confirmations[item.requirementId] ?? null;
     const matched = item.matchedSkillId;
+    // FITAND-1: yêu cầu "và" chỉ sẵn kỹ năng yếu nhất (targetSkillId); "hoặc" giữ cách cũ.
     const targetSkillId =
-      matched && requirement.skillIds.includes(matched) ? matched : (requirement.skillIds[0] ?? null);
+      item.targetSkillId ?? (matched && requirement.skillIds.includes(matched) ? matched : (requirement.skillIds[0] ?? null));
     const skillIdsForLocation = new Set([...requirement.skillIds, ...(matched ? [matched] : [])]);
 
     actions.push({

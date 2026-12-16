@@ -89,17 +89,25 @@ describe('SkillNormalizer.match', () => {
 describe('SkillNormalizer.computeStrength', () => {
   it('weighs evidence, mentions, and recency as specified in §8.2', () => {
     const normalizer = new SkillNormalizer(repoWith([]));
-    const explicitOnly = normalizer.computeStrength({ evidence: 'EXPLICIT', mentions: 1, yearsUsed: null });
-    const inferredRich = normalizer.computeStrength({ evidence: 'INFERRED', mentions: 5, yearsUsed: 5 });
+    const explicitOnly = normalizer.computeStrength({ usedInWork: false, mentions: 1, yearsUsed: null });
+    const inferredRich = normalizer.computeStrength({ usedInWork: true, mentions: 5, yearsUsed: 5 });
 
     expect(inferredRich).toBeGreaterThan(explicitOnly);
     expect(explicitOnly).toBeGreaterThanOrEqual(0);
     expect(inferredRich).toBeLessThanOrEqual(1);
   });
 
+  it('FITYEARS-1: dùng trong kinh nghiệm/dự án được 1,0, chỉ liệt kê ở mục Kỹ năng được 0,6 (thiết kế §8.2)', () => {
+    const normalizer = new SkillNormalizer(repoWith([]));
+    const used = normalizer.computeStrength({ usedInWork: true, mentions: 3, yearsUsed: 3 });
+    const listed = normalizer.computeStrength({ usedInWork: false, mentions: 3, yearsUsed: 3 });
+    expect(used).toBeCloseTo(1, 5);
+    expect(listed).toBeCloseTo(0.86, 5);
+  });
+
   it('clamps to [0, 1]', () => {
     const normalizer = new SkillNormalizer(repoWith([]));
-    const max = normalizer.computeStrength({ evidence: 'INFERRED', mentions: 100, yearsUsed: 100 });
+    const max = normalizer.computeStrength({ usedInWork: true, mentions: 100, yearsUsed: 100 });
     expect(max).toBeLessThanOrEqual(1);
   });
 });

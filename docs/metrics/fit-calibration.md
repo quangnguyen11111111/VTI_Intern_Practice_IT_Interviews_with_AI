@@ -2,7 +2,7 @@
 
 > File sinh tự động bởi `npm run metrics:fit-calibration -- --set` / `-- --report`. Không sửa tay.
 
-Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp. Engine `FIT-v2.4`, band: STRONG ≥ 75, MODERATE ≥ 55, STRETCH ≥ 35.
+Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp. Engine `FIT-v2.7`, band: STRONG ≥ 75, MODERATE ≥ 55, STRETCH ≥ 35.
 
 **Nguồn nhãn (đọc trước khi dùng số):**
 - *Nhãn nháp*: `draftScore` do **Claude** soạn cùng lúc với JD/CV, không nhìn điểm engine. Đây **không** phải nhãn người: chỉ cho biết engine có khớp với giả định khi soạn bộ dữ liệu hay không.
@@ -10,15 +10,17 @@ Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp.
 
 ## Bóc tách bằng AI (gemini-3.8-flash): 18/18 cặp, FitPolicy v1
 
+> ⚠️ 1 cặp có CV hoặc JD rơi về LEXICAL dù chạy chế độ AI (xem cột "Bóc tách").
+
 **So với nhãn nháp (Claude)** (18 cặp)
 
 | Chỉ số | Giá trị | Cách đọc |
 |---|--:|---|
 | MAE (điểm) | 7.7 | Engine lệch nhãn trung bình bao nhiêu điểm |
-| Lệch có dấu (engine − nhãn) | +2.4 | Dương: engine chấm cao hơn người |
-| Spearman | 0.96 | Thứ hạng engine giống thứ hạng nhãn (1 = y hệt) |
-| Trùng band (suy từ điểm) | 83% | Cùng STRONG / MODERATE / STRETCH / MISMATCH |
-| Trùng band (band hiển thị) | 78% | Band trên báo cáo Fit, đã hạ bậc khi có blocker |
+| Lệch có dấu (engine − nhãn) | +3.6 | Dương: engine chấm cao hơn người |
+| Spearman | 0.93 | Thứ hạng engine giống thứ hạng nhãn (1 = y hệt) |
+| Trùng band (suy từ điểm) | 89% | Cùng STRONG / MODERATE / STRETCH / MISMATCH |
+| Trùng band (band hiển thị) | 67% | Band trên báo cáo Fit, đã hạ bậc khi có blocker |
 | Đúng thứ tự trong cùng JD | 18/18 (100%) | Hai CV cùng JD, nhãn chênh ≥ 10 điểm |
 | Lệch giữa người chấm | n/a (cần ≥ 2 người / cặp) | Mức nhiễu sàn, engine khó tốt hơn mức này |
 
@@ -28,9 +30,9 @@ Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp.
 
 | Chỉ số | Giá trị | Cách đọc |
 |---|--:|---|
-| MAE (điểm) | 14.2 | Engine lệch nhãn trung bình bao nhiêu điểm |
-| Lệch có dấu (engine − nhãn) | -12.1 | Dương: engine chấm cao hơn người |
-| Spearman | 0.92 | Thứ hạng engine giống thứ hạng nhãn (1 = y hệt) |
+| MAE (điểm) | 13.2 | Engine lệch nhãn trung bình bao nhiêu điểm |
+| Lệch có dấu (engine − nhãn) | -10.7 | Dương: engine chấm cao hơn người |
+| Spearman | 0.91 | Thứ hạng engine giống thứ hạng nhãn (1 = y hệt) |
 | Trùng band (suy từ điểm) | 50% | Cùng STRONG / MODERATE / STRETCH / MISMATCH |
 | Trùng band (band hiển thị) | 33% | Band trên báo cáo Fit, đã hạ bậc khi có blocker |
 | Đúng thứ tự trong cùng JD | 18/18 (100%) | Hai CV cùng JD, nhãn chênh ≥ 10 điểm |
@@ -40,24 +42,24 @@ Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp.
 
 | Cặp | JD | Loại | Nhãn nháp | AI: điểm / band | Bóc tách | LEXICAL: điểm / band |
 |---|---|---|---|---|---|---|
-| FC01 | JD-FE-J | STRONG_MATCH | 85 STRONG | 79 STRONG | JD AI / CV AI | 64 MODERATE |
-| FC02 | JD-FE-J | TRANSFERABLE | 58 MODERATE | 72 MODERATE | JD AI / CV AI | 59 MODERATE |
-| FC03 | JD-FE-J | SKILL_STUFFING | 28 MISMATCH | 43 MISMATCH (blocker) | JD AI / CV AI | 32 MISMATCH |
-| FC04 | JD-FE-S | STRONG_MATCH | 90 STRONG | 77 STRONG | JD AI / CV AI | 62 MODERATE |
-| FC05 | JD-FE-S | UNDER_SENIORITY | 45 STRETCH | 46 STRETCH | JD AI / CV AI | 49 MISMATCH |
-| FC06 | JD-FE-S | CROSS_ROLE | 22 MISMATCH | 12 MISMATCH (blocker) | JD AI / CV AI | 11 MISMATCH |
-| FC07 | JD-BE-J | STRONG_MATCH | 88 STRONG | 78 STRONG | JD AI / CV AI | 64 MODERATE |
-| FC08 | JD-BE-J | TRANSFERABLE | 55 MODERATE | 55 STRETCH (blocker) | JD AI / CV AI | 47 MISMATCH |
-| FC09 | JD-BE-J | CROSS_ROLE | 35 STRETCH | 46 MISMATCH (blocker) | JD AI / CV AI | 43 MISMATCH |
-| FC10 | JD-BE-S | STRONG_MATCH | 92 STRONG | 86 STRONG | JD AI / CV AI | 62 MODERATE |
-| FC11 | JD-BE-S | TRANSFERABLE | 52 STRETCH | 58 STRETCH (blocker) | JD AI / CV AI | 46 MISMATCH |
-| FC12 | JD-BE-S | MISMATCH | 15 MISMATCH | 30 MISMATCH (blocker) | JD AI / CV AI | 17 MISMATCH |
-| FC13 | JD-QA-J | STRONG_MATCH | 88 STRONG | 85 STRONG | JD AI / CV AI | 60 MODERATE |
-| FC14 | JD-QA-J | MISMATCH | 25 MISMATCH | 31 MISMATCH (blocker) | JD AI / CV AI | 15 MISMATCH |
-| FC15 | JD-QA-J | CROSS_ROLE | 42 STRETCH | 50 MISMATCH (blocker) | JD AI / CV AI | 22 MISMATCH |
-| FC16 | JD-QA-S | STRONG_MATCH | 88 STRONG | 88 STRONG | JD AI / CV AI | 54 STRETCH |
-| FC17 | JD-QA-S | UNDER_SENIORITY | 32 MISMATCH | 43 MISMATCH (blocker) | JD AI / CV AI | 26 MISMATCH |
-| FC18 | JD-QA-S | TRANSFERABLE | 55 MODERATE | 59 STRETCH (blocker) | JD AI / CV AI | 44 MISMATCH |
+| FC01 | JD-FE-J | STRONG_MATCH | 85 STRONG | 97 STRONG | JD AI / CV AI | 68 MODERATE |
+| FC02 | JD-FE-J | TRANSFERABLE | 58 MODERATE | 79 STRONG | JD AI / CV AI | 59 MODERATE |
+| FC03 | JD-FE-J | SKILL_STUFFING | 28 MISMATCH | 28 MISMATCH (blocker) | JD AI / CV LEXICAL | 32 MISMATCH |
+| FC04 | JD-FE-S | STRONG_MATCH | 90 STRONG | 87 STRONG | JD AI / CV AI | 61 MODERATE |
+| FC05 | JD-FE-S | UNDER_SENIORITY | 45 STRETCH | 48 STRETCH | JD AI / CV AI | 50 MISMATCH |
+| FC06 | JD-FE-S | CROSS_ROLE | 22 MISMATCH | 13 MISMATCH (blocker) | JD AI / CV AI | 10 MISMATCH |
+| FC07 | JD-BE-J | STRONG_MATCH | 88 STRONG | 100 STRONG | JD AI / CV AI | 67 MODERATE |
+| FC08 | JD-BE-J | TRANSFERABLE | 55 MODERATE | 61 STRETCH (blocker) | JD AI / CV AI | 48 MISMATCH |
+| FC09 | JD-BE-J | CROSS_ROLE | 35 STRETCH | 49 MISMATCH (blocker) | JD AI / CV AI | 46 MISMATCH |
+| FC10 | JD-BE-S | STRONG_MATCH | 92 STRONG | 91 STRONG | JD AI / CV AI | 67 MODERATE |
+| FC11 | JD-BE-S | TRANSFERABLE | 52 STRETCH | 53 MISMATCH (blocker) | JD AI / CV AI | 48 MISMATCH |
+| FC12 | JD-BE-S | MISMATCH | 15 MISMATCH | 12 MISMATCH (blocker) | JD AI / CV AI | 17 MISMATCH |
+| FC13 | JD-QA-J | STRONG_MATCH | 88 STRONG | 94 STRONG | JD AI / CV AI | 65 MODERATE |
+| FC14 | JD-QA-J | MISMATCH | 25 MISMATCH | 12 MISMATCH (blocker) | JD AI / CV AI | 15 MISMATCH |
+| FC15 | JD-QA-J | CROSS_ROLE | 42 STRETCH | 34 MISMATCH (blocker) | JD AI / CV AI | 17 MISMATCH |
+| FC16 | JD-QA-S | STRONG_MATCH | 88 STRONG | 96 STRONG | JD AI / CV AI | 58 MODERATE |
+| FC17 | JD-QA-S | UNDER_SENIORITY | 32 MISMATCH | 32 MISMATCH (blocker) | JD AI / CV AI | 28 MISMATCH |
+| FC18 | JD-QA-S | TRANSFERABLE | 55 MODERATE | 73 STRETCH (blocker) | JD AI / CV AI | 47 MISMATCH |
 
 ## Lý do của nhãn nháp
 
@@ -82,4 +84,4 @@ Bộ dữ liệu: `src/scripts/fit-calibration-set.ts`, 6 JD × 3 CV = 18 cặp.
 
 ## AI so với LEXICAL
 
-18 cặp có cả hai. Điểm TB: AI 57.7, LEXICAL 43.2; Spearman giữa hai bản: 0.88.
+18 cặp có cả hai. Điểm TB: AI 58.8, LEXICAL 44.6; Spearman giữa hai bản: 0.93.

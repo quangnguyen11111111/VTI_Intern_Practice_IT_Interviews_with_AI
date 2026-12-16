@@ -54,6 +54,18 @@ export interface FitEngineRequirement {
    */
   presetMatch?: number | null;
   presetReasonCode?: string;
+  /**
+   * FITAND-1: cách gộp khi yêu cầu có nhiều kỹ năng. 'ANY' ("Redux hoặc Zustand") = kỹ năng khớp tốt nhất;
+   * 'ALL' ("JavaScript và ReactJS") = trung bình độ khớp từng kỹ năng, mục báo cáo chỉ vào kỹ năng yếu nhất.
+   * Không truyền = 'ANY' (hành vi cũ). Người gọi xác định bằng requirement-skill-match.ts từ câu gốc của JD.
+   */
+  skillMatch?: 'ANY' | 'ALL';
+  /**
+   * FITAND-1: kỹ năng mềm nằm trong yêu cầu 'ALL' cùng kỹ năng kỹ thuật ("Git trong làm việc nhóm", "mentoring,
+   * code review"): chỉ vào trung bình khi CV có bằng chứng (m > 0), thiếu thì không kéo điểm xuống, vì CV không
+   * chứng minh được việc THIẾU kỹ năng mềm (cùng nguyên tắc UNVERIFIABLE).
+   */
+  optionalSkillIds?: string[];
 }
 
 // ancestors: every skillId reachable by walking parentId upward (not including self).
@@ -102,6 +114,11 @@ export interface FitBreakdownItem {
   matchStrength: number;
   contribution: number;
   reasonCode: string;
+  /**
+   * FITAND-1: chỉ có ở yêu cầu 'ALL': kỹ năng CỦA YÊU CẦU đang yếu nhất (cần học / làm rõ). GapClassifier và kế hoạch
+   * học dùng trường này thay cho "kỹ năng khớp, hoặc kỹ năng đầu danh sách".
+   */
+  targetSkillId?: string;
 }
 
 export interface FitEngineResult {
@@ -188,6 +205,32 @@ function weightedCoverage(items: { weight: number; m: number }[]): number {
   return weightedSum / totalWeight;
 }
 
+/** Kỹ năng CV khớp tốt nhất với một trong `skillIds` (bước 1b), hoặc null nếu không kỹ năng nào khớp. */
+function bestMatch(
+  skillIds: string[],
+  minYears: number | null,
+  input: FitEngineInput,
+  asOfYear: number
+): { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null {
+  const { policy } = input;
+  let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null = null;
+  for (const skill of input.cvSkills) {
+    const matchVia = classifyMatchVia(skillIds, skill.skillId, input.skillGraph);
+    if (matchVia === 'NONE') continue;
+
+    const raw =
+      policy.matchStrength[matchVia] *
+      policy.evidenceFactor[skill.evidence] *
+      recencyFactor(skill.lastUsedYear, asOfYear, policy.recencyFactor) *
+      yearsFit(skill.yearsUsed, minYears) *
+      (0.5 + 0.5 * skill.strength);
+    const m = skill.listedOnly ? Math.min(raw * LISTED_ONLY_FACTOR, LISTED_ONLY_MAX_MATCH) : raw;
+
+    if (!best || m > best.m) best = { skill, matchVia, m };
+  }
+  return best;
+}
+
 function downgradeBand(band: FitBand): FitBand {
   const order: FitBand[] = ['STRONG', 'MODERATE', 'STRETCH', 'MISMATCH'];
   const index = order.indexOf(band);
@@ -236,31 +279,35 @@ export function compute(input: FitEngineInput): FitEngineResult {
       continue;
     }
 
-    // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất.
+    // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất (bestMatch).
     //     m = độ khớp (EXACT > HIERARCHY > RELATED) × bằng chứng (EXPLICIT/INFERRED) × độ gần đây (năm dùng cuối)
     //         × đủ số năm (yearsUsed / minYears, tối đa 1) × (0,5 + 0,5 × strength).
     //     F-05: kỹ năng chỉ được liệt kê → m × 0,5, trần 0,49 (tối đa WEAK_EVIDENCE).
-    let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null = null;
-
-    for (const skill of input.cvSkills) {
-      const matchVia = classifyMatchVia(requirement.skillIds, skill.skillId, input.skillGraph);
-      if (matchVia === 'NONE') continue;
-
-      const base = policy.matchStrength[matchVia];
-      const raw =
-        base *
-        policy.evidenceFactor[skill.evidence] *
-        recencyFactor(skill.lastUsedYear, asOfYear, policy.recencyFactor) *
-        yearsFit(skill.yearsUsed, requirement.minYears) *
-        (0.5 + 0.5 * skill.strength);
-      const m = skill.listedOnly ? Math.min(raw * LISTED_ONLY_FACTOR, LISTED_ONLY_MAX_MATCH) : raw;
-
-      if (!best || m > best.m) {
-        best = { skill, matchVia, m };
-      }
+    //     FITAND-1: yêu cầu 'ALL' nhiều kỹ năng ("JavaScript và ReactJS") → chấm TỪNG kỹ năng, m = trung bình;
+    //     matchVia / kỹ năng khớp / lý do lấy theo kỹ năng yếu nhất. Trước đây mọi yêu cầu là 'ANY': CV chỉ có
+    //     JavaScript vẫn MET yêu cầu "JavaScript và ReactJS".
+    const optional = requirement.optionalSkillIds ?? [];
+    const isAll = requirement.skillMatch === 'ALL' && requirement.skillIds.length + optional.length > 1;
+    let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null;
+    let m: number;
+    let targetSkillId: string | undefined;
+    if (isAll) {
+      type Part = { skillId: string; match: ReturnType<typeof bestMatch> };
+      const partFor = (skillId: string): Part => ({ skillId, match: bestMatch([skillId], requirement.minYears, input, asOfYear) });
+      const mean = (list: Part[]) => list.reduce((sum, p) => sum + (p.match?.m ?? 0), 0) / list.length;
+      // Kỹ năng mềm tuỳ chọn chỉ được làm TĂNG điểm: lấy cách tính (có / không có chúng) cho m lớn hơn.
+      const required = requirement.skillIds.map(partFor);
+      const withOptional = [...required, ...optional.map(partFor).filter((p) => (p.match?.m ?? 0) > 0)];
+      const parts = required.length === 0 || mean(withOptional) > mean(required) ? withOptional : required;
+      m = mean(parts);
+      const weakest = parts.reduce((low, p) => ((p.match?.m ?? 0) < (low.match?.m ?? 0) ? p : low));
+      best = weakest.match;
+      targetSkillId = weakest.skillId;
+    } else {
+      best = bestMatch(requirement.skillIds, requirement.minYears, input, asOfYear);
+      m = best?.m ?? 0;
     }
 
-    const m = best?.m ?? 0;
     const matchVia = best?.matchVia ?? 'NONE';
     const status = statusFor(m);
     const reasonCode = reasonCodeFor(matchVia, best?.skill ?? null, requirement, asOfYear);
@@ -274,6 +321,7 @@ export function compute(input: FitEngineInput): FitEngineResult {
       matchStrength: m,
       contribution,
       reasonCode,
+      ...(targetSkillId ? { targetSkillId } : {}),
     });
 
     itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
@@ -283,8 +331,13 @@ export function compute(input: FitEngineInput): FitEngineResult {
   //         F-17.1: riêng nhóm MUST rỗng mà NICE có yêu cầu thì MUST lấy theo độ phủ NICE (trọng số MUST dồn sang
   //         NICE). Trước đây JD không có MUST tính được (thường do bóc tách không nhận ra mục "bắt buộc") cho MỌI CV
   //         không 70 điểm: dev backend được 81 STRONG cho JD Senior Frontend.
-  const niceCoverage = weightedCoverage(niceItems);
-  const mustCoverage = mustItems.length === 0 && niceItems.length > 0 ? niceCoverage : weightedCoverage(mustItems);
+  //         FITNICE-1: chiều ngược lại cũng vậy: NICE rỗng mà MUST có yêu cầu thì NICE lấy theo độ phủ MUST. Trước đây
+  //         JD chỉ có "bắt buộc" + "ưu tiên" (AI xếp hết mục "Ưu tiên" vào PLUS) cho mọi CV không 20 điểm: CV không
+  //         đạt MUST nào vẫn 31 điểm, CV dùng Vue cho JD React vẫn STRONG.
+  const mustRaw = weightedCoverage(mustItems);
+  const niceRaw = weightedCoverage(niceItems);
+  const mustCoverage = mustItems.length === 0 && niceItems.length > 0 ? niceRaw : mustRaw;
+  const niceCoverage = niceItems.length === 0 && mustItems.length > 0 ? mustRaw : niceRaw;
   const plusCoverage = plusItems.length > 0 ? weightedCoverage(plusItems) : null;
   const domainMatch = input.domainMatch ?? 1;
   const seniorityFactorValue = seniorityFactorFor(input.seniorityDelta, policy.seniorityFactor);

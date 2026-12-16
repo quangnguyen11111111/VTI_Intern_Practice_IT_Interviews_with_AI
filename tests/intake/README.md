@@ -10,6 +10,7 @@
 |---|---|
 | [`ai-skill-alias-mapping.unit.test.ts`](ai-skill-alias-mapping.unit.test.ts) | Kiểm thử F-17.2: tên / mã kỹ năng AI trả không trùng mã ("Kafka", "Docker") được khớp đúng alias sang kỹ năng có sẵn ở CV và JD; nguồn theo mục CV; tên không có trong chữ CV hoặc không phải alias thì không bị gán. |
 | [`skill-text-verification.unit.test.ts`](skill-text-verification.unit.test.ts) | Kiểm thử H3: kỹ năng AI trích từ CV mà tên/alias (hoặc kỹ năng con) không có trong chữ CV bị đánh dấu textVerified false, hạ về INFERRED, bỏ số năm, giảm độ mạnh; kỹ năng có thật giữ nguyên; nhánh LEXICAL luôn true. |
+| [`skill-usage.unit.test.ts`](skill-usage.unit.test.ts) | Kiểm thử FITYEARS-1: số năm dùng / năm dùng gần nhất / tổng số năm tính từ mốc năm kinh nghiệm ("nay" = năm hiện tại, việc chồng thời gian không cộng đôi), nhận ra kỹ năng được dùng trong công việc. |
 | [`document-kind-guard.unit.test.ts`](document-kind-guard.unit.test.ts) | Kiểm thử bộ chấm "giống CV / giống JD" (DocumentKindClassifier) và ParseQualityGuard theo loại tài liệu: chặn file không phải CV/JD và tải nhầm ô (JD vào ô CV, CV vào ô JD). |
 | [`cv-sections.unit.test.ts`](cv-sections.unit.test.ts) | Kiểm thử F-05: chia CV theo mục (tiêu đề viết hoa / có dấu, "Kỹ năng sử dụng:" trong dự án vẫn thuộc dự án, "Kỹ năng:" trơn vẫn mở mục Kỹ năng, Mục tiêu là OTHER, CV không có tiêu đề) và thứ tự chọn nguồn kỹ năng của bản LEXICAL. |
 | [`cv-sanitizer.unit.test.ts`](cv-sanitizer.unit.test.ts) | Kiểm thử làm sạch / che thông tin cá nhân trong CV. |
