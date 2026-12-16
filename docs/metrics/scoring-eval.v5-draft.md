@@ -40,19 +40,29 @@
 
 ## So với nhãn người (F-09)
 
-- Người chấm: 1 (nguoi_cham_1: 40 câu)
+- Người chấm: 3 (nguoi_cham_1: 40 câu, nguoi_cham_2: 40 câu, nguoi_cham_3: 40 câu)
+
+### Người chấm có đồng ý với nhau không
+
+| Cặp người chấm | Số câu chung | Lệch tuyệt đối TB | Kappa trọng số bậc hai | Mức |
+|---|---|---|---|---|
+| nguoi_cham_1 – nguoi_cham_2 | 40 | 0.03 | 1 | rất tốt |
+| nguoi_cham_1 – nguoi_cham_3 | 40 | 0.69 | 0.97 | rất tốt |
+| nguoi_cham_2 – nguoi_cham_3 | 40 | 0.69 | 0.97 | rất tốt |
+
+ICC(2,1) trên 40 câu có đủ 3 người chấm: **0.98** (rất tốt).
 
 ### AI so với người
 
 | Chỉ số | Giá trị |
 |---|---|
 | Số câu so được | 15 |
-| Lệch tuyệt đối TB AI – người (trung vị người chấm) | **0.5** |
-| Lệch tuyệt đối TB giữa hai người chấm (mốc so sánh) | — |
-| AI ngang người? (AI lệch người ≤ người lệch người) | — cần ≥ 2 người chấm |
+| Lệch tuyệt đối TB AI – người (trung vị người chấm) | **0.47** |
+| Lệch tuyệt đối TB giữa hai người chấm (mốc so sánh) | 0.47 |
+| AI ngang người? (AI lệch người ≤ người lệch người) | ❌ chưa |
 | Tương quan hạng Spearman AI – người | 0.93 |
 | Lệch ≤ 1 điểm | 93.33% (14/15) |
-| AI cao hơn người trung bình (dương = AI chấm rộng tay) | 0.43 |
+| AI cao hơn người trung bình (dương = AI chấm rộng tay) | 0.4 |
 | Nhãn người rơi đúng khoảng Claude soạn (kiểm nhãn cũ) | 80% (12/15) |
 
 Lệch nhiều nhất:
@@ -64,9 +74,9 @@ Lệch nhiều nhất:
 | R-c9a12 | S4-QA-FRESHER | QC-QA-FRESHER-01 | WEAK | 1 | 0 |
 | R-14881 | S4-QA-FRESHER | QC-QA-FRESHER-03 | PARTIAL | 5 | 4 |
 | R-275a1 | S5-BE-SENIOR | QC-BE-SENIOR-03 | GENERIC | 1 | 0 |
-| R-ff90a | S1-FE-FRESHER | QC-FE-FRESHER-02 | PARTIAL | 5 | 4.5 |
 | R-e259f | S4-QA-FRESHER | QC-QA-FRESHER-02 | STRONG | 10 | 9.5 |
 | R-44252 | S5-BE-SENIOR | QC-BE-SENIOR-02 | PARTIAL | 5 | 5.5 |
+| R-389a5 | S5-BE-SENIOR | QC-BE-SENIOR-04 | WEAK | 1 | 0.5 |
 
 ## Kiểm chéo với độ phủ ý chính 0 token (SCORE-1, ADR 006)
 

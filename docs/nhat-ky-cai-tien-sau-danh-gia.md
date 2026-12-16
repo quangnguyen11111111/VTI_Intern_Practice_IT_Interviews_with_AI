@@ -3657,7 +3657,7 @@ Kết luận "AI ngang người" **đảo chiều** tuỳ có tính người 2 h
 
 Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (chế độ dự phòng khi AI lỗi) chấm thấp hơn người ~15 điểm: xếp hạng vẫn đúng nhưng điểm tuyệt đối không dùng được, đúng như đã ghi (LEXICAL chỉ là dự phòng). Bỏ người 2 thì Fit chỉ còn 1 người chấm, chưa đủ "2–3 người" của P6-1.
 
-**Checklist:** chủ dự án duyệt, đã tick P6-1 và P6-2 (16/12). **Chưa làm:** hỏi lại người chấm 2; bản báo cáo `scoring-eval.md` / `.v5-draft.md` (SEC03-v4 / v5) chưa dựng lại với nhãn mới (`--report` chỉ sinh bản của model đang đặt trong `.env`).
+**Checklist:** chủ dự án duyệt, đã tick P6-1 và P6-2 (16/12). **Chưa làm:** hỏi lại người chấm 2. Đã dựng lại hai bản v5-draft với 3 người chấm (16/12): `scoring-eval.gemini-3.8-flash.v5-draft.md` (24/24 lần gọi, MAE AI–người 0,53, Spearman 0,89; bản v4.1 cùng model 0,68) và `scoring-eval.v5-draft.md` (`gemini-3.6-flash`, chỉ 3/24 lần gọi, 15 câu, không đủ để so). **`scoring-eval.md` (SEC03-v4, `gemini-3.6-flash`) không dựng lại được:** prompt production giờ là `SEC03-v4.1`, `--report` thấy phiên bản lệch thì bắt đầu file kết quả mới (báo cáo rỗng 0/24), nên giữ nguyên bản cũ (chỉ có `nguoi_cham_1`). Muốn dựng thì phải thêm tuỳ chọn chọn phiên bản prompt cho `--report` (sửa `src/scripts/scoring-eval.ts`).
 
 **Hội đồng có thể hỏi:**
 - *"Hai người chấm trùng 38/40 câu, có độc lập không?"* Đã phát hiện và báo cáo cả hai bản số liệu. Số dùng để kết luận là bản người 1 + 3 (lệch nhau 0,69, kappa 0,97), vì hai người này chấm khác nhau ở mức tự nhiên mà vẫn đồng thuận cao.
