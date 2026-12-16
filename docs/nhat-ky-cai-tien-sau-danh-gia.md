@@ -3663,3 +3663,40 @@ Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (ch�
 - *"Hai người chấm trùng 38/40 câu, có độc lập không?"* Đã phát hiện và báo cáo cả hai bản số liệu. Số dùng để kết luận là bản người 1 + 3 (lệch nhau 0,69, kappa 0,97), vì hai người này chấm khác nhau ở mức tự nhiên mà vẫn đồng thuận cao.
 - *"AI chấm rộng tay hơn người ở đâu?"* Câu yếu và câu nhồi từ khoá: người cho 0 vì không giải thích gì, AI cho 2–3 vì câu có nhắc đúng thuật ngữ. Lệch nằm ở vùng điểm thấp, không đổi được câu yếu thành câu đạt.
 - *"Sao Fit chỉ 18 cặp mà kế hoạch ghi 20?"* Giữ 18 cặp (6 JD × 3 CV) để không phải bóc tách lại bằng AI; đã ghi trong `gui-nguoi-cham.md`.
+
+## Trang Chính sách quyền riêng tư + lời đồng ý nói rõ bên thứ ba (PRIVACY-1, 16/12/2026, chờ duyệt)
+
+**Vì sao:** đánh giá "áp dụng thực tế" (16/12) nêu thiếu trang quyền riêng tư và ô đồng ý khi tải CV. **Đính chính:** ô đồng ý **đã có từ trước** (checkbox ở bước 2 tải CV, backend chặn `403 CV_CONSENT_REQUIRED` khi `user.cvConsentAt` rỗng, thu hồi ở trang Hồ sơ); đánh giá đó nói "chưa xin đồng ý" là sai. Phần thật sự thiếu:
+1. Không có trang chính sách: link "Chính sách bảo mật" ở chân trang trỏ `#`.
+2. Lời đồng ý không nói CV được gửi tới **Google Gemini** (bên thứ ba, có thể xử lý ngoài Việt Nam). Nghị định 13/2023/NĐ-CP yêu cầu thông báo bên xử lý và việc chuyển dữ liệu ra nước ngoài trước khi người dùng đồng ý.
+3. Ô đồng ý CV, hộp đồng ý bật micro, trang đăng ký không dẫn tới chính sách nào.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`client/src/pages/PrivacyPolicyPage.tsx`](../client/src/pages/PrivacyPolicyPage.tsx) (mới) | Trang `/privacy`, không cần đăng nhập, 7 mục: dữ liệu thu thập, mục đích, bên thứ ba, thời gian lưu, quyền của bạn, bảo mật, thay đổi. Hằng số `PRIVACY_POLICY_VERSION = '1.0'`, ngày hiệu lực 16/12/2026. |
+| [`client/src/i18n/messages/privacy.ts`](../client/src/i18n/messages/privacy.ts) (mới) + `vi.ts` / `en.ts` | Nội dung song ngữ. Mọi câu đều đối chiếu với code: file gốc không lưu (`data-retention.md`), email/SĐT bị che trước khi lưu và gửi AI (`CvSanitizer` trong `DocumentExtractionService`), mật khẩu băm (bcrypt), bộ đệm chấm 30 ngày (`EVALUATION_CACHE_TTL_DAYS`), camera không gửi đi, máy GPU chỉ nhận giọng người phỏng vấn ảo, admin chỉ xem số tổng hợp. **Cố ý ghi** "hệ thống chưa tự động xoá dữ liệu theo thời hạn" vì job xoá chỉ chạy thử (`RETENTION_MUTATION_ENABLED=false`), và chỉ hứa xoá tài khoản (giao diện chưa có nút xoá từng CV/JD). |
+| [`client/src/App.tsx`](../client/src/App.tsx) | Route công khai `/privacy` trong `MainLayout`. |
+| [`Footer.tsx`](../client/src/components/layout/Footer.tsx) | Link "Chính sách bảo mật" → `/privacy`. |
+| [`Step2UploadCv.tsx`](../client/src/features/InterviewSetup/steps/Step2UploadCv.tsx) + `setup.ts` | Lời đồng ý mới: nêu Google Gemini, xử lý ngoài Việt Nam, link chính sách mở tab mới (không mất bước đang làm; bấm link không tick ô). Cơ chế đồng ý giữ nguyên. |
+| [`ProfilePage.tsx`](../client/src/pages/ProfilePage.tsx) + `profile.ts` | Khối "Dữ liệu CV & quyền riêng tư" thêm câu về Gemini + link chính sách. |
+| [`VoiceControls.tsx`](../client/src/features/InterviewRoom/voice/VoiceControls.tsx) | Hộp đồng ý bật micro (đã nêu Gemini) thêm link chính sách, mở tab mới để không rời phòng. |
+| [`RegisterPage.tsx`](../client/src/pages/RegisterPage.tsx) | Dòng "Khi đăng ký, bạn xác nhận đã đọc Chính sách quyền riêng tư", áp dụng cả đăng ký Google. |
+| `PrivacyPolicyPage.test.tsx`, `Step2UploadCv.test.tsx` (mới) | 6 test: đủ 7 mục, nêu Gemini / ngoài Việt Nam / chưa tự xoá, 3 link tới Hồ sơ, đổi ngôn ngữ; ô đồng ý có link mở tab mới, bấm link không tick, tick thì gọi API. |
+| [`flows/user/profile.ts`](../src/services/project-map/flows/user/profile.ts) | Thêm ô "Trang chính sách quyền riêng tư" vào luồng Hồ sơ, sinh lại sơ đồ (30 chức năng, 671 ô, 386 file). |
+| [`docs/data-retention.md`](data-retention.md) | Ghi trang `/privacy` phải khớp tài liệu này; sửa một bên thì sửa bên kia và tăng phiên bản. |
+
+**Backend không đổi.** Không có chữ ký API, model hay prompt nào thay đổi.
+
+**Giới hạn đã biết (để việc riêng nếu cần):**
+- Chỉ lưu **thời điểm** đồng ý (`cvConsentAt`), không lưu người dùng đã đồng ý với **phiên bản** chính sách nào. Khi chính sách đổi thì không có cơ chế buộc đồng ý lại.
+- Giao diện chưa có nút xoá từng CV/JD đã tải (API `DELETE /intake/candidate-profiles/:id` có sẵn nhưng không trang nào gọi).
+- Link "Điều khoản dịch vụ", "Hướng dẫn", "FAQ" ở chân trang vẫn trỏ `#`.
+- Chưa có địa chỉ liên hệ cho yêu cầu về dữ liệu; quyền được thực hiện tự phục vụ ở trang Hồ sơ.
+
+**Kiểm chứng:** client `tsc -b` + eslint sạch, full client 42 file / 258 test pass; backend `tsc --noEmit` sạch, `tests/project-map` 25/25. Chưa xem trên trình duyệt thật.
+
+**Hội đồng có thể hỏi:**
+- *CV có bị gửi ra nước ngoài không, người dùng có biết không?* Có: phần chữ CV (đã che email/SĐT) gửi tới Google Gemini để bóc tách. Lời đồng ý ở bước tải CV nói rõ điều đó và dẫn tới trang chính sách; chưa đồng ý thì backend chặn 403, không chỉ chặn ở giao diện.
+- *Bằng chứng người dùng đã đồng ý?* `users.cvConsentAt` (thời điểm). Chưa lưu phiên bản chính sách; nếu cần chặt hơn thì thêm `cvConsentPolicyVersion` và bắt đồng ý lại khi phiên bản tăng.
+- *Sao không hứa tự xoá sau 30 / 365 ngày như thiết kế?* Job xoá theo thời hạn mới chạy chế độ thử (chỉ đếm), bật thật cần quyết định về chính sách; trang chính sách chỉ ghi điều hệ thống đang làm.

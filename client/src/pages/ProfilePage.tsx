@@ -60,7 +60,7 @@ const emptyProfile: ProfileFormData = {
 
 export function ProfilePage() {
   // F-13: loi truong tu profileSchema la key tu dien -> dich bang tKey.
-  const { t, tKey, lang } = useT();
+  const { t, tKey, tRich, lang } = useT();
   const authUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const navigate = useNavigate();
@@ -316,7 +316,13 @@ export function ProfilePage() {
         <section className="mt-6 overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-xl shadow-forest-900/10 sm:p-8" aria-labelledby="cv-consent-title">
           <h2 id="cv-consent-title" className="text-xl font-bold text-fg">{t('profile.consent.title')}</h2>
           <p className="mt-1 text-sm text-fg-muted">
-            {t('profile.consent.description')}
+            {tRich('profile.consent.description', {
+              policy: (
+                <Link to="/privacy" className="font-semibold text-primary-600 hover:underline">
+                  {t('privacy.link')}
+                </Link>
+              ),
+            })}
           </p>
 
           {consentError &&  <p role="alert" className="mt-3 text-sm text-red-700">{consentError}</p>}

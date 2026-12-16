@@ -26,3 +26,4 @@
 | [`room.ts`](room.ts) | Phòng phỏng vấn: màn hình chờ AI, phòng bài thi 5 câu kiểu cũ, lỗi khi mở phiên, vài chữ còn sót của phòng hội thoại. |
 | [`admin.ts`](admin.ts) | Khu quản trị `/admin`: người dùng, system prompt, số liệu, role/level/technology, taxonomy kỹ năng, chính sách Fit (kể cả nhãn 11 luật lint CV `admin.cvRule.*`), ngân hàng câu hỏi, blueprint. |
 | [`projectMap.ts`](projectMap.ts) | Khung giao diện trang Sơ đồ luồng chức năng `/admin/project-map`: thanh công cụ, popup chi tiết, tìm kiếm, tên nhóm, nhãn và lời giải thích từng tầng. Nội dung luồng do backend sinh nên không dịch. |
+| [`privacy.ts`](privacy.ts) | Trang Chính sách quyền riêng tư `/privacy` (PRIVACY-1): dữ liệu thu thập, mục đích, bên thứ ba (Gemini, Cloud TTS…), thời gian lưu, quyền của người dùng, bảo mật; câu dẫn tới chính sách ở trang đăng ký. Nội dung phải khớp code và `docs/data-retention.md`. |

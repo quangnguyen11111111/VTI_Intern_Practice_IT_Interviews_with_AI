@@ -16,6 +16,7 @@ import {
 } from 'react-router-dom';
 
 import { HomePage } from './pages/HomePage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { InterviewSetupPage } from './pages/InterviewSetupPage';
 import { InterviewRoomPage } from './pages/InterviewRoomPage';
 
@@ -57,6 +58,12 @@ function App() {
             <Route
               path="/"
               element={<HomePage />}
+            />
+
+            {/* PRIVACY-1: chinh sach quyen rieng tu, ai cung xem duoc. */}
+            <Route
+              path="/privacy"
+              element={<PrivacyPolicyPage />}
             />
 
             <Route element={<GuestRoute />}>

@@ -44,7 +44,7 @@ const vi = {
   'setup.cv.description': 'Tải file PDF/DOCX, dán văn bản CV, hoặc chọn một CV bạn đã nộp trước đây.',
   'setup.cv.consentRequired': 'Cần đồng ý xử lý dữ liệu CV ở trên trước khi tải lên.',
   'setup.cv.consent':
-    'Tôi đồng ý cho hệ thống xử lý dữ liệu cá nhân trong CV (kỹ năng, kinh nghiệm, thông tin liên hệ đã được ẩn danh hóa) để tính độ phù hợp với JD. Bạn có thể thu hồi đồng ý này bất kỳ lúc nào trong trang {profile}.',
+    'Tôi đồng ý cho hệ thống xử lý dữ liệu cá nhân trong CV (kỹ năng, kinh nghiệm, dự án) để tính độ phù hợp với JD và cá nhân hoá câu hỏi. Email và số điện thoại được che trước khi lưu; nội dung CV được gửi tới Google Gemini để bóc tách và có thể được xử lý ngoài Việt Nam. Xem {policy}. Bạn có thể thu hồi đồng ý bất kỳ lúc nào ở trang {profile}.',
   'setup.cv.profilePage': 'Hồ sơ cá nhân',
 
 
@@ -116,7 +116,7 @@ const en = {
   'setup.cv.description': 'Upload a PDF/DOCX file, paste the CV text, or pick a CV you submitted before.',
   'setup.cv.consentRequired': 'Please agree to CV data processing above before uploading.',
   'setup.cv.consent':
-    'I agree to let the system process the personal data in my CV (skills, experience; contact details are anonymised) to calculate the fit with the JD. You can withdraw this consent at any time on the {profile} page.',
+    'I agree to let the system process the personal data in my CV (skills, experience, projects) to calculate the fit with the JD and personalise questions. E-mail and phone numbers are masked before storage; the CV content is sent to Google Gemini for extraction and may be processed outside Vietnam. See the {policy}. You can withdraw this consent at any time on the {profile} page.',
   'setup.cv.profilePage': 'Profile',
 
 

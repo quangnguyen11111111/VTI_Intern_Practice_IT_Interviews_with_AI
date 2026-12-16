@@ -28,7 +28,7 @@ const vi = {
 
   'profile.consent.title': 'Dữ liệu CV & quyền riêng tư',
   'profile.consent.description':
-    'Khi bạn đồng ý, hệ thống được xử lý nội dung CV (kỹ năng, kinh nghiệm) để tính độ phù hợp với JD. Thông tin liên hệ nhạy cảm trong CV luôn được ẩn danh hóa trước khi lưu.',
+    'Khi bạn đồng ý, hệ thống được xử lý nội dung CV (kỹ năng, kinh nghiệm) để tính độ phù hợp với JD. Thông tin liên hệ nhạy cảm trong CV luôn được ẩn danh hóa trước khi lưu. Nội dung CV được gửi tới Google Gemini để bóc tách. Xem {policy}.',
   'profile.consent.granted': 'Đã đồng ý xử lý dữ liệu CV',
   'profile.consent.notGranted': 'Chưa đồng ý xử lý dữ liệu CV',
   'profile.consent.since': 'Từ: {date}',
@@ -72,7 +72,7 @@ const en = {
 
   'profile.consent.title': 'CV data & privacy',
   'profile.consent.description':
-    'When you agree, the system may process your CV content (skills, experience) to calculate the fit with a JD. Sensitive contact details in the CV are always anonymised before storage.',
+    'When you agree, the system may process your CV content (skills, experience) to calculate the fit with a JD. Sensitive contact details in the CV are always anonymised before storage. The CV content is sent to Google Gemini for extraction. See the {policy}.',
   'profile.consent.granted': 'You agreed to CV data processing',
   'profile.consent.notGranted': 'You have not agreed to CV data processing',
   'profile.consent.since': 'Since: {date}',

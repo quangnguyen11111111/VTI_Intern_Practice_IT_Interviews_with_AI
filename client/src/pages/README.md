@@ -32,10 +32,12 @@
 | [`InterviewSetupPage.tsx`](InterviewSetupPage.tsx) | Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup). |
 | [`LoginPage.tsx`](LoginPage.tsx) | Trang đăng nhập. |
 | [`ProfilePage.tsx`](ProfilePage.tsx) | Trang hồ sơ cá nhân. |
+| [`PrivacyPolicyPage.tsx`](PrivacyPolicyPage.tsx) | Trang Chính sách quyền riêng tư `/privacy` (PRIVACY-1), không cần đăng nhập; giữ hằng số `PRIVACY_POLICY_VERSION` + ngày hiệu lực. |
 | [`RegisterPage.tsx`](RegisterPage.tsx) | Trang đăng ký tài khoản. |
 | [`ResetPasswordPage.tsx`](ResetPasswordPage.tsx) | Trang đặt lại mật khẩu bằng mã OTP. |
 | [`TailoredCvPage.tsx`](TailoredCvPage.tsx) | Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv). |
 | [`InterviewAnalyticsPage.test.tsx`](InterviewAnalyticsPage.test.tsx) | Kiểm thử trang thống kê phỏng vấn. |
 | [`InterviewHistoryPage.test.tsx`](InterviewHistoryPage.test.tsx) | Kiểm thử trang lịch sử phỏng vấn. |
 | [`PasswordRecoveryPage.test.tsx`](PasswordRecoveryPage.test.tsx) | Kiểm thử trang quên / đặt lại mật khẩu. |
+| [`PrivacyPolicyPage.test.tsx`](PrivacyPolicyPage.test.tsx) | Kiểm thử trang chính sách: đủ 7 mục, nêu Google Gemini và xử lý ngoài Việt Nam, link tới Hồ sơ, đổi ngôn ngữ. |
 | [`ProfilePage.test.tsx`](ProfilePage.test.tsx) | Kiểm thử trang hồ sơ cá nhân. |

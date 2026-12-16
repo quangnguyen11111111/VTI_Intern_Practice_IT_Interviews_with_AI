@@ -85,6 +85,10 @@ export const VoiceConsentDialog: React.FC<{ lang: Lang; onAccept: () => void; on
         </>
       )}
     </ul>
+    {/* PRIVACY-1: dan toi chinh sach, mo tab moi de khong roi phong phong van. */}
+    <a href="/privacy" target="_blank" rel="noopener" className="text-xs font-semibold text-primary-600 hover:underline">
+      {lang === 'vi' ? 'Chính sách quyền riêng tư' : 'Privacy policy'}
+    </a>
     <div className="flex gap-2 justify-end">
       <button type="button" onClick={onCancel} className="px-4 py-2 rounded-xl font-semibold text-fg-muted bg-surface-3 hover:bg-surface-4">
         {lang === 'vi' ? 'Để sau' : 'Not now'}

@@ -1,5 +1,5 @@
-// Tác dụng: Luồng "Hồ sơ cá nhân" trên sơ đồ: xem / sửa thông tin cá nhân và bật / tắt đồng ý cho hệ thống
-//   xử lý CV. Mỗi bước có mô tả làm gì, làm thế nào.
+// Tác dụng: Luồng "Hồ sơ cá nhân" trên sơ đồ: xem / sửa thông tin cá nhân, bật / tắt đồng ý cho hệ thống
+//   xử lý CV và trang Chính sách quyền riêng tư mà lời đồng ý dẫn tới. Mỗi bước có mô tả làm gì, làm thế nào.
 import { FeatureFlowSpec } from '../../flow-types';
 import { apiClient, controller, model, page, route, service, validator } from '../helpers';
 
@@ -8,7 +8,7 @@ export const flow: FeatureFlowSpec = {
   title: 'Hồ sơ cá nhân',
   group: 'USER',
   summary:
-    'Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt "đồng ý xử lý CV" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được.',
+    'Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt "đồng ý xử lý CV" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được. Lời đồng ý dẫn tới trang /privacy (chính sách quyền riêng tư).',
   children: [
     page('Trang hồ sơ', 'pages/ProfilePage.tsx', {
       symbols: ['ProfilePage'],
@@ -102,6 +102,15 @@ export const flow: FeatureFlowSpec = {
           does: 'Collection `users`: ngoài thông tin đăng nhập còn chứa các trường hồ sơ và mốc `cvConsentAt`.'
         })
       ]
+    }),
+    page('Trang chính sách quyền riêng tư', 'pages/PrivacyPolicyPage.tsx', {
+      symbols: ['PrivacyPolicyPage', 'PRIVACY_POLICY_VERSION'],
+      does: 'Trang /privacy, ai cũng xem được: hệ thống thu thập dữ liệu gì, dùng làm gì, gửi cho bên thứ ba nào (Gemini, Cloud TTS…), giữ bao lâu, người dùng có quyền gì.',
+      how: [
+        'Nội dung song ngữ ở `i18n/messages/privacy.ts`; trang chỉ lặp qua danh sách 7 mục.',
+        'Được dẫn tới từ: ô đồng ý xử lý CV (bước 2, mở tab mới), khối đồng ý ở trang Hồ sơ, hộp đồng ý bật micro, trang đăng ký, chân trang.'
+      ],
+      note: 'Không gọi API. Đổi cách hệ thống xử lý dữ liệu thì phải sửa nội dung trang và tăng `PRIVACY_POLICY_VERSION`.'
     })
   ]
 };

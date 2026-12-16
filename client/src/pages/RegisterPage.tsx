@@ -12,7 +12,7 @@ import { toApiError, type ApiError, type AuthResponse } from '../auth/types';
 import { useT } from '../i18n/translate';
 
 export function RegisterPage() {
-  const { t } = useT();
+  const { t, tRich } = useT();
   const navigate = useNavigate();
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -94,6 +94,17 @@ export function RegisterPage() {
             onSuccess={handleAuthSuccess}
             onError={(err) => setError(err)}
           />
+
+          {/* PRIVACY-1: dan toi chinh sach truoc khi tao tai khoan (ap dung ca dang ky Google). */}
+          <p className="mt-4 text-center text-xs text-fg-subtle">
+            {tRich('privacy.registerNotice', {
+              policy: (
+                <Link to="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary-600 hover:underline">
+                  {t('privacy.link')}
+                </Link>
+              ),
+            })}
+          </p>
 
           <p className="mt-6 border-t border-line pt-6 text-center text-sm font-medium text-fg-muted">
             {t('auth.register.hasAccount')}{' '}

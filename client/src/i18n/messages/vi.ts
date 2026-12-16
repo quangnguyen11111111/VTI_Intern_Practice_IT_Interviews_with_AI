@@ -13,6 +13,7 @@ import { home } from './home';
 import { room } from './room';
 import { admin } from './admin';
 import { projectMap } from './projectMap';
+import { privacy } from './privacy';
 
 export const vi = {
   ...common.vi,
@@ -28,6 +29,7 @@ export const vi = {
   ...room.vi,
   ...admin.vi,
   ...projectMap.vi,
+  ...privacy.vi,
 } as const;
 
 export type MessageKey = keyof typeof vi;

@@ -90,7 +90,15 @@ export const Step2UploadCv: React.FC<Step2UploadCvProps> = ({ flow }) => {
             className="mt-1 h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500"
           />
           <span className="text-sm text-fg-muted">
-            {tRich('setup.cv.consent', { profile: <span className="font-semibold">{t('setup.cv.profilePage')}</span> })}
+            {/* PRIVACY-1: link mo tab moi de khong mat buoc dang lam; bam link khong tick o dong y. */}
+            {tRich('setup.cv.consent', {
+              policy: (
+                <a href="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary-600 hover:underline">
+                  {t('privacy.link')}
+                </a>
+              ),
+              profile: <span className="font-semibold">{t('setup.cv.profilePage')}</span>,
+            })}
           </span>
         </label>
       }

@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 670,
-    "files": 385
+    "nodes": 671,
+    "files": 386
   },
   "features": [
     {
@@ -883,8 +883,8 @@
       "id": "profile",
       "title": "Hồ sơ cá nhân",
       "group": "USER",
-      "summary": "Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt \"đồng ý xử lý CV\" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được.",
-      "nodeCount": 15,
+      "summary": "Trang /profile: người dùng xem và sửa thông tin cá nhân (họ tên, ảnh, cấp độ hiện tại, GitHub, LinkedIn, giới thiệu), bật / tắt \"đồng ý xử lý CV\" và xoá hẳn tài khoản. Chưa bật đồng ý thì không tải CV lên được. Lời đồng ý dẫn tới trang /privacy (chính sách quyền riêng tư).",
+      "nodeCount": 16,
       "children": [
         {
           "id": "profile.0",
@@ -1092,6 +1092,23 @@
             "Cả ba đều trả kết quả qua `toSafeProfile` (bỏ `passwordHash`, liên kết Google…)."
           ],
           "note": "`cvConsentAt` được kiểm tra ở `intake.controller.ts` (`createCandidateProfile`): chưa đồng ý thì tải CV bị chặn với lỗi 403 `CV_CONSENT_REQUIRED`."
+        },
+        {
+          "id": "profile.2",
+          "title": "Trang chính sách quyền riêng tư",
+          "layer": "page",
+          "children": [],
+          "file": "client/src/pages/PrivacyPolicyPage.tsx",
+          "symbols": [
+            "PrivacyPolicyPage",
+            "PRIVACY_POLICY_VERSION"
+          ],
+          "does": "Trang /privacy, ai cũng xem được: hệ thống thu thập dữ liệu gì, dùng làm gì, gửi cho bên thứ ba nào (Gemini, Cloud TTS…), giữ bao lâu, người dùng có quyền gì.",
+          "how": [
+            "Nội dung song ngữ ở `i18n/messages/privacy.ts`; trang chỉ lặp qua danh sách 7 mục.",
+            "Được dẫn tới từ: ô đồng ý xử lý CV (bước 2, mở tab mới), khối đồng ý ở trang Hồ sơ, hộp đồng ý bật micro, trang đăng ký, chân trang."
+          ],
+          "note": "Không gọi API. Đổi cách hệ thống xử lý dữ liệu thì phải sửa nội dung trang và tăng `PRIVACY_POLICY_VERSION`."
         }
       ]
     },
@@ -9365,6 +9382,7 @@
     "client/src/pages/InterviewRoomPage.tsx": "Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId).",
     "client/src/pages/InterviewSetupPage.tsx": "Trang \"Trải nghiệm phỏng vấn\" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup).",
     "client/src/pages/LoginPage.tsx": "Trang đăng nhập.",
+    "client/src/pages/PrivacyPolicyPage.tsx": "Trang Chính sách quyền riêng tư /privacy (PRIVACY-1), ai cũng xem được (không cần đăng nhập). Nội dung lấy từ i18n/messages/privacy.ts; ô đồng ý xử lý CV, hộp đồng ý giọng nói và trang đăng ký đều dẫn tới đây.",
     "client/src/pages/ProfilePage.tsx": "Trang hồ sơ cá nhân.",
     "client/src/pages/RegisterPage.tsx": "Trang đăng ký tài khoản.",
     "client/src/pages/ResetPasswordPage.tsx": "Trang đặt lại mật khẩu bằng mã OTP.",

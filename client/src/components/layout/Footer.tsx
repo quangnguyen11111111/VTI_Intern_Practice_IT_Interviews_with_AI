@@ -98,12 +98,12 @@ export const Footer: React.FC = () => {
                 </a>
               </li>
               <li>
-                <a
-                  href="#"
+                <Link
+                  to="/privacy"
                   className="text-sm text-fg-muted hover:text-primary-600 transition-colors"
                 >
                   {t("footer.privacy")}
-                </a>
+                </Link>
               </li>
               <li>
                 <a

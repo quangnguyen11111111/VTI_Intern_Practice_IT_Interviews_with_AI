@@ -14,6 +14,7 @@ import { home } from './home';
 import { room } from './room';
 import { admin } from './admin';
 import { projectMap } from './projectMap';
+import { privacy } from './privacy';
 
 export const en: Record<MessageKey, string> = {
   ...common.en,
@@ -29,4 +30,5 @@ export const en: Record<MessageKey, string> = {
   ...room.en,
   ...admin.en,
   ...projectMap.en,
+  ...privacy.en,
 };
