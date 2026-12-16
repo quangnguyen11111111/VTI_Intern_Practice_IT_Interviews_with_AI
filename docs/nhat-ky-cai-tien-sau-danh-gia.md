@@ -3612,3 +3612,54 @@ Client không đổi: nhận xét được chép vào cả `en` và `vi`, lộ t
 **Hội đồng có thể hỏi:**
 - *Admin không sửa được prompt thì muốn đổi cách AI hỏi / chấm phải làm sao?* Sửa file prompt trong code, tăng hằng số phiên bản (vd. `PROMPT_VERSION`), chạy bộ đánh giá chấm điểm (`npm run metrics:scoring-eval`) rồi mới deploy. Prompt ảnh hưởng trực tiếp tới điểm nên cố ý không cho sửa trên web mà không qua test; mỗi phiên lưu `aiPromptVersions` để biết điểm đó do bản prompt nào chấm.
 - *Sao trước đây lại có trang này?* Làm từ giai đoạn đầu (ADM-04) khi dự định nạp prompt từ DB; sau đó prompt chuyển vào code kèm lớp bảo mật (`prompt-security.ts`: delimiter, chống chèn lệnh) nên trang mất tác dụng. Gỡ để không còn chức năng "giả" trên giao diện.
+
+## Nhãn người cho P6-1 / P6-2: thêm người chấm 2 và 3 (LABEL-1, 16/12/2026)
+
+**Vì sao:** P6-1 (Fit) và P6-2 (AI chấm điểm, ADR 006) cần ≥ 2 người chấm độc lập. Trước hôm nay chỉ có `nguoi_cham_1` (40 câu chấm điểm, 30/11), chưa có nhãn người nào cho Fit. Chủ dự án gửi phiếu theo [`metrics/gui-nguoi-cham.md`](metrics/gui-nguoi-cham.md) và nhận về 2 bảng, mỗi bảng chấm cả 2 phiếu.
+
+**Đổi gì (chỉ dữ liệu + báo cáo sinh tự động, không đổi code):**
+| File | Đổi gì |
+|---|---|
+| [`metrics/scoring-eval-human-ratings.csv`](metrics/scoring-eval-human-ratings.csv) | Thêm 40 dòng `nguoi_cham_2` và 40 dòng `nguoi_cham_3` (bảng 3 viết điểm bằng dấu phẩy thập phân, đã đổi sang dấu chấm). Tổng 120 điểm. |
+| [`metrics/fit-calibration-human-ratings.csv`](metrics/fit-calibration-human-ratings.csv) (**mới**) | 18 cặp × 2 người (`nguoi_cham_2` có ghi chú, `nguoi_cham_3` chỉ có điểm). |
+| [`metrics/scoring-eval.gemini-3.8-flash.md`](metrics/scoring-eval.gemini-3.8-flash.md), [`metrics/fit-calibration.md`](metrics/fit-calibration.md) | Sinh lại bằng `--report` (không gọi AI), tính trên đủ 3 người. |
+
+**Cảnh báo về `nguoi_cham_2`: nghi không chấm độc lập.**
+- Phiếu chấm điểm: trùng `nguoi_cham_1` **38/40 câu**, kể cả các mức lẻ (0,5 / 1,5 / 4,5 / 5,5 / 9,5). Hai câu khác: R-389a5 (0,5 → 0), R-ff90a (4,5 → 5). Lệch TB giữa hai người 0,03; hai người còn lại lệch nhau 0,69.
+- Phiếu Fit: 16/18 cặp nằm trong khoảng điểm Claude soạn (`fit-calibration-ai-panel.claude.csv`), lệch TB 2,2 điểm so với trung bình bảng đó; `nguoi_cham_3` chỉ 5/18 cặp, lệch 7,8.
+- Chủ dự án xác nhận đây là "một người khác" (16/12), nên vẫn ghi vào CSV. Cần hỏi lại người chấm 2 có xem điểm của người 1 hoặc nhờ AI chấm không. Nếu có thì xoá các dòng `nguoi_cham_2` ở cả hai CSV rồi chạy lại `--report`.
+
+**Kết quả** (so sánh có và không có `nguoi_cham_2`; bản bỏ người 2 chạy bằng cách tạm lọc CSV rồi khôi phục, không lưu thành file):
+
+*Chấm câu trả lời (P6-2), `gemini-3.8-flash`, `SEC03-v4.1`:*
+| Chỉ số | Ngưỡng | Đủ 3 người | Bỏ `nguoi_cham_2` (người 1 + 3) |
+|---|---|---|---|
+| Kappa trọng số người–người | ≥ 0,6 | 0,97–1,00 | 0,97 |
+| ICC(2,1) | | 0,98 | 0,97 |
+| Lệch TB người–người (mốc) | | 0,47 | 0,69 |
+| MAE AI – trung vị người | < 1,2 | 0,68 ✅ | **0,45** ✅ |
+| AI ngang người (AI lệch ≤ người lệch) | | ❌ | **✅** |
+| Spearman AI – người | | 0,89 | 0,94 |
+| Lệch ≤ 1 điểm | | 32/40 | 36/40 |
+| AI rộng tay hơn người (TB) | | +0,64 | +0,31 |
+
+Kết luận "AI ngang người" **đảo chiều** tuỳ có tính người 2 hay không: bảng gần trùng người 1 kéo mốc người–người xuống 0,47 và kéo trung vị về phía người 1. Cả hai bản đều đạt ngưỡng P6-2 (MAE < 1,2). AI lệch nhiều nhất ở câu yếu / nhồi từ khoá: người cho 0, AI cho 2–3 (R-d7764, R-3d9eb, R-c9a12).
+
+*Fit (P6-1), engine `FIT-v2.7`:*
+| Chỉ số | Ngưỡng | Bóc tách AI: người 2 + 3 | AI: chỉ người 3 | LEXICAL: người 2 + 3 | LEXICAL: chỉ người 3 |
+|---|---|---|---|---|---|
+| MAE | < 12 | **6,9** ✅ | **8,7** ✅ | 17,7 ❌ | 19,6 ❌ |
+| Spearman | > 0,8 | **0,91** ✅ | **0,89** ✅ | 0,83 ✅ | 0,82 ✅ |
+| Lệch có dấu (engine − người) | | −0,2 | −3,1 | −14,4 | −17,3 |
+| Trùng band (suy từ điểm) | | 78% | 72% | 44% | 28% |
+| Đúng thứ tự trong cùng JD | | 18/18 | 18/18 | 18/18 | 18/18 |
+| Lệch giữa hai người chấm | | 6,9 | n/a | | |
+
+Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (chế độ dự phòng khi AI lỗi) chấm thấp hơn người ~15 điểm: xếp hạng vẫn đúng nhưng điểm tuyệt đối không dùng được, đúng như đã ghi (LEXICAL chỉ là dự phòng). Bỏ người 2 thì Fit chỉ còn 1 người chấm, chưa đủ "2–3 người" của P6-1.
+
+**Checklist:** chủ dự án duyệt, đã tick P6-1 và P6-2 (16/12). **Chưa làm:** hỏi lại người chấm 2; bản báo cáo `scoring-eval.md` / `.v5-draft.md` (SEC03-v4 / v5) chưa dựng lại với nhãn mới (`--report` chỉ sinh bản của model đang đặt trong `.env`).
+
+**Hội đồng có thể hỏi:**
+- *"Hai người chấm trùng 38/40 câu, có độc lập không?"* Đã phát hiện và báo cáo cả hai bản số liệu. Số dùng để kết luận là bản người 1 + 3 (lệch nhau 0,69, kappa 0,97), vì hai người này chấm khác nhau ở mức tự nhiên mà vẫn đồng thuận cao.
+- *"AI chấm rộng tay hơn người ở đâu?"* Câu yếu và câu nhồi từ khoá: người cho 0 vì không giải thích gì, AI cho 2–3 vì câu có nhắc đúng thuật ngữ. Lệch nằm ở vùng điểm thấp, không đổi được câu yếu thành câu đạt.
+- *"Sao Fit chỉ 18 cặp mà kế hoạch ghi 20?"* Giữ 18 cặp (6 JD × 3 CV) để không phải bóc tách lại bằng AI; đã ghi trong `gui-nguoi-cham.md`.

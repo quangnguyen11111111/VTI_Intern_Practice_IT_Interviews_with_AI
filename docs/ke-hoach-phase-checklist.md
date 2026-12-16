@@ -63,12 +63,12 @@ Quy tắc khác:
 | **P3** | Rubric + Scoring Engine + AI trích bằng chứng | 1–1.5 tuần | 9 | 0 | 0 | **100%** | 100% | ✅ Xong theo ADR 006 (14 task ⊘ không làm, không tính) |
 | **P4** | Phỏng vấn tuần tự + Follow-up + Telemetry | 1 tuần | 13 | 6 | 7 | **50%** | 73% | 🔄 Phần lõi xong; thiếu telemetry, persona, mức suy giảm AI |
 | **P5** | Lộ trình học + Hồ sơ năng lực + Kiểm soát chi phí | 5–6 ngày | 2 | 3 | 15 | **10%** | 25% | 🔄 Lộ trình học 0 token đã có; thư viện tài nguyên, hồ sơ năng lực, chi phí chưa làm |
-| **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 8 | 7 | 4 | **42%** | 79% | 🔄 Thực nghiệm P6-B xong; thiếu nhãn người (P6-1, P6-2) và đo trên phiên thật |
-| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **106** | **18** | **26** | **106/150 — 71%** | **124/150 — 83%** | |
+| **P6** | Thực nghiệm + Nghiệm thu + Tài liệu | 5–6 ngày | 10 | 5 | 4 | **53%** | 79% | 🔄 Thực nghiệm P6-B và nhãn người P6-1 / P6-2 xong (16/12); thiếu đo trên phiên thật |
+| | **TỔNG (không tính P−1)** | **~7 tuần + ~4–5 ngày (v2.1)** | **108** | **16** | **26** | **108/150 — 72%** | **124/150 — 83%** | |
 
 > **Cách đọc:** "Xong" là đã vào `main` và đủ yêu cầu. "Một phần" là đã vào `main` nhưng còn thiếu, ghi chú ở từng task nói rõ thiếu gì. Không có task nào ở trạng thái 🔄 (code trên máy chưa merge) tại lần đối soát 15/12/2026.
 
-> **Nếu thiếu thời gian:** P0–P3 đã xong, thực nghiệm P6-B đã có báo cáo. Thứ tự ưu tiên còn lại: **nhãn người** cho P6-1 / P6-2 (phiếu đã gửi, xem `docs/metrics/gui-nguoi-cham.md`) → đo lại token 10 phiên thật (P6-14) rồi chốt G3 → P6-15 (ngắt AI trọn luồng) → slide + kịch bản demo (P6-19) → P4 / P5 còn lại.
+> **Nếu thiếu thời gian:** P0–P3 đã xong, thực nghiệm P6-B đã có báo cáo. Nhãn người P6-1 / P6-2 đã có (16/12, nhật ký LABEL-1). Thứ tự ưu tiên còn lại: đo lại token 10 phiên thật (P6-14) rồi chốt G3 → P6-15 (ngắt AI trọn luồng) → slide + kịch bản demo (P6-19) → P4 / P5 còn lại.
 
 > ✅ **Điểm lệch thiết kế ở P3 đã chốt (15/12/2026):** chủ dự án chọn hướng (b): [ADR 006](architecture/adrs/006-giu-ai-cham-mot-lan-cuoi-buoi.md) giữ AI chấm một lần cuối buổi, thêm kiểm chéo điểm (P3-22) và bộ đệm kết quả chấm (P3-23); 14 task P3 thành ⊘ "không làm", G2, G3, G4, G6 viết lại theo ADR.
 
@@ -511,8 +511,8 @@ Quy tắc khác:
 **Tiến độ: 8 xong · 7 một phần · 4 chưa làm (19 tổng) — 42%** · Ước lượng 5–6 ngày
 
 ### A. Hiệu chỉnh engine
-- [ ] **P6-1** ◐ Hiệu chỉnh `FitEngine` trên **20 cặp CV–JD**, 2–3 người chấm độc lập → MAE < 12, Spearman > 0.8 · `docs/metrics/fit-calibration.md` — *(F-17: bộ 18 cặp (6 JD × 3 CV), `npm run metrics:fit-calibration`. So với **nhãn nháp do Claude soạn**: bóc tách AI MAE 7,7 / Spearman 0,96; LEXICAL 14,2 / 0,92. **Thiếu:** nhãn người (phiếu `fit-calibration-phieu-cham.md` đã có), 2 cặp nữa cho đủ 20)*
-- [ ] **P6-2** ◐ Hiệu chỉnh **AI chấm điểm** (ADR 006) bằng bộ C3 / F-09, ≥ 2 người chấm → MAE < 1.2 · `docs/metrics/scoring-eval.md` — *(`npm run metrics:scoring-eval`, 40 câu, gồm 15 câu khó: 1 người chấm (F-09c), MAE AI–người 0,71 với `SEC03-v4`, 0,54 với bản nháp v5 (chưa bật). Hướng dẫn gửi phiếu: `docs/metrics/gui-nguoi-cham.md` (15/12). **Thiếu:** người chấm thứ 2–3, kappa / ICC)*
+- [x] **P6-1** Hiệu chỉnh `FitEngine` trên **20 cặp CV–JD**, 2–3 người chấm độc lập → MAE < 12, Spearman > 0.8 · `docs/metrics/fit-calibration.md` — *(F-17 + LABEL-1 16/12: bộ 18 cặp (6 JD × 3 CV), nhãn 2 người (`nguoi_cham_2`, `nguoi_cham_3`, file `fit-calibration-human-ratings.csv`). Bóc tách AI so nhãn người: **MAE 6,9 / Spearman 0,91** ✅ (chỉ người 3: 8,7 / 0,89, vẫn đạt); lệch giữa hai người 6,9. LEXICAL (dự phòng): MAE 17,7 / Spearman 0,83, không đạt MAE. Chênh so kế hoạch: 18 cặp thay 20; `nguoi_cham_2` nghi không độc lập (sát bảng Claude soạn 16/18 cặp), xem nhật ký mục LABEL-1)*
+- [x] **P6-2** Hiệu chỉnh **AI chấm điểm** (ADR 006) bằng bộ C3 / F-09, ≥ 2 người chấm → MAE < 1.2 · `docs/metrics/scoring-eval.gemini-3.8-flash.md` — *(LABEL-1 16/12: 40 câu × 3 người chấm, `SEC03-v4.1` trên `gemini-3.8-flash`. Đủ 3 người: kappa 0,97–1,00, ICC 0,98, **MAE AI–người 0,68** ✅, Spearman 0,89, chưa "ngang người" (người lệch người 0,47). Bỏ `nguoi_cham_2` (trùng người 1 ở 38/40 câu): kappa 0,97, **MAE 0,45**, người lệch người 0,69 → **AI ngang người** ✅, Spearman 0,94. AI rộng tay ở câu yếu / nhồi từ khoá (người 0, AI 2–3). Chi tiết: nhật ký mục LABEL-1)*
 - [ ] **P6-3** Đo độ chính xác extractor bằng log chỉnh sửa của người dùng ở P1-29 — *(chưa ghi log chỉnh sửa)*
 
 ### B. ★ Thực nghiệm so sánh chiến lược chọn câu hỏi `MỚI — đến từ đề xuất §9.2`

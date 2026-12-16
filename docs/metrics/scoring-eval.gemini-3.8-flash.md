@@ -40,19 +40,29 @@
 
 ## So với nhãn người (F-09)
 
-- Người chấm: 1 (nguoi_cham_1: 40 câu)
+- Người chấm: 3 (nguoi_cham_1: 40 câu, nguoi_cham_2: 40 câu, nguoi_cham_3: 40 câu)
+
+### Người chấm có đồng ý với nhau không
+
+| Cặp người chấm | Số câu chung | Lệch tuyệt đối TB | Kappa trọng số bậc hai | Mức |
+|---|---|---|---|---|
+| nguoi_cham_1 – nguoi_cham_2 | 40 | 0.03 | 1 | rất tốt |
+| nguoi_cham_1 – nguoi_cham_3 | 40 | 0.69 | 0.97 | rất tốt |
+| nguoi_cham_2 – nguoi_cham_3 | 40 | 0.69 | 0.97 | rất tốt |
+
+ICC(2,1) trên 40 câu có đủ 3 người chấm: **0.98** (rất tốt).
 
 ### AI so với người
 
 | Chỉ số | Giá trị |
 |---|---|
 | Số câu so được | 40 |
-| Lệch tuyệt đối TB AI – người (trung vị người chấm) | **0.69** |
-| Lệch tuyệt đối TB giữa hai người chấm (mốc so sánh) | — |
-| AI ngang người? (AI lệch người ≤ người lệch người) | — cần ≥ 2 người chấm |
+| Lệch tuyệt đối TB AI – người (trung vị người chấm) | **0.68** |
+| Lệch tuyệt đối TB giữa hai người chấm (mốc so sánh) | 0.47 |
+| AI ngang người? (AI lệch người ≤ người lệch người) | ❌ chưa |
 | Tương quan hạng Spearman AI – người | 0.89 |
-| Lệch ≤ 1 điểm | 77.5% (31/40) |
-| AI cao hơn người trung bình (dương = AI chấm rộng tay) | 0.65 |
+| Lệch ≤ 1 điểm | 80% (32/40) |
+| AI cao hơn người trung bình (dương = AI chấm rộng tay) | 0.64 |
 | Nhãn người rơi đúng khoảng Claude soạn (kiểm nhãn cũ) | 90% (36/40) |
 
 Lệch nhiều nhất:

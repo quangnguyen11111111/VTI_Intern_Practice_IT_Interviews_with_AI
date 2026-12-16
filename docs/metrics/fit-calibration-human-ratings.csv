@@ -1,0 +1,37 @@
+pairId,rater,score,note
+FC01,nguoi_cham_2,95,"Rất hợp. Đáp ứng đủ 100% yêu cầu bắt buộc và ưu tiên (React, TS, Redux, Figma responsive, Jest, Git); đúng mảng quản lý đơn hàng."
+FC02,nguoi_cham_2,52,"Cân nhắc. Vững nền tảng FE Junior (JS, HTML/CSS, Figma, REST API, Git) nhưng làm Vue.js thay vì ReactJS bắt buộc và thiếu TS, Redux, Jest."
+FC03,nguoi_cham_2,20,"Không hợp. Mới tốt nghiệp, chưa có kinh nghiệm làm việc; đồ án duy nhất là Java Swing, các kỹ năng React/TS/Redux chỉ liệt kê không có minh chứng."
+FC04,nguoi_cham_2,96,"Rất hợp. Đáp ứng trọn vẹn mọi yêu cầu bắt buộc và ưu tiên; đúng mảng fintech, có số liệu tối ưu hiệu năng, lead team, mentoring, CI/CD và WCAG."
+FC05,nguoi_cham_2,45,"Cân nhắc. Đúng stack cốt lõi (React, TS, Redux, Jest/RTL) nhưng thâm niên còn non so với mức Senior 5 năm; thiếu kiến trúc, mentoring, Next.js, CI/CD, fintech."
+FC06,nguoi_cham_2,15,"Không hợp. Trái hoàn toàn chuyên môn (Backend Java/Oracle, chỉ sửa lặt vặt jQuery/JSP cũ); chỉ trùng lĩnh vực tài chính và tổng thâm niên IT."
+FC07,nguoi_cham_2,95,"Rất hợp. Khớp toàn bộ yêu cầu bắt buộc và ưu tiên (Node.js, Express, MongoDB, Redis, Docker, Jest, Git); đúng domain thương mại điện tử, có chỉ số tối ưu rõ ràng."
+FC08,nguoi_cham_2,50,"Cân nhắc. Có nền tảng Backend Junior tốt (REST API, SQL, JUnit, Git) nhưng dùng Java Spring Boot thay vì Node.js/Express bắt buộc; thiếu Docker, Redis, Jest."
+FC09,nguoi_cham_2,28,"Không hợp. Kinh nghiệm thực tế là Frontend ReactJS; dự án Node.js/Express chỉ ở mức bài tập khóa học lưu file JSON, chưa có kinh nghiệm CSDL hay Backend thực chiến."
+FC10,nguoi_cham_2,95,"Rất hợp. Đáp ứng xuất sắc mọi yêu cầu bắt buộc (Java/Spring Boot, microservices, Kafka, PostgreSQL tải cao, system design), đúng domain ngân hàng và có K8s/Docker/mentoring; chỉ chưa nêu AWS."
+FC11,nguoi_cham_2,58,"Khá hợp. Rất mạnh về năng lực Senior Backend (microservices, RabbitMQ, tối ưu PostgreSQL 50 triệu dòng, AWS, Docker, system design) nhưng thiếu hoàn toàn 5 năm Java/Spring Boot bắt buộc và domain ngân hàng."
+FC12,nguoi_cham_2,15,"Không hợp. Sinh viên mới ra trường, chỉ có đồ án Java Spring Boot/MySQL cơ bản; cách rất xa yêu cầu 5 năm kinh nghiệm, microservices, message queue và system design."
+FC13,nguoi_cham_2,94,"Rất hợp. Đáp ứng 100% yêu cầu bắt buộc (kỹ thuật thiết kế test case, regression, Postman, Jira, SQL), đúng mảng y tế, có ISTQB và Scrum; chỉ thiếu điểm cộng Selenium."
+FC14,nguoi_cham_2,18,"Không hợp. Chưa có kinh nghiệm QA thực tế, thiếu hầu hết kỹ năng cốt lõi (thiết kế test case, Postman, SQL); mới chỉ viết vài unit test Jest ở đồ án môn học."
+FC15,nguoi_cham_2,44,"Cân nhắc. Là Frontend Dev chuyển ngang nên thiếu kinh nghiệm QA chuyên trách, kỹ thuật thiết kế test case, Jira và SQL; bù lại có Postman, Cypress E2E và đúng mảng đặt lịch hẹn."
+FC16,nguoi_cham_2,96,"Rất hợp. Đáp ứng toàn diện cả yêu cầu bắt buộc lẫn ưu tiên: đủ thâm niên automation, dựng framework Selenium/Java, API automation, Jenkins, JMeter, Docker, lead 4 QA và đúng mảng logistics."
+FC17,nguoi_cham_2,25,"Không hợp. Có thâm niên QA thủ công nhưng thiếu hoàn toàn 3 năm Automation thực chiến, lập trình Java/JS, API automation, CI/CD và JMeter; Selenium mới dừng ở mức học khóa cơ bản."
+FC18,nguoi_cham_2,70,"Khá hợp. Khớp tốt mảng Automation cốt lõi (Cypress, JS, API automation, tích hợp GitHub Actions); điểm trừ chính là thiếu yêu cầu bắt buộc về JMeter và chưa có kinh nghiệm lead nhóm 3–4 người, Docker, logistics."
+FC01,nguoi_cham_3,98,
+FC02,nguoi_cham_3,45,
+FC03,nguoi_cham_3,35,
+FC04,nguoi_cham_3,99,
+FC05,nguoi_cham_3,48,
+FC06,nguoi_cham_3,12,
+FC07,nguoi_cham_3,99,
+FC08,nguoi_cham_3,55,
+FC09,nguoi_cham_3,42,
+FC10,nguoi_cham_3,100,
+FC11,nguoi_cham_3,62,
+FC12,nguoi_cham_3,28,
+FC13,nguoi_cham_3,100,
+FC14,nguoi_cham_3,20,
+FC15,nguoi_cham_3,58,
+FC16,nguoi_cham_3,100,
+FC17,nguoi_cham_3,42,
+FC18,nguoi_cham_3,72,
