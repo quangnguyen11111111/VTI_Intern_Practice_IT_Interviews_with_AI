@@ -3921,3 +3921,37 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Hội đồng có thể hỏi:**
 - *Sao "Xem JD" không hiện nguyên văn JD?* Hệ thống chỉ lưu bản bóc tách có cấu trúc (xem `docs/data-retention.md`), không lưu văn bản gốc. Bản bóc tách cũng chính là thứ Fit Engine chấm, nên người dùng thấy đúng cái được dùng để tính điểm.
 - *Link `?req=` có lộ dữ liệu không?* Chỉ là mã yêu cầu trong JD của chính người dùng (VD `REQ-03`); trang vẫn kiểm quyền sở hữu báo cáo ở server.
+
+## Xây lại "Đối chiếu CV & JD" thành một màn hình, bước 1: khung `/fit/:id` (MATCH-2, 17/12/2026, chờ duyệt)
+
+**Vì sao:** sau MATCH-1 chủ dự án vẫn thấy luồng rối: một yêu cầu JD hiện ở hai trang (báo cáo `/fit/:id` và trang soạn `/fit/:id/cv`), trang soạn có 4 tab, xác nhận "có / chưa" nằm tab riêng. Các sản phẩm thật (Jobscan, Huntr, Teal, Rezi) đều làm **một màn hình**: điểm khớp + mốc mục tiêu ở trên, danh sách từ khoá / yêu cầu xanh – đỏ một bên, CV sửa trực tiếp bên kia, bấm chấp nhận gợi ý là điểm đổi ngay. Chủ dự án cho phép "đập đi xây lại". Kế hoạch: `.cvm/plans/2026-12-17-xay-lai-doi-chieu-cv-jd-mot-man-hinh.md` (5 bước, đã chốt B1 lưu gạch đầu dòng kinh nghiệm, B2 "gợi ý sửa tất cả" một lần gọi AI). Bước 1 chỉ dựng khung bằng API sẵn có.
+
+**Luồng mới:** `/fit` (tải JD → CV) → `/fit/:id` một trang. Thanh điểm (dính trên cùng): `65/100`, thanh xám = điểm CV gốc, xanh = sau khi sửa, vạch đen = mốc mục tiêu; "CV đã thể hiện x/y yêu cầu"; DOCX / PDF / Luyện phỏng vấn. Cột trái: mỗi yêu cầu JD **một dòng, một màu, một việc tiếp theo** (hỏi có/chưa → câu gợi ý → điền chỗ trống → đã có). Cột phải: CV đang soạn (tự lưu 1,5 s, server tính lại điểm 0 token). Đường cũ `/fit/:id/cv` chuyển về `/fit/:id`.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`src/services/fit/TailoredCvService.ts:48`](../src/services/fit/TailoredCvService.ts#L48), `:302` | `projection.targetScore` = ngưỡng STRONG của FitPolicy, để vạch mục tiêu không viết cứng ở giao diện. Test mới trong `tests/fit/tailored-cv-service.unit.test.ts`. |
+| [`client/src/pages/CvJdWorkspacePage.tsx`](../client/src/pages/CvJdWorkspacePage.tsx) (**mới**) | Ghép màn hình; `focusTarget` cuộn + tô sáng mục CV 2,5 s (cuộn ở khung hình sau, xem phần thử); "Áp dụng vào CV" = `insertBullet` + tô sáng; `?req=` mở sẵn dòng. Khối liên hệ đóng sẵn, tiêu đề nhắc nếu chưa có họ tên. |
+| [`client/src/features/CvJdWorkspace/requirementRows.ts`](../client/src/features/CvJdWorkspace/requirementRows.ts) (**mới**) | Hàm thuần: ghép `breakdown` + `gapActions` + câu gợi ý → dòng có màu (HAVE/WEAK/MISSING/SOFT) và bước (ASK/SUGGEST/FILL/CHECKING/MANUAL/LEARN/SOFT/DONE), xếp việc cần làm lên trước; đếm x/y không tính kỹ năng mềm. Server đã tính đạt (`appliedRequirementIds`) → dòng xanh. 7 test trong `requirementRows.test.ts`. |
+| [`client/src/features/CvJdWorkspace/RequirementList.tsx`](../client/src/features/CvJdWorkspace/RequirementList.tsx) (**mới**) | Danh sách dạng accordion (mở một dòng một lúc); hỏi "bạn đã dùng chưa?" ngay trong dòng; câu gợi ý + "Áp dụng vào CV", "AI viết lại", "Viết lại từ câu của tôi", hoàn tác / đổi ý. |
+| [`client/src/features/CvJdWorkspace/MatchHeader.tsx`](../client/src/features/CvJdWorkspace/MatchHeader.tsx), [`WorkspaceExtras.tsx`](../client/src/features/CvJdWorkspace/WorkspaceExtras.tsx) (**mới**) | Thanh điểm; các mục phụ thu gọn (trình bày CV, buổi phỏng vấn sẽ hỏi gì, công việc trong JD, so với lần trước). `FitComparisonPanel.tsx` chuyển từ `features/FitReport/`. |
+| `client/src/features/TailoredCv/useTailoredCv.ts` | Tải song song bản nháp + báo cáo Fit + JD (thiếu một là báo lỗi cả màn hình); thêm `assessment`, `confirm`, `aiRewrite`. |
+| `client/src/App.tsx` | `/fit/:id` → màn hình mới; `/fit/:id/cv` → chuyển hướng. |
+| **Xoá** | `pages/FitReportPage.tsx`, `pages/TailoredCvPage.tsx`, cả thư mục `features/FitReport/`, `TailoredCv/TaskPanel.tsx`, `taskGroups.ts(+test)`, `JdPanel.tsx`. Giữ `taskStatus.ts` (dòng dùng để biết câu gợi ý đã được tính chưa). |
+| i18n `fit.ts`, `cv.ts` | Thêm `fit.ws.*`, `cv.page.contactMissing`; bỏ 76 key không còn dùng (vi + en). |
+| Sơ đồ luồng `flows/user/fit-report.ts`, `tailored-cv.ts`, `cv-jd-match.ts` + generated; README `pages/`, `features/`, `features/TailoredCv/`, `features/CvJdWorkspace/` (mới); `docs/huong-dan-doc-code-theo-luong.md` mục 3.5–3.6 | Cập nhật theo file mới / xoá. |
+
+**Thử trên trình duyệt** (`e2e-insights/run-match2-ui.mjs`, ảnh `out/match-2/01–06`, không gọi Gemini, tài khoản thử f20): `/fit/:id/cv` → `/fit/:id`; 8 dòng xếp đúng thứ tự (3 hỏi → gợi ý → 2 đã có); bấm "Có, tôi đã dùng" → dòng chuyển SUGGEST; "Áp dụng vào CV" → dòng chuyển FILL ("còn chỗ [...]"), mục kinh nghiệm được tô sáng và nằm giữa màn hình; `?req=` mở đúng dòng; màn hình hẹp 420 px xếp một cột; không lỗi HTTP. Ba lỗi tìm ra khi thử và đã sửa:
+1. Bấm "Áp dụng" mà CV không cuộn tới: lệnh cuộn mượt chạy đúng lúc React vẽ lại CV nên bị trình duyệt huỷ → cuộn ở `requestAnimationFrame`.
+2. Thanh điểm không dính khi cuộn: `sticky` đặt trong `MatchHeader` nhưng thẻ bọc cao đúng bằng nó → chuyển `sticky` ra thẻ bọc.
+3. Khối "Thông tin liên hệ" mở sẵn chiếm hết đầu cột CV → đóng sẵn, tiêu đề nhắc "chưa điền họ tên".
+
+**Kiểm tra:** backend `npx tsc --noEmit` sạch, `tests/fit` + `tests/project-map` pass; client `tsc -b`, eslint sạch, vitest 43 file / 269 test pass (một lần chạy `ConversationRoom.test.tsx` hỏng do máy bận, chạy riêng 2 lần + chạy lại cả bộ đều pass, không liên quan).
+
+**Còn thấy khi thử (để bước sau):** áp dụng nhiều gợi ý thì mục kinh nghiệm đầy câu mẫu "Sử dụng X để [mô tả việc bạn đã làm]…" vì server không có gạch đầu dòng gốc để viết lại → bước 3 (B1 lưu gạch đầu dòng) và bước 4 (B2 gợi ý sửa tất cả). Dữ liệu thử của tài khoản f20 giờ có vài câu mẫu như vậy.
+
+**Hội đồng có thể hỏi:**
+- *Sao bỏ hẳn trang báo cáo?* Báo cáo và trang sửa hiển thị cùng một dữ liệu (`FitAssessment`); tách hai trang làm người dùng đi qua lại và thấy một yêu cầu ở hai chỗ. Gộp lại theo đúng cách Jobscan / Teal làm: nhìn yêu cầu và sửa CV ở cùng một chỗ.
+- *Điểm trên thanh có do giao diện tự cộng không?* Không. Giao diện chỉ hiển thị `projection.score` và `appliedRequirementIds` server tính lại bằng `FitEngine` (0 token) sau mỗi lần lưu; câu còn `[...]` server bỏ qua.
+- *Mốc 75 lấy ở đâu?* `targetScore` = ngưỡng mức STRONG trong FitPolicy (admin sửa được), không viết cứng.

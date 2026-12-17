@@ -45,6 +45,8 @@ export interface TailoredCvProjection {
   score: number;
   band: FitBand;
   appliedRequirementIds: string[];
+  /** Mốc điểm nên đạt (ngưỡng mức STRONG trong FitPolicy, admin sửa được); màn hình đối chiếu vẽ vạch mục tiêu (MATCH-2). */
+  targetScore: number;
 }
 
 export interface TailoredCvView {
@@ -297,6 +299,7 @@ export function projectTailoredScore(input: ProjectionInput): TailoredCvProjecti
     score: improved ? projected.score : base.score,
     band: improved ? projected.band : base.band,
     appliedRequirementIds: applied,
+    targetScore: input.engineInput.policy.bands.STRONG,
   };
 }
 

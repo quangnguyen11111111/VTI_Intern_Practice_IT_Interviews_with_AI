@@ -115,7 +115,7 @@ Logic của `extractCandidateProfile` (đọc kèm code):
 ### 3.5. Báo cáo độ phù hợp (Fit)
 
 Chuỗi gọi:
-1. Client: trang `/fit` "Đối chiếu CV & JD" ([features/CvJdMatch/CvJdMatchForm.tsx](../client/src/features/CvJdMatch/CvJdMatchForm.tsx)) hoặc `/setup`: xác nhận kỹ năng CV ở bước 2 ([steps/Step2UploadCv.tsx](../client/src/features/InterviewSetup/steps/Step2UploadCv.tsx)) → `useFitFlow.computeFitAssessment` → [services/api/fitApi.ts](../client/src/services/api/fitApi.ts) `create`. Báo cáo chỉ hiện ở `/fit/:id` ([pages/FitReportPage.tsx](../client/src/pages/FitReportPage.tsx)); `/setup` tính Fit ngầm để chọn câu hỏi + gợi ý chế độ (08/12/2026).
+1. Client: trang `/fit` "Đối chiếu CV & JD" ([features/CvJdMatch/CvJdMatchForm.tsx](../client/src/features/CvJdMatch/CvJdMatchForm.tsx)) hoặc `/setup`: xác nhận kỹ năng CV ở bước 2 ([steps/Step2UploadCv.tsx](../client/src/features/InterviewSetup/steps/Step2UploadCv.tsx)) → `useFitFlow.computeFitAssessment` → [services/api/fitApi.ts](../client/src/services/api/fitApi.ts) `create`. Kết quả chỉ hiện ở màn hình đối chiếu một trang `/fit/:id` ([pages/CvJdWorkspacePage.tsx](../client/src/pages/CvJdWorkspacePage.tsx), MATCH-2: danh sách yêu cầu dựng bằng [features/CvJdWorkspace/requirementRows.ts](../client/src/features/CvJdWorkspace/requirementRows.ts), CV soạn ngay bên phải); `/setup` tính Fit ngầm để chọn câu hỏi + gợi ý chế độ (08/12/2026).
 2. `POST /api/v1/fit-assessments` → [routes/fit.route.ts](../src/routes/fit.route.ts) → [controllers/fit.controller.ts](../src/controllers/fit.controller.ts) `create`.
 3. [services/fit/FitAssessmentService.ts](../src/services/fit/FitAssessmentService.ts) `assess`: tải CV, JD, `FitPolicy` đang công bố → tính `inputsHash` (gồm `ENGINE_VERSION`) → có cache thì trả luôn.
 4. [services/fit/FitEngine.ts](../src/services/fit/FitEngine.ts) `compute` (hàm thuần, 0 token).
@@ -140,7 +140,7 @@ Công thức trong `FitEngine.compute` (trọng số lấy từ `FitPolicy`, adm
 
 ### 3.6. CV theo JD
 
-Chuỗi gọi: [pages/TailoredCvPage.tsx](../client/src/pages/TailoredCvPage.tsx) → [features/TailoredCv/useTailoredCv.ts](../client/src/features/TailoredCv/useTailoredCv.ts) (tự lưu sau 1,5 giây) → `GET/PUT /fit-assessments/:id/tailored-cv` → [TailoredCvService.ts](../src/services/fit/TailoredCvService.ts).
+Chuỗi gọi (nửa phải màn hình `/fit/:id`; đường cũ `/fit/:id/cv` chuyển về đây): [pages/CvJdWorkspacePage.tsx](../client/src/pages/CvJdWorkspacePage.tsx) → [features/TailoredCv/useTailoredCv.ts](../client/src/features/TailoredCv/useTailoredCv.ts) (tự lưu sau 1,5 giây) → `GET/PUT /fit-assessments/:id/tailored-cv` → [TailoredCvService.ts](../src/services/fit/TailoredCvService.ts).
 
 Logic chính:
 - `get`: chưa có bản nháp thì `buildInitialDraft` từ `CandidateProfile` + `buildInserts` (các câu có thể chèn để lấp lỗ hổng).

@@ -436,6 +436,8 @@ export interface TailoredCvProjection {
   score: number;
   band: FitBand;
   appliedRequirementIds: string[];
+  /** Mốc nên đạt = ngưỡng mức STRONG của FitPolicy (MATCH-2). */
+  targetScore: number;
 }
 
 export interface TailoredCvView {

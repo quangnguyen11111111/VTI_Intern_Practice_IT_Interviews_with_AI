@@ -20,8 +20,8 @@
 | [`AdminSkillTaxonomy/`](AdminSkillTaxonomy/README.md) | Màn hình admin quản lý cây kỹ năng. |
 | [`AdminUsers/`](AdminUsers/README.md) | Màn hình admin quản lý người dùng. |
 | [`AuthForms/`](AuthForms/README.md) | Các form đăng nhập / đăng ký / nút Google (phần giao diện; phần phiên đăng nhập nằm ở src/auth). |
-| [`CvJdMatch/`](CvJdMatch/README.md) | "Đối chiếu CV & JD" (/fit): tải JD → tải CV → mở báo cáo độ phù hợp; danh sách CV theo JD đã soạn. |
-| [`FitReport/`](FitReport/README.md) | Báo cáo độ phù hợp CV ↔ JD. |
+| [`CvJdMatch/`](CvJdMatch/README.md) | "Đối chiếu CV & JD" (/fit): tải JD → tải CV → mở màn hình đối chiếu /fit/:id; danh sách CV theo JD đã soạn. |
+| [`CvJdWorkspace/`](CvJdWorkspace/README.md) | Màn hình đối chiếu một trang /fit/:id: thanh điểm, danh sách yêu cầu JD (mỗi dòng một việc), mục phụ thu gọn. |
 | [`Intake/`](Intake/README.md) | Tải file JD/CV và xem/sửa kết quả bóc tách. |
 | [`InterviewAnalytics/`](InterviewAnalytics/README.md) | Thống kê kết quả phỏng vấn cá nhân (biểu đồ). |
 | [`InterviewHistory/`](InterviewHistory/README.md) | Lịch sử các phiên phỏng vấn. |
@@ -29,4 +29,4 @@
 | [`InterviewRoom/`](InterviewRoom/README.md) | Phòng phỏng vấn: ConversationRoom (dạng chat, phiên mới) và InterviewRoom (dạng bài thi, phiên cũ). |
 | [`InterviewSetup/`](InterviewSetup/README.md) | Chuẩn bị phỏng vấn: stepper 4 bước JD → CV → báo cáo Fit → chọn chế độ & bắt đầu, hoặc tab thủ công. |
 | [`Profile/`](Profile/README.md) | Khối trên trang hồ sơ cá nhân: xoá tài khoản (M3). |
-| [`TailoredCv/`](TailoredCv/README.md) | Soạn "CV theo JD": sửa CV, chèn gợi ý, xem điểm ước tính, xuất DOCX / in PDF. |
+| [`TailoredCv/`](TailoredCv/README.md) | Phần soạn CV của màn hình /fit/:id: trình soạn, tải / lưu bản nháp, xuất DOCX / in PDF. |

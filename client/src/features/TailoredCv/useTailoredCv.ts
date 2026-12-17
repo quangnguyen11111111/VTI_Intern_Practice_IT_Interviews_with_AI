@@ -1,5 +1,5 @@
-// Tác dụng: Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD
-//   để có tab "Nên học", nút hoàn tác xác nhận (MATCH-1 bước 2) và tab "Xem JD" (bước 4).
+// Tác dụng: Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo
+//   cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại, thông tin liên hệ (localStorage).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';
@@ -52,7 +52,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [busyRequirement, setBusyRequirement] = useState<string | null>(null);
-  // Báo cáo Fit (gapActions có LEARN + câu trả lời xác nhận) và tên yêu cầu JD; lỗi tải thì chỉ thiếu tab "Nên học".
+  // Báo cáo Fit (trạng thái từng yêu cầu, gapActions, câu trả lời xác nhận) và hồ sơ JD (tên yêu cầu, công việc).
   const [assessment, setAssessment] = useState<FitAssessment | null>(null);
   const [jobProfile, setJobProfile] = useState<JobRequirementProfile | null>(null);
   // Contact details never leave the browser (privacy policy): localStorage only.
@@ -67,16 +67,14 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     (async () => {
       setIsLoading(true);
       try {
-        const [view, extra] = await Promise.all([
+        const [view, fit, jobProfiles] = await Promise.all([
           fitApi.getTailoredCv(assessmentId),
-          Promise.all([fitApi.getById(assessmentId), intakeApi.listJobProfiles()]).catch(() => null),
+          fitApi.getById(assessmentId),
+          intakeApi.listJobProfiles(),
         ]);
         if (cancelled) return;
-        if (extra) {
-          const [fit, jobProfiles] = extra;
-          setAssessment(fit);
-          setJobProfile(jobProfiles.find((p) => p._id === fit.jobProfileId) ?? null);
-        }
+        setAssessment(fit);
+        setJobProfile(jobProfiles.find((p) => p._id === fit.jobProfileId) ?? null);
         draftRef.current = view.draft;
         setDraftState(view.draft);
         setJobTitle(view.jobTitle);

@@ -21,8 +21,8 @@
 | [`AdminSkillTaxonomyPage.tsx`](AdminSkillTaxonomyPage.tsx) | Trang admin quản lý cây kỹ năng. |
 | [`AdminUsersPage.tsx`](AdminUsersPage.tsx) | Trang admin quản lý người dùng. |
 | [`ChangePasswordPage.tsx`](ChangePasswordPage.tsx) | Trang đổi mật khẩu. |
-| [`CvJdMatchPage.tsx`](CvJdMatchPage.tsx) | Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn. |
-| [`FitReportPage.tsx`](FitReportPage.tsx) | Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id), bước cuối của "Đối chiếu CV & JD"; nút "Luyện phỏng vấn" ghi nhận đã đọc báo cáo rồi chuyển sang /setup. |
+| [`CvJdMatchPage.tsx`](CvJdMatchPage.tsx) | Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi mở màn hình đối chiếu /fit/:id; cuối trang là các bản CV theo JD đã soạn. |
+| [`CvJdWorkspacePage.tsx`](CvJdWorkspacePage.tsx) | Màn hình đối chiếu một trang (route /fit/:id, MATCH-2): thanh điểm, danh sách yêu cầu JD bên trái, CV đang soạn bên phải, xuất DOCX / PDF; nút "Luyện phỏng vấn" ghi nhận đã đọc rồi chuyển sang /setup. Đường cũ /fit/:id/cv chuyển về đây. |
 | [`ForgotPasswordPage.tsx`](ForgotPasswordPage.tsx) | Trang quên mật khẩu (nhập email để nhận OTP). |
 | [`HomePage.tsx`](HomePage.tsx) | Trang chủ. |
 | [`InterviewAnalyticsPage.tsx`](InterviewAnalyticsPage.tsx) | Trang thống kê kết quả phỏng vấn cá nhân (route /analytics). |
@@ -35,7 +35,6 @@
 | [`PrivacyPolicyPage.tsx`](PrivacyPolicyPage.tsx) | Trang Chính sách quyền riêng tư `/privacy` (PRIVACY-1), không cần đăng nhập; giữ hằng số `PRIVACY_POLICY_VERSION` + ngày hiệu lực. |
 | [`RegisterPage.tsx`](RegisterPage.tsx) | Trang đăng ký tài khoản. |
 | [`ResetPasswordPage.tsx`](ResetPasswordPage.tsx) | Trang đặt lại mật khẩu bằng mã OTP. |
-| [`TailoredCvPage.tsx`](TailoredCvPage.tsx) | Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv). |
 | [`InterviewAnalyticsPage.test.tsx`](InterviewAnalyticsPage.test.tsx) | Kiểm thử trang thống kê phỏng vấn. |
 | [`InterviewHistoryPage.test.tsx`](InterviewHistoryPage.test.tsx) | Kiểm thử trang lịch sử phỏng vấn. |
 | [`PasswordRecoveryPage.test.tsx`](PasswordRecoveryPage.test.tsx) | Kiểm thử trang quên / đặt lại mật khẩu. |

@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 673,
-    "files": 388
+    "nodes": 671,
+    "files": 385
   },
   "features": [
     {
@@ -1116,7 +1116,7 @@
       "id": "cv-jd-match",
       "title": "Đối chiếu CV & JD",
       "group": "USER",
-      "summary": "Trang /fit (menu \"Đối chiếu CV & JD\", thay trang \"CV của tôi\" /cv cũ từ 08/12/2026): người dùng tải JD rồi tải CV, hệ thống tính độ phù hợp và mở trang báo cáo /fit/:id; từ báo cáo có thể tạo CV theo JD hoặc sang \"Trải nghiệm phỏng vấn\". Cuối trang liệt kê các bản CV theo JD đã soạn để mở lại.",
+      "summary": "Trang /fit (menu \"Đối chiếu CV & JD\", thay trang \"CV của tôi\" /cv cũ từ 08/12/2026): người dùng tải JD rồi tải CV, hệ thống tính độ phù hợp và mở màn hình đối chiếu /fit/:id (xem yêu cầu JD và sửa CV trên cùng một trang, MATCH-2), từ đó có thể sang \"Trải nghiệm phỏng vấn\". Cuối trang liệt kê các bản CV theo JD đã soạn để mở lại.",
       "nodeCount": 9,
       "children": [
         {
@@ -1156,13 +1156,13 @@
               "symbols": [
                 "CvJdMatchForm"
               ],
-              "does": "Ba bước: tải JD, tải CV, rồi tính độ phù hợp và chuyển sang trang báo cáo /fit/:id.",
+              "does": "Ba bước: tải JD, tải CV, rồi tính độ phù hợp và chuyển sang màn hình đối chiếu /fit/:id.",
               "how": [
                 "Dùng lại nguyên `useFitFlow` và `Step1UploadJd` / `Step2UploadCv` của trang /setup, nên tải và bóc tách JD / CV đi đúng luồng \"Tải & bóc tách JD / CV\".",
                 "Xác nhận kỹ năng CV xong, `Step2UploadCv` gọi `computeFitAssessment` (POST /fit-assessments, 0 token).",
                 "Có `fitAssessment` thì `navigate(\"/fit/<id>\", { replace: true })`: bấm Back không quay lại stepper đã xong."
               ],
-              "note": "Báo cáo chỉ hiện ở trang này (/fit/:id). Trang /setup \"Trải nghiệm phỏng vấn\" vẫn tính Fit nhưng không hiện báo cáo."
+              "note": "Kết quả đối chiếu chỉ hiện ở /fit/:id. Trang /setup \"Trải nghiệm phỏng vấn\" vẫn tính Fit nhưng không hiện báo cáo."
             },
             {
               "id": "cv-jd-match.0.1",
@@ -1194,7 +1194,7 @@
                                 "list"
                               ],
                               "does": "Tìm tối đa 50 báo cáo Fit có bản CV theo JD (mới sửa nhất trước), ghép tên vị trí từ JD tương ứng, trả về id, tên vị trí, điểm, ngày sửa.",
-                              "note": "Bản CV theo JD không phải collection riêng: nó nằm trong trường `tailoredCv` của `FitAssessment`, nên mở lại bằng đường dẫn /fit/<id báo cáo>/cv."
+                              "note": "Bản CV theo JD không phải collection riêng: nó nằm trong trường `tailoredCv` của `FitAssessment`, nên mở lại bằng đường dẫn /fit/<id báo cáo> (đường cũ /fit/:id/cv tự chuyển về đây)."
                             }
                           ],
                           "file": "src/controllers/fit.controller.ts",
@@ -1225,7 +1225,7 @@
               "symbols": [
                 "TailoredCvList"
               ],
-              "does": "Liệt kê các bản CV theo JD đã lưu (tên vị trí, điểm, ngày sửa) với hai lối mở lại: báo cáo /fit/:id và trình soạn /fit/:id/cv.",
+              "does": "Liệt kê các bản CV theo JD đã lưu (tên vị trí, điểm, ngày sửa) ; bấm một bản để mở lại màn hình đối chiếu /fit/:id.",
               "how": [
                 "Danh sách phụ: lỗi khi tải hoặc chưa có bản nào thì ẩn cả khối, stepper vẫn dùng được."
               ]
@@ -2056,10 +2056,10 @@
     },
     {
       "id": "fit-report",
-      "title": "Báo cáo độ phù hợp CV ↔ JD",
+      "title": "Đối chiếu CV ↔ JD (màn hình /fit/:id)",
       "group": "USER",
-      "summary": "Trang /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 35,
+      "summary": "Màn hình /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
+      "nodeCount": 37,
       "children": [
         {
           "id": "fit-report.0",
@@ -2068,80 +2068,117 @@
           "children": [
             {
               "id": "fit-report.0.0",
-              "title": "Trang báo cáo /fit/:id",
+              "title": "Màn hình đối chiếu /fit/:id",
               "layer": "page",
               "children": [
                 {
                   "id": "fit-report.0.0.0",
-                  "title": "Tải báo cáo, xác nhận",
-                  "layer": "hook",
+                  "title": "Thanh điểm",
+                  "layer": "component",
                   "children": [],
-                  "file": "client/src/features/FitReport/useFitReport.ts",
+                  "file": "client/src/features/CvJdWorkspace/MatchHeader.tsx",
                   "symbols": [
-                    "useFitReport"
+                    "MatchHeader"
                   ],
-                  "does": "Tải báo cáo theo id cùng JD tương ứng (để có tên yêu cầu), và cung cấp hàm xác nhận đã đọc.",
+                  "does": "Thanh dính trên cùng: điểm khớp /100, thanh tiến độ tới mốc mục tiêu, \"CV đã thể hiện x/y yêu cầu\", trạng thái lưu, nút DOCX / PDF / Luyện phỏng vấn.",
                   "how": [
-                    "Gọi song song `fitApi.getById(id)` và `intakeApi.listJobProfiles()`, rồi tìm JD có id trùng `jobProfileId` của báo cáo.",
-                    "Lỗi thì hiện thông báo \"Không thể tải báo cáo độ phù hợp\"."
+                    "Điểm là `projection.score` server tính lại sau mỗi lần lưu (0 token); phần xám là điểm CV gốc, vạch đen là mốc mục tiêu.",
+                    "Mốc mục tiêu = `projection.targetScore` = ngưỡng STRONG của Fit policy (không viết cứng trong giao diện)."
                   ]
                 },
                 {
                   "id": "fit-report.0.0.1",
-                  "title": "Hiển thị báo cáo",
+                  "title": "Danh sách yêu cầu JD",
                   "layer": "component",
                   "children": [
                     {
                       "id": "fit-report.0.0.1.0",
-                      "title": "Gom nhóm yêu cầu cho bảng đối chiếu",
+                      "title": "Dựng dòng yêu cầu",
                       "layer": "component",
                       "children": [],
-                      "file": "client/src/features/FitReport/fitSummary.ts",
+                      "file": "client/src/features/CvJdWorkspace/requirementRows.ts",
                       "symbols": [
-                        "buildFitSummary",
-                        "filterRows"
+                        "buildRequirementRows"
                       ],
-                      "does": "Hàm thuần: ghép dòng chấm điểm với tên yêu cầu JD và việc nên làm tốt nhất, chia nhóm, xếp MUST trước rồi mục cần sửa trước, đếm yêu cầu sửa được."
+                      "does": "Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.",
+                      "how": [
+                        "Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.",
+                        "Server đã tính yêu cầu là đạt (`appliedRequirementIds`) thì dòng thành xanh \"đã sửa trong bản này\".",
+                        "Đếm \"x/y yêu cầu\" không tính kỹ năng mềm vì CV không kiểm được."
+                      ]
                     },
                     {
                       "id": "fit-report.0.0.1.1",
+                      "title": "Trạng thái từng câu gợi ý",
+                      "layer": "component",
+                      "children": [],
+                      "file": "client/src/features/TailoredCv/taskStatus.ts",
+                      "symbols": [
+                        "taskStatus",
+                        "isScorable",
+                        "targetBullets",
+                        "isDoneStatus"
+                      ],
+                      "does": "Hàm thuần: câu gợi ý đã được server tính điểm, còn chỗ [...] chưa điền, đang lưu, hay chưa làm.",
+                      "how": [
+                        "Điểm chỉ lấy từ server (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
+                        "Câu còn [..] bị server bỏ qua (cùng biểu thức PLACEHOLDER), nên dòng nhắc \"điền thông tin thật thì mới được tính\".",
+                        "QUANTIFY không đổi điểm: coi là xong khi mục đích đã có số liệu."
+                      ]
+                    }
+                  ],
+                  "file": "client/src/features/CvJdWorkspace/RequirementList.tsx",
+                  "symbols": [
+                    "RequirementList"
+                  ],
+                  "does": "Mỗi yêu cầu một dòng có chấm màu (xanh có, cam chưa rõ, đỏ thiếu, xám kỹ năng mềm); mở một dòng thì thấy đúng một việc cần làm tiếp.",
+                  "how": [
+                    "Chỉ mở một dòng một lúc; mặc định mở dòng đầu tiên còn việc.",
+                    "Hỏi \"bạn có kỹ năng này chưa?\" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.",
+                    "Dòng có câu gợi ý: \"Áp dụng vào CV\", \"AI viết lại\", \"Viết lại từ câu của tôi\"; dòng còn [..] nhắc điền thông tin thật."
+                  ]
+                },
+                {
+                  "id": "fit-report.0.0.2",
+                  "title": "Mục phụ thu gọn",
+                  "layer": "component",
+                  "children": [
+                    {
+                      "id": "fit-report.0.0.2.0",
                       "title": "So sánh hai lần chấm",
                       "layer": "component",
                       "children": [],
-                      "file": "client/src/features/FitReport/FitComparisonPanel.tsx",
+                      "file": "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx",
                       "symbols": [
                         "FitComparisonPanel"
                       ],
                       "does": "Nếu cùng JD đã từng được chấm trước đó (VD: sau khi sửa CV và tải lại), hiện điểm trước / sau và yêu cầu nào tốt lên, tệ đi.",
-                      "note": "Lỗi khi tải so sánh thì chỉ ẩn khối này, báo cáo vẫn dùng bình thường."
+                      "note": "Lỗi khi tải so sánh thì chỉ ẩn khối này, màn hình vẫn dùng bình thường."
                     }
                   ],
-                  "file": "client/src/features/FitReport/FitReportView.tsx",
+                  "file": "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx",
                   "symbols": [
-                    "FitReportView"
+                    "WorkspaceExtras"
                   ],
-                  "does": "Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.",
-                  "how": [
-                    "Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.",
-                    "Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV (`?req=` mở đúng thẻ việc).",
-                    "Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.",
-                    "Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.",
-                    "Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn)."
-                  ]
+                  "does": "Các khối thu gọn dưới danh sách: lỗi trình bày CV, điểm nên chuẩn bị khi phỏng vấn, công việc trong JD, so sánh với lần chấm trước."
                 }
               ],
-              "file": "client/src/pages/FitReportPage.tsx",
+              "file": "client/src/pages/CvJdWorkspacePage.tsx",
               "symbols": [
-                "FitReportPage"
+                "CvJdWorkspacePage"
               ],
-              "does": "Trang báo cáo theo id trên URL: mở ngay sau stepper /fit, hoặc từ danh sách \"CV theo JD đã soạn\".",
+              "does": "Một màn hình duy nhất (MATCH-2): thanh điểm ở trên, danh sách yêu cầu JD bên trái, CV đang soạn bên phải, sửa xong thấy điểm đổi ngay.",
               "how": [
-                "Breadcrumb: Trang chủ / Đối chiếu CV & JD (/fit) / Báo cáo độ phù hợp.",
+                "Mở ngay sau stepper /fit, hoặc từ danh sách \"CV theo JD đã soạn\"; đường cũ /fit/:id/cv tự chuyển về đây.",
+                "Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.",
+                "Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.",
+                "\"Áp dụng vào CV\" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án rồi tô sáng chỗ vừa chèn.",
                 "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup."
-              ]
+              ],
+              "note": "Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ."
             }
           ],
-          "does": "Phần người dùng nhìn thấy: báo cáo ở trang /fit/:id (trang /setup không hiện báo cáo)."
+          "does": "Phần người dùng nhìn thấy: màn hình đối chiếu /fit/:id (trang /setup không hiện kết quả này)."
         },
         {
           "id": "fit-report.1",
@@ -2438,7 +2475,7 @@
                 "path": "/:id/acknowledge",
                 "fullPath": "/api/v1/fit-assessments/:id/acknowledge"
               },
-              "does": "Cửa vào \"tôi đã đọc báo cáo\": trang /fit/:id gọi khi người dùng bấm \"Luyện phỏng vấn\" để sang /setup."
+              "does": "Cửa vào \"tôi đã đọc báo cáo\": màn hình /fit/:id gọi khi người dùng bấm \"Luyện phỏng vấn\" để sang /setup."
             },
             {
               "id": "fit-report.2.1",
@@ -2540,13 +2577,13 @@
       "id": "tailored-cv",
       "title": "CV theo JD",
       "group": "USER",
-      "summary": "Trang /fit/:id/cv: từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
-      "nodeCount": 23,
+      "summary": "Nửa phải của màn hình /fit/:id (trước MATCH-2 là trang riêng /fit/:id/cv): từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
+      "nodeCount": 19,
       "children": [
         {
           "id": "tailored-cv.0",
-          "title": "Trang /fit/:id/cv",
-          "layer": "page",
+          "title": "Sửa CV ngay trên màn hình /fit/:id",
+          "layer": "group",
           "children": [
             {
               "id": "tailored-cv.0.0",
@@ -2763,7 +2800,7 @@
               "how": [
                 "Mở trang: gọi `getTailoredCv` → nhận bản nháp (đã lưu hoặc dựng lần đầu), danh sách gợi ý chèn, điểm ước tính.",
                 "Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện \"đang lưu / đã lưu / lỗi\".",
-                "Tải song song báo cáo Fit + danh sách JD (để có việc \"Nên học\", câu trả lời xác nhận và tên yêu cầu); lỗi phần này thì chỉ thiếu tab \"Nên học\".",
+                "Tải song song báo cáo Fit + danh sách JD (để có kết quả chấm từng yêu cầu, câu trả lời xác nhận và tên yêu cầu); một trong ba lời gọi lỗi thì cả màn hình báo lỗi vì danh sách yêu cầu cần đủ ba.",
                 "Chèn gợi ý, nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.",
                 "Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server."
               ]
@@ -2798,69 +2835,6 @@
             },
             {
               "id": "tailored-cv.0.2",
-              "title": "Danh sách việc 3 tab",
-              "layer": "component",
-              "children": [
-                {
-                  "id": "tailored-cv.0.2.0",
-                  "title": "Chia tab việc",
-                  "layer": "component",
-                  "children": [],
-                  "file": "client/src/features/TailoredCv/taskGroups.ts",
-                  "symbols": [
-                    "buildTaskGroups",
-                    "defaultTab",
-                    "confirmationOf"
-                  ],
-                  "does": "Hàm thuần: tách gợi ý xác nhận / thêm vào CV / LEARN, xếp việc chưa xong và điểm tăng lớn lên trước, đếm tiến độ."
-                },
-                {
-                  "id": "tailored-cv.0.2.1",
-                  "title": "Tab Xem JD",
-                  "layer": "component",
-                  "children": [],
-                  "file": "client/src/features/TailoredCv/JdPanel.tsx",
-                  "symbols": [
-                    "JdPanel"
-                  ],
-                  "does": "Đọc lại JD ngay cạnh CV khi viết: yêu cầu theo mức bắt buộc / nên có / điểm cộng và danh sách công việc.",
-                  "how": [
-                    "Mỗi yêu cầu có biểu tượng theo `breakdown` của báo cáo (CV gốc đã thể hiện tới đâu); yêu cầu server đã tính là sửa được trong bản này ghi \"đã sửa trong bản này\"."
-                  ],
-                  "note": "Server không lưu nguyên văn JD (chính sách riêng tư) nên đây là bản đã bóc tách."
-                },
-                {
-                  "id": "tailored-cv.0.2.2",
-                  "title": "Trạng thái từng việc",
-                  "layer": "component",
-                  "children": [],
-                  "file": "client/src/features/TailoredCv/taskStatus.ts",
-                  "symbols": [
-                    "taskStatus",
-                    "isScorable",
-                    "targetBullets",
-                    "isDoneStatus"
-                  ],
-                  "does": "Hàm thuần: cho biết việc đã được server tính điểm, đã có câu nhưng mục không cộng điểm, còn chỗ [...] chưa điền, đang lưu, hay chưa làm.",
-                  "how": [
-                    "Điểm chỉ lấy từ server (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-                    "Câu còn [..] bị server bỏ qua (cùng biểu thức PLACEHOLDER), nên thẻ nhắc \"điền thông tin thật thì mới được tính\".",
-                    "QUANTIFY và yêu cầu chưa nhận diện kỹ năng không đổi điểm: coi là xong khi mục đích có số liệu / nhắc tên kỹ năng."
-                  ]
-                }
-              ],
-              "file": "client/src/features/TailoredCv/TaskPanel.tsx",
-              "symbols": [
-                "TaskPanel"
-              ],
-              "does": "Cần xác nhận → Thêm vào CV (chèn, AI viết, câu của mình, hoàn tác) → Nên học (đổi ý) → Xem JD. Chỗ duy nhất có thao tác sửa CV.",
-              "how": [
-                "Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời \"Tôi có\" thì việc chuyển sang tab \"Thêm vào CV\", \"Chưa có\" thì sang \"Nên học\".",
-                "Mỗi thẻ \"Thêm vào CV\" tự hiện trạng thái theo `taskStatus` (đã tính điểm / không cộng điểm / còn chỗ [...] / đang lưu); việc xong có dấu ✓ và xuống cuối."
-              ]
-            },
-            {
-              "id": "tailored-cv.0.3",
               "title": "Bản in A4 (PDF)",
               "layer": "component",
               "children": [],
@@ -2872,7 +2846,7 @@
               "note": "Thông tin liên hệ chỉ lấy từ localStorage của trình duyệt, không gửi lên server."
             },
             {
-              "id": "tailored-cv.0.4",
+              "id": "tailored-cv.0.3",
               "title": "Xuất DOCX",
               "layer": "component",
               "children": [],
@@ -2889,18 +2863,7 @@
               ]
             }
           ],
-          "file": "client/src/pages/TailoredCvPage.tsx",
-          "symbols": [
-            "TailoredCvPage"
-          ],
-          "does": "Chỗ làm việc duy nhất của luồng đối chiếu: thanh tiến độ điểm, danh sách việc 3 tab bên trái, CV bên phải, nút tải DOCX / PDF.",
-          "how": [
-            "Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính, báo cáo Fit và trạng thái lưu.",
-            "Gọi `buildTaskGroups` chia gợi ý thành 3 tab; thanh trên cùng vẽ điểm CV gốc → điểm ước tính và \"đã đưa vào CV x/y việc\".",
-            "Mở từ link \"Sửa trong CV →\" của báo cáo (`?req=<id yêu cầu>`) thì mở đúng tab và tô viền thẻ đó; nút \"Xem trong CV ↓\" cuộn tới mục CV (`focusTarget`).",
-            "Bấm một gợi ý thì tô sáng chỗ vừa chèn (`highlightKey`).",
-            "Xuất DOCX gọi `buildCvDocx` + `downloadBlob`; xuất PDF in phần `CvPreview` bằng `window.print()`."
-          ]
+          "does": "Phần sửa CV của màn hình đối chiếu: bản nháp tự lưu, trình soạn, bản in PDF và file DOCX. Danh sách yêu cầu nằm ở luồng \"Đối chiếu CV ↔ JD\"."
         }
       ]
     },
@@ -9348,11 +9311,12 @@
     "client/src/features/AuthForms/AuthForm.tsx": "Form đăng nhập / đăng ký dùng chung (react-hook-form + zod).",
     "client/src/features/AuthForms/GoogleSignInButton.tsx": "Nút \"Đăng nhập bằng Google\" (Google Identity Services).",
     "client/src/features/CvJdMatch/CvJdMatchForm.tsx": "Stepper \"Đối chiếu CV & JD\" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở trang báo cáo /fit/:id.",
-    "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại báo cáo hoặc bản CV cũ. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
-    "client/src/features/FitReport/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
-    "client/src/features/FitReport/FitReportView.tsx": "Hiển thị báo cáo độ phù hợp CV ↔ JD, chỉ để xem và quyết định (MATCH-1): kết luận + điểm, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, chủ đề phỏng vấn. Mọi thao tác sửa CV nằm ở trang /fit/:id/cv.",
-    "client/src/features/FitReport/fitSummary.ts": "Gom yêu cầu JD thành nhóm hiển thị cho bảng đối chiếu (mỗi yêu cầu kèm việc nên làm), xếp mục cần sửa lên trước, đếm số yêu cầu sửa được ngay trong CV và lọc theo nhóm.",
-    "client/src/features/FitReport/useFitReport.ts": "Hook tải báo cáo độ phù hợp và xử lý xác nhận kỹ năng.",
+    "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại màn hình đối chiếu (/fit/:id) của bản CV đó. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
+    "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
+    "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
+    "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc; bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
+    "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
+    "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx": "Các mục phụ, thu gọn sẵn, ở cuối cột trái màn hình đối chiếu (MATCH-2): trình bày CV (lỗi không phụ thuộc JD), buổi phỏng vấn sẽ hỏi gì + chế độ gợi ý, công việc trong JD, so sánh với lần đánh giá trước.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
     "client/src/features/Intake/ExtractionReview.tsx": "Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.",
     "client/src/features/Intake/InterviewInsightsPanel.tsx": "Khối gợi ý phỏng vấn rút ra từ JD và CV (điểm cần chú ý).",
@@ -9402,11 +9366,8 @@
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
     "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (thêm/sửa/xoá gạch đầu dòng, chèn gợi ý).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
-    "client/src/features/TailoredCv/JdPanel.tsx": "Tab \"Xem JD\" ở trang soạn CV theo JD (MATCH-1 bước 4): đọc lại JD ngay cạnh CV khi viết. Server không lưu nguyên văn JD nên hiện bản đã bóc tách: yêu cầu theo mức cần thiết (kèm CV gốc đã thể hiện tới đâu, yêu cầu đã sửa được trong bản này) và danh sách công việc.",
-    "client/src/features/TailoredCv/taskGroups.ts": "Hàm thuần chia gợi ý CV theo JD thành 3 tab việc (Cần xác nhận / Thêm vào CV / Nên học), xếp việc chưa xong lên trước và đếm tiến độ cho thanh trên cùng trang soạn CV (MATCH-1 bước 2; \"xong\" theo taskStatus, bước 3).",
-    "client/src/features/TailoredCv/TaskPanel.tsx": "Danh sách việc ở trang soạn CV theo JD, chia 3 tab (+ tab \"Xem JD\", bước 4): Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu gợi ý, AI viết giúp, viết lại từ câu của mình, hoàn tác xác nhận), Nên học (chỉ đọc, nút đổi ý). Đây là chỗ DUY NHẤT có các thao tác sửa CV theo JD (MATCH-1); báo cáo /fit/:id chỉ để xem.",
     "client/src/features/TailoredCv/taskStatus.ts": "Hàm thuần cho biết mỗi việc \"Thêm vào CV\" đang ở trạng thái nào (đã tính điểm / đã có nhưng mục không cộng điểm / đang lưu / còn chỗ [...] chưa điền / chưa làm), để thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1 bước 3). Điểm vẫn chỉ do server quyết định (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD để có tab \"Nên học\", nút hoàn tác xác nhận (MATCH-1 bước 2) và tab \"Xem JD\" (bước 4).",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại, thông tin liên hệ (localStorage).",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
@@ -9418,7 +9379,7 @@
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
     "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
-    "client/src/pages/FitReportPage.tsx": "Trang báo cáo độ phù hợp CV ↔ JD (route /fit/:id), bước cuối của \"Đối chiếu CV & JD\"; nút \"Luyện phỏng vấn\" ghi nhận đã đọc báo cáo rồi chuyển sang /setup.",
+    "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor).",
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",
@@ -9430,7 +9391,6 @@
     "client/src/pages/ProfilePage.tsx": "Trang hồ sơ cá nhân.",
     "client/src/pages/RegisterPage.tsx": "Trang đăng ký tài khoản.",
     "client/src/pages/ResetPasswordPage.tsx": "Trang đặt lại mật khẩu bằng mã OTP.",
-    "client/src/pages/TailoredCvPage.tsx": "Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv), chỗ làm việc duy nhất của luồng đối chiếu: thanh tiến độ điểm, danh sách việc 3 tab (TaskPanel) bên trái, CV bên phải (MATCH-1 bước 2).",
     "client/src/services/api/adminAvatarServerApi.ts": "Các hàm gọi API backend bật/tắt máy GPU người phỏng vấn ảo (admin, AVATAR-1): xem trạng thái, Bật, Tắt.",
     "client/src/services/api/adminFitPolicyApi.ts": "Các hàm gọi API backend cho bộ trọng số Fit (admin).",
     "client/src/services/api/adminInterviewBlueprintApi.ts": "Các hàm gọi API backend cho blueprint phỏng vấn (admin).",

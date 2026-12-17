@@ -1,60 +1,82 @@
-// Tác dụng: Luồng "Báo cáo độ phù hợp CV ↔ JD" trên sơ đồ: giao diện báo cáo, tạo đánh giá (chấm điểm 0 token,
+// Tác dụng: Luồng "Đối chiếu CV ↔ JD" trên sơ đồ: màn hình một trang /fit/:id, tạo đánh giá (chấm điểm 0 token,
 //   phân loại lỗ hổng, lint CV), xem, xác nhận đã đọc, xác nhận có / không có kỹ năng và so sánh với lần trước.
 import { FeatureFlowSpec } from '../../flow-types';
-import { apiClient, component, controller, group, hook, model, page, repository, route, service, validator } from '../helpers';
+import { apiClient, component, controller, group, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'fit-report',
-  title: 'Báo cáo độ phù hợp CV ↔ JD',
+  title: 'Đối chiếu CV ↔ JD (màn hình /fit/:id)',
   group: 'USER',
   summary:
-    'Trang /fit/:id (bước cuối của "Đối chiếu CV & JD"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).',
+    'Màn hình /fit/:id (bước cuối của "Đối chiếu CV & JD"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).',
   children: [
     group(
       'Giao diện',
       [
-        page('Trang báo cáo /fit/:id', 'pages/FitReportPage.tsx', {
-          symbols: ['FitReportPage'],
-          does: 'Trang báo cáo theo id trên URL: mở ngay sau stepper /fit, hoặc từ danh sách "CV theo JD đã soạn".',
+        page('Màn hình đối chiếu /fit/:id', 'pages/CvJdWorkspacePage.tsx', {
+          symbols: ['CvJdWorkspacePage'],
+          does: 'Một màn hình duy nhất (MATCH-2): thanh điểm ở trên, danh sách yêu cầu JD bên trái, CV đang soạn bên phải, sửa xong thấy điểm đổi ngay.',
           how: [
-            'Breadcrumb: Trang chủ / Đối chiếu CV & JD (/fit) / Báo cáo độ phù hợp.',
+            'Mở ngay sau stepper /fit, hoặc từ danh sách "CV theo JD đã soạn"; đường cũ /fit/:id/cv tự chuyển về đây.',
+            'Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.',
+            'Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.',
+            '"Áp dụng vào CV" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án rồi tô sáng chỗ vừa chèn.',
             'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup.'
           ],
+          note: 'Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ.',
           children: [
-            hook('Tải báo cáo, xác nhận', 'features/FitReport/useFitReport.ts', {
-              symbols: ['useFitReport'],
-              does: 'Tải báo cáo theo id cùng JD tương ứng (để có tên yêu cầu), và cung cấp hàm xác nhận đã đọc.',
+            component('Thanh điểm', 'features/CvJdWorkspace/MatchHeader.tsx', {
+              symbols: ['MatchHeader'],
+              does: 'Thanh dính trên cùng: điểm khớp /100, thanh tiến độ tới mốc mục tiêu, "CV đã thể hiện x/y yêu cầu", trạng thái lưu, nút DOCX / PDF / Luyện phỏng vấn.',
               how: [
-                'Gọi song song `fitApi.getById(id)` và `intakeApi.listJobProfiles()`, rồi tìm JD có id trùng `jobProfileId` của báo cáo.',
-                'Lỗi thì hiện thông báo "Không thể tải báo cáo độ phù hợp".'
+                'Điểm là `projection.score` server tính lại sau mỗi lần lưu (0 token); phần xám là điểm CV gốc, vạch đen là mốc mục tiêu.',
+                'Mốc mục tiêu = `projection.targetScore` = ngưỡng STRONG của Fit policy (không viết cứng trong giao diện).'
               ]
             }),
-            component('Hiển thị báo cáo', 'features/FitReport/FitReportView.tsx', {
-              symbols: ['FitReportView'],
-              does: 'Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.',
+            component('Danh sách yêu cầu JD', 'features/CvJdWorkspace/RequirementList.tsx', {
+              symbols: ['RequirementList'],
+              does: 'Mỗi yêu cầu một dòng có chấm màu (xanh có, cam chưa rõ, đỏ thiếu, xám kỹ năng mềm); mở một dòng thì thấy đúng một việc cần làm tiếp.',
               how: [
-                'Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.',
-                'Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV (`?req=` mở đúng thẻ việc).',
-                'Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.',
-                'Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.',
-                'Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn).'
+                'Chỉ mở một dòng một lúc; mặc định mở dòng đầu tiên còn việc.',
+                'Hỏi "bạn có kỹ năng này chưa?" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.',
+                'Dòng có câu gợi ý: "Áp dụng vào CV", "AI viết lại", "Viết lại từ câu của tôi"; dòng còn [..] nhắc điền thông tin thật.'
               ],
               children: [
-                component('Gom nhóm yêu cầu cho bảng đối chiếu', 'features/FitReport/fitSummary.ts', {
-                  symbols: ['buildFitSummary', 'filterRows'],
-                  does: 'Hàm thuần: ghép dòng chấm điểm với tên yêu cầu JD và việc nên làm tốt nhất, chia nhóm, xếp MUST trước rồi mục cần sửa trước, đếm yêu cầu sửa được.'
+                component('Dựng dòng yêu cầu', 'features/CvJdWorkspace/requirementRows.ts', {
+                  symbols: ['buildRequirementRows'],
+                  does: 'Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.',
+                  how: [
+                    'Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.',
+                    'Server đã tính yêu cầu là đạt (`appliedRequirementIds`) thì dòng thành xanh "đã sửa trong bản này".',
+                    'Đếm "x/y yêu cầu" không tính kỹ năng mềm vì CV không kiểm được.'
+                  ]
                 }),
-                component('So sánh hai lần chấm', 'features/FitReport/FitComparisonPanel.tsx', {
+                component('Trạng thái từng câu gợi ý', 'features/TailoredCv/taskStatus.ts', {
+                  symbols: ['taskStatus', 'isScorable', 'targetBullets', 'isDoneStatus'],
+                  does: 'Hàm thuần: câu gợi ý đã được server tính điểm, còn chỗ [...] chưa điền, đang lưu, hay chưa làm.',
+                  how: [
+                    'Điểm chỉ lấy từ server (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.',
+                    'Câu còn [..] bị server bỏ qua (cùng biểu thức PLACEHOLDER), nên dòng nhắc "điền thông tin thật thì mới được tính".',
+                    'QUANTIFY không đổi điểm: coi là xong khi mục đích đã có số liệu.'
+                  ]
+                })
+              ]
+            }),
+            component('Mục phụ thu gọn', 'features/CvJdWorkspace/WorkspaceExtras.tsx', {
+              symbols: ['WorkspaceExtras'],
+              does: 'Các khối thu gọn dưới danh sách: lỗi trình bày CV, điểm nên chuẩn bị khi phỏng vấn, công việc trong JD, so sánh với lần chấm trước.',
+              children: [
+                component('So sánh hai lần chấm', 'features/CvJdWorkspace/FitComparisonPanel.tsx', {
                   symbols: ['FitComparisonPanel'],
                   does: 'Nếu cùng JD đã từng được chấm trước đó (VD: sau khi sửa CV và tải lại), hiện điểm trước / sau và yêu cầu nào tốt lên, tệ đi.',
-                  note: 'Lỗi khi tải so sánh thì chỉ ẩn khối này, báo cáo vẫn dùng bình thường.'
+                  note: 'Lỗi khi tải so sánh thì chỉ ẩn khối này, màn hình vẫn dùng bình thường.'
                 })
               ]
             })
           ]
         })
       ],
-      { does: 'Phần người dùng nhìn thấy: báo cáo ở trang /fit/:id (trang /setup không hiện báo cáo).' }
+      { does: 'Phần người dùng nhìn thấy: màn hình đối chiếu /fit/:id (trang /setup không hiện kết quả này).' }
     ),
     group(
       'Tạo đánh giá',
@@ -191,7 +213,7 @@ export const flow: FeatureFlowSpec = {
       'Xác nhận & so sánh',
       [
         route('fit.route.ts', '/fit-assessments', 'POST', '/:id/acknowledge', {
-          does: 'Cửa vào "tôi đã đọc báo cáo": trang /fit/:id gọi khi người dùng bấm "Luyện phỏng vấn" để sang /setup.',
+          does: 'Cửa vào "tôi đã đọc báo cáo": màn hình /fit/:id gọi khi người dùng bấm "Luyện phỏng vấn" để sang /setup.',
           children: [
             controller('Xác nhận đã xem', 'controllers/fit.controller.ts', {
               symbols: ['acknowledge'],

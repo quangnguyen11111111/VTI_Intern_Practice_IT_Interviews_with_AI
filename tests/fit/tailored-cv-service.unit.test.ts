@@ -72,6 +72,10 @@ describe('projectTailoredScore — honest re-scoring of the draft', () => {
     expect(p.appliedRequirementIds).toEqual([]);
   });
 
+  it('exposes the STRONG band threshold of the policy as the target score (MATCH-2)', () => {
+    expect(project(initial).targetScore).toBe(engineInput.policy.bands.STRONG);
+  });
+
   it('raises the score when a new experience bullet names the SURFACE skill', () => {
     const p = project(draftWith(['Xây dựng dashboard bằng React, giảm 30% thời gian tải trang']));
     expect(p.appliedRequirementIds).toEqual(['REQ-01']);

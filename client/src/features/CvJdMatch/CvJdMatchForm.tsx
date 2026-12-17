@@ -4,7 +4,7 @@
  * ← Được dùng bởi: pages/CvJdMatchPage.tsx (route /fit).
  * Dùng lại nguyên `useFitFlow` + Step1UploadJd + Step2UploadCv của features/InterviewSetup (cùng API intake/fit
  * với /setup). Khác /setup ở chỗ: tính Fit xong KHÔNG sang bước chọn chế độ mà chuyển hẳn sang /fit/:id
- * (FitReportPage), nơi hiện báo cáo đầy đủ + nút "Tạo CV theo JD".
+ * (CvJdWorkspacePage): đối chiếu từng yêu cầu và sửa CV ngay trên một trang (MATCH-2).
  */
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';

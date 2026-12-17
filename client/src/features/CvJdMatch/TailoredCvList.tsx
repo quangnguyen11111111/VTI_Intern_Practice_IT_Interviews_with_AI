@@ -1,5 +1,5 @@
 // Tác dụng: Danh sách các bản "CV theo JD" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở
-//   lại báo cáo hoặc bản CV cũ. Lỗi tải thì ẩn đi, trang vẫn dùng được.
+//   lại màn hình đối chiếu (/fit/:id) của bản CV đó. Lỗi tải thì ẩn đi, trang vẫn dùng được.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fitApi } from '../../services/api/fitApi';
@@ -40,9 +40,6 @@ export const TailoredCvList: React.FC = () => {
             </p>
             <div className="mt-2 flex gap-4 text-sm font-semibold">
               <Link to={`/fit/${item.assessmentId}`} className="text-primary-600 hover:text-primary-700">
-                {t('match.tailored.openReport')}
-              </Link>
-              <Link to={`/fit/${item.assessmentId}/cv`} className="text-primary-600 hover:text-primary-700">
                 {t('match.tailored.openCv')}
               </Link>
             </div>
