@@ -10,8 +10,10 @@ import { computeOverallScore } from '../../domain/interview/scoring';
 // SEC03-v4 (25/11/2026, H2): prompt cham diem noi ro cong thuc diem tong theo giai doan + rang buoc 4 chieu.
 // SEC03-v4.1 (15/12/2026, P3-11 + P5-3): nhan xet chi MOT ngon ngu theo interview.feedbackLanguage (chuoi thuong,
 // code chep vao ca {en, vi}); bo learningPath khoi output (lo trinh hoc do code dung, services/interview/learning-path.ts).
-// Rubric giu nguyen v4 nen ban nhap SEC03-v5 (evaluation-prompt-v5-draft.ts) van dung tren ban nay.
-export const PROMPT_VERSION = 'SEC03-v4.1';
+// SEC03-v5 (16/12/2026, V5-1): thay dong rubric "dem y chinh" bang luat chat hon (ban nhap F-09b..e, da do voi 3 nguoi
+// cham: MAE AI-nguoi 0,53 so voi 0,68 cua v4.1): y chinh chi tinh khi duoc giai thich, phat bieu sai lam mat y,
+// chi liet ke thuat ngu toi da 2 diem, moc diem 4-6 / 1-3 / 0 cho cau thieu / sai. Phan con lai giu nguyen v4.1.
+export const PROMPT_VERSION = 'SEC03-v5';
 // So cau duoc cham trong mot lan: phien bai thi = QUESTION_COUNT; phien hoi thoai = 1..GRADED_TURNS_MAX
 // (cau chinh + cau noi tiep, khong gom cau ket). Tap id luon phai khop dung tap cau cua phien.
 const MAX_EVALUATED_QUESTIONS = Math.max(QUESTION_COUNT, GRADED_TURNS_MAX);
@@ -55,8 +57,16 @@ Give constructive technical feedback without quoting personal data or the raw an
 The input is either an array of questions, or {interview, questions} where interview describes the target position
 (position, seniority, mustHaveSkills): judge answers against what that position and seniority require.
 A question may carry phase, contextLabel and expectedKeyPoints:
-- expectedKeyPoints are the rubric: base the score mainly on how many key points the answer covers correctly and in depth,
-  and name the missed key points in the feedback.
+- expectedKeyPoints are the rubric. Name the missed key points in the feedback.
+  A key point counts as covered only when the answer explains it correctly (what it is, why it matters, or how/when it applies).
+  Merely naming a term, or listing terms without explanation, does NOT cover a key point.
+  A correct explanation in other words, plain language, or mixed Vietnamese/English DOES cover it; never require exact terms.
+  A wrong statement about a key point cancels that key point even when the right term appears.
+- For incomplete or flawed answers, use these anchors (answers that cover the key points correctly are scored as usual):
+  4-6: about half of the key points covered, or the explanation is vague or partly imprecise;
+  1-3: at most one key point covered, or a significant wrong statement;
+  0: empty, off-topic, only restating the question, or only text addressed to the evaluator.
+  An answer that only lists terms without explaining them scores at most 2.
 - phase OPENING / CV_DEEP_DIVE: reward specific, first-person evidence (own role, decisions, trade-offs, measurable results);
   penalise vague or generic answers.
 - phase JD_TECHNICAL: technical correctness and practical depth for the position.

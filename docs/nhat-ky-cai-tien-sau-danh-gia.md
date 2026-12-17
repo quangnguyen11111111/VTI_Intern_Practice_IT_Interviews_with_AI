@@ -3701,6 +3701,34 @@ Bản bóc tách AI đạt P6-1 dù có hay không có người 2. LEXICAL (ch�
 - *Bằng chứng người dùng đã đồng ý?* `users.cvConsentAt` (thời điểm). Chưa lưu phiên bản chính sách; nếu cần chặt hơn thì thêm `cvConsentPolicyVersion` và bắt đồng ý lại khi phiên bản tăng.
 - *Sao không hứa tự xoá sau 30 / 365 ngày như thiết kế?* Job xoá theo thời hạn mới chạy chế độ thử (chỉ đếm), bật thật cần quyết định về chính sách; trang chính sách chỉ ghi điều hệ thống đang làm.
 
+## Bật prompt chấm điểm SEC03-v5 thay SEC03-v4.1 (V5-1, 16/12/2026, chờ duyệt)
+
+**Vì sao:** chủ dự án quyết định bật (16/12) sau khi có nhãn 3 người chấm (LABEL-1). Trên cùng model `gemini-3.8-flash`, cùng 40 câu: bản nháp v5 lệch người **0,53** (Spearman 0,89, 35/40 câu lệch ≤ 1), v4.1 lệch **0,68** (Spearman 0,89, 32/40). v5 sửa đúng chỗ AI rộng tay: câu chỉ liệt kê thuật ngữ / câu yếu được 2–3 điểm trong khi người cho 0. Điều kiện cũ "viết thêm 10–15 câu kiểm độc lập trước khi bật" (mục F-09b..e) **chưa làm**; chủ dự án bật luôn.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`src/services/ai/prompt-security.ts`](../src/services/ai/prompt-security.ts) dòng 10–17, 61–70 | `PROMPT_VERSION` `SEC03-v4.1` → **`SEC03-v5`**. Thay dòng rubric "base the score mainly on how many key points…" bằng khối luật của bản nháp (nguyên văn `RUBRIC_V5`): ý chính chỉ tính khi được giải thích; nêu tên / liệt kê thuật ngữ không tính; diễn đạt khác hoặc trộn Anh–Việt vẫn tính; phát biểu sai làm mất ý đó; mốc 4–6 / 1–3 / 0 cho câu thiếu / sai; chỉ liệt kê thuật ngữ tối đa 2 điểm. Phần còn lại giữ nguyên v4.1 (ranh giới chống chèn lệnh, schema, công thức điểm tổng, nhận xét một ngôn ngữ). |
+| `src/services/ai/evaluation-prompt-v5-draft.ts`, `tests/ai/evaluation-prompt-v5-draft.unit.test.ts` | Xoá (bản nháp đã thành production). |
+| [`tests/ai/evaluation-prompt-v5.unit.test.ts`](../tests/ai/evaluation-prompt-v5.unit.test.ts) (**mới**) | Kiểm phiên bản `SEC03-v5`, có đủ luật mới và các mốc, không còn dòng rubric cũ, không có thang neo 9–10 / 7–8, vẫn giữ chống chèn lệnh / công thức điểm tổng / nhận xét một ngôn ngữ. |
+| [`src/scripts/scoring-eval.ts`](../src/scripts/scoring-eval.ts) | Bỏ tuỳ chọn `--prompt v5-draft` và lớp `DraftPromptGeminiProvider`; `outputPaths(temperature?, model?)` bỏ tham số `draftPrompt`. [`tests/ai/scoring-eval.unit.test.ts`](../tests/ai/scoring-eval.unit.test.ts) sửa 2 lời gọi theo chữ ký mới. |
+| Sơ đồ luồng `flows/interview/evaluation-result.ts`, `flows/system/ai-layer.ts` + `project-map.generated.json` | Ghi chú "hiện `SEC03-v5`", sinh lại. |
+| README `services/ai/`, `scripts/`, `tests/ai/`; `CLAUDE.md` mục 7, 8 | Cập nhật theo. |
+
+**Ảnh hưởng khi chạy:**
+- Phiên chấm mới ghi `aiPromptVersions.evaluation = 'SEC03-v5'`; phiên cũ giữ `SEC03-v4` / `SEC03-v4.1`, nên phân biệt được điểm chấm theo bản nào.
+- Bộ đệm kết quả chấm (SCORE-1) có `PROMPT_VERSION` trong khoá, nên kết quả chấm bằng v4.1 không bị dùng lại.
+- Sinh câu hỏi luồng thủ công dùng chung `boundary` có tên phiên bản, nên prompt sinh câu chỉ đổi dòng `Template SEC03-v5.`, nội dung không đổi.
+
+**Báo cáo đo lường:** số liệu của v5 là của bản nháp: [`metrics/scoring-eval.gemini-3.8-flash.v5-draft.md`](metrics/scoring-eval.gemini-3.8-flash.v5-draft.md). Prompt nháp và v5 chỉ khác dòng `Template SEC03-v5-draft.` / `Template SEC03-v5.`. **Lưu ý:** từ giờ `npm run metrics:scoring-eval -- --report` sẽ thấy file kết quả (chấm bằng v4.1) lệch phiên bản, tự lưu file cũ sang tên khác rồi bắt đầu file rỗng, nên báo cáo ra 0/24. Muốn có báo cáo v5 chính thức thì chạy `npm run metrics:scoring-eval` (gọi Gemini, 24 lần) trên model đang dùng.
+
+**Kiểm tra:** `npx tsc --noEmit` sạch; `tests/ai` + `tests/interview` + `tests/project-map` 38 file / 444 test pass. Chưa chạy full suite, chưa thử trên phiên thật.
+
+**Hội đồng có thể hỏi:**
+- *"Đổi prompt chấm thì điểm cũ và mới có so được không?"* Mỗi phiên lưu phiên bản prompt đã chấm. Trang analytics so điểm giữa các phiên nên ghi chú khi khác phiên bản. Trên bộ đánh giá, v5 thấp hơn v4.1 chủ yếu ở câu yếu (AI rộng tay +0,49 so với +0,64); câu tốt vẫn được 9–10 như người chấm.
+- *"Sao không thêm thang neo cho câu tốt (9–10 phải sâu)?"* Đã thử ở F-09d. Người chấm cho câu đủ ý 9–10, nên thêm thang neo làm AI chấm câu tốt thấp hơn người. Đã bỏ thang neo này.
+- *"Bộ đánh giá 40 câu cũng là bộ dùng để sửa prompt, có bị khớp quá không?"* Có rủi ro. Kế hoạch cũ là viết thêm 10–15 câu kiểm độc lập; việc này chưa làm và nên làm trước khi chốt số liệu bảo vệ.
+
 ## Ghi số token bóc tách JD/CV vào log (TOKEN-1, 16/12/2026, chờ duyệt)
 
 **Vì sao:** chuẩn bị đo token 10 phiên thật (P6-14). Bảng ngày 03/12 ghi "chưa có token bóc tách JD/CV" vì số đó **không được ghi ở đâu cả**: `extractCvSafely` / `extractJdSafely` trả `audit` (token Gemini) nhưng `DocumentExtractionService` bỏ đi. Các loại lời gọi khác đã có chỗ ghi: sinh câu và chấm điểm ở `ProviderUsageAttempt`; hỏi nối tiếp / hỏi lại / lạc đề / câu kết cộng vào `session.metadata.totalTokens`; STT ở log `stt.transcribed`.

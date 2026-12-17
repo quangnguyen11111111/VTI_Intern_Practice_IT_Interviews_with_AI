@@ -4962,7 +4962,7 @@
                         "Có ngữ cảnh JD thì truyền thêm cho provider; luôn gửi `feedbackLanguage` (ngôn ngữ của phiên): AI chỉ viết nhận xét một ngôn ngữ, code chép vào cả en / vi (P3-11).",
                         "AI không còn sinh lộ trình học (P5-3); model lỡ gửi `learningPath` thì bỏ qua, không từ chối kết quả."
                       ],
-                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4.1`)."
+                      "note": "Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v5`)."
                     },
                     {
                       "id": "evaluation-result.0.0.0.3",
@@ -8861,7 +8861,7 @@
                 "Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.",
                 "`parseProviderJson`: đọc JSON AI trả về (bỏ rào ```json). Không đọc được thì thử `repairUnquotedKeyStart` (F-20.4: thêm lại dấu \" mở bị model bỏ ở tên khoá, vd `],benefits\":`), parse lại, ghi log `ai.output_repaired`; vẫn hỏng thì từ chối. Kết quả nào cũng phải qua zod."
               ],
-              "note": "`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó."
+              "note": "`PROMPT_VERSION` (hiện `SEC03-v5`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó."
             },
             {
               "id": "ai-layer.2.1",

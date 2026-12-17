@@ -65,7 +65,7 @@ export const flow: FeatureFlowSpec = {
                     'Có ngữ cảnh JD thì truyền thêm cho provider; luôn gửi `feedbackLanguage` (ngôn ngữ của phiên): AI chỉ viết nhận xét một ngôn ngữ, code chép vào cả en / vi (P3-11).',
                     'AI không còn sinh lộ trình học (P5-3); model lỡ gửi `learningPath` thì bỏ qua, không từ chối kết quả.'
                   ],
-                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v4.1`).',
+                  note: 'Sửa prompt chấm điểm thì tăng `PROMPT_VERSION` (hiện `SEC03-v5`).',
                   children: [
                     ai('Gọi Gemini chấm điểm', 'services/ai/providers/GeminiAiProvider.ts', {
                       symbols: ['evaluateAnswers'],

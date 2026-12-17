@@ -216,8 +216,8 @@ describe('Phiếu chấm mù và nhãn người (F-09)', () => {
     expect(outputPaths()).toEqual({ results: 'docs/metrics/scoring-eval-results.json', report: 'docs/metrics/scoring-eval.md' });
     expect(outputPaths(0.1).results).toBe('docs/metrics/scoring-eval-results.t0.1.json');
     // VERTEX-1: model goc giu ten file cu; model khac co duoi rieng, khong de bao cao goc.
-    expect(outputPaths(undefined, false, 'gemini-3.6-flash').report).toBe('docs/metrics/scoring-eval.md');
-    expect(outputPaths(undefined, false, 'gemini-3.8-flash')).toEqual({
+    expect(outputPaths(undefined, 'gemini-3.6-flash').report).toBe('docs/metrics/scoring-eval.md');
+    expect(outputPaths(undefined, 'gemini-3.8-flash')).toEqual({
       results: 'docs/metrics/scoring-eval-results.gemini-3.8-flash.json',
       report: 'docs/metrics/scoring-eval.gemini-3.8-flash.md',
     });

@@ -13,7 +13,6 @@
  *   npm run metrics:scoring-eval -- --runs 3 --delay 8000
  *   npm run metrics:scoring-eval -- --sessions H       (chỉ chấm các buổi có id bắt đầu bằng "H" = bộ khó)
  *   npm run metrics:scoring-eval -- --temperature 0.1  (thử nhiệt độ khác .env; kết quả ghi file riêng *.t0.1.*)
- *   npm run metrics:scoring-eval -- --prompt v5-draft  (thử prompt chấm điểm NHÁP SEC03-v5; ghi file riêng *.v5-draft.*)
  *   npm run metrics:scoring-eval -- --report           (chỉ dựng lại báo cáo từ file kết quả, không gọi AI)
  *   npm run metrics:scoring-eval -- --export-sheet     (xuất phiếu chấm mù + mẫu CSV cho người chấm, không gọi AI)
  *   npm run metrics:scoring-eval -- --import-sheet <phiếu .md đã chấm> --rater <tên>  (đưa điểm trong phiếu vào CSV)
@@ -28,16 +27,7 @@ import { dirname } from 'node:path';
 import 'reflect-metadata';
 import { getEnv } from '../config/env';
 import { GeminiAiProvider } from '../services/ai/providers/GeminiAiProvider';
-import {
-  EvaluationContext,
-  EvaluationQuestion,
-  evaluateThroughBoundary,
-  evaluationPrompt,
-  PROMPT_VERSION,
-  validateEvaluation,
-} from '../services/ai/prompt-security';
-import { EVALUATION_PROMPT_V5_DRAFT_VERSION, EVALUATION_SYSTEM_V5_DRAFT } from '../services/ai/evaluation-prompt-v5-draft';
-import { AnswerPayload } from '../domain/interview/types';
+import { evaluateThroughBoundary, PROMPT_VERSION } from '../services/ai/prompt-security';
 import { validateEvaluationResult } from '../services/ai/output-validation';
 import { classifyProviderError } from '../services/ai/provider-errors';
 import { CURATED_QUESTIONS } from '../seeds/question-bank-curated.data';
@@ -119,28 +109,18 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 const fmt = (value: number) => (Number.isFinite(value) ? String(round2(value)) : '—');
 
 // Ten file ket qua / bao cao: nhiet do khac .env (--temperature) thi ghi file rieng de so sanh, khong de len nhau.
-// Prompt nhap (--prompt v5-draft) cung ghi file rieng: khong tron ket qua hai phien ban prompt.
+// Doi PROMPT_VERSION thi loadResults tu luu file ket qua cu sang ten khac va bat dau file moi.
 // Model cua bao cao goc (scoring-eval.md). Model khac (vd chay qua Vertex, VERTEX-1) ghi ra file co duoi ten model
 // de so sanh, khong de bao cao goc.
 export const BASELINE_EVAL_MODEL = 'gemini-3.6-flash';
 
-export function outputPaths(temperatureOverride?: number, draftPrompt = false, model?: string) {
+export function outputPaths(temperatureOverride?: number, model?: string) {
   const modelSuffix = model && model !== BASELINE_EVAL_MODEL ? `.${model}` : '';
-  const suffix = `${modelSuffix}${draftPrompt ? '.v5-draft' : ''}${temperatureOverride === undefined ? '' : `.t${temperatureOverride}`}`;
+  const suffix = `${modelSuffix}${temperatureOverride === undefined ? '' : `.t${temperatureOverride}`}`;
   return {
     results: `${METRICS_DIR}/scoring-eval-results${suffix}.json`,
     report: `${METRICS_DIR}/scoring-eval${suffix}.md`,
   };
-}
-
-// Giong GeminiAiProvider, chi thay system instruction cham diem bang ban nhap SEC03-v5 (cung model, nhiet do, retry,
-// kiem tra output). Production khong dung lop nay.
-class DraftPromptGeminiProvider extends GeminiAiProvider {
-  async evaluateAnswers(questions: EvaluationQuestion[], answers: AnswerPayload[], context?: EvaluationContext) {
-    const prompt = evaluationPrompt(questions, answers, context);
-    const { value, audit } = await this.request(EVALUATION_SYSTEM_V5_DRAFT, prompt.userContent, 'EVALUATION');
-    return { data: validateEvaluation(value, prompt.questions, prompt.answers), audit };
-  }
 }
 
 function loadResults(path: string, model: string, temperature: number | null, promptVersion: string): ResultsFile {
@@ -189,7 +169,7 @@ async function evaluateSession(provider: GeminiAiProvider, session: EvalSession)
   const providerResult = await evaluateThroughBoundary(provider, questions, answers, {
     position: session.position,
     seniority: session.seniority,
-    // SEC03-v4.1 (P3-11): production gui ngon ngu cua phien; bo danh gia viet bang tieng Viet.
+    // Tu SEC03-v4.1 (P3-11): production gui ngon ngu cua phien; bo danh gia viet bang tieng Viet.
     feedbackLanguage: 'VI',
   });
   const evaluated = validateEvaluationResult(
@@ -687,14 +667,8 @@ async function main() {
   const sessionPrefix = argString('--sessions');
   const baseEnv = getEnv();
   const env = temperatureOverride === undefined ? baseEnv : { ...baseEnv, GEMINI_TEMPERATURE: temperatureOverride };
-  const promptArg = argString('--prompt');
-  if (promptArg !== undefined && promptArg !== 'v5-draft') {
-    console.error('--prompt chỉ nhận "v5-draft" (bỏ trống = prompt production).');
-    process.exit(1);
-  }
-  const draftPrompt = promptArg === 'v5-draft';
-  const promptVersion = draftPrompt ? EVALUATION_PROMPT_V5_DRAFT_VERSION : PROMPT_VERSION;
-  const paths = outputPaths(temperatureOverride, draftPrompt, env.GEMINI_MODEL);
+  const promptVersion = PROMPT_VERSION;
+  const paths = outputPaths(temperatureOverride, env.GEMINI_MODEL);
   const results = loadResults(paths.results, env.GEMINI_MODEL, env.GEMINI_TEMPERATURE ?? null, promptVersion);
   let finished = true;
   if (!reportOnly) {
@@ -704,7 +678,7 @@ async function main() {
     }
     const sessions = SCORING_EVAL_SET.filter((session) => !sessionPrefix || session.id.startsWith(sessionPrefix));
     console.log(`Chấm ${sessions.length} buổi × ${runs} lần bằng ${env.GEMINI_MODEL} (nhiệt độ ${env.GEMINI_TEMPERATURE}, prompt ${promptVersion}), cách nhau ${delayMs} ms…`);
-    const provider = draftPrompt ? new DraftPromptGeminiProvider(env) : new GeminiAiProvider(env);
+    const provider = new GeminiAiProvider(env);
     finished = await runEvaluations(provider, results, paths.results, sessions, {
       runs,
       delayMs,

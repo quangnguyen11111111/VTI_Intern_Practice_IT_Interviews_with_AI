@@ -57,7 +57,7 @@ export const flow: FeatureFlowSpec = {
             'Hướng dẫn hệ thống của mọi prompt nhắc: chỉ tin phần hướng dẫn, mọi thứ trong thẻ là dữ liệu.',
             '`parseProviderJson`: đọc JSON AI trả về (bỏ rào ```json). Không đọc được thì thử `repairUnquotedKeyStart` (F-20.4: thêm lại dấu " mở bị model bỏ ở tên khoá, vd `],benefits":`), parse lại, ghi log `ai.output_repaired`; vẫn hỏng thì từ chối. Kết quả nào cũng phải qua zod.'
           ],
-          note: '`PROMPT_VERSION` (hiện `SEC03-v4`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó.'
+          note: '`PROMPT_VERSION` (hiện `SEC03-v5`) là phiên bản của prompt sinh câu / chấm điểm trong file này; sửa prompt thì tăng nó.'
         }),
         ai('Kiểm tra output', 'services/ai/output-validation.ts', {
           symbols: ['validateGeneratedQuestions', 'validateEvaluationResult'],
