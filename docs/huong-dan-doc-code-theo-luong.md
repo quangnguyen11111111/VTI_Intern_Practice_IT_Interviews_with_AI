@@ -153,7 +153,7 @@ Logic chính:
 ### 3.7. Tạo phiên và sinh câu hỏi (mẫu Outbox)
 
 **Phần đồng bộ (trong request):**
-1. Client bước 3 của `/setup` ([steps/Step3ModeAndStart.tsx](../client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx)) → `interviewApi.setupInterview` (tự thêm `strategy: 'ADAPTIVE'`; luôn gửi `skipFitReport: true`).
+1. Client bước 3 của `/setup` ([steps/Step3ModeAndStart.tsx](../client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx)) → `interviewApi.setupInterview` (tự thêm `strategy: 'ADAPTIVE'`; luôn gửi `skipFitReport: true`). Đến từ nút "Luyện phỏng vấn" ở `/fit/:id` thì URL là `/setup?fit=<id>`: `useFitFlow(initialFitId)` gọi `GET /fit-assessments/:id` rồi vào thẳng bước 3, không tải lại JD / CV (MATCH-3).
 2. `POST /api/v1/interviews` → [controllers/interview.controller.ts](../src/controllers/interview.controller.ts) `createSession` → [InterviewService.ts](../src/services/interview/InterviewService.ts) `createInterviewSession`: kiểm tra báo cáo Fit đã acknowledge (trừ khi `skipFitReport`), vị trí/cấp độ/công nghệ hợp lệ → tạo `InterviewSession` trạng thái **PENDING**.
 3. Vào phòng: [hooks/useInterviewSession.ts](../client/src/features/InterviewRoom/hooks/useInterviewSession.ts) thấy PENDING → `POST /interviews/:id/generate` kèm header `Idempotency-Key` (giữ trong sessionStorage nên bấm lại không sinh trùng).
 4. Route: `requireOwnership` → rate limit → `InterviewQuotaMiddleware` → controller `generateQuestions` → [InterviewWorkflowService.ts](../src/services/interview/InterviewWorkflowService.ts) `generateQuestions`.

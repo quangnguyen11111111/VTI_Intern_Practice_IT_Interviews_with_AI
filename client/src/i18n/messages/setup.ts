@@ -16,8 +16,12 @@ const vi = {
   'setup.form.manualSubtitle': 'Chọn chức danh, trình độ và công nghệ để bắt đầu ngay',
   'setup.form.loadingConfig': 'Đang tải cấu hình hệ thống...',
   'setup.form.flowTitle': '3 bước, khoảng 2 phút',
-  'setup.form.flowSubtitle': 'Tải JD và CV, chọn chế độ luyện tập rồi vào phòng phỏng vấn. Muốn xem báo cáo độ phù hợp, dùng mục "Đối chiếu CV & JD".',
+  'setup.form.flowSubtitle': 'Tải JD và CV, chọn chế độ luyện tập rồi vào phòng phỏng vấn. Muốn xem CV khớp JD bao nhiêu và sửa CV, dùng mục "Đối chiếu CV & JD".',
   'setup.form.skipToManual': 'Bỏ qua, chọn thủ công',
+  'setup.carried.loading': 'Đang mở JD và CV vừa đối chiếu...',
+  'setup.carried.title': 'Phỏng vấn theo JD và CV bạn vừa đối chiếu',
+  'setup.carried.change': 'Chọn JD / CV khác',
+  'setup.carried.back': 'Quay lại sửa CV',
 
   'setup.mode.recommended': 'Gợi ý cho bạn',
 
@@ -66,6 +70,7 @@ const vi = {
   'setup.start.starting': 'Đang khởi tạo phòng phỏng vấn...',
   'setup.start.start': 'Bắt đầu phỏng vấn',
 
+  'setup.error.restoreFit': 'Không mở lại được JD và CV vừa đối chiếu. Hãy chọn lại ở thẻ "Bản đã lưu".',
   'setup.error.loadConfig': 'Không thể lấy dữ liệu cấu hình. Vui lòng tải lại trang.',
   'setup.error.techRequired': 'Vui lòng chọn ít nhất một công nghệ (Tech Stack).',
   'setup.error.noSessionId': 'Không lấy được ID phiên phỏng vấn.',
@@ -88,8 +93,12 @@ const en = {
   'setup.form.manualSubtitle': 'Pick a position, level and technologies to start right away',
   'setup.form.loadingConfig': 'Loading system configuration...',
   'setup.form.flowTitle': '3 steps, about 2 minutes',
-  'setup.form.flowSubtitle': 'Upload a JD and your CV, choose a practice mode and enter the interview room. For the fit report, use "CV & JD match".',
+  'setup.form.flowSubtitle': 'Upload a JD and your CV, choose a practice mode and enter the interview room. To see how well your CV matches and fix it, use "CV & JD match".',
   'setup.form.skipToManual': 'Skip, set up manually',
+  'setup.carried.loading': 'Opening the JD and CV you just matched...',
+  'setup.carried.title': 'Interview based on the JD and CV you just matched',
+  'setup.carried.change': 'Use another JD / CV',
+  'setup.carried.back': 'Back to editing the CV',
 
   'setup.mode.recommended': 'Recommended for you',
 
@@ -138,6 +147,7 @@ const en = {
   'setup.start.starting': 'Preparing the interview room...',
   'setup.start.start': 'Start interview',
 
+  'setup.error.restoreFit': 'Could not reopen the JD and CV you just matched. Please pick them again under "Saved".',
   'setup.error.loadConfig': 'Could not load configuration data. Please reload the page.',
   'setup.error.techRequired': 'Please choose at least one technology (Tech Stack).',
   'setup.error.noSessionId': 'Could not get the interview session ID.',

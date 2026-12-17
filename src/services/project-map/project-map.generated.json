@@ -1350,6 +1350,7 @@
               "does": "Bộ não của stepper /setup và /fit: giữ bước hiện tại (1 JD → 2 CV → 3 đã tính Fit), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.",
               "how": [
                 "Khi mở trang tải danh sách JD và CV đã lưu.",
+                "Có `initialFitId` (từ `/setup?fit=<id>`): `fitApi.getById` rồi sang thẳng bước 3; không mở được thì về bước 1 kèm thông báo.",
                 "`submitJdFile` / `submitJdText` → `intakeApi.createJobProfile`; `submitCvFile` / `submitCvText` → `intakeApi.createCandidateProfile`.",
                 "`confirmJdRequirements` / `confirmCvSkills` → `intakeApi.update*` để lưu chỉnh sửa.",
                 "Xác nhận kỹ năng CV → `computeFitAssessment` (POST /fit-assessments) rồi sang bước 3: /setup hiện bước chọn chế độ, /fit chuyển sang báo cáo /fit/:id."
@@ -2194,7 +2195,7 @@
                 "\"Áp dụng vào CV\" gọi `applySuggestion` (`placeAll`) đưa câu gợi ý vào đúng kinh nghiệm / dự án (thay câu gốc nếu AI viết lại câu đó), thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.",
                 "\"✨ Gợi ý sửa tất cả\": gửi các dòng SUGGEST cho `useTailoredCv.suggestAll`, rồi đưa đúng các câu AI vừa viết (`aiKeys`) vào CV một lượt; dòng AI không viết được giữ câu mẫu.",
                 "Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm \"Đề xuất cho …\" trong CV thì mở dòng đó và cuộn danh sách tới.",
-                "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup."
+                "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge`, lưu nốt bản nháp, rồi mở `/setup?fit=<id>` (vào thẳng bước chọn chế độ với JD + CV này)."
               ],
               "note": "Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ."
             }
@@ -3056,7 +3057,8 @@
               "does": "Chuyển giữa hai cách bắt đầu: stepper \"từ JD + CV\" (mặc định) và \"thủ công\" (tự chọn vị trí, cấp độ, công nghệ).",
               "how": [
                 "Giữ biến `view` = `STEPPER` hoặc `MANUAL`.",
-                "Stepper dùng `useFitFlow`; tab thủ công dùng `useInterviewSetup`."
+                "Stepper dùng `useFitFlow`; tab thủ công dùng `useInterviewSetup`.",
+                "Đến từ nút \"Luyện phỏng vấn\" ở /fit/:id (`/setup?fit=<id>`, MATCH-3): vào thẳng bước 3 với JD + CV đó, hiện khung tên JD / CV kèm \"Chọn JD / CV khác\" và \"Quay lại sửa CV\"."
               ]
             }
           ],
@@ -9497,7 +9499,7 @@
     "client/src/features/InterviewRoom/voice/voiceSupport.ts": "Phát hiện khả năng speechSynthesis/MediaRecorder, chọn mimetype ghi âm, hằng MAX_RECORDING_MS (180s), tốc độ đọc, cờ VITE_VOICE_ENABLED.",
     "client/src/features/InterviewSetup/components/ManualSetupTab.tsx": "Tab chuẩn bị phỏng vấn thủ công (tự chọn vị trí, cấp độ, công nghệ).",
     "client/src/features/InterviewSetup/components/StepIndicator.tsx": "Thanh tiến trình các bước (vòng số + tên bước), dùng chung cho stepper của /setup và /fit.",
-    "client/src/features/InterviewSetup/InterviewSetupForm.tsx": "Form \"Trải nghiệm phỏng vấn\" (/setup): stepper JD → CV → chọn chế độ & bắt đầu (không có báo cáo độ phù hợp), hoặc tab thủ công.",
+    "client/src/features/InterviewSetup/InterviewSetupForm.tsx": "Form \"Trải nghiệm phỏng vấn\" (/setup): stepper JD → CV → chọn chế độ & bắt đầu (không có báo cáo độ phù hợp), hoặc tab thủ công. Đến từ \"Luyện phỏng vấn\" ở /fit/:id thì vào thẳng bước 3 với JD + CV đó.",
     "client/src/features/InterviewSetup/ModeSelector.tsx": "Ô chọn chế độ luyện tập (TARGET / CALIBRATED / GAP_FOCUSED).",
     "client/src/features/InterviewSetup/steps/Step1UploadJd.tsx": "Bước 1: tải JD.",
     "client/src/features/InterviewSetup/steps/Step2UploadCv.tsx": "Bước 2: tải CV, xác nhận kỹ năng rồi tính độ phù hợp (dùng chung cho /setup và /fit).",
@@ -9528,7 +9530,7 @@
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",
     "client/src/pages/InterviewResultPage.tsx": "Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). Phiên AI chấm lỗi (FAILED + failedStage EVALUATION): hiện câu trả lời, điểm sơ bộ và nút chấm lại; đang chấm: chờ và tự tải lại.",
     "client/src/pages/InterviewRoomPage.tsx": "Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId).",
-    "client/src/pages/InterviewSetupPage.tsx": "Trang \"Trải nghiệm phỏng vấn\" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup).",
+    "client/src/pages/InterviewSetupPage.tsx": "Trang \"Trải nghiệm phỏng vấn\" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup). `?fit=<id>` (nút \"Luyện phỏng vấn\" ở /fit/:id): dùng lại JD + CV vừa đối chiếu, vào thẳng bước chọn chế độ.",
     "client/src/pages/LoginPage.tsx": "Trang đăng nhập.",
     "client/src/pages/PrivacyPolicyPage.tsx": "Trang Chính sách quyền riêng tư /privacy (PRIVACY-1), ai cũng xem được (không cần đăng nhập). Nội dung lấy từ i18n/messages/privacy.ts; ô đồng ý xử lý CV, hộp đồng ý giọng nói và trang đăng ký đều dẫn tới đây.",
     "client/src/pages/ProfilePage.tsx": "Trang hồ sơ cá nhân.",

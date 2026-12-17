@@ -19,7 +19,8 @@ export const flow: FeatureFlowSpec = {
           does: 'Chuyển giữa hai cách bắt đầu: stepper "từ JD + CV" (mặc định) và "thủ công" (tự chọn vị trí, cấp độ, công nghệ).',
           how: [
             'Giữ biến `view` = `STEPPER` hoặc `MANUAL`.',
-            'Stepper dùng `useFitFlow`; tab thủ công dùng `useInterviewSetup`.'
+            'Stepper dùng `useFitFlow`; tab thủ công dùng `useInterviewSetup`.',
+            'Đến từ nút "Luyện phỏng vấn" ở /fit/:id (`/setup?fit=<id>`, MATCH-3): vào thẳng bước 3 với JD + CV đó, hiện khung tên JD / CV kèm "Chọn JD / CV khác" và "Quay lại sửa CV".'
           ],
           children: [
             component('Thanh các bước', 'features/InterviewSetup/components/StepIndicator.tsx', {

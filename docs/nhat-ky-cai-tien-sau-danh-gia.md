@@ -4091,3 +4091,26 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 - *Sao React không được tính là biết Next.js?* Next.js xây trên React nên biết Next.js thì chắc chắn dùng React, nhưng ngược lại thì không. Điểm vẫn cho một phần (khớp cha / con 0,7), còn câu chữ trong CV thì phải do ứng viên xác nhận.
 - *Đổi phân loại có làm thay đổi điểm Fit đã hiệu chỉnh không?* Không. `FitEngine.compute` giữ nguyên; tăng `ENGINE_VERSION` chỉ để đánh giá mới không lấy bản phân loại cũ từ bộ đệm.
 - *Vì sao test tự động trước đó không thấy lỗi 1?* Test cũ chỉ thử chiều đúng (React Hooks → React). Lỗi lộ ra khi đọc file PDF xuất ra và đối chiếu với CV gốc; giờ có test cho chiều ngược lại.
+
+## Nút "Luyện phỏng vấn" mang sẵn JD và CV vừa đối chiếu (MATCH-3, 17/12/2026, chờ duyệt)
+
+**Vì sao:** ở `/fit/:id`, bấm "Luyện phỏng vấn" mở `/setup` trống ở bước 1. Người dùng vừa đối chiếu xong lại phải chọn hoặc tải lại đúng JD và CV đó (tải lại còn tốn lượt trong ngày).
+
+**Luồng mới:** "Luyện phỏng vấn" → ghi `acknowledgedAt`, lưu nốt bản nháp đang chờ tự lưu → `/setup?fit=<id>` → `GET /fit-assessments/:id` → **vào thẳng bước 3** (chọn chế độ), vị trí / cấp độ / công nghệ điền sẵn theo JD → "Bắt đầu phỏng vấn". Khung phía trên ghi buổi phỏng vấn theo JD và CV nào, kèm "Chọn JD / CV khác" và "Quay lại sửa CV". Chỉ sửa client, không đổi API.
+
+| File | Đổi gì |
+|---|---|
+| [`pages/CvJdWorkspacePage.tsx`](../client/src/pages/CvJdWorkspacePage.tsx) (`practice`) | Lưu bản nháp nếu còn thay đổi (trước đây rời trang trong 1,5 giây sau khi gõ thì mất chữ vừa gõ), rồi mở `/setup?fit=<id>`. |
+| [`pages/InterviewSetupPage.tsx`](../client/src/pages/InterviewSetupPage.tsx) | Đọc `?fit=`, truyền cho form. `key` theo id: bỏ `?fit=` (bấm "Chọn JD / CV khác" hoặc menu) thì form bắt đầu lại từ bước 1. |
+| [`features/InterviewSetup/useFitFlow.ts`](../client/src/features/InterviewSetup/useFitFlow.ts) | Tham số `initialFitId`, trạng thái `isRestoring`: nạp đánh giá → chế độ gợi ý → bước 3. Lỗi (id sai, của người khác, đã xoá) → bước 1 kèm thông báo. |
+| [`features/InterviewSetup/InterviewSetupForm.tsx`](../client/src/features/InterviewSetup/InterviewSetupForm.tsx), i18n `setup.ts` | Vòng chờ, khung tên JD / CV (lấy chức danh bóc tách được vì nhãn mặc định chỉ là "JD" / "CV"), chữ hai ngôn ngữ. |
+| Test | `InterviewSetupForm.test.tsx` +2 (vào thẳng bước 3 và tạo phiên đúng `fitAssessmentId`, không gọi tạo đối chiếu; lỗi → bước 1). |
+
+**Thử trên trình duyệt** (`e2e-insights/run-match3-practice.mjs`, ảnh `out/match-3/`): 14/14 mục đạt cả hai lần chạy (16 và 32 giây, chênh do Gemini sinh câu). Gồm: chữ vừa gõ được lưu, điền sẵn đủ để bấm bắt đầu ngay, tải lại trang, nút Back, menu, id không tồn tại, màn hình 390 px, tạo phiên thật (Gemini sinh câu hỏi) gắn đúng đối chiếu, không tải lại file nào.
+
+**Kiểm tra:** client `tsc`, eslint sạch; toàn bộ test client 45 file / 285 pass. Backend không đổi logic (chỉ lời mô tả trên sơ đồ luồng).
+
+**Còn hạn chế:** câu hỏi phỏng vấn dựa trên **hồ sơ CV gốc**, không dựa trên bản CV đã sửa theo JD.
+
+**Hội đồng có thể hỏi:**
+- *Sao truyền id qua URL mà không qua bộ nhớ trang?* Tải lại trang, nút Back và mở ở thẻ khác đều giữ được ngữ cảnh. Id không lộ dữ liệu: server chỉ trả đánh giá của chính người đăng nhập, id của người khác trả 404.

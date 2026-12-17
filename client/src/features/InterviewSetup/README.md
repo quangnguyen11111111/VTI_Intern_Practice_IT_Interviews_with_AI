@@ -16,7 +16,7 @@
 | File | Tác dụng |
 |---|---|
 | [`index.ts`](index.ts) | Xuất lại (re-export) các thành phần của feature để import gọn. |
-| [`InterviewSetupForm.tsx`](InterviewSetupForm.tsx) | Form "Trải nghiệm phỏng vấn" (/setup): stepper JD → CV → chọn chế độ & bắt đầu (không có báo cáo độ phù hợp), hoặc tab thủ công. |
+| [`InterviewSetupForm.tsx`](InterviewSetupForm.tsx) | Form "Trải nghiệm phỏng vấn" (/setup): stepper JD → CV → chọn chế độ & bắt đầu (không có báo cáo độ phù hợp), hoặc tab thủ công. Đến từ "Luyện phỏng vấn" ở /fit/:id thì vào thẳng bước 3 với JD + CV đó. |
 | [`ModeSelector.tsx`](ModeSelector.tsx) | Ô chọn chế độ luyện tập (TARGET / CALIBRATED / GAP_FOCUSED). |
 | [`types.ts`](types.ts) | Kiểu dữ liệu luồng chuẩn bị phỏng vấn. |
 | [`useFitFlow.ts`](useFitFlow.ts) | State machine của stepper JD → CV → tính Fit, dùng chung cho trang /setup "Trải nghiệm phỏng vấn" (JD → CV → chọn chế độ) và trang /fit "Đối chiếu CV & JD" (JD → CV → mở báo cáo /fit/:id). |

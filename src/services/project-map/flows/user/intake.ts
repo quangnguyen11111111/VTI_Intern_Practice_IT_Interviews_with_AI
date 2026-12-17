@@ -62,6 +62,7 @@ export const flow: FeatureFlowSpec = {
           does: 'Bộ não của stepper /setup và /fit: giữ bước hiện tại (1 JD → 2 CV → 3 đã tính Fit), JD / CV đang chọn, danh sách đã lưu, và gọi các API tải / sửa / tính Fit.',
           how: [
             'Khi mở trang tải danh sách JD và CV đã lưu.',
+            'Có `initialFitId` (từ `/setup?fit=<id>`): `fitApi.getById` rồi sang thẳng bước 3; không mở được thì về bước 1 kèm thông báo.',
             '`submitJdFile` / `submitJdText` → `intakeApi.createJobProfile`; `submitCvFile` / `submitCvText` → `intakeApi.createCandidateProfile`.',
             '`confirmJdRequirements` / `confirmCvSkills` → `intakeApi.update*` để lưu chỉnh sửa.',
             'Xác nhận kỹ năng CV → `computeFitAssessment` (POST /fit-assessments) rồi sang bước 3: /setup hiện bước chọn chế độ, /fit chuyển sang báo cáo /fit/:id.'

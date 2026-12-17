@@ -1,11 +1,14 @@
 // Tác dụng: Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup).
+//   `?fit=<id>` (nút "Luyện phỏng vấn" ở /fit/:id): dùng lại JD + CV vừa đối chiếu, vào thẳng bước chọn chế độ.
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { InterviewSetupForm } from '../features/InterviewSetup';
 import { useT } from '../i18n/translate';
 
 export const InterviewSetupPage: React.FC = () => {
   const { t } = useT();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const fitId = searchParams.get('fit');
   return (
     <div className="w-full flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       {/* Breadcrumbs */}
@@ -47,7 +50,8 @@ export const InterviewSetupPage: React.FC = () => {
       
       {/* Form Container */}
       <div className="animate-fade-in-up">
-        <InterviewSetupForm />
+        {/* key: đổi / bỏ ?fit= (bấm "Chọn JD / CV khác", hoặc menu) thì form bắt đầu lại từ đầu */}
+        <InterviewSetupForm key={fitId ?? 'new'} fitAssessmentId={fitId} onChangeDocuments={() => setSearchParams({})} />
       </div>
     </div>
   );

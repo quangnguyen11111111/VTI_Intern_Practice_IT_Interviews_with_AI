@@ -195,12 +195,14 @@ export const CvJdWorkspacePage: React.FC = () => {
     document.title = previousTitle;
   };
 
-  // Sang "Trải nghiệm phỏng vấn": ghi acknowledgedAt (đã xem đối chiếu) trước khi rời trang.
+  // Sang "Trải nghiệm phỏng vấn" với đúng JD + CV này (bước chọn chế độ): ghi acknowledgedAt (đã xem đối chiếu) và lưu nốt
+  // bản nháp đang chờ tự lưu trước khi rời trang.
   const practice = async () => {
     setIsStartingPractice(true);
     try {
       if (!assessment.acknowledgedAt) await fitApi.acknowledge(assessment._id);
-      navigate('/setup');
+      if (cv.saveStatus === 'dirty') await cv.saveNow();
+      navigate(`/setup?fit=${encodeURIComponent(assessment._id)}`);
     } catch (err) {
       setPageError(describeError(err, 'fit.error.acknowledge'));
       setIsStartingPractice(false);

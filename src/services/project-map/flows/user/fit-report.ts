@@ -23,7 +23,7 @@ export const flow: FeatureFlowSpec = {
             '"Áp dụng vào CV" gọi `applySuggestion` (`placeAll`) đưa câu gợi ý vào đúng kinh nghiệm / dự án (thay câu gốc nếu AI viết lại câu đó), thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.',
             '"✨ Gợi ý sửa tất cả": gửi các dòng SUGGEST cho `useTailoredCv.suggestAll`, rồi đưa đúng các câu AI vừa viết (`aiKeys`) vào CV một lượt; dòng AI không viết được giữ câu mẫu.',
             'Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm "Đề xuất cho …" trong CV thì mở dòng đó và cuộn danh sách tới.',
-            'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup.'
+            'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge`, lưu nốt bản nháp, rồi mở `/setup?fit=<id>` (vào thẳng bước chọn chế độ với JD + CV này).'
           ],
           note: 'Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ.',
           children: [

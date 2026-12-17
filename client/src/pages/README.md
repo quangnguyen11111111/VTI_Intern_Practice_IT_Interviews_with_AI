@@ -29,7 +29,7 @@
 | [`InterviewHistoryPage.tsx`](InterviewHistoryPage.tsx) | Trang lịch sử phỏng vấn (route /history). |
 | [`InterviewResultPage.tsx`](InterviewResultPage.tsx) | Trang kết quả một buổi phỏng vấn (route /interview/:sessionId/result). |
 | [`InterviewRoomPage.tsx`](InterviewRoomPage.tsx) | Trang phòng phỏng vấn: chọn ConversationRoom (hội thoại) hoặc InterviewRoom (kiểu cũ) (route /interview/:sessionId). |
-| [`InterviewSetupPage.tsx`](InterviewSetupPage.tsx) | Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup). |
+| [`InterviewSetupPage.tsx`](InterviewSetupPage.tsx) | Trang "Trải nghiệm phỏng vấn" 3 bước JD → CV → chọn chế độ & bắt đầu (route /setup). `?fit=<id>` (nút "Luyện phỏng vấn" ở /fit/:id): dùng lại JD + CV vừa đối chiếu, vào thẳng bước chọn chế độ. |
 | [`LoginPage.tsx`](LoginPage.tsx) | Trang đăng nhập. |
 | [`ProfilePage.tsx`](ProfilePage.tsx) | Trang hồ sơ cá nhân. |
 | [`PrivacyPolicyPage.tsx`](PrivacyPolicyPage.tsx) | Trang Chính sách quyền riêng tư `/privacy` (PRIVACY-1), không cần đăng nhập; giữ hằng số `PRIVACY_POLICY_VERSION` + ngày hiệu lực. |

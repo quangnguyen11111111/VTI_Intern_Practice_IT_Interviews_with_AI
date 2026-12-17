@@ -7,6 +7,8 @@
  * confirm* → intakeApi.update* lưu chỉnh sửa. Xác nhận kỹ năng CV xong → computeFitAssessment: fitApi.create
  * (POST /fit-assessments, 0 token). /setup KHÔNG hiện báo cáo: Fit chỉ làm ngữ cảnh chọn câu hỏi + gợi ý chế độ;
  * /fit thấy fitAssessment thì chuyển sang trang báo cáo /fit/:id.
+ * /setup?fit=<id> (nút "Luyện phỏng vấn" ở /fit/:id, MATCH-3): `initialFitId` → fitApi.getById rồi vào thẳng bước 3, dùng lại
+ * đúng JD + CV vừa đối chiếu (không tải lại, không tốn lượt); không mở được → về bước 1 kèm thông báo.
  * Bước 3 của /setup (Step3ModeAndStart): chọn chế độ → interviewApi.setupInterview (skipFitReport) → /interview/:sessionId.
  * → Server tương ứng: mục 3.4, 3.5, 3.7 trong backend/docs/huong-dan-doc-code-theo-luong.md.
  */
@@ -14,6 +16,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { intakeApi } from '../../services/api/intakeApi';
 import { fitApi } from '../../services/api/fitApi';
 import { describeError } from '../../i18n/errorMessages';
+import { translate } from '../../i18n/translate';
+import { getLanguage } from '../../i18n/languageStore';
 import type {
   CandidateProfile,
   FitAssessment,
@@ -26,7 +30,7 @@ import type {
 // 1 = JD, 2 = CV, 3 = đã tính xong Fit (/setup: chọn chế độ & bắt đầu; /fit: chuyển sang trang báo cáo).
 export type FitFlowStep = 1 | 2 | 3;
 
-export const useFitFlow = () => {
+export const useFitFlow = (initialFitId?: string | null) => {
   const [step, setStep] = useState<FitFlowStep>(1);
 
   const [savedJobProfiles, setSavedJobProfiles] = useState<JobRequirementProfile[]>([]);
@@ -40,6 +44,28 @@ export const useFitFlow = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(Boolean(initialFitId));
+
+  useEffect(() => {
+    if (!initialFitId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const assessment = await fitApi.getById(initialFitId);
+        if (cancelled) return;
+        setFitAssessment(assessment);
+        setMode(assessment.recommendedMode);
+        setStep(3);
+      } catch {
+        if (!cancelled) setError(translate(getLanguage(), 'setup.error.restoreFit'));
+      } finally {
+        if (!cancelled) setIsRestoring(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialFitId]);
 
   useEffect(() => {
     (async () => {
@@ -170,6 +196,7 @@ export const useFitFlow = () => {
     savedJobProfiles,
     savedCandidateProfiles,
     isLoadingSaved,
+    isRestoring,
     jobProfile,
     candidateProfile,
     fitAssessment,
