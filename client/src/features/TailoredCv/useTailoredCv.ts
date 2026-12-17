@@ -1,5 +1,5 @@
 // Tác dụng: Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD
-//   để có tab "Nên học" và nút hoàn tác xác nhận (MATCH-1 bước 2).
+//   để có tab "Nên học", nút hoàn tác xác nhận (MATCH-1 bước 2) và tab "Xem JD" (bước 4).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';
@@ -7,6 +7,7 @@ import type {
   ConfirmationAnswer,
   CvContactInfo,
   FitAssessment,
+  JobRequirementProfile,
   RewriteActionType,
   TailoredCvDraft,
   TailoredCvInsert,
@@ -53,7 +54,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   const [busyRequirement, setBusyRequirement] = useState<string | null>(null);
   // Báo cáo Fit (gapActions có LEARN + câu trả lời xác nhận) và tên yêu cầu JD; lỗi tải thì chỉ thiếu tab "Nên học".
   const [assessment, setAssessment] = useState<FitAssessment | null>(null);
-  const [requirementLabels, setRequirementLabels] = useState<Record<string, string>>({});
+  const [jobProfile, setJobProfile] = useState<JobRequirementProfile | null>(null);
   // Contact details never leave the browser (privacy policy): localStorage only.
   const [contact, setContactState] = useState<CvContactInfo>(readContact);
 
@@ -74,8 +75,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
         if (extra) {
           const [fit, jobProfiles] = extra;
           setAssessment(fit);
-          const job = jobProfiles.find((p) => p._id === fit.jobProfileId);
-          setRequirementLabels(Object.fromEntries((job?.requirements ?? []).map((r) => [r.id, r.rawLabel])));
+          setJobProfile(jobProfiles.find((p) => p._id === fit.jobProfileId) ?? null);
         }
         draftRef.current = view.draft;
         setDraftState(view.draft);
@@ -230,7 +230,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     confirm,
     aiRewrite,
     assessment,
-    requirementLabels,
+    jobProfile,
     contact,
     setContact,
   };

@@ -115,7 +115,10 @@ export const FitReportView: React.FC<FitReportViewProps> = ({
               </span>
             )}
             {fixable && (
-              <Link to={cvBuilderPath} className="text-xs font-semibold text-primary-600 hover:underline print:hidden">
+              <Link
+                to={`${cvBuilderPath}?req=${encodeURIComponent(row.requirement.id)}`}
+                className="text-xs font-semibold text-primary-600 hover:underline print:hidden"
+              >
                 {t('fit.view.fixInCv')}
               </Link>
             )}

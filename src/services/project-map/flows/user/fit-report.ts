@@ -34,7 +34,7 @@ export const flow: FeatureFlowSpec = {
               does: 'Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.',
               how: [
                 'Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.',
-                'Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV.',
+                'Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV (`?req=` mở đúng thẻ việc).',
                 'Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.',
                 'Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.',
                 'Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn).'

@@ -1,7 +1,7 @@
-// Tác dụng: Danh sách việc ở trang soạn CV theo JD, chia 3 tab: Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu
+// Tác dụng: Danh sách việc ở trang soạn CV theo JD, chia 3 tab (+ tab "Xem JD", bước 4): Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu
 //   gợi ý, AI viết giúp, viết lại từ câu của mình, hoàn tác xác nhận), Nên học (chỉ đọc, nút đổi ý). Đây là chỗ DUY
 //   NHẤT có các thao tác sửa CV theo JD (MATCH-1); báo cáo /fit/:id chỉ để xem.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ConfirmationAnswer, IGapAction, TailoredCvDraft, TailoredCvInsert } from '../../types/intake';
 import { isMessageKey, translate, useT, type MessageKey } from '../../i18n/translate';
 import type { Lang } from '../../i18n/languageStore';
@@ -19,9 +19,18 @@ interface TaskPanelProps {
   onInsert: (insert: TailoredCvInsert) => void;
   onAiRewrite: (insert: TailoredCvInsert, sourceText?: string) => void;
   onConfirm: (requirementId: string, answer: ConfirmationAnswer) => void;
+  /** Cuộn tới và tô sáng mục CV mà việc này nhắm tới. */
+  onLocate: (insert: TailoredCvInsert) => void;
+  /** Nội dung tab "Xem JD" (JdPanel). */
+  jdPanel: React.ReactNode;
+  /** Mở đúng tab và cuộn tới thẻ của yêu cầu này (link "Sửa trong CV" từ báo cáo, ?req=). */
+  focusRequirementId?: string | null;
 }
 
-const TABS: TaskTab[] = ['CONFIRM', 'ADD', 'LEARN'];
+type PanelTab = TaskTab | 'JD';
+const FLASH_MS = 2500;
+
+const TABS: PanelTab[] = ['CONFIRM', 'ADD', 'LEARN', 'JD'];
 
 const TYPE_LABEL_KEY: Record<TailoredCvInsert['actionType'], MessageKey> = {
   SURFACE: 'cv.suggest.type.SURFACE',
@@ -66,19 +75,47 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
   onInsert,
   onAiRewrite,
   onConfirm,
+  onLocate,
+  jdPanel,
+  focusRequirementId,
 }) => {
   const { t, lang } = useT();
+  const tabOfRequirement = (id: string | null | undefined): TaskTab | null =>
+    !id
+      ? null
+      : groups.confirm.some((i) => i.requirementId === id)
+        ? 'CONFIRM'
+        : groups.add.some((i) => i.requirementId === id)
+          ? 'ADD'
+          : groups.learn.some((l) => l.requirementId === id)
+            ? 'LEARN'
+            : null;
   // null = chưa chọn tay, đi theo tab mặc định (đổi khi danh sách đổi, VD trả lời hết câu xác nhận).
-  const [chosenTab, setChosenTab] = useState<TaskTab | null>(null);
+  const [chosenTab, setChosenTab] = useState<PanelTab | null>(() => tabOfRequirement(focusRequirementId));
+  const [flashId, setFlashId] = useState<string | null>(() => (tabOfRequirement(focusRequirementId) ? focusRequirementId ?? null : null));
+
+  // Mở từ link của báo cáo: cuộn tới thẻ đó một lần rồi tắt viền sáng.
+  useEffect(() => {
+    if (!flashId) return;
+    document.querySelector(`[data-req="${CSS.escape(flashId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const timer = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+  const flash = (requirementId: string) => (flashId === requirementId ? ' ring-2 ring-primary-500' : '');
   const [ownTextOpen, setOwnTextOpen] = useState<string | null>(null);
   const [ownText, setOwnText] = useState<Record<string, string>>({});
   const tab = chosenTab ?? defaultTab(groups);
   const countOf: Record<TaskTab, number> = { CONFIRM: groups.confirm.length, ADD: groups.add.length, LEARN: groups.learn.length };
+  const tabLabel = (id: PanelTab) => (id === 'JD' ? t('cv.task.tab.JD') : t(`cv.task.tab.${id}`, { count: countOf[id] }));
 
   const renderConfirm = (insert: TailoredCvInsert) => {
     const busy = busyRequirement === insert.requirementId;
     return (
-      <li key={insert.requirementId} className="p-4 rounded-2xl border border-line bg-surface space-y-2">
+      <li
+        key={insert.requirementId}
+        data-req={insert.requirementId}
+        className={`p-4 rounded-2xl border border-line bg-surface space-y-2${flash(insert.requirementId)}`}
+      >
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold text-sm text-fg">{insert.requirementLabel}</p>
           {insert.estimatedGain > 0 && (
@@ -117,8 +154,9 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
     return (
       <li
         key={key}
-        className={`p-4 rounded-2xl border space-y-2 ${done ? 'border-emerald-400/60 bg-emerald-500/5' : 'border-line bg-surface'}`}
+        className={`p-4 rounded-2xl border space-y-2 ${done ? 'border-emerald-400/60 bg-emerald-500/5' : 'border-line bg-surface'}${flash(insert.requirementId)}`}
         data-status={status}
+        data-req={insert.requirementId}
       >
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold text-sm text-fg">
@@ -156,7 +194,14 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
         {insert.placeholders.length > 0 && status !== 'NEEDS_FILL' && (
           <p className="text-xs text-primary-700">{t('cv.suggest.fillPlaceholders', { list: insert.placeholders.join(', ') })}</p>
         )}
-        {where && <p className="text-xs text-fg-subtle">{t('cv.suggest.willAddTo', { where })}</p>}
+        {where && (
+          <p className="text-xs text-fg-subtle">
+            {t('cv.suggest.willAddTo', { where })}{' '}
+            <button type="button" onClick={() => onLocate(insert)} className="font-semibold text-primary-600 hover:underline">
+              {t('cv.task.locate')}
+            </button>
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || !insert.target} onClick={() => onInsert(insert)} className={BTN_PRIMARY}>
             {inserted ? t('cv.suggest.insertAgain') : t('cv.suggest.insert')}
@@ -206,7 +251,11 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
   const renderLearn = (task: LearnTask) => {
     const busy = busyRequirement === task.requirementId;
     return (
-      <li key={task.requirementId} className="p-4 rounded-2xl border border-line bg-surface space-y-2">
+      <li
+        key={task.requirementId}
+        data-req={task.requirementId}
+        className={`p-4 rounded-2xl border border-line bg-surface space-y-2${flash(task.requirementId)}`}
+      >
         <p className="font-semibold text-sm text-fg">{task.label}</p>
         <p className="text-xs font-semibold text-fg-muted">{t(`intake.necessity.${task.necessity}`)}</p>
         <p className="text-sm text-fg-muted">{t(learnReasonKey(task))}</p>
@@ -230,7 +279,7 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
 
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={t('cv.task.title')} className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-3">
+      <div role="tablist" aria-label={t('cv.task.title')} className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface-3">
         {TABS.map((id) => (
           <button
             key={id}
@@ -244,11 +293,15 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
               tab === id ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             }`}
           >
-            {t(`cv.task.tab.${id}`, { count: countOf[id] })}
+            {tabLabel(id)}
           </button>
         ))}
       </div>
       <div id="task-panel" role="tabpanel" aria-labelledby={`task-tab-${tab}`} className="space-y-3">
+        {tab === 'JD' ? (
+          jdPanel
+        ) : (
+          <>
         <p className="text-xs text-fg-muted">{t(`cv.task.hint.${tab}`)}</p>
         {countOf[tab] === 0 ? (
           <p className="text-sm text-fg-muted italic">{t(emptyKey[tab])}</p>
@@ -258,6 +311,8 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
             {tab === 'ADD' && groups.add.map(renderAdd)}
             {tab === 'LEARN' && groups.learn.map(renderLearn)}
           </ul>
+        )}
+          </>
         )}
       </div>
     </div>

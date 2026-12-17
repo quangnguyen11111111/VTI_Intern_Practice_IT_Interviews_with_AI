@@ -3898,3 +3898,26 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Còn biết:** "Đang lưu để tính lại điểm..." chỉ hiện cho thẻ vừa bấm "Thêm" trong phiên; người dùng tự sửa câu trong khung CV thì thẻ không báo đang lưu (sau 1,5 s vẫn tự ✓). Lỗi 403 trong console là nút "Đăng nhập bằng Google" ở trang đăng nhập (Google chặn origin localhost), không liên quan.
 
 **Kiểm tra sau khi sửa:** client `npx tsc -b`, eslint sạch; `npx vitest run` 44 file / 271 test pass (chạy từ PowerShell đường dẫn `D:\` viết hoa: từ Git Bash client cũng gặp lỗi "reading 'config'" như backend).
+
+## Thiết kế lại "Đối chiếu CV & JD", bước 4: tab "Xem JD", nút "Xem trong CV", link từ báo cáo mở đúng thẻ (MATCH-1, 17/12/2026, chờ duyệt)
+
+**Vì sao:** khi sửa CV người dùng không nhìn được JD (Jobscan / Teal đều để JD cạnh CV); bấm "Sửa trong CV →" ở báo cáo chỉ mở trang soạn chung chung, phải tự tìm thẻ; thẻ việc nói "Sẽ thêm vào: Kinh nghiệm X" nhưng không dẫn tới chỗ đó.
+
+**Đổi gì (chỉ client):**
+| File | Đổi gì |
+|---|---|
+| [`client/src/features/TailoredCv/JdPanel.tsx`](../client/src/features/TailoredCv/JdPanel.tsx) (**mới**) | Tab "Xem JD": chức danh, lĩnh vực / nơi làm / loại hình; yêu cầu chia Bắt buộc / Nên có / Điểm cộng, mỗi dòng có biểu tượng theo `breakdown` (✓ / ✎ / ! / ?, dùng chung `GROUP_LABEL` của báo cáo) và ghi "đã sửa trong bản này" nếu server đã tính (`appliedRequirementIds`); danh sách công việc. **Server không lưu nguyên văn JD** (chính sách riêng tư) nên đây là bản đã bóc tách. |
+| [`client/src/features/TailoredCv/TaskPanel.tsx`](../client/src/features/TailoredCv/TaskPanel.tsx) | Thêm tab thứ 4 "Xem JD" (prop `jdPanel`). Dòng "Sẽ thêm vào: …" có nút **"Xem trong CV ↓"** (`onLocate`). Prop `focusRequirementId`: mở đúng tab chứa yêu cầu, cuộn tới thẻ (`data-req`) và viền cam 2,5 s. |
+| [`client/src/pages/TailoredCvPage.tsx`](../client/src/pages/TailoredCvPage.tsx) | Tách `focusTarget(target)` (cuộn + tô sáng mục CV) dùng chung cho "Thêm vào CV" và "Xem trong CV"; đọc `?req=` từ URL; tên yêu cầu lấy từ `cv.jobProfile`. |
+| [`client/src/features/TailoredCv/useTailoredCv.ts`](../client/src/features/TailoredCv/useTailoredCv.ts) | Giữ cả `jobProfile` (thay `requirementLabels`). |
+| [`client/src/features/FitReport/FitReportView.tsx`](../client/src/features/FitReport/FitReportView.tsx) | Link "Sửa trong CV →" thêm `?req=<id yêu cầu>`. |
+| `client/src/i18n/messages/cv.ts` | `cv.task.tab.JD`, `cv.task.locate`, `cv.jd.*` (vi + en). |
+| Sơ đồ luồng `flows/user/tailored-cv.ts`, `fit-report.ts` + generated, README `features/TailoredCv/` | Cập nhật theo. |
+
+**Thử trên trình duyệt** (`e2e-insights/run-match-ui-jd.mjs`, ảnh `out/match-1/12–14`, không gọi Gemini, không sửa dữ liệu): bấm "Sửa trong CV →" ở dòng Docker → URL `…/cv?req=REQ-03`, tab "Thêm vào CV (6)" được chọn, thẻ có viền; "Xem trong CV ↓" → mục `cv-experiences-1` (Java Developer) được tô sáng; tab "Xem JD" hiện 12 dòng, PostgreSQL (đã sửa ở lần thử trước) ghi "đã sửa trong bản này". Không có lỗi HTTP / lỗi trang. Điểm nhỏ còn lại: chữ 4 tab xuống 2 dòng khi cột hẹp.
+
+**Kiểm tra:** client `npx tsc -b`, eslint sạch; `npx vitest run` 44 file / 271 test pass; backend `tests/project-map` pass. Phần mới là cuộn / tô sáng nên kiểm bằng trình duyệt, chưa có unit test riêng cho `JdPanel` / `focusRequirementId`.
+
+**Hội đồng có thể hỏi:**
+- *Sao "Xem JD" không hiện nguyên văn JD?* Hệ thống chỉ lưu bản bóc tách có cấu trúc (xem `docs/data-retention.md`), không lưu văn bản gốc. Bản bóc tách cũng chính là thứ Fit Engine chấm, nên người dùng thấy đúng cái được dùng để tính điểm.
+- *Link `?req=` có lộ dữ liệu không?* Chỉ là mã yêu cầu trong JD của chính người dùng (VD `REQ-03`); trang vẫn kiểm quyền sở hữu báo cáo ở server.

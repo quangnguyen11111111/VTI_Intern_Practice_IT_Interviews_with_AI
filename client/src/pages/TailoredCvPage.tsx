@@ -1,7 +1,7 @@
 // Tác dụng: Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv), chỗ làm việc duy nhất của luồng đối chiếu:
 //   thanh tiến độ điểm, danh sách việc 3 tab (TaskPanel) bên trái, CV bên phải (MATCH-1 bước 2).
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { FIT_BAND_LABEL_KEY } from '../types/intake';
 import type { CvContactInfo, TailoredCvInsert } from '../types/intake';
 import { useTailoredCv } from '../features/TailoredCv/useTailoredCv';
@@ -9,6 +9,7 @@ import type { SaveStatus } from '../features/TailoredCv/useTailoredCv';
 import { CvEditor } from '../features/TailoredCv/CvEditor';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
 import { TaskPanel } from '../features/TailoredCv/TaskPanel';
+import { JdPanel } from '../features/TailoredCv/JdPanel';
 import { buildTaskGroups } from '../features/TailoredCv/taskGroups';
 import { isDoneStatus, taskStatus } from '../features/TailoredCv/taskStatus';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
@@ -43,6 +44,8 @@ const CONTACT_FIELDS: Array<{ key: keyof CvContactInfo; labelKey: MessageKey; pl
 
 export const TailoredCvPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  // ?req=<id yêu cầu>: mở từ link "Sửa trong CV" ở báo cáo, nhảy tới đúng thẻ việc.
+  const [searchParams] = useSearchParams();
   const cv = useTailoredCv(id);
   const { t, tRich, lang } = useT();
   const [highlightKey, setHighlightKey] = useState<string | null>(null);
@@ -84,18 +87,23 @@ export const TailoredCvPage: React.FC = () => {
     cv.inserts,
     (insert) => isDoneStatus(statusOf(insert)),
     gapActions,
-    (requirementId) => cv.requirementLabels[requirementId] ?? requirementId
+    (requirementId) => cv.jobProfile?.requirements.find((r) => r.id === requirementId)?.rawLabel ?? requirementId
   );
+
+  // Cuộn tới mục CV (kinh nghiệm / dự án) và tô sáng 2,5 s.
+  const focusTarget = (target: NonNullable<TailoredCvInsert['target']>) => {
+    const key = `${sectionKey(target.kind)}-${target.index}`;
+    setHighlightKey(key);
+    window.setTimeout(() => setHighlightKey((current) => (current === key ? null : current)), 2500);
+    document.getElementById(`cv-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const handleInsert = (insert: TailoredCvInsert) => {
     if (!insert.target) return;
     const target = insert.target;
     cv.setDraft((prev) => insertBullet(prev, target, insert.text));
     cv.markInserted(`${insert.requirementId}:${insert.actionType}`, insert.text);
-    const key = `${sectionKey(target.kind)}-${target.index}`;
-    setHighlightKey(key);
-    window.setTimeout(() => setHighlightKey((current) => (current === key ? null : current)), 2500);
-    document.getElementById(`cv-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    focusTarget(target);
   };
 
   const confirmExport = () =>
@@ -214,6 +222,9 @@ export const TailoredCvPage: React.FC = () => {
               onInsert={handleInsert}
               onAiRewrite={(insert, sourceText) => void cv.aiRewrite(insert, sourceText)}
               onConfirm={(requirementId, answer) => void cv.confirm(requirementId, answer)}
+              onLocate={(insert) => insert.target && focusTarget(insert.target)}
+              jdPanel={<JdPanel jobProfile={cv.jobProfile} assessment={cv.assessment} appliedIds={appliedIds} />}
+              focusRequirementId={searchParams.get('req')}
             />
           </section>
 

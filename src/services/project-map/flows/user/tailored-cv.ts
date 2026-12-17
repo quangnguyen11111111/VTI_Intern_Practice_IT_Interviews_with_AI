@@ -16,6 +16,7 @@ export const flow: FeatureFlowSpec = {
       how: [
         'Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính, báo cáo Fit và trạng thái lưu.',
         'Gọi `buildTaskGroups` chia gợi ý thành 3 tab; thanh trên cùng vẽ điểm CV gốc → điểm ước tính và "đã đưa vào CV x/y việc".',
+        'Mở từ link "Sửa trong CV →" của báo cáo (`?req=<id yêu cầu>`) thì mở đúng tab và tô viền thẻ đó; nút "Xem trong CV ↓" cuộn tới mục CV (`focusTarget`).',
         'Bấm một gợi ý thì tô sáng chỗ vừa chèn (`highlightKey`).',
         'Xuất DOCX gọi `buildCvDocx` + `downloadBlob`; xuất PDF in phần `CvPreview` bằng `window.print()`.'
       ],
@@ -147,7 +148,7 @@ export const flow: FeatureFlowSpec = {
         }),
         component('Danh sách việc 3 tab', 'features/TailoredCv/TaskPanel.tsx', {
           symbols: ['TaskPanel'],
-          does: 'Cần xác nhận (Tôi có / Chưa có) → Thêm vào CV (chèn, AI viết giúp, viết lại từ câu của mình, hoàn tác) → Nên học (đổi ý). Chỗ duy nhất có thao tác sửa CV.',
+          does: 'Cần xác nhận → Thêm vào CV (chèn, AI viết, câu của mình, hoàn tác) → Nên học (đổi ý) → Xem JD. Chỗ duy nhất có thao tác sửa CV.',
           how: [
             'Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời "Tôi có" thì việc chuyển sang tab "Thêm vào CV", "Chưa có" thì sang "Nên học".',
             'Mỗi thẻ "Thêm vào CV" tự hiện trạng thái theo `taskStatus` (đã tính điểm / không cộng điểm / còn chỗ [...] / đang lưu); việc xong có dấu ✓ và xuống cuối.'
@@ -156,6 +157,14 @@ export const flow: FeatureFlowSpec = {
             component('Chia tab việc', 'features/TailoredCv/taskGroups.ts', {
               symbols: ['buildTaskGroups', 'defaultTab', 'confirmationOf'],
               does: 'Hàm thuần: tách gợi ý xác nhận / thêm vào CV / LEARN, xếp việc chưa xong và điểm tăng lớn lên trước, đếm tiến độ.'
+            }),
+            component('Tab Xem JD', 'features/TailoredCv/JdPanel.tsx', {
+              symbols: ['JdPanel'],
+              does: 'Đọc lại JD ngay cạnh CV khi viết: yêu cầu theo mức bắt buộc / nên có / điểm cộng và danh sách công việc.',
+              how: [
+                'Mỗi yêu cầu có biểu tượng theo `breakdown` của báo cáo (CV gốc đã thể hiện tới đâu); yêu cầu server đã tính là sửa được trong bản này ghi "đã sửa trong bản này".'
+              ],
+              note: 'Server không lưu nguyên văn JD (chính sách riêng tư) nên đây là bản đã bóc tách.'
             }),
             component('Trạng thái từng việc', 'features/TailoredCv/taskStatus.ts', {
               symbols: ['taskStatus', 'isScorable', 'targetBullets', 'isDoneStatus'],

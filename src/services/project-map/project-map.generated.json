@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 672,
-    "files": 387
+    "nodes": 673,
+    "files": 388
   },
   "features": [
     {
@@ -2123,7 +2123,7 @@
                   "does": "Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.",
                   "how": [
                     "Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.",
-                    "Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV.",
+                    "Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV (`?req=` mở đúng thẻ việc).",
                     "Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.",
                     "Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.",
                     "Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn)."
@@ -2541,7 +2541,7 @@
       "title": "CV theo JD",
       "group": "USER",
       "summary": "Trang /fit/:id/cv: từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
-      "nodeCount": 22,
+      "nodeCount": 23,
       "children": [
         {
           "id": "tailored-cv.0",
@@ -2816,6 +2816,21 @@
                 },
                 {
                   "id": "tailored-cv.0.2.1",
+                  "title": "Tab Xem JD",
+                  "layer": "component",
+                  "children": [],
+                  "file": "client/src/features/TailoredCv/JdPanel.tsx",
+                  "symbols": [
+                    "JdPanel"
+                  ],
+                  "does": "Đọc lại JD ngay cạnh CV khi viết: yêu cầu theo mức bắt buộc / nên có / điểm cộng và danh sách công việc.",
+                  "how": [
+                    "Mỗi yêu cầu có biểu tượng theo `breakdown` của báo cáo (CV gốc đã thể hiện tới đâu); yêu cầu server đã tính là sửa được trong bản này ghi \"đã sửa trong bản này\"."
+                  ],
+                  "note": "Server không lưu nguyên văn JD (chính sách riêng tư) nên đây là bản đã bóc tách."
+                },
+                {
+                  "id": "tailored-cv.0.2.2",
                   "title": "Trạng thái từng việc",
                   "layer": "component",
                   "children": [],
@@ -2838,7 +2853,7 @@
               "symbols": [
                 "TaskPanel"
               ],
-              "does": "Cần xác nhận (Tôi có / Chưa có) → Thêm vào CV (chèn, AI viết giúp, viết lại từ câu của mình, hoàn tác) → Nên học (đổi ý). Chỗ duy nhất có thao tác sửa CV.",
+              "does": "Cần xác nhận → Thêm vào CV (chèn, AI viết, câu của mình, hoàn tác) → Nên học (đổi ý) → Xem JD. Chỗ duy nhất có thao tác sửa CV.",
               "how": [
                 "Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời \"Tôi có\" thì việc chuyển sang tab \"Thêm vào CV\", \"Chưa có\" thì sang \"Nên học\".",
                 "Mỗi thẻ \"Thêm vào CV\" tự hiện trạng thái theo `taskStatus` (đã tính điểm / không cộng điểm / còn chỗ [...] / đang lưu); việc xong có dấu ✓ và xuống cuối."
@@ -2882,6 +2897,7 @@
           "how": [
             "Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính, báo cáo Fit và trạng thái lưu.",
             "Gọi `buildTaskGroups` chia gợi ý thành 3 tab; thanh trên cùng vẽ điểm CV gốc → điểm ước tính và \"đã đưa vào CV x/y việc\".",
+            "Mở từ link \"Sửa trong CV →\" của báo cáo (`?req=<id yêu cầu>`) thì mở đúng tab và tô viền thẻ đó; nút \"Xem trong CV ↓\" cuộn tới mục CV (`focusTarget`).",
             "Bấm một gợi ý thì tô sáng chỗ vừa chèn (`highlightKey`).",
             "Xuất DOCX gọi `buildCvDocx` + `downloadBlob`; xuất PDF in phần `CvPreview` bằng `window.print()`."
           ]
@@ -9386,10 +9402,11 @@
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
     "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (thêm/sửa/xoá gạch đầu dòng, chèn gợi ý).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
+    "client/src/features/TailoredCv/JdPanel.tsx": "Tab \"Xem JD\" ở trang soạn CV theo JD (MATCH-1 bước 4): đọc lại JD ngay cạnh CV khi viết. Server không lưu nguyên văn JD nên hiện bản đã bóc tách: yêu cầu theo mức cần thiết (kèm CV gốc đã thể hiện tới đâu, yêu cầu đã sửa được trong bản này) và danh sách công việc.",
     "client/src/features/TailoredCv/taskGroups.ts": "Hàm thuần chia gợi ý CV theo JD thành 3 tab việc (Cần xác nhận / Thêm vào CV / Nên học), xếp việc chưa xong lên trước và đếm tiến độ cho thanh trên cùng trang soạn CV (MATCH-1 bước 2; \"xong\" theo taskStatus, bước 3).",
-    "client/src/features/TailoredCv/TaskPanel.tsx": "Danh sách việc ở trang soạn CV theo JD, chia 3 tab: Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu gợi ý, AI viết giúp, viết lại từ câu của mình, hoàn tác xác nhận), Nên học (chỉ đọc, nút đổi ý). Đây là chỗ DUY NHẤT có các thao tác sửa CV theo JD (MATCH-1); báo cáo /fit/:id chỉ để xem.",
+    "client/src/features/TailoredCv/TaskPanel.tsx": "Danh sách việc ở trang soạn CV theo JD, chia 3 tab (+ tab \"Xem JD\", bước 4): Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu gợi ý, AI viết giúp, viết lại từ câu của mình, hoàn tác xác nhận), Nên học (chỉ đọc, nút đổi ý). Đây là chỗ DUY NHẤT có các thao tác sửa CV theo JD (MATCH-1); báo cáo /fit/:id chỉ để xem.",
     "client/src/features/TailoredCv/taskStatus.ts": "Hàm thuần cho biết mỗi việc \"Thêm vào CV\" đang ở trạng thái nào (đã tính điểm / đã có nhưng mục không cộng điểm / đang lưu / còn chỗ [...] chưa điền / chưa làm), để thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1 bước 3). Điểm vẫn chỉ do server quyết định (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD để có tab \"Nên học\" và nút hoàn tác xác nhận (MATCH-1 bước 2).",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD để có tab \"Nên học\", nút hoàn tác xác nhận (MATCH-1 bước 2) và tab \"Xem JD\" (bước 4).",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
