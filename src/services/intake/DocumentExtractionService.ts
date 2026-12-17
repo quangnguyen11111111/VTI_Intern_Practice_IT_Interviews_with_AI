@@ -245,6 +245,7 @@ export class DocumentExtractionService {
       toYear: e.toYear,
       skillIds: mapSkillCodes(e.skillCodes),
       hasQuantifiedImpact: e.hasQuantifiedImpact,
+      bullets: e.bullets,
     }));
     const projects = extraction.projects.map((p) => ({
       title: p.title,
@@ -586,7 +587,7 @@ export class DocumentExtractionService {
     return {
       totalYears: null as number | null,
       skills,
-      experiences: [] as Array<{ title: string; fromYear: number | null; toYear: number | null; skillCodes: string[]; hasQuantifiedImpact: boolean }>,
+      experiences: [] as Array<{ title: string; fromYear: number | null; toYear: number | null; skillCodes: string[]; hasQuantifiedImpact: boolean; bullets: string[] }>,
       projects: [] as Array<{ title: string; summary: string; skillCodes: string[]; role: string | null }>,
       educations: [] as Array<{ degree: string | null; field: string | null; graduationYear: number | null }>,
       certifications: [] as Array<{ name: string; year: number | null; skillCodes: string[] }>,

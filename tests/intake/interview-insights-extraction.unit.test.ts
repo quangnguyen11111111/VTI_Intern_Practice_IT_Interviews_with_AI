@@ -89,6 +89,21 @@ describe('AI extraction schema accepts the interview insights block the prompt a
     expect(data.interviewInsights).toMatchObject({ jobTitle: 'Senior Backend Engineer', workMode: 'HYBRID' });
   });
 
+  it('keeps the original experience bullets (EXTRACT-v5), masks contact data and caps them at 8', () => {
+    const lines = Array.from({ length: 10 }, (_, i) => `Viết API thanh toán ${i + 1}`);
+    const data = validateCvExtraction({
+      ...aiCvResponse,
+      experiences: [
+        { ...aiCvResponse.experiences[0], bullets: ['Giảm 40% độ trễ API, liên hệ a.b@example.com', '', 42, ...lines] },
+        { title: 'Intern', fromYear: 2021, toYear: 2021, skillCodes: [], hasQuantifiedImpact: false },
+      ],
+    });
+    expect(data.experiences[0].bullets).toHaveLength(8);
+    expect(data.experiences[0].bullets[0]).toBe('Giảm 40% độ trễ API, liên hệ [REDACTED]');
+    // Bản trả lời cũ / thiếu trường: không lỗi, coi như không có gạch đầu dòng.
+    expect(data.experiences[1].bullets).toEqual([]);
+  });
+
   it('still rejects unknown top-level keys', () => {
     expect(() => validateCvExtraction({ ...aiCvResponse, score: 100 })).toThrowError('AI output is invalid');
   });

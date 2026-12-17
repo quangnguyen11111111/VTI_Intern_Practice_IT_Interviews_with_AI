@@ -13,7 +13,7 @@ const vi = {
   'privacy.collect.account':
     'Tài khoản: email, họ tên và mật khẩu (chỉ lưu dạng băm, không ai đọc được mật khẩu gốc), hoặc tài khoản Google nếu bạn đăng nhập bằng Google. Các thông tin hồ sơ bạn tự điền như trình độ, GitHub, LinkedIn, giới thiệu.',
   'privacy.collect.documents':
-    'CV và JD: file PDF/DOCX gốc chỉ nằm trong bộ nhớ trong lúc xử lý và không được lưu. Hệ thống lưu kết quả bóc tách có cấu trúc (kỹ năng, kinh nghiệm, dự án). Email và số điện thoại trong CV được che trước khi lưu và trước khi gửi cho AI.',
+    'CV và JD: file PDF/DOCX gốc chỉ nằm trong bộ nhớ trong lúc xử lý và không được lưu. Hệ thống lưu kết quả bóc tách có cấu trúc (kỹ năng, kinh nghiệm, dự án), kể cả các gạch đầu dòng mô tả công việc trong mục kinh nghiệm để điền sẵn bản "CV theo JD" của bạn. Email, số điện thoại và đường link trong CV được che trước khi lưu và trước khi gửi cho AI; tên công ty không được lưu.',
   'privacy.collect.tailored':
     'CV theo JD: nội dung bạn viết trong trình soạn CV được lưu. Thông tin liên hệ (họ tên, email, số điện thoại, đường dẫn) chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ.',
   'privacy.collect.interview': 'Phỏng vấn: câu hỏi, câu trả lời của bạn, điểm, nhận xét và lộ trình học.',
@@ -73,7 +73,7 @@ const en = {
   'privacy.collect.account':
     'Account: e-mail, full name and password (stored only as a hash, nobody can read the original), or your Google account if you sign in with Google. Profile details you fill in yourself, such as level, GitHub, LinkedIn and bio.',
   'privacy.collect.documents':
-    'CV and JD: the original PDF/DOCX file is only held in memory while it is processed and is never stored. The system keeps the structured extraction (skills, experience, projects). E-mail addresses and phone numbers in the CV are masked before storage and before anything is sent to the AI.',
+    'CV and JD: the original PDF/DOCX file is only held in memory while it is processed and is never stored. The system keeps the structured extraction (skills, experience, projects), including the bullet lines under each job, so your "CV tailored to the JD" starts pre-filled. E-mail addresses, phone numbers and links in the CV are masked before storage and before anything is sent to the AI; company names are not stored.',
   'privacy.collect.tailored':
     'Tailored CV: the text you write in the CV editor is stored. Contact details (name, e-mail, phone, links) stay in your browser only and are never sent to the server.',
   'privacy.collect.interview': 'Interviews: the questions, your answers, scores, feedback and learning path.',

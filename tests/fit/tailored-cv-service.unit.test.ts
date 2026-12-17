@@ -90,6 +90,12 @@ describe('projectTailoredScore — honest re-scoring of the draft', () => {
     expect(project(draftWith(['Triển khai ứng dụng bằng Docker'])).appliedRequirementIds).toEqual([]);
   });
 
+  it('does not count an original CV bullet (from extraction) as new evidence', () => {
+    const fromCv = draftWith(['Xây dựng dashboard bằng React']);
+    const p = projectTailoredScore({ engineInput, gapActions, skillTerms, draft: fromCv, initial: fromCv });
+    expect(p.appliedRequirementIds).toEqual([]);
+  });
+
   it('does not count text that was already in the generated draft', () => {
     // "Trang bán hàng dùng React" comes from the profile, not from the user.
     expect(project(initial).appliedRequirementIds).toEqual([]);
@@ -118,6 +124,34 @@ describe('buildInitialDraft', () => {
     expect(draft.experiences[0]).toMatchObject({ subtitle: 'ACME', period: '2022 – nay', bullets: [] });
     expect(draft.educations).toEqual(['Kỹ sư – CNTT (2021)']);
     expect(draft.summary).toContain('4 năm kinh nghiệm');
+  });
+
+  it('fills experience bullets from the extracted CV lines, dropping the [REDACTED] mask and duplicates (MATCH-2 bước 3)', () => {
+    const draft = buildInitialDraft({
+      cv: {
+        skills: [],
+        experiences: [
+          {
+            title: 'Frontend Developer',
+            company: '[REDACTED]',
+            fromYear: 2022,
+            toYear: null,
+            skillIds: [],
+            bullets: ['Xây dựng dashboard bằng React', 'Demo: [REDACTED]', 'xây dựng dashboard bằng react', '[REDACTED]'],
+          },
+        ] as any,
+        projects: [],
+        educations: [],
+        certifications: [],
+        totalYears: null,
+        interviewInsights: null,
+      },
+      jd: { requirements: [] } as any,
+      gapActions: [],
+      breakdown: [],
+      skillName,
+    });
+    expect(draft.experiences[0].bullets).toEqual(['Xây dựng dashboard bằng React', 'Demo:']);
   });
 });
 

@@ -40,6 +40,7 @@ export const flow: FeatureFlowSpec = {
                           does: 'Trả bản nháp đã lưu; chưa lưu lần nào thì dựng bản đầu tiên từ hồ sơ CV, kèm danh sách câu có thể chèn để lấp lỗ hổng.',
                           how: [
                             '`buildInitialDraft`: đưa kỹ năng đáp ứng yêu cầu JD lên đầu (MUST trước), với lỗ hổng RENAME thì ghi tên kỹ năng theo cách JD gọi, ví dụ "ReactJS (React)".',
+                            'Mục kinh nghiệm lấy sẵn gạch đầu dòng gốc từ hồ sơ CV (`experiences[].bullets`, EXTRACT-v5), bỏ dấu `[REDACTED]` và câu trùng; hồ sơ bóc tách trước đó thì để trống.',
                             '`buildInserts`: mỗi hành động sửa CV (trừ LEARN) tạo một câu gợi ý, đặt vào đúng kinh nghiệm / dự án liên quan, không có thì đặt vào mục đầu tiên.',
                             'Lỗ hổng cần xác nhận (CONFIRM) cũng được liệt kê để người dùng trả lời ngay tại đây.',
                             'Cuối cùng tính điểm ước tính cho bản nháp hiện tại.'

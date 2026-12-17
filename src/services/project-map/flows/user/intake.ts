@@ -184,7 +184,7 @@ export const flow: FeatureFlowSpec = {
                             'Gọi `provider.extractDocument("JD", ...)` (Gemini mặc định).',
                             '`validateJdExtraction` kiểm tra JSON bằng zod; sai khuôn coi như AI lỗi.'
                           ],
-                          note: 'AI phải khai `documentType` (CV / JD / OTHER) để bắt file tải nhầm. Sửa nội dung prompt thì phải tăng `EXTRACTION_PROMPT_VERSION` (hiện `EXTRACT-v4`).'
+                          note: 'AI phải khai `documentType` (CV / JD / OTHER) để bắt file tải nhầm. Sửa nội dung prompt thì phải tăng `EXTRACTION_PROMPT_VERSION` (hiện `EXTRACT-v5`).'
                         }),
                         service('Bóc tách dự phòng không dùng AI', 'services/intake/DocumentExtractionService.ts', {
                           symbols: ['lexicalExtractJd', 'jdHeadingNecessity'],
@@ -308,7 +308,10 @@ export const flow: FeatureFlowSpec = {
                         ai('AI bóc tách có cấu trúc', 'services/ai/extraction-prompt.ts', {
                           symbols: ['extractCvSafely', 'EXTRACTION_PROMPT_VERSION'],
                           does: 'Gửi CV đã làm sạch cho AI, nhận JSON kỹ năng / kinh nghiệm / gợi ý phỏng vấn, kiểm tra bằng zod trước khi dùng.',
-                          note: 'Dùng chung file prompt với JD; sửa prompt thì tăng `EXTRACTION_PROMPT_VERSION`.'
+                          how: [
+                            'Mỗi kinh nghiệm có thêm `bullets` (EXTRACT-v5, MATCH-2 bước 3): tối đa 8 gạch đầu dòng gốc, giữ nguyên ngôn ngữ của CV, bỏ tên công ty / khách hàng; zod (`textList`) che email / SĐT / link và cắt ≤ 300 ký tự.'
+                          ],
+                          note: 'Dùng chung file prompt với JD; sửa prompt thì tăng `EXTRACTION_PROMPT_VERSION`. `bullets` chỉ để điền sẵn bản "CV theo JD", Fit Engine không đọc.'
                         }),
                         service('Bóc tách dự phòng không dùng AI', 'services/intake/DocumentExtractionService.ts', {
                           symbols: ['lexicalExtractCv'],

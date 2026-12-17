@@ -34,6 +34,9 @@ export interface ICandidateExperience {
   toYear: number | null;
   skillIds: Types.ObjectId[];
   hasQuantifiedImpact: boolean;
+  // MATCH-2 bước 3 (EXTRACT-v5): gạch đầu dòng gốc của công việc, đã che dữ liệu liên hệ. Hồ sơ cũ không có.
+  //   Chỉ để điền sẵn bản nháp "CV theo JD"; Fit Engine KHÔNG đọc trường này.
+  bullets?: string[];
 }
 
 export interface ICandidateProject {
@@ -143,6 +146,11 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
         toYear: { type: Number, default: null },
         skillIds: [{ type: Schema.Types.ObjectId, ref: 'SkillNode' }],
         hasQuantifiedImpact: { type: Boolean, default: false },
+        bullets: {
+          type: [{ type: String, trim: true, maxlength: 300 }],
+          default: [],
+          validate: [(v: string[]) => v.length <= 8, 'Tối đa 8 gạch đầu dòng mỗi công việc'],
+        },
       },
     ],
     projects: [

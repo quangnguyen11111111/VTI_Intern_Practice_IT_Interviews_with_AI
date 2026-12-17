@@ -108,7 +108,7 @@ Logic của `extractCandidateProfile` (đọc kèm code):
 5. **Kiểm tra sau trích xuất**: AI khai sai `documentType` → 422; không ra nội dung → `CV_NO_CONTENT`.
 6. Đổi mã kỹ năng → `skillId`, tính `strength` 0–1 ([SkillNormalizer.ts](../src/services/taxonomy/SkillNormalizer.ts) `computeStrength`), mã không khớp gom vào `unmappedTerms` (job 24h đề xuất thành kỹ năng mới).
 7. **Hậu kiểm kỹ năng (H3, chỉ bản AI)**: [skill-text-verification.ts](../src/services/intake/skill-text-verification.ts) dò tên/alias từng kỹ năng (hoặc kỹ năng con) trong chữ CV bằng `SkillNormalizer.findAllExact`; không thấy → `textVerified: false`, `INFERRED`, bỏ `yearsUsed`, `strength` × 0,5. Bảng duyệt (`ExtractionReview`) hiện nhãn "Không thấy trong CV".
-8. Lưu `CandidateProfile`.
+8. Lưu `CandidateProfile`. Từ `EXTRACT-v5` (MATCH-2 bước 3) mỗi kinh nghiệm có thêm `bullets`: tối đa 8 gạch đầu dòng gốc, giữ ngôn ngữ của CV, đã che email / SĐT / link, không có tên công ty. Chỉ dùng để điền sẵn bản "CV theo JD" (mục 3.6); Fit Engine không đọc.
 
 Đọc tiếp: người dùng sửa kết quả (`PATCH /intake/candidate-profiles/:id`, ghi `editHash` mới để Fit không dùng cache cũ; `sourceHash` giữ nguyên nên tải lại vẫn trúng cache bóc tách, P6-14) rồi sang mục 3.5.
 
@@ -143,7 +143,7 @@ Công thức trong `FitEngine.compute` (trọng số lấy từ `FitPolicy`, adm
 Chuỗi gọi (nửa phải màn hình `/fit/:id`; đường cũ `/fit/:id/cv` chuyển về đây): [pages/CvJdWorkspacePage.tsx](../client/src/pages/CvJdWorkspacePage.tsx) → [features/TailoredCv/useTailoredCv.ts](../client/src/features/TailoredCv/useTailoredCv.ts) (tự lưu sau 1,5 giây) → `GET/PUT /fit-assessments/:id/tailored-cv` → [TailoredCvService.ts](../src/services/fit/TailoredCvService.ts).
 
 Logic chính:
-- `get`: chưa có bản nháp thì `buildInitialDraft` từ `CandidateProfile` + `buildInserts` (các câu có thể chèn để lấp lỗ hổng).
+- `get`: chưa có bản nháp thì `buildInitialDraft` từ `CandidateProfile` + `buildInserts` (các câu có thể chèn để lấp lỗ hổng). Mục kinh nghiệm lấy sẵn `experiences[].bullets` của hồ sơ; vì nằm trong bản nháp đầu nên `projectTailoredScore` không tính chúng là bằng chứng mới.
 - `save`: `sanitizeDraft` (cắt độ dài, che email/SĐT) → lưu vào `FitAssessment.tailoredCv` → `projectTailoredScore` ước tính điểm mới bằng cách chạy lại `FitEngine` trên bản nháp (0 token).
 - Viết lại bằng AI: `POST /:id/rewrite-suggestions` → [CvTailoringService.ts](../src/services/fit/CvTailoringService.ts) `suggestRewrite` → [cv-rewrite-prompt.ts](../src/services/ai/cv-rewrite-prompt.ts) → [RewriteGuard.ts](../src/services/fit/RewriteGuard.ts) loại câu bịa số liệu (kể cả số viết bằng chữ) / công nghệ / vai trò lãnh đạo / bối cảnh khách hàng-doanh nghiệp (F-04); không còn câu nào thì dùng `templateRewrite` (câu mẫu có `[chỗ trống]`).
 - Câu đề xuất ngay trong CV (MATCH-2 bước 2): "Áp dụng vào CV" chèn câu gợi ý và ghi nó vào danh sách chờ duyệt ([useTailoredCv.ts](../client/src/features/TailoredCv/useTailoredCv.ts) `markInserted`); [CvEditor.tsx](../client/src/features/TailoredCv/CvEditor.tsx) dùng [pendingSuggestions.ts](../client/src/features/TailoredCv/pendingSuggestions.ts) `splitBullets` để vẽ câu đó trong khung nét đứt (sửa tại chỗ, Giữ khi đã điền hết `[...]`, Bỏ thì xoá câu). Danh sách chỉ ở localStorage; điểm vẫn do server tính trên bản nháp.

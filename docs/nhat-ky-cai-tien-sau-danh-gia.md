@@ -3983,3 +3983,37 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 - *Sao Giữ bị khoá khi còn `[...]`?* Nguyên tắc không bịa: câu mẫu có chỗ trống để người dùng điền sự thật của mình (RewriteGuard). Không cho "chốt" câu còn chỗ trống để file CV không lọt `[kết quả đo được]`.
 - *Danh sách câu đề xuất lưu ở đâu, có lộ dữ liệu không?* Chỉ ở localStorage của trình duyệt (giống cách cũ tô vàng); server chỉ lưu bản nháp như trước. Mở ở máy khác thì câu vẫn có trong CV nhưng hiện như câu thường.
 - *Sao nhận diện câu đề xuất bằng nội dung, không bằng vị trí?* Vị trí đổi khi người dùng thêm / xoá dòng. Nội dung thì mỗi lần sửa trong khung đều cập nhật theo, nên luôn khớp.
+
+## Xây lại "Đối chiếu CV & JD", bước 3: bóc tách CV giữ gạch đầu dòng kinh nghiệm (MATCH-2, 17/12/2026, chờ duyệt)
+
+**Vì sao:** server không lưu chữ gốc của CV, và trước đây cũng không lưu gạch đầu dòng mô tả công việc. Vì vậy bản nháp "CV theo JD" có mục kinh nghiệm **trống**: người dùng phải gõ lại CV của chính mình, còn câu gợi ý chỉ là câu mẫu "Sử dụng X để [...]". Jobscan / Teal / Rezi đều mở trình soạn với **nội dung CV thật** rồi mới gợi ý sửa. Đây cũng là đầu vào cho bước 4 ("Gợi ý sửa tất cả" viết lại câu thật thay vì câu mẫu).
+
+**Luồng mới:** tải CV → AI bóc tách thêm `bullets` cho từng kinh nghiệm → lưu vào `CandidateProfile` → mở `/fit/:id` lần đầu thì mục kinh nghiệm đã có sẵn các gạch đầu dòng đó.
+
+**Đổi gì:**
+| File | Đổi gì |
+|---|---|
+| [`src/services/ai/extraction-prompt.ts:11`](../src/services/ai/extraction-prompt.ts#L11), `:44`, `:303` | `EXTRACTION_PROMPT_VERSION` `EXTRACT-v4` → **`EXTRACT-v5`**. Prompt CV: mỗi kinh nghiệm có `bullets` (≤ 8 dòng, ≤ 250 ký tự), **giữ nguyên ngôn ngữ gốc** (ghi đè quy tắc "viết tiếng Việt" chung, vì câu đi thẳng vào CV của người dùng), giữ số liệu, bỏ tên công ty / khách hàng / người và dữ liệu liên hệ, không thêm dòng CV không có. zod: `textList(8, 300)` → mọi dòng qua `minimizeText` (che email / SĐT / link như `summary` dự án), thiếu trường → `[]`. |
+| [`src/models/candidate-profile.model.ts:37`](../src/models/candidate-profile.model.ts#L37), `:149` | `ICandidateExperience.bullets?: string[]`; schema mảng chuỗi ≤ 300 ký tự, tối đa 8, mặc định `[]`. Hồ sơ cũ không có trường này. |
+| [`src/services/intake/DocumentExtractionService.ts:248`](../src/services/intake/DocumentExtractionService.ts#L248) | Chép `bullets` vào hồ sơ; kiểu của bản lexical có `bullets: []` (lexical không đọc được kinh nghiệm). |
+| [`src/services/fit/TailoredCvService.ts:187`](../src/services/fit/TailoredCvService.ts#L187) | `buildInitialDraft`: kinh nghiệm lấy `bullets` của hồ sơ, bỏ dấu `[REDACTED]` (`unmask`) và câu trùng. |
+| `client/src/types/intake.ts` | Kiểu `ICandidateExperience.bullets?`. |
+| [`client/src/pages/PrivacyPolicyPage.tsx`](../client/src/pages/PrivacyPolicyPage.tsx), `client/src/i18n/messages/privacy.ts` | Chính sách **1.0 → 1.1** (hiệu lực 17/12/2026): nói rõ có lưu gạch đầu dòng kinh nghiệm, che link, không lưu tên công ty. |
+| [`docs/data-retention.md`](data-retention.md) | Thêm mục "Experience bullets"; sửa câu cũ sai "company names kept" (thực tế `company` luôn là `[REDACTED]`). |
+| Test | `tests/intake/interview-insights-extraction.unit.test.ts` (+1: giữ dòng, che email, tối đa 8, thiếu trường → `[]`), `tests/fit/tailored-cv-service.unit.test.ts` (+2: điền sẵn + bỏ `[REDACTED]` / trùng; dòng gốc không làm tăng điểm). |
+| Sơ đồ luồng `intake.ts` (ô AI bóc tách CV, ghi chú `EXTRACT-v5`), `tailored-cv.ts` (ô dựng bản nháp) + generated; `docs/huong-dan-doc-code-theo-luong.md` mục 3.4, 3.6 | Cập nhật theo. |
+
+**Không đổi:** Fit Engine không đọc `bullets` (bộ lint CV vẫn dùng `title` kinh nghiệm + `summary` dự án như cũ) → **không tăng `ENGINE_VERSION`**, điểm Fit của mọi hồ sơ giữ nguyên. Điểm ước tính của bản nháp cũng không đổi vì dòng gốc nằm trong bản nháp đầu (`userWrittenEvidence` chỉ tính câu người dùng thêm / sửa). Bản nháp **đã lưu** từ trước giữ nguyên (không ghi đè nội dung người dùng).
+
+**Hồ sơ cũ:** `EXTRACTOR_VERSION` ghép từ phiên bản prompt nên đổi theo; tải lại đúng file CV cũ → bộ đệm không còn hợp lệ → bóc tách lại (1 lượt intake quota) và cập nhật **tại chỗ** hồ sơ cùng `sourceHash`. Không tải lại thì mục kinh nghiệm vẫn trống như trước.
+
+**Thử với Gemini thật** (`e2e-insights/run-match2-bullets.mjs`, ảnh `out/match-2/21-kinh-nghiem-dien-san.png`, tài khoản f20, `cv.pdf` mẫu): **7/7 mục đạt**, không lỗi HTTP. Bóc tách AI `EXTRACT-v5+SV1+SM2+SU1`, 16,2 s, 2 kinh nghiệm có 3 và 2 gạch đầu dòng; không lọt email / SĐT / link; **mọi từ (> 2 ký tự) của cả 5 dòng đều có trong chữ CV** (đối chiếu bằng pdf-parse, không có dòng bịa); token 2.657 vào / **1.636 ra** (giới hạn `GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION` 8.192, còn dư nhiều). Tạo đối chiếu mới với một JD có sẵn → bản nháp đầu có sẵn 3 + 2 dòng, điểm ước tính = điểm gốc (13 → 13).
+
+**Kiểm tra:** backend `tsc --noEmit` sạch, `tests/intake tests/fit tests/ai tests/project-map` 47 file / 476 test pass; client `tsc -b`, eslint sạch, test trang quyền riêng tư + `features/TailoredCv` pass.
+
+**Hội đồng có thể hỏi:**
+- *Lưu thêm nội dung CV có trái nguyên tắc "không lưu CV thô" không?* Không lưu file hay chữ gốc toàn bộ. Chỉ lưu tối đa 8 dòng mô tả công việc mỗi kinh nghiệm, đã che email / SĐT / link (`minimizeText`) và prompt yêu cầu bỏ tên công ty / khách hàng. Mục đích duy nhất là điền sẵn CV của chính người dùng; xoá theo hồ sơ / tài khoản như mọi dữ liệu bóc tách khác. Trang `/privacy` (bản 1.1) và `docs/data-retention.md` đã ghi rõ.
+- *AI có thể bịa thêm câu vào CV không?* Prompt cấm thêm dòng không có trong tài liệu; lần thử thật đối chiếu từng từ với chữ CV: không có từ lạ. Người dùng vẫn thấy và sửa được mọi dòng trước khi tải file.
+- *Sao giữ ngôn ngữ gốc trong khi các trường khác viết tiếng Việt?* Các trường khác là tóm tắt cho người phỏng vấn; `bullets` đi thẳng vào CV người dùng nộp, CV tiếng Anh phải giữ tiếng Anh.
+- *Sao không cho Fit Engine dùng luôn các dòng này làm bằng chứng?* Sẽ đổi điểm của mọi hồ sơ, phải tăng `ENGINE_VERSION` và kiểm chuẩn lại (`metrics:fit-calibration`). Để thành việc riêng, không gộp vào bước giao diện này.
+- *Hồ sơ tải trước đây thì sao?* Không có `bullets` cho đến khi tải lại CV; code xử lý `undefined` như `[]`, không lỗi.

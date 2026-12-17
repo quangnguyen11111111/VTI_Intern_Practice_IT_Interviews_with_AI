@@ -182,7 +182,9 @@ export function buildInitialDraft(input: InitialDraftInput): TailoredCvDraft {
       subtitle: unmask(e.company),
       period: period(e.fromYear, e.toYear),
       technologies: unique((e.skillIds ?? []).map((id) => skillName(String(id)) ?? '')),
-      bullets: [],
+      // MATCH-2 bước 3: gạch đầu dòng gốc (hồ sơ bóc tách từ EXTRACT-v5); hồ sơ cũ → [] như trước.
+      //   Nằm trong bản nháp đầu nên projectTailoredScore không tính chúng là bằng chứng mới.
+      bullets: unique((e.bullets ?? []).map(unmask).filter(Boolean)),
     })),
     projects,
     educations: (cv.educations ?? [])

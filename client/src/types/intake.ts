@@ -161,6 +161,8 @@ export interface ICandidateExperience {
   toYear: number | null;
   skillIds: string[];
   hasQuantifiedImpact: boolean;
+  /** Gạch đầu dòng gốc của công việc (bóc tách từ EXTRACT-v5); hồ sơ cũ không có. */
+  bullets?: string[];
 }
 
 export interface ICandidateProject {
