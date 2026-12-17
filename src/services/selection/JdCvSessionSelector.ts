@@ -25,7 +25,7 @@ import {
 } from './types';
 import { LoadedContext, SelectionDataLoader } from './SelectionDataLoader';
 import { buildPersonalizeBriefing } from './question-briefing';
-import { pickClaimToVerify } from './edited-cv';
+import { claimKey, pickClaimToVerify } from './edited-cv';
 import {
   AI_OPERATION,
   BlueprintShape,
@@ -46,6 +46,7 @@ interface PersonalizedSlotSpec {
   contextLabel: { en: string; vi: string } | null;
   requirementId?: string;
   cvProjectIndex?: number;
+  cvClaimKey?: string;
 }
 
 export interface JdCvSessionParams {
@@ -99,7 +100,11 @@ export class JdCvSessionSelector {
     // Vị trí dự án trong hồ sơ CV gốc (provenance.cvProjectIndex); dự án người dùng thêm thì không có.
     const originalProjectIndex = (index: number): number | undefined =>
       index < 0 ? undefined : editedCv ? editedCv.projectOrigins[index] ?? undefined : index;
-    let claimToVerify = pickClaimToVerify(editedCv, ctx.jdSkillIds);
+    // MATCH-5: mỗi buổi hỏi một câu mới khác nhau.
+    const claimHistory = editedCv?.newClaims.length
+      ? await this.loader.loadClaimHistory(userId, setupData.fitAssessmentId!, currentSessionId)
+      : [];
+    let claimToVerify = pickClaimToVerify(editedCv, ctx.jdSkillIds, claimHistory);
     const hasCvMaterial = highlights.length > 0 || cvProjects.length > 0 || cvExperiences.length > 0;
 
     const plan = buildInterviewPlan({
@@ -255,6 +260,7 @@ export class JdCvSessionSelector {
               },
               contextLabel: { en: shortLabel(`New in your CV: ${title}`), vi: shortLabel(`Câu mới trong CV: ${title}`) },
               cvProjectIndex: claim.kind === 'PROJECT' ? originalProjectIndex(claim.index) : undefined,
+              cvClaimKey: claimKey(claim.text),
             };
           }
           const hIndex = highlights.findIndex((h, i) => !usedHighlights.has(i) && !!h.challenges) >= 0
@@ -338,6 +344,7 @@ export class JdCvSessionSelector {
         contextLabel: spec.contextLabel,
         requirementId: spec.requirementId,
         cvProjectIndex: spec.cvProjectIndex,
+        cvClaimKey: spec.cvClaimKey,
         focusSkills:
           spec.slot.phase === 'OPENING'
             ? (jdInsights?.mustHaveSkills?.length
@@ -397,6 +404,7 @@ export class JdCvSessionSelector {
                 source: spec.source,
                 requirementId: spec.requirementId,
                 cvProjectIndex: spec.cvProjectIndex,
+                cvClaimKey: spec.cvClaimKey,
                 contextLabel: spec.contextLabel ?? q.contextLabel,
               },
               phase: spec.slot.phase,

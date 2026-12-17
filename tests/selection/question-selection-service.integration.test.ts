@@ -19,6 +19,9 @@ import InterviewBlueprint from '../../src/models/interview-blueprint.model';
 import Role from '../../src/models/role.model';
 import Level from '../../src/models/level.model';
 import { InterviewSetupPayload } from '../../src/domain/interview/types';
+import { InterviewSessionModel } from '../../src/models/interview-session.model';
+import { InterviewQuestionModel } from '../../src/models/interview-question.model';
+import { toQuestionDoc } from '../../src/services/conversation/conversation-builder';
 import { AiSettingsModel } from '../../src/models/ai-settings.model';
 
 let mongo: MongoMemoryServer;
@@ -40,6 +43,8 @@ afterEach(async () => {
     Role.deleteMany({}),
     Level.deleteMany({}),
     AiSettingsModel.deleteMany({}),
+    InterviewSessionModel.deleteMany({}),
+    InterviewQuestionModel.deleteMany({}),
   ]);
 });
 
@@ -339,6 +344,21 @@ describe('QuestionSelectionService.selectForSession', () => {
       // Kafka giờ là kỹ năng CV tự nhận (trả lời yếu → INFLATED ở trang kết quả), không còn là lỗ hổng.
       expect([...result.cvSkillIds!].sort()).toEqual([skillClaimed, skillGap].map(String).sort());
       expect(result.questions.filter((q) => q.bankItemId).every((q) => q.provenance.source === 'VERIFY_CLAIMED')).toBe(true);
+
+      // MATCH-5: buổi trước đã trả lời câu này → buổi sau hỏi dự án; chưa trả lời (bỏ dở) thì vẫn hỏi lại.
+      const setup = { jobPosition: roleId, level: levelId, techStacks: [], fitAssessmentId };
+      const previous = await InterviewSessionModel.collection.insertOne({ userId, setupData: { fitAssessmentId }, createdAt: new Date() });
+      const doc = await InterviewQuestionModel.create(
+        toQuestionDoc(deepDive, {
+          id: new mongoose.Types.ObjectId(), sessionId: previous.insertedId, order: 2, answerVersion: 1, kind: 'MAIN',
+          interviewerLead: null, followUps: [], askedAt: new Date(),
+        })
+      );
+      const deepDiveOf = async () =>
+        (await service.selectForSession(setup, userId, undefined, { conversation: true })).questions[1].provenance.contextLabel?.vi;
+      expect(await deepDiveOf()).toBe('Câu mới trong CV: Payment Gateway');
+      await InterviewQuestionModel.updateOne({ _id: doc._id }, { answeredAt: new Date() });
+      expect(await deepDiveOf()).toBe('Dự án: Payment Gateway');
     });
 
     it('fills missing JD technical questions with JD requirements when the bank has nothing for the JD skills', async () => {

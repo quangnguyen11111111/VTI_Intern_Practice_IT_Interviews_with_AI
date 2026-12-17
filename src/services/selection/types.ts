@@ -20,6 +20,8 @@ export interface QuestionProvenance {
   source: QuestionSource;
   requirementId?: string;
   cvProjectIndex?: number;
+  // MATCH-5: mã băm câu mới viết trong "CV theo JD" mà câu hỏi này kiểm chứng (edited-cv.ts claimKey).
+  cvClaimKey?: string;
   // Nhan ngan hien cho ung vien (vd "Dự án: X", "Yêu cầu JD: Y").
   contextLabel?: { en: string; vi: string };
 }

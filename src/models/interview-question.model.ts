@@ -45,6 +45,8 @@ export interface IQuestionProvenance {
   source: QuestionProvenanceSource;
   requirementId: string | null;
   cvProjectIndex: number | null;
+  // MATCH-5: mã băm câu mới viết trong CV theo JD mà câu hỏi này kiểm chứng, để buổi sau hỏi câu khác.
+  cvClaimKey?: string | null;
   // Nhan ngan hien cho ung vien: cau hoi nay hoi ve dieu gi trong CV/JD.
   contextLabel?: { en: string; vi: string } | null;
 }
@@ -129,6 +131,7 @@ const provenanceSchema = new Schema<IQuestionProvenance>(
     },
     requirementId: { type: String, default: null },
     cvProjectIndex: { type: Number, default: null },
+    cvClaimKey: { type: String, default: null },
     contextLabel: {
       type: new Schema(
         {

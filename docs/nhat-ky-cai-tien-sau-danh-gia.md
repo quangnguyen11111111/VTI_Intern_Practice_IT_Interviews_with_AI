@@ -4145,7 +4145,7 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Kiểm tra:** toàn bộ test backend 118 file / 1317 pass (chạy hai phần song song), client 45 file / 286 pass; `tsc` hai bên và eslint client sạch; trình duyệt + Gemini thật 5/5 mục đạt.
 
 **Còn hạn chế:**
-1. Mỗi buổi chỉ hỏi sâu **một** câu mới viết (kế hoạch có đúng một ô đào sâu CV), và buổi sau vẫn chọn câu đó. Các câu mới khác chỉ nằm trong ngữ cảnh cho AI.
+1. Mỗi buổi chỉ hỏi sâu **một** câu mới viết (kế hoạch có đúng một ô đào sâu CV); buổi sau hỏi câu khác từ MATCH-5. Các câu mới khác chỉ nằm trong ngữ cảnh cho AI.
 2. Câu mới không nhắc kỹ năng JD nào thì không được ưu tiên hỏi.
 3. Server không biết câu nào là đề xuất chưa duyệt (trạng thái đó chỉ lưu ở trình duyệt), nên dựa vào hộp hỏi lại ở nút "Luyện phỏng vấn".
 
@@ -4153,3 +4153,36 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 - *Người dùng bịa kỹ năng vào CV để tăng điểm thì sao?* Chính câu đó bị hỏi đầu tiên, và trả lời yếu thì trang kết quả ghi kỹ năng đó chưa chứng minh được. Người dùng thấy trước rủi ro trước khi gửi CV thật.
 - *Sao không bóc tách lại bản CV đã sửa bằng AI?* Bản đã sửa vốn có cấu trúc sẵn, so khác biệt là đủ: 0 token, không tốn lượt, cùng đầu vào luôn ra cùng kết quả.
 - *Sao so với bản nháp đầu mà không thay hẳn hồ sơ gốc?* Bản nháp không chứa hết hồ sơ (số năm từng kỹ năng, trình độ, điểm cần xác minh). Thay hẳn thì người chưa sửa gì cũng bị mất dữ liệu đó.
+
+## Các buổi luyện sau hỏi luân phiên câu mới trong CV (MATCH-5, 17/12/2026, chờ duyệt)
+
+**Vì sao:** sau MATCH-4, luyện lại cùng một đối chiếu thì buổi nào cũng hỏi đúng một câu mới, các câu mới khác không bao giờ được luyện.
+
+**Luật chọn câu cho ô "đào sâu CV"** (chỉ xét câu mới có nhắc kỹ năng JD cần, như MATCH-4):
+1. Câu **chưa hỏi** trước; trong đó ưu tiên câu nêu kỹ năng CV gốc chưa có.
+2. Hỏi hết rồi thì tới câu hỏi **lâu nhất**.
+3. Không lặp câu của buổi ngay trước. Chỉ có một câu mới thì buổi kế tiếp hỏi dự án như thường, buổi sau nữa mới quay lại câu đó.
+
+Chỉ tính câu **đã trả lời hoặc bỏ qua**: thoát buổi trước khi tới câu đó thì lần sau vẫn được hỏi. Lịch sử tính riêng cho từng đối chiếu (cặp JD + CV).
+
+| File | Đổi gì |
+|---|---|
+| [`edited-cv.ts`](../src/services/selection/edited-cv.ts) | `claimKey` (mã băm câu, bỏ qua hoa thường và dấu câu); `pickClaimToVerify` nhận lịch sử và áp 3 luật trên. |
+| [`SelectionDataLoader.ts`](../src/services/selection/SelectionDataLoader.ts) | `loadClaimHistory`: đọc ô đào sâu CV của tối đa 30 buổi trước. |
+| [`JdCvSessionSelector.ts`](../src/services/selection/JdCvSessionSelector.ts) | Gọi hai hàm trên, gắn mã câu vào câu hỏi. |
+| [`interview-question.model.ts`](../src/models/interview-question.model.ts) và hai chỗ lưu câu hỏi | Trường mới `provenance.cvClaimKey` (16 ký tự mã băm, không lưu thêm chữ của CV, không trả về client). Câu hỏi cũ không có trường này, không cần chuyển đổi dữ liệu. |
+
+**Test thêm:** `edited-cv.unit` (+2: thứ tự 5 buổi với 3 câu; một câu thì xen kẽ, sửa nội dung thành câu chưa hỏi), tích hợp chọn câu (buổi trước đã trả lời → hỏi dự án; bỏ dở → hỏi lại).
+
+**Thử với Gemini thật** (`e2e-insights/run-match5-rotation.mjs`, 3 buổi liên tiếp trên một đối chiếu có hai câu hợp lệ): buổi 1 hỏi câu Next.js, buổi 2 hỏi câu Figma / Tailwind CSS đã viết lại, buổi 3 quay lại Next.js với câu hỏi diễn đạt khác.
+
+**Kiểm tra:** toàn bộ test backend 118 file / 1319 pass, `tsc` sạch. Không sửa client.
+
+**Còn hạn chế:**
+1. Câu chỉ nhắc thuật ngữ không có trong danh mục kỹ năng (VD "React.lazy") không được chọn. Admin thêm alias cho kỹ năng là được.
+2. Câu viết lại từ câu gốc cũng mang nhãn "Câu mới trong CV".
+3. Sửa nội dung một câu đã hỏi thì nó thành câu chưa hỏi và có thể được hỏi lại ngay.
+
+**Hội đồng có thể hỏi:**
+- *Sao lưu mã băm mà không lưu câu?* Chỉ cần biết "có phải câu đó không", không cần nội dung; không nhân bản dữ liệu CV ra thêm chỗ khác.
+- *Sao không ưu tiên câu trả lời yếu để luyện lại?* Luyện đủ các câu trước đã. Câu yếu vẫn quay lại khi hết vòng, và trang kết quả có sẵn "Luyện chủ đề này" cho kỹ năng yếu.

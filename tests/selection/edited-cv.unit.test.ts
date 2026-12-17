@@ -2,7 +2,7 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
-import { loadEditedCv, pickClaimToVerify } from '../../src/services/selection/edited-cv';
+import { claimKey, loadEditedCv, pickClaimToVerify } from '../../src/services/selection/edited-cv';
 import { buildInitialDraft, sanitizeDraft, TailoredCvDraft } from '../../src/services/fit/TailoredCvService';
 
 const id = () => new mongoose.Types.ObjectId();
@@ -147,5 +147,32 @@ describe('loadEditedCv', () => {
     const draft = saved();
     draft.experiences[0].bullets.push('Tối ưu API Node.js giảm 40% thời gian phản hồi', 'Dùng Kafka đồng bộ đơn hàng');
     expect(pickClaimToVerify(await load(draft), jdSkillIds)?.text).toBe('Dùng Kafka đồng bộ đơn hàng');
+  });
+
+  it('luân phiên qua các buổi (MATCH-5): chưa hỏi trước, hết thì câu hỏi lâu nhất, không lặp câu buổi ngay trước', async () => {
+    const a = 'Dùng Kafka đồng bộ đơn hàng';
+    const b = 'Tối ưu API Node.js giảm 40% thời gian phản hồi';
+    const c = 'Viết worker Node.js gửi email';
+    const draft = saved();
+    draft.experiences[0].bullets.push(b, a, c);
+    const edited = await load(draft);
+    const history: (string | null)[] = [];
+    const asked: (string | undefined)[] = [];
+    for (let session = 0; session < 5; session += 1) {
+      const claim = pickClaimToVerify(edited, jdSkillIds, history);
+      asked.push(claim?.text);
+      history.unshift(claim ? claimKey(claim.text) : null);
+    }
+    expect(asked).toEqual([a, b, c, a, b]);
+  });
+
+  it('chỉ có một câu mới: xen kẽ câu đó với câu hỏi dự án; sửa nội dung câu thì thành câu chưa hỏi', async () => {
+    const draft = saved();
+    draft.experiences[0].bullets.push('Dùng Kafka đồng bộ đơn hàng');
+    const edited = await load(draft);
+    const key = claimKey('dùng Kafka, đồng bộ đơn hàng.'); // khác hoa thường, dấu câu: vẫn là câu đó
+    expect(pickClaimToVerify(edited, jdSkillIds, [key])).toBeNull();
+    expect(pickClaimToVerify(edited, jdSkillIds, [null, key])?.text).toContain('Kafka');
+    expect(pickClaimToVerify(edited, jdSkillIds, [claimKey('Dùng Kafka gửi thông báo')])?.text).toContain('Kafka');
   });
 });

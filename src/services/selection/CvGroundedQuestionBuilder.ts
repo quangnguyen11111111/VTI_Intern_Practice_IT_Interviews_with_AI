@@ -155,6 +155,7 @@ export interface PhaseFallbackInput {
   contextLabel?: { en: string; vi: string } | null;
   requirementId?: string;
   cvProjectIndex?: number;
+  cvClaimKey?: string;
   // OPENING: 2-3 ky nang trong tam cua JD de neu trong loi chao (P4-20).
   focusSkills?: string[];
 }
@@ -307,6 +308,7 @@ export class CvGroundedQuestionBuilder {
         source: input.source,
         requirementId: input.requirementId,
         cvProjectIndex: input.cvProjectIndex,
+        cvClaimKey: input.cvClaimKey,
         contextLabel: input.contextLabel ?? undefined,
       },
       phase: input.phase,

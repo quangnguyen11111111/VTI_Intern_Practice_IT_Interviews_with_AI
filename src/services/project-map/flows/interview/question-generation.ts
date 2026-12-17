@@ -50,7 +50,7 @@ export const flow: FeatureFlowSpec = {
                       note: 'Số câu chính lấy từ `QUESTION_COUNT`, không viết số cứng. Blueprint seed 8 câu cũng bị ép về số này.',
                       children: [
                         service('Đọc ngữ cảnh JD / CV / Fit', 'services/selection/SelectionDataLoader.ts', {
-                          symbols: ['loadClassificationContext', 'buildRecencyMap'],
+                          symbols: ['loadClassificationContext', 'buildRecencyMap', 'loadClaimHistory'],
                           does: 'Chỉ ĐỌC dữ liệu cho việc chọn câu: kỹ năng JD đòi hỏi, kỹ năng CV có, lỗ hổng từ báo cáo Fit, và câu nào người dùng mới được hỏi gần đây.',
                           how: [
                             '`loadClassificationContext`: từ báo cáo Fit lấy CV và JD, gom kỹ năng JD (kèm yêu cầu quan trọng nhất của mỗi kỹ năng), kỹ năng CV, mức thiếu hụt.',
@@ -63,7 +63,8 @@ export const flow: FeatureFlowSpec = {
                               how: [
                                 'So bản đã lưu với bản nháp đầu hệ thống tự dựng; giống hệt thì dùng hồ sơ gốc.',
                                 'Kỹ năng bị xoá khỏi CV thì bớt, kỹ năng mới ghi thì thêm; mục bị xoá không được hỏi nữa.',
-                                'Câu mới viết có nhắc kỹ năng JD được chọn để hỏi kiểm chứng, ưu tiên kỹ năng CV gốc chưa có.'
+                                'Câu mới viết có nhắc kỹ năng JD được chọn để hỏi kiểm chứng, ưu tiên kỹ năng CV gốc chưa có.',
+                                'Luyện nhiều buổi thì luân phiên: câu chưa hỏi trước, rồi câu hỏi lâu nhất, không lặp câu của buổi ngay trước (MATCH-5).'
                               ],
                               note: 'Câu còn ô `[...]` chưa điền bị bỏ qua: đó chưa phải lời khẳng định của ứng viên.'
                             })

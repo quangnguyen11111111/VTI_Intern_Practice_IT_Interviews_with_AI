@@ -45,6 +45,7 @@ export function toQuestionDoc(question: SelectedQuestion, extras: QuestionDocExt
       source: question.provenance.source,
       requirementId: question.provenance.requirementId ?? null,
       cvProjectIndex: question.provenance.cvProjectIndex ?? null,
+      cvClaimKey: question.provenance.cvClaimKey ?? null,
       contextLabel: question.provenance.contextLabel ?? null,
     },
     phase: question.phase ?? null,

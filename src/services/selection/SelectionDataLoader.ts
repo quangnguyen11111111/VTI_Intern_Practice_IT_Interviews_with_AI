@@ -195,6 +195,31 @@ export class SelectionDataLoader {
     return map;
   }
 
+  // MATCH-5: ô "đào sâu CV" của các buổi trước theo đúng đối chiếu này đã hỏi câu mới nào (mới nhất trước; null = hỏi dự
+  // án). Chỉ tính câu đã trả lời / bỏ qua: buổi bỏ dở trước câu đó thì câu vẫn coi như chưa hỏi.
+  async loadClaimHistory(userId: string, fitAssessmentId: string, currentSessionId?: string): Promise<(string | null)[]> {
+    const sessions = await InterviewSessionModel.find({
+      userId,
+      'setupData.fitAssessmentId': fitAssessmentId,
+      ...(currentSessionId ? { _id: { $ne: currentSessionId } } : {}),
+    })
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .select('_id')
+      .lean();
+    if (sessions.length === 0) return [];
+    const questions = await InterviewQuestionModel.find({
+      sessionId: { $in: sessions.map((s) => s._id) },
+      phase: 'CV_DEEP_DIVE',
+      kind: { $ne: 'FOLLOW_UP' },
+      answeredAt: { $ne: null },
+    })
+      .sort({ answeredAt: -1 })
+      .select('provenance.cvClaimKey')
+      .lean();
+    return questions.map((q) => q.provenance?.cvClaimKey ?? null);
+  }
+
   async findAdjacentLevelIds(levelId?: string): Promise<string[]> {
     if (!levelId) return [];
     const level = await Level.findById(levelId).lean<ILevel>();

@@ -4,6 +4,7 @@
 // ĐỌC THEO LUỒNG: "Sinh câu hỏi cho phiên" (docs/huong-dan-doc-code-theo-luong.md mục 3.7)
 //   ← SelectionDataLoader.loadClassificationContext (chọn câu), InterviewSetupSuggestionService.suggest (nhãn "CV chưa có")
 //   → buildInitialDraft (TailoredCvService), SkillNormalizer.findAllExact
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
 import { ICandidateExperience, ICandidateProfile, ICandidateProject } from '../../models/candidate-profile.model';
@@ -265,13 +266,32 @@ export async function loadEditedCv(
   return applyEditedCv(cv, initial, edited, findSkills);
 }
 
+/** Mã nhận ra một câu trong CV ở các buổi sau (MATCH-5); chỉ lưu mã băm, sửa dấu câu / hoa thường vẫn là câu đó. */
+export const claimKey = (text: string): string => createHash('sha256').update(norm(text)).digest('hex').slice(0, 16);
+
 /**
- * Câu nên hỏi ở ô "đào sâu CV": chỉ xét câu nói tới kỹ năng JD cần (sửa chính tả một câu khác thì vẫn hỏi như cũ),
- * ưu tiên kỹ năng CV gốc chưa có vì đó là lời khẳng định mới nhất của ứng viên.
+ * Câu nên hỏi ở ô "đào sâu CV": chỉ xét câu nói tới kỹ năng JD cần (sửa chính tả một câu khác thì vẫn hỏi như cũ).
+ * Luân phiên qua các buổi (MATCH-5): câu chưa hỏi trước (ưu tiên kỹ năng CV gốc chưa có), hỏi hết thì tới câu hỏi lâu
+ * nhất; không bao giờ lặp câu của buổi ngay trước (chỉ có một câu thì buổi này trả null → hỏi dự án như thường).
+ * `history`: mã câu đã hỏi ở ô đào sâu CV của các buổi trước, mới nhất trước; null = buổi đó hỏi dự án.
  */
-export function pickClaimToVerify(edited: EditedCv | null, jdSkillIds: Set<string>): NewCvClaim | null {
+export function pickClaimToVerify(
+  edited: EditedCv | null,
+  jdSkillIds: Set<string>,
+  history: (string | null)[] = []
+): NewCvClaim | null {
   if (!edited) return null;
   const added = new Set(edited.addedSkillIds);
-  const relevant = edited.newClaims.filter((c) => c.skillIds.some((id) => jdSkillIds.has(id)));
-  return relevant.find((c) => c.skillIds.some((id) => jdSkillIds.has(id) && added.has(id))) ?? relevant[0] ?? null;
+  const isAdded = (c: NewCvClaim) => c.skillIds.some((id) => jdSkillIds.has(id) && added.has(id));
+  const ranked = edited.newClaims
+    .filter((c) => c.skillIds.some((id) => jdSkillIds.has(id)))
+    .map((claim) => {
+      const index = history.indexOf(claimKey(claim.text));
+      return { claim, sessionsAgo: index < 0 ? Infinity : index };
+    })
+    .filter((c) => c.sessionsAgo > 0)
+    .sort((a, b) =>
+      a.sessionsAgo === b.sessionsAgo ? Number(isAdded(b.claim)) - Number(isAdded(a.claim)) : b.sessionsAgo - a.sessionsAgo
+    );
+  return ranked[0]?.claim ?? null;
 }
