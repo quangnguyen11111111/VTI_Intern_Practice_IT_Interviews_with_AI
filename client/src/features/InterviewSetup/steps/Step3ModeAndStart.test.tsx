@@ -59,5 +59,23 @@ describe('Step3ModeAndStart', () => {
       .filter((button) => names.some((name) => button.textContent?.startsWith(name)));
     expect(buttons.map((button) => button.textContent)).toEqual(['React', 'NestJSCV chưa có', 'Vue.js']);
     expect(screen.getAllByTestId('tech-missing-in-cv')).toHaveLength(1);
+    expect(screen.queryByTestId('uses-edited-cv')).toBeNull();
+  });
+
+  it('báo câu hỏi dựa trên CV đã sửa khi server dùng bản CV theo JD (MATCH-4)', async () => {
+    vi.mocked(interviewApi.fetchSetupSuggestion).mockResolvedValue({
+      roleId: 'r1',
+      levelId: 'l1',
+      technologyIds: ['react'],
+      usesEditedCv: true,
+      recommendedMode: 'TARGET',
+      jobTitle: null,
+    });
+    render(
+      <MemoryRouter>
+        <Step3ModeAndStart flow={flow} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByTestId('uses-edited-cv')).toHaveTextContent('CV bạn đã sửa');
   });
 });

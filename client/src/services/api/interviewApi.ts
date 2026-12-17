@@ -75,6 +75,8 @@ export interface InterviewSetupSuggestion {
   technologyIds: string[];
   // TECH-2: cong nghe JD can ma CV chua co (de ghi nhan "CV chưa có"); server cu khong tra truong nay.
   missingInCvTechnologyIds?: string[];
+  // MATCH-4: câu hỏi sẽ dựa trên bản CV theo JD người dùng đã sửa; server cũ không trả trường này.
+  usesEditedCv?: boolean;
   recommendedMode: InterviewPracticeMode;
   jobTitle: string | null;
 }

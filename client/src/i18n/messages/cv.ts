@@ -17,6 +17,8 @@ const vi = {
 
   'cv.page.notFound': 'Không tìm thấy báo cáo.',
   'cv.page.confirmExport': 'CV còn {count} chỗ chưa điền ({list}...). Vẫn xuất file?',
+  'cv.page.confirmPendingPractice':
+    'Còn {count} câu đề xuất chưa duyệt (Giữ / Bỏ). Người phỏng vấn sẽ hỏi về các câu này như việc bạn đã làm. Vẫn sang luyện phỏng vấn?',
   'cv.page.confirmPending': 'Còn {count} câu đề xuất chưa duyệt (Giữ / Bỏ); file tải về vẫn có các câu này. Vẫn xuất file?',
   'cv.page.docxFailed': 'Không thể tạo file DOCX.',
   'cv.page.contactLocalOnly': 'Thông tin liên hệ chỉ lưu trên trình duyệt này',
@@ -117,6 +119,8 @@ const en = {
 
   'cv.page.notFound': 'Report not found.',
   'cv.page.confirmExport': 'The CV still has {count} blanks to fill ({list}...). Export anyway?',
+  'cv.page.confirmPendingPractice':
+    '{count} suggestions are not reviewed yet (Keep / Remove). The interviewer will ask about them as things you have done. Start practising anyway?',
   'cv.page.confirmPending': '{count} suggestions are not reviewed yet (Keep / Remove); the file will still include them. Export anyway?',
   'cv.page.docxFailed': 'Could not create the DOCX file.',
   'cv.page.contactLocalOnly': 'Contact details are stored in this browser only',

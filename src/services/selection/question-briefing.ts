@@ -4,6 +4,7 @@ import type { CvInterviewInsights, JdInterviewInsights } from '../ai/extraction-
 import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { NECESSITY_RANK } from './selection-helpers';
+import type { NewCvClaim } from './edited-cv';
 
 const BRIEFING_MAX_CHARS = 6000;
 
@@ -42,10 +43,15 @@ export function buildInterviewBriefing(cv: CvInterviewInsights | null, jd: JdInt
 export function buildPersonalizeBriefing(
   insightsBriefing: string | null,
   jd: Pick<IJobRequirementProfile, 'requirements' | 'responsibilities'> | null,
-  cv: Pick<ICandidateProfile, 'projects'> | null
+  cv: Pick<ICandidateProfile, 'projects'> | null,
+  newClaims: Pick<NewCvClaim, 'title' | 'text'>[] = []
 ): string | null {
   const lines: string[] = [];
   if (insightsBriefing) lines.push(insightsBriefing);
+  // MATCH-4: câu ứng viên viết thêm trong "CV theo JD"; đặt trước phần JD dài để không bị cắt ở mốc 8000 ký tự.
+  if (newClaims.length) {
+    lines.push('# Câu ứng viên vừa viết thêm trong CV cho vị trí này', ...newClaims.slice(0, 6).map((c) => `- ${c.title ? `${c.title}: ` : ''}${c.text}`));
+  }
   const requirements = [...(jd?.requirements ?? [])]
     .sort((a, b) => NECESSITY_RANK[a.necessity] - NECESSITY_RANK[b.necessity])
     .slice(0, 12)

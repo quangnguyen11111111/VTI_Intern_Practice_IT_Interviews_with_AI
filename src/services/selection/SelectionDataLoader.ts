@@ -1,6 +1,7 @@
 // Tác dụng: Đọc dữ liệu đầu vào cho việc chọn câu hỏi: ngữ cảnh JD/CV/Fit (kỹ năng JD, kỹ năng CV,
 //   lỗ hổng), tên kỹ năng, mức phạt câu đã hỏi gần đây, cấp độ lân cận, độ khó theo cấp độ, câu hỏi nối
-//   tiếp của câu trong kho. Chỉ đọc DB, không quyết định chọn câu nào.
+//   tiếp của câu trong kho. CV lấy theo bản "CV theo JD" đã sửa nếu có (edited-cv.ts, MATCH-4).
+//   Chỉ đọc DB, không quyết định chọn câu nào.
 import mongoose from 'mongoose';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
@@ -11,7 +12,6 @@ import { InterviewSessionModel } from '../../models/interview-session.model';
 import Level, { ILevel } from '../../models/level.model';
 import QuestionBankItem from '../../models/question-bank-item.model';
 import { IFitAssessment } from '../../models/fit-assessment.model';
-import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { LEVEL_RANK } from '../fit/FitEngine';
 import { InterviewSetupPayload } from '../../domain/interview/types';
@@ -20,13 +20,17 @@ import { difficultyForSeniority } from './InterviewPlanBuilder';
 import { SelectionClassificationContext, emptyClassificationContext } from './types';
 import { buildInterviewBriefing } from './question-briefing';
 import { HEX24 } from './selection-helpers';
+import { EditedCv, InterviewCv, loadEditedCv } from './edited-cv';
 
 export interface LoadedContext {
   ctx: SelectionClassificationContext;
   cvInput: CvGroundedCvInput | null;
   briefing: string | null;
   fitAssessment: IFitAssessment | null;
-  cv: ICandidateProfile | null;
+  // CV dùng để phỏng vấn: bản người dùng đã sửa theo JD nếu có, không thì hồ sơ gốc.
+  cv: InterviewCv | null;
+  // Phần người dùng đã sửa (câu mới viết, kỹ năng mới ghi); null = dùng hồ sơ gốc.
+  editedCv: EditedCv | null;
   jd: IJobRequirementProfile | null;
 }
 
@@ -79,16 +83,19 @@ export class SelectionDataLoader {
     userId: string
   ): Promise<LoadedContext> {
     const ctx = emptyClassificationContext();
-    const empty: LoadedContext = { ctx, cvInput: null, briefing: null, fitAssessment: null, cv: null, jd: null };
+    const empty: LoadedContext = { ctx, cvInput: null, briefing: null, fitAssessment: null, cv: null, editedCv: null, jd: null };
     if (!setupData.fitAssessmentId) return empty;
 
     const fitAssessment = await this.fitAssessmentRepository.findOwned(setupData.fitAssessmentId, userId);
     if (!fitAssessment) return empty;
 
-    const [cv, jd] = await Promise.all([
+    const [profile, jd] = await Promise.all([
       this.candidateProfileRepository.findById(fitAssessment.candidateProfileId.toString()),
       this.jobRequirementProfileRepository.findById(fitAssessment.jobProfileId.toString()),
     ]);
+
+    const editedCv = await loadEditedCv(fitAssessment, profile, jd, this.skillNodeRepository);
+    const cv: InterviewCv | null = editedCv?.cv ?? profile;
 
     if (jd) {
       for (const requirement of jd.requirements) {
@@ -141,7 +148,7 @@ export class SelectionDataLoader {
         }
       : null;
 
-    return { ctx, cvInput, briefing: buildInterviewBriefing(cvInsights, jdInsights), fitAssessment, cv, jd };
+    return { ctx, cvInput, briefing: buildInterviewBriefing(cvInsights, jdInsights), fitAssessment, cv, editedCv, jd };
   }
 
   async loadSkillLabels(): Promise<Map<string, SkillLabel>> {

@@ -72,6 +72,12 @@ const HIGHLIGHT_TEMPLATE = {
   vi: 'Hãy mô tả kiến trúc của dự án "{{title}}" và phần bạn trực tiếp xây dựng bằng {{skill}}.',
 };
 
+// MATCH-4: câu ứng viên vừa viết thêm trong "CV theo JD" → hỏi để kiểm chứng.
+const NEW_CLAIM_TEMPLATE = {
+  en: 'In the "{{title}}" part of your CV you wrote: "{{detail}}". What exactly did you do yourself, which decisions did you make with {{skill}}, and what was the result?',
+  vi: 'Ở phần "{{title}}" trong CV, bạn viết: "{{detail}}". Cụ thể bạn đã tự làm những gì, đưa ra quyết định nào khi dùng {{skill}} và kết quả ra sao?',
+};
+
 const FOCUS_TEMPLATES: Record<'CV' | 'JD', { en: string; vi: string }> = {
   JD: {
     en: 'This role requires "{{title}}". Share a concrete situation where you handled it and what the result was.',
@@ -144,7 +150,8 @@ export interface PhaseFallbackInput {
   source: QuestionSource;
   jobTitle: string | null;
   // Chu de cu the cua cau hoi: ten du an (CV), yeu cau JD hoac chu de tinh huong.
-  focus: { title: string; detail?: string | null; skillLabel?: string | null } | null;
+  // isNewClaim: `detail` là câu ứng viên vừa viết thêm trong CV theo JD, không phải "thách thức" của dự án.
+  focus: { title: string; detail?: string | null; skillLabel?: string | null; isNewClaim?: boolean } | null;
   contextLabel?: { en: string; vi: string } | null;
   requirementId?: string;
   cvProjectIndex?: number;
@@ -265,7 +272,7 @@ export class CvGroundedQuestionBuilder {
         type = 'DISCOVERY';
         break;
       case 'CV_DEEP_DIVE':
-        template = focus?.detail ? HIGHLIGHT_CHALLENGE_TEMPLATE : PROJECT_TEMPLATES[1];
+        template = !focus?.detail ? PROJECT_TEMPLATES[1] : focus.isNewClaim ? NEW_CLAIM_TEMPLATE : HIGHLIGHT_CHALLENGE_TEMPLATE;
         type = 'PROJECT';
         break;
       case 'SCENARIO':

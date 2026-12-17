@@ -73,7 +73,8 @@ export const flow: FeatureFlowSpec = {
                             'Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.',
                             'Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).',
                             'Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có).',
-                            'Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn "CV chưa có". Không thêm công nghệ chỉ có trong CV.'
+                            'Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn "CV chưa có". Không thêm công nghệ chỉ có trong CV.',
+                            'Đã sửa "CV theo JD" thì xét bản đã sửa (`loadEditedCv`) và trả `usesEditedCv` để bước 3 báo cho người dùng (MATCH-4).'
                           ],
                           note: 'F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút "Bắt đầu" bị khoá.'
                         })

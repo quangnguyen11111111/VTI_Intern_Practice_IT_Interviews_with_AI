@@ -1,6 +1,7 @@
 // Tác dụng: Chọn câu hỏi cho phiên có JD + CV: lập kế hoạch theo giai đoạn (mở đầu → dự án CV → kỹ thuật
 //   JD → tình huống); câu kỹ thuật lấy từ ngân hàng lọc theo kỹ năng JD; câu mở đầu/dự án/tình huống do
-//   AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token).
+//   AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token). Ô dự án CV ưu tiên câu ứng viên vừa
+//   viết thêm trong "CV theo JD" về kỹ năng JD cần (MATCH-4).
 import { IQuestionBankItemRepository } from '../../repositories/interfaces/IQuestionBankItemRepository';
 import { IQuestionBankItem } from '../../models/question-bank-item.model';
 import { IFitAssessment } from '../../models/fit-assessment.model';
@@ -24,6 +25,7 @@ import {
 } from './types';
 import { LoadedContext, SelectionDataLoader } from './SelectionDataLoader';
 import { buildPersonalizeBriefing } from './question-briefing';
+import { pickClaimToVerify } from './edited-cv';
 import {
   AI_OPERATION,
   BlueprintShape,
@@ -40,7 +42,7 @@ import {
 interface PersonalizedSlotSpec {
   slot: PlannedSlot;
   source: QuestionSource;
-  focus: { title: string; detail?: string | null; skillLabel?: string | null } | null;
+  focus: { title: string; detail?: string | null; skillLabel?: string | null; isNewClaim?: boolean } | null;
   contextLabel: { en: string; vi: string } | null;
   requirementId?: string;
   cvProjectIndex?: number;
@@ -73,7 +75,7 @@ export class JdCvSessionSelector {
   async select(params: JdCvSessionParams): Promise<SelectionResult> {
     const { setupData, userId, currentSessionId, levelId, technologyIds, blueprint, warnings, loaded } = params;
     const conversation = params.conversation === true;
-    const { ctx, cv, jd, fitAssessment } = loaded;
+    const { ctx, cv, jd, fitAssessment, editedCv } = loaded;
     const cvInsights = cv?.interviewInsights ?? null;
     const jdInsights = jd?.interviewInsights ?? null;
     const mode: InterviewPracticeMode = setupData.mode ?? fitAssessment.recommendedMode ?? 'TARGET';
@@ -85,11 +87,19 @@ export class JdCvSessionSelector {
       3;
 
     const gapSkillIds = new Set<string>([...ctx.jdSkillIds].filter((id) => !ctx.cvSkillIds.has(id)));
-    for (const [skillId, gap] of ctx.fitGapBySkillId) if (gap > 0 && ctx.jdSkillIds.has(skillId)) gapSkillIds.add(skillId);
+    // Báo cáo Fit tính trên CV gốc: kỹ năng người dùng vừa ghi thêm vào CV không còn là "CV chưa có".
+    const addedSkillIds = new Set(editedCv?.addedSkillIds ?? []);
+    for (const [skillId, gap] of ctx.fitGapBySkillId) {
+      if (gap > 0 && ctx.jdSkillIds.has(skillId) && !addedSkillIds.has(skillId)) gapSkillIds.add(skillId);
+    }
 
     const cvProjects = cv?.projects ?? [];
     const cvExperiences = cv?.experiences ?? [];
     const highlights = cvInsights?.projectHighlights ?? [];
+    // Vị trí dự án trong hồ sơ CV gốc (provenance.cvProjectIndex); dự án người dùng thêm thì không có.
+    const originalProjectIndex = (index: number): number | undefined =>
+      index < 0 ? undefined : editedCv ? editedCv.projectOrigins[index] ?? undefined : index;
+    let claimToVerify = pickClaimToVerify(editedCv, ctx.jdSkillIds);
     const hasCvMaterial = highlights.length > 0 || cvProjects.length > 0 || cvExperiences.length > 0;
 
     const plan = buildInterviewPlan({
@@ -229,6 +239,24 @@ export class JdCvSessionSelector {
             contextLabel: { en: 'Self-introduction', vi: 'Giới thiệu bản thân' },
           };
         case 'CV_DEEP_DIVE': {
+          if (claimToVerify) {
+            const claim = claimToVerify;
+            claimToVerify = null;
+            const skillId = claim.skillIds.find((id) => ctx.jdSkillIds.has(id));
+            const title = claim.title || (claim.kind === 'PROJECT' ? 'Dự án' : 'Kinh nghiệm');
+            return {
+              ...base,
+              source: 'CV_GROUNDED',
+              focus: {
+                title,
+                detail: claim.text,
+                skillLabel: skillId ? skillNameById.get(skillId)?.en ?? null : null,
+                isNewClaim: true,
+              },
+              contextLabel: { en: shortLabel(`New in your CV: ${title}`), vi: shortLabel(`Câu mới trong CV: ${title}`) },
+              cvProjectIndex: claim.kind === 'PROJECT' ? originalProjectIndex(claim.index) : undefined,
+            };
+          }
           const hIndex = highlights.findIndex((h, i) => !usedHighlights.has(i) && !!h.challenges) >= 0
             ? highlights.findIndex((h, i) => !usedHighlights.has(i) && !!h.challenges)
             : highlights.findIndex((_, i) => !usedHighlights.has(i));
@@ -241,7 +269,7 @@ export class JdCvSessionSelector {
               source: 'CV_GROUNDED',
               focus: { title: h.name, detail: h.challenges, skillLabel: h.technologies[0] ?? null },
               contextLabel: projectLabel(h.name),
-              cvProjectIndex: projectIndex >= 0 ? projectIndex : undefined,
+              cvProjectIndex: originalProjectIndex(projectIndex),
             };
           }
           const pIndex = cvProjects.findIndex((_, i) => !usedProjects.has(i));
@@ -254,7 +282,7 @@ export class JdCvSessionSelector {
               source: 'CV_GROUNDED',
               focus: { title: p.title, detail: null, skillLabel: skillId ? skillNameById.get(skillId)?.en ?? null : null },
               contextLabel: projectLabel(p.title),
-              cvProjectIndex: pIndex,
+              cvProjectIndex: originalProjectIndex(pIndex),
             };
           }
           const e = cvExperiences[0];
@@ -326,7 +354,7 @@ export class JdCvSessionSelector {
     let usage = ZERO_SELECTION_USAGE;
     let personalizedByAi = false;
     if (specs.length > 0) {
-      const fullBriefing = buildPersonalizeBriefing(loaded.briefing, jd, cv);
+      const fullBriefing = buildPersonalizeBriefing(loaded.briefing, jd, cv, editedCv?.newClaims ?? []);
       const aiAvailable = fullBriefing ? await this.aiAvailabilityService.isAvailable(AI_OPERATION) : false;
       if (aiAvailable && fullBriefing) {
         try {
@@ -337,7 +365,11 @@ export class JdCvSessionSelector {
               slot: s.slot.index + 1,
               phase: s.slot.phase as PersonalizePhase,
               difficulty: s.slot.targetDifficulty,
-              focus: s.focus ? [s.focus.title, s.focus.detail].filter(Boolean).join(' — ') : null,
+              focus: s.focus
+                ? [s.focus.title, s.focus.isNewClaim ? 'câu ứng viên vừa viết thêm trong CV, cần kiểm chứng' : null, s.focus.detail]
+                    .filter(Boolean)
+                    .join(' — ')
+                : null,
             })),
           });
           await this.aiAvailabilityService.recordSuccess(AI_OPERATION);

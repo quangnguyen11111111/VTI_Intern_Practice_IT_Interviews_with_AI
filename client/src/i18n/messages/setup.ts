@@ -65,6 +65,8 @@ const vi = {
   'setup.start.level': 'Trình độ',
   'setup.start.tech': 'Công nghệ',
   'setup.start.pickPositionFirst': 'Chọn chức danh để xem danh sách công nghệ.',
+  'setup.start.usesEditedCv':
+    'Câu hỏi sẽ dựa trên CV bạn đã sửa cho vị trí này. Câu nào bạn mới viết thêm có thể được hỏi kỹ, hãy chuẩn bị ví dụ cụ thể.',
   'setup.start.missingInCv': 'CV chưa có',
   'setup.start.missingInCvHint': 'Công nghệ CV đã có được xếp trước. Ô ghi "CV chưa có" là phần JD yêu cầu mà CV chưa thể hiện, người phỏng vấn có thể hỏi tới phần này.',
   'setup.start.starting': 'Đang khởi tạo phòng phỏng vấn...',
@@ -142,6 +144,8 @@ const en = {
   'setup.start.level': 'Level',
   'setup.start.tech': 'Technologies',
   'setup.start.pickPositionFirst': 'Choose a position to see the technologies.',
+  'setup.start.usesEditedCv':
+    'Questions will be based on the CV you edited for this role. The interviewer may dig into any sentence you added, so have concrete examples ready.',
   'setup.start.missingInCv': 'Not in CV',
   'setup.start.missingInCvHint': 'Technologies your CV already shows come first. Items marked "Not in CV" are required by the JD but not shown in your CV, so the interviewer may still ask about them.',
   'setup.start.starting': 'Preparing the interview room...',

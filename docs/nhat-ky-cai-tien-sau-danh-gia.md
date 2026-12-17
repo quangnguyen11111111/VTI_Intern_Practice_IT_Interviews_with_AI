@@ -4114,3 +4114,42 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 
 **Hội đồng có thể hỏi:**
 - *Sao truyền id qua URL mà không qua bộ nhớ trang?* Tải lại trang, nút Back và mở ở thẻ khác đều giữ được ngữ cảnh. Id không lộ dữ liệu: server chỉ trả đánh giá của chính người đăng nhập, id của người khác trả 404.
+
+## Câu hỏi phỏng vấn dùng bản CV đã sửa (MATCH-4, 17/12/2026, chờ duyệt)
+
+**Vì sao:** người dùng sửa CV cho khớp JD rồi bấm "Luyện phỏng vấn", nhưng câu hỏi vẫn lấy từ hồ sơ CV gốc. Câu vừa viết thêm, thứ nhà tuyển dụng thật chắc chắn sẽ hỏi, lại không được hỏi; mục đã xoá thì vẫn bị hỏi.
+
+**Luồng mới:** worker sinh câu hỏi → `SelectionDataLoader` đọc đối chiếu → có `tailoredCv` thì `loadEditedCv` dựng lại bản nháp đầu, so với bản đã lưu, áp phần **khác nhau** lên hồ sơ gốc → mọi bước sau (kế hoạch, câu kho, ngữ cảnh cho AI, câu mẫu, `cvSkillIds`) dùng CV đó. Không gọi thêm AI, không đổi công thức điểm.
+
+| Người dùng sửa gì | Buổi phỏng vấn đổi thế nào |
+|---|---|
+| Không sửa gì (hoặc bản đã lưu giống bản nháp đầu) | Y như trước. |
+| Viết câu mới có nhắc kỹ năng JD cần | Ô "đào sâu CV" hỏi đúng câu đó, nhãn "Câu mới trong CV". Nhiều câu thì ưu tiên kỹ năng CV gốc chưa có. |
+| Ghi thêm kỹ năng | Kỹ năng thành "CV tự nhận": câu kho mang nguồn VERIFY_CLAIMED; trả lời yếu thì mục "Đối chiếu với CV" ở trang kết quả ghi là chưa chứng minh được (INFLATED). Nhãn "CV chưa có" ở bước chọn công nghệ mất đi. |
+| Xoá kỹ năng, dự án | Không hỏi nữa, kể cả trong bản tóm tắt gửi cho AI. Kỹ năng chỉ mất khi không còn chỗ nào trong CV nhắc tới. |
+| Câu còn ô `[...]` | Bỏ qua: chưa phải lời khẳng định. |
+
+| File | Đổi gì |
+|---|---|
+| [`services/selection/edited-cv.ts`](../src/services/selection/edited-cv.ts) (mới) | `loadEditedCv`, `applyEditedCv`, `pickClaimToVerify`. |
+| [`SelectionDataLoader.ts`](../src/services/selection/SelectionDataLoader.ts) | Một chỗ duy nhất thay CV gốc bằng CV đã sửa; trả thêm `editedCv`. |
+| [`JdCvSessionSelector.ts`](../src/services/selection/JdCvSessionSelector.ts), [`question-briefing.ts`](../src/services/selection/question-briefing.ts), [`CvGroundedQuestionBuilder.ts`](../src/services/selection/CvGroundedQuestionBuilder.ts) | Ô đào sâu CV chọn câu mới viết; ngữ cảnh AI có thêm tối đa 6 câu mới; câu mẫu riêng khi AI lỗi. Lời prompt hệ thống không đổi nên giữ `IPERS-v1`. |
+| [`InterviewSetupSuggestionService.ts`](../src/services/selection/InterviewSetupSuggestionService.ts), [`Step3ModeAndStart.tsx`](../client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx) | Trả `usesEditedCv`; bước 3 báo "Câu hỏi sẽ dựa trên CV bạn đã sửa". |
+| [`CvJdWorkspacePage.tsx`](../client/src/pages/CvJdWorkspacePage.tsx) | Còn câu đề xuất chưa Giữ / Bỏ thì hỏi lại trước khi sang luyện, vì các câu đó đang nằm trong CV. |
+| `privacy.ts` (chính sách 1.2), [`data-retention.md`](data-retention.md) | Nói rõ bản CV theo JD được dùng để đặt câu hỏi. |
+
+**Test thêm:** `edited-cv.unit` (6), `question-selection-service.integration` (+1), `Step3ModeAndStart` (+1).
+
+**Thử với Gemini thật** (`e2e-insights/run-match4-edited-cv.mjs`, ảnh `out/match-4/`): CV gốc chỉ có ReactJS, bản đã sửa có thêm câu về Next.js. Câu 2 của buổi phỏng vấn: "Trong kỳ thực tập, bạn có đề cập việc áp dụng Next.js để xây dựng giao diện và tối ưu hiệu năng cho module đặt lịch…". Mọi mục đạt.
+
+**Kiểm tra:** toàn bộ test backend 118 file / 1317 pass (chạy hai phần song song), client 45 file / 286 pass; `tsc` hai bên và eslint client sạch; trình duyệt + Gemini thật 5/5 mục đạt.
+
+**Còn hạn chế:**
+1. Mỗi buổi chỉ hỏi sâu **một** câu mới viết (kế hoạch có đúng một ô đào sâu CV), và buổi sau vẫn chọn câu đó. Các câu mới khác chỉ nằm trong ngữ cảnh cho AI.
+2. Câu mới không nhắc kỹ năng JD nào thì không được ưu tiên hỏi.
+3. Server không biết câu nào là đề xuất chưa duyệt (trạng thái đó chỉ lưu ở trình duyệt), nên dựa vào hộp hỏi lại ở nút "Luyện phỏng vấn".
+
+**Hội đồng có thể hỏi:**
+- *Người dùng bịa kỹ năng vào CV để tăng điểm thì sao?* Chính câu đó bị hỏi đầu tiên, và trả lời yếu thì trang kết quả ghi kỹ năng đó chưa chứng minh được. Người dùng thấy trước rủi ro trước khi gửi CV thật.
+- *Sao không bóc tách lại bản CV đã sửa bằng AI?* Bản đã sửa vốn có cấu trúc sẵn, so khác biệt là đủ: 0 token, không tốn lượt, cùng đầu vào luôn ra cùng kết quả.
+- *Sao so với bản nháp đầu mà không thay hẳn hồ sơ gốc?* Bản nháp không chứa hết hồ sơ (số năm từng kỹ năng, trình độ, điểm cần xác minh). Thay hẳn thì người chưa sửa gì cũng bị mất dữ liệu đó.

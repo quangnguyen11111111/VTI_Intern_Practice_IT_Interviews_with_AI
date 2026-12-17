@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 679,
-    "files": 389
+    "nodes": 680,
+    "files": 390
   },
   "features": [
     {
@@ -3124,7 +3124,8 @@
                                 "Cấp độ: theo `levelId` của JD, không thì theo độ thâm niên AI rút ra từ JD hoặc CV.",
                                 "Công nghệ: lấy kỹ năng trong JD, MUST trước rồi NICE, PLUS (cùng mức thì trọng số cao trước).",
                                 "Đổi kỹ năng sang công nghệ của vị trí đó (0 token): `technologyId` của kỹ năng nếu có, không thì kỹ năng có `code` trùng `code` của Technology, không thì theo `code` của kỹ năng cha (React Hooks → React). Thêm công nghệ có tên trong tóm tắt JD do AI rút ra (nếu có).",
-                                "Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn \"CV chưa có\". Không thêm công nghệ chỉ có trong CV."
+                                "Đối chiếu với CV (TECH-2): công nghệ CV có = công nghệ của từng kỹ năng CV và của kỹ năng cha (CV có Next.js thì tính cả React) + tên trong tóm tắt CV. Công nghệ CV đã có xếp trước, công nghệ CV còn thiếu xếp sau rồi cắt còn 10; trả thêm `missingInCvTechnologyIds` để bước 3 ghi nhãn \"CV chưa có\". Không thêm công nghệ chỉ có trong CV.",
+                                "Đã sửa \"CV theo JD\" thì xét bản đã sửa (`loadEditedCv`) và trả `usesEditedCv` để bước 3 báo cho người dùng (MATCH-4)."
                               ],
                               "note": "F-20.3: trước đây chỉ khớp được qua `technologyId` (seed chưa đặt cho node nào) hoặc tóm tắt AI, nên JD bóc tách bằng LEXICAL không có công nghệ nào và nút \"Bắt đầu\" bị khoá."
                             }
@@ -3502,7 +3503,7 @@
       "title": "Sinh câu hỏi cho phiên",
       "group": "INTERVIEW",
       "summary": "Phần chạy NỀN sau khi client gửi lệnh generate (xem \"Chuẩn bị & tạo phiên\"). Một worker lấy lệnh từ hàng đợi Outbox, chọn câu hỏi chủ yếu từ ngân hàng câu hỏi theo kỹ năng của JD / CV (AI chỉ cá nhân hoá vài câu hoặc dự phòng khi thiếu câu), lưu vào DB, chuyển phiên sang IN_PROGRESS rồi báo trình duyệt qua SSE. Phiên hội thoại (ADAPTIVE) chỉ chuẩn bị kế hoạch 5 chủ đề và câu đầu tiên.",
-      "nodeCount": 28,
+      "nodeCount": 29,
       "children": [
         {
           "id": "question-generation.0",
@@ -3533,7 +3534,27 @@
                               "id": "question-generation.0.0.0.0.0.0",
                               "title": "Đọc ngữ cảnh JD / CV / Fit",
                               "layer": "service",
-                              "children": [],
+                              "children": [
+                                {
+                                  "id": "question-generation.0.0.0.0.0.0.0",
+                                  "title": "Áp bản CV đã sửa",
+                                  "layer": "service",
+                                  "children": [],
+                                  "file": "src/services/selection/edited-cv.ts",
+                                  "symbols": [
+                                    "loadEditedCv",
+                                    "applyEditedCv",
+                                    "pickClaimToVerify"
+                                  ],
+                                  "does": "Người dùng đã sửa \"CV theo JD\" thì phỏng vấn theo bản đó: áp phần đã sửa lên hồ sơ CV gốc, không gọi AI.",
+                                  "how": [
+                                    "So bản đã lưu với bản nháp đầu hệ thống tự dựng; giống hệt thì dùng hồ sơ gốc.",
+                                    "Kỹ năng bị xoá khỏi CV thì bớt, kỹ năng mới ghi thì thêm; mục bị xoá không được hỏi nữa.",
+                                    "Câu mới viết có nhắc kỹ năng JD được chọn để hỏi kiểm chứng, ưu tiên kỹ năng CV gốc chưa có."
+                                  ],
+                                  "note": "Câu còn ô `[...]` chưa điền bị bỏ qua: đó chưa phải lời khẳng định của ứng viên."
+                                }
+                              ],
                               "file": "src/services/selection/SelectionDataLoader.ts",
                               "symbols": [
                                 "loadClassificationContext",
@@ -3635,6 +3656,7 @@
                                     "Chọn độ khó gốc: CALIBRATED theo thâm niên trong CV, các chế độ khác theo thâm niên JD, không có thì theo cấp độ (mặc định 3).",
                                     "Kỹ năng \"lỗ hổng\" = kỹ năng JD mà CV không có hoặc báo cáo Fit cho là thiếu.",
                                     "Câu kỹ thuật: lọc ngân hàng theo kỹ năng JD, ưu tiên kỹ năng yếu của người dùng.",
+                                    "Ô \"đào sâu CV\": ưu tiên câu người dùng vừa viết thêm trong CV theo JD, không có thì dự án nổi bật.",
                                     "Câu cá nhân hoá: gọi AI một lần cho mọi ô; AI lỗi thì dùng câu mẫu dựng từ CV (0 token)."
                                   ]
                                 }
@@ -9765,12 +9787,13 @@
     "src/services/selection/AdaptivePlanner.ts": "SessionPlan thích ứng: `createInitialPlan`, `replan` (điều chỉnh độ khó), `resolveNext`.",
     "src/services/selection/AdaptiveQuestionPicker.ts": "Phỏng vấn hội thoại: chọn TRỄ một câu trong kho cho lượt kế tiếp, dựa trên tín hiệu từ câu trả lời trước (độ khó đã điều chỉnh, kỹ năng đã thể hiện / khai không đúng). 0 token; trả null nếu kho cạn để nơi gọi dùng câu dự phòng.",
     "src/services/selection/CvGroundedQuestionBuilder.ts": "Sinh câu hỏi từ projects/experiences trong CV, 0 token (fallback khi AI lỗi).",
+    "src/services/selection/edited-cv.ts": "Dựng \"CV dùng để phỏng vấn\" từ hồ sơ CV gốc + bản \"CV theo JD\" người dùng đã sửa (MATCH-4), 0 token. So bản đã lưu với bản nháp đầu (buildInitialDraft) rồi chỉ áp phần KHÁC nhau: chưa sửa gì thì CV y như gốc.",
     "src/services/selection/focus-topic.ts": "\"Luyện chủ đề này\" (4.4, Phase 4): lấy câu hỏi trong kho thuộc kỹ năng được chọn (`setupData.focusSkillIds`), không đủ câu thì nới về bộ lọc thường (role / level / công nghệ) để phiên vẫn đủ 5 chủ đề.",
     "src/services/selection/InterviewPlanBuilder.ts": "Kế hoạch 5 giai đoạn khi có JD+CV: OPENING → CV_DEEP_DIVE → JD_TECHNICAL ×2 → SCENARIO (hàm thuần).",
-    "src/services/selection/InterviewSetupSuggestionService.ts": "Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước chọn chế độ của setup; công nghệ JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2).",
-    "src/services/selection/JdCvSessionSelector.ts": "Chọn câu hỏi cho phiên có JD + CV: lập kế hoạch theo giai đoạn (mở đầu → dự án CV → kỹ thuật JD → tình huống); câu kỹ thuật lấy từ ngân hàng lọc theo kỹ năng JD; câu mở đầu/dự án/tình huống do AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token).",
+    "src/services/selection/InterviewSetupSuggestionService.ts": "Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước chọn chế độ của setup; công nghệ JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2). Người dùng đã sửa CV theo JD này thì xét bản đã sửa (MATCH-4).",
+    "src/services/selection/JdCvSessionSelector.ts": "Chọn câu hỏi cho phiên có JD + CV: lập kế hoạch theo giai đoạn (mở đầu → dự án CV → kỹ thuật JD → tình huống); câu kỹ thuật lấy từ ngân hàng lọc theo kỹ năng JD; câu mở đầu/dự án/tình huống do AI cá nhân hoá trong MỘT lần gọi (AI lỗi → câu mẫu, 0 token). Ô dự án CV ưu tiên câu ứng viên vừa viết thêm trong \"CV theo JD\" về kỹ năng JD cần (MATCH-4).",
     "src/services/selection/QuestionSelectionService.ts": "Điểm vào chọn câu hỏi cho một phiên phỏng vấn. selectForSession: luồng thủ công lọc ngân hàng theo role/level/tech + blueprint với các tầng dự phòng (nới độ khó → câu từ CV → level lân cận → AI draft → cảnh báo); phiên có JD+CV giao cho JdCvSessionSelector. Phiên hội thoại chọn câu từng lượt qua pickAdaptiveBankQuestion (AdaptiveQuestionPicker). Đọc dữ liệu qua SelectionDataLoader.",
-    "src/services/selection/SelectionDataLoader.ts": "Đọc dữ liệu đầu vào cho việc chọn câu hỏi: ngữ cảnh JD/CV/Fit (kỹ năng JD, kỹ năng CV, lỗ hổng), tên kỹ năng, mức phạt câu đã hỏi gần đây, cấp độ lân cận, độ khó theo cấp độ, câu hỏi nối tiếp của câu trong kho. Chỉ đọc DB, không quyết định chọn câu nào.",
+    "src/services/selection/SelectionDataLoader.ts": "Đọc dữ liệu đầu vào cho việc chọn câu hỏi: ngữ cảnh JD/CV/Fit (kỹ năng JD, kỹ năng CV, lỗ hổng), tên kỹ năng, mức phạt câu đã hỏi gần đây, cấp độ lân cận, độ khó theo cấp độ, câu hỏi nối tiếp của câu trong kho. CV lấy theo bản \"CV theo JD\" đã sửa nếu có (edited-cv.ts, MATCH-4). Chỉ đọc DB, không quyết định chọn câu nào.",
     "src/services/selection/SelectionEngine.ts": "Chấm/xếp hạng ứng viên câu hỏi, tham lam theo slot với 4 pha nới lỏng ràng buộc.",
     "src/services/selection/UserSkillProfileService.ts": "Bản đồ điểm yếu kỹ năng từ lịch sử phiên của user (ưu tiên hỏi lại).",
     "src/services/speech/audio-validation.ts": "Kiểm magic bytes khớp mimetype audio.",

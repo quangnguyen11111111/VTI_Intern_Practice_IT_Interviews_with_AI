@@ -6,7 +6,7 @@ import { useT, type MessageKey } from '../i18n/translate';
 
 // Tăng phiên bản + đổi ngày khi nội dung chính sách đổi (dữ liệu thu thập, bên thứ ba, thời gian lưu...).
 // 1.1 (17/12/2026, MATCH-2 bước 3): lưu thêm gạch đầu dòng kinh nghiệm của CV (đã che dữ liệu liên hệ, tên công ty).
-export const PRIVACY_POLICY_VERSION = '1.1';
+export const PRIVACY_POLICY_VERSION = '1.2';
 export const PRIVACY_POLICY_EFFECTIVE_DATE = '17/12/2026';
 
 interface PolicySection {

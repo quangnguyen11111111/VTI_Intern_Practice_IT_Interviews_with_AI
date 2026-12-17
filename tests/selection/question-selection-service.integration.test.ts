@@ -133,13 +133,16 @@ describe('QuestionSelectionService.selectForSession', () => {
     const skillGap = new mongoose.Types.ObjectId();
     const otherRole = new mongoose.Types.ObjectId();
 
-    function fakeRepos(mode: 'TARGET' | 'GAP_FOCUSED' = 'TARGET') {
+    function fakeRepos(mode: 'TARGET' | 'GAP_FOCUSED' = 'TARGET', tailoredCv: unknown = null) {
       const fitAssessment = {
         _id: new mongoose.Types.ObjectId(),
         candidateProfileId: new mongoose.Types.ObjectId(),
         jobProfileId: new mongoose.Types.ObjectId(),
         learningPlan: [{ skillId: skillGap, gapScore: 0.8 }],
         recommendedMode: mode,
+        tailoredCv,
+        gapActions: [],
+        breakdown: [],
       };
       const cv = {
         skills: [{ skillId: skillClaimed }],
@@ -149,6 +152,7 @@ describe('QuestionSelectionService.selectForSession', () => {
           currentTitle: 'Backend Developer',
           seniority: 'JUNIOR',
           summary: 'Backend dev',
+          techStack: { languages: [], frameworks: [], databases: [], cloudDevops: [], tools: [] },
           projectHighlights: [
             { name: 'Payment Gateway', role: null, teamSize: null, technologies: ['Node.js'], responsibilities: null, challenges: 'Idempotent retries' },
           ],
@@ -180,15 +184,15 @@ describe('QuestionSelectionService.selectForSession', () => {
       };
     }
 
-    function buildJdCvService(mode: 'TARGET' | 'GAP_FOCUSED' = 'TARGET') {
-      const repos = fakeRepos(mode);
+    function buildJdCvService(mode: 'TARGET' | 'GAP_FOCUSED' = 'TARGET', tailoredCv: unknown = null, skillNodeRepository: unknown = new SkillNodeRepository()) {
+      const repos = fakeRepos(mode, tailoredCv);
       const service = new QuestionSelectionService(
         new QuestionBankItemRepository(),
         new InterviewBlueprintRepository(),
         repos.candidateProfileRepository as never,
         repos.jobRequirementProfileRepository as never,
         repos.fitAssessmentRepository as never,
-        new SkillNodeRepository(),
+        skillNodeRepository as never,
         new UserSkillProfileService(),
         new CvGroundedQuestionBuilder(),
         new AiAvailabilityService(),
@@ -301,6 +305,40 @@ describe('QuestionSelectionService.selectForSession', () => {
         skillSignals: [],
       });
       expect(none).toBeNull();
+    });
+
+    // MATCH-4: người dùng sửa CV theo JD rồi mới luyện → hỏi theo bản đã sửa.
+    it('asks about the sentence the user added to the tailored CV, and counts its skill as claimed', async () => {
+      const { roleId, levelId } = await seedRoleAndLevel();
+      await seedBank(levelId);
+      const entry = { subtitle: '', period: '', technologies: [] as string[] };
+      const tailoredCv = {
+        headline: 'Backend Developer', summary: '', skills: ['Node.js', 'Kafka'], achievements: [], experiences: [],
+        projects: [{ ...entry, title: 'Payment Gateway', bullets: ['Built payments', 'Dùng Kafka đối soát giao dịch mỗi đêm'] }],
+        educations: [], certifications: [], languages: [], updatedAt: new Date(),
+      };
+      const nodes = [
+        { _id: skillClaimed, code: 'NODEJS', name: { en: 'Node.js', vi: 'Node.js' }, aliases: ['node.js'] },
+        { _id: skillGap, code: 'KAFKA', name: { en: 'Kafka', vi: 'Kafka' }, aliases: ['kafka'] },
+      ];
+      const { service, fitAssessmentId } = buildJdCvService('TARGET', tailoredCv, { findAllActive: async () => nodes });
+      for (let i = 0; i < 5; i += 1) await new AiAvailabilityService().recordFailure('GENERATE_QUESTIONS');
+
+      const result = await service.selectForSession(
+        { jobPosition: roleId, level: levelId, techStacks: [], fitAssessmentId },
+        userId,
+        undefined,
+        { conversation: true }
+      );
+
+      const deepDive = result.questions[1];
+      expect(deepDive.phase).toBe('CV_DEEP_DIVE');
+      expect(deepDive.content.vi).toContain('bạn viết: "Dùng Kafka đối soát giao dịch mỗi đêm"');
+      expect(deepDive.provenance).toMatchObject({ source: 'CV_GROUNDED', cvProjectIndex: 0 });
+      expect(deepDive.provenance.contextLabel?.vi).toBe('Câu mới trong CV: Payment Gateway');
+      // Kafka giờ là kỹ năng CV tự nhận (trả lời yếu → INFLATED ở trang kết quả), không còn là lỗ hổng.
+      expect([...result.cvSkillIds!].sort()).toEqual([skillClaimed, skillGap].map(String).sort());
+      expect(result.questions.filter((q) => q.bankItemId).every((q) => q.provenance.source === 'VERIFY_CLAIMED')).toBe(true);
     });
 
     it('fills missing JD technical questions with JD requirements when the bank has nothing for the JD skills', async () => {

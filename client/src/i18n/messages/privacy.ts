@@ -15,7 +15,7 @@ const vi = {
   'privacy.collect.documents':
     'CV và JD: file PDF/DOCX gốc chỉ nằm trong bộ nhớ trong lúc xử lý và không được lưu. Hệ thống lưu kết quả bóc tách có cấu trúc (kỹ năng, kinh nghiệm, dự án), kể cả các gạch đầu dòng mô tả công việc trong mục kinh nghiệm để điền sẵn bản "CV theo JD" của bạn. Email, số điện thoại và đường link trong CV được che trước khi lưu và trước khi gửi cho AI; tên công ty không được lưu.',
   'privacy.collect.tailored':
-    'CV theo JD: nội dung bạn viết trong trình soạn CV được lưu. Thông tin liên hệ (họ tên, email, số điện thoại, đường dẫn) chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ.',
+    'CV theo JD: nội dung bạn viết trong trình soạn CV được lưu và dùng để đặt câu hỏi khi bạn luyện phỏng vấn cho vị trí đó. Thông tin liên hệ (họ tên, email, số điện thoại, đường dẫn) chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ.',
   'privacy.collect.interview': 'Phỏng vấn: câu hỏi, câu trả lời của bạn, điểm, nhận xét và lộ trình học.',
   'privacy.collect.voice':
     'Giọng nói (chỉ khi bạn bật): đoạn ghi âm được gửi đi để chuyển thành chữ rồi bỏ, không được lưu. Hệ thống chỉ lưu phần chữ bạn gửi làm câu trả lời.',
@@ -75,7 +75,7 @@ const en = {
   'privacy.collect.documents':
     'CV and JD: the original PDF/DOCX file is only held in memory while it is processed and is never stored. The system keeps the structured extraction (skills, experience, projects), including the bullet lines under each job, so your "CV tailored to the JD" starts pre-filled. E-mail addresses, phone numbers and links in the CV are masked before storage and before anything is sent to the AI; company names are not stored.',
   'privacy.collect.tailored':
-    'Tailored CV: the text you write in the CV editor is stored. Contact details (name, e-mail, phone, links) stay in your browser only and are never sent to the server.',
+    'Tailored CV: the text you write in the CV editor is stored and used to ask questions when you practise for that role. Contact details (name, e-mail, phone, links) stay in your browser only and are never sent to the server.',
   'privacy.collect.interview': 'Interviews: the questions, your answers, scores, feedback and learning path.',
   'privacy.collect.voice':
     'Voice (only if you turn it on): the recording is sent for transcription and then discarded, never stored. Only the text you submit as your answer is kept.',

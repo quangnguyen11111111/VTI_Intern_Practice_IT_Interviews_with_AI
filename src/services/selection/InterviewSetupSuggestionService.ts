@@ -1,16 +1,19 @@
 // Tác dụng: Gợi ý chức danh/trình độ/công nghệ/chế độ từ FitAssessment cho bước chọn chế độ của setup; công nghệ
-//   JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2).
+//   JD cần mà CV đã có xếp trước, công nghệ CV còn thiếu xếp sau và được đánh dấu (TECH-2). Người dùng đã sửa CV
+//   theo JD này thì xét bản đã sửa (MATCH-4).
 import { inject, injectable } from 'tsyringe';
 import mongoose from 'mongoose';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
 import { ICandidateProfileRepository } from '../../repositories/interfaces/ICandidateProfileRepository';
+import { ISkillNodeRepository } from '../../repositories/interfaces/ISkillNodeRepository';
 import Role from '../../models/role.model';
 import Level from '../../models/level.model';
 import Technology from '../../models/technology.model';
 import SkillNodeModel from '../../models/skill-node.model';
 import { AppError } from '../../utils/AppError';
 import { InterviewPracticeMode } from '../../domain/interview/types';
+import { loadEditedCv } from './edited-cv';
 
 export interface InterviewSetupSuggestion {
   roleId: string | null;
@@ -20,6 +23,8 @@ export interface InterviewSetupSuggestion {
   missingInCvTechnologyIds: string[];
   recommendedMode: InterviewPracticeMode;
   jobTitle: string | null;
+  // MATCH-4: câu hỏi sẽ dựa trên bản "CV theo JD" người dùng đã sửa (khác bản nháp đầu), không phải CV gốc.
+  usesEditedCv: boolean;
 }
 
 const MAX_TECHNOLOGIES = 10;
@@ -73,7 +78,8 @@ export class InterviewSetupSuggestionService {
     @inject('IFitAssessmentRepository') private readonly fitAssessmentRepository: IFitAssessmentRepository,
     @inject('IJobRequirementProfileRepository')
     private readonly jobRequirementProfileRepository: IJobRequirementProfileRepository,
-    @inject('ICandidateProfileRepository') private readonly candidateProfileRepository: ICandidateProfileRepository
+    @inject('ICandidateProfileRepository') private readonly candidateProfileRepository: ICandidateProfileRepository,
+    @inject('ISkillNodeRepository') private readonly skillNodeRepository: ISkillNodeRepository
   ) {}
 
   async suggest(fitAssessmentId: string, userId: string): Promise<InterviewSetupSuggestion> {
@@ -81,10 +87,13 @@ export class InterviewSetupSuggestionService {
     if (!assessment) {
       throw new AppError('Không tìm thấy đánh giá độ phù hợp', 404, 'FIT_ASSESSMENT_NOT_FOUND');
     }
-    const [jd, cv] = await Promise.all([
+    const [jd, profile] = await Promise.all([
       this.jobRequirementProfileRepository.findById(assessment.jobProfileId.toString()),
       this.candidateProfileRepository.findById(assessment.candidateProfileId.toString()),
     ]);
+    // MATCH-4: người dùng đã sửa CV theo JD này thì gợi ý theo bản đã sửa, giống lúc chọn câu hỏi.
+    const editedCv = await loadEditedCv(assessment, profile, jd, this.skillNodeRepository);
+    const cv = editedCv?.cv ?? profile;
     const jdInsights = jd?.interviewInsights ?? null;
     const cvInsights = cv?.interviewInsights ?? null;
 
@@ -132,6 +141,7 @@ export class InterviewSetupSuggestionService {
       missingInCvTechnologyIds,
       recommendedMode: assessment.recommendedMode,
       jobTitle: jdInsights?.jobTitle ?? null,
+      usesEditedCv: editedCv !== null,
     };
   }
 

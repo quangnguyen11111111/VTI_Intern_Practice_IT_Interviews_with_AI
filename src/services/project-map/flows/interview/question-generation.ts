@@ -55,6 +55,18 @@ export const flow: FeatureFlowSpec = {
                           how: [
                             '`loadClassificationContext`: từ báo cáo Fit lấy CV và JD, gom kỹ năng JD (kèm yêu cầu quan trọng nhất của mỗi kỹ năng), kỹ năng CV, mức thiếu hụt.',
                             '`buildRecencyMap`: xem vài phiên gần nhất của người dùng, câu ngân hàng nào đã hỏi thì bị phạt điểm để tránh hỏi lại.'
+                          ],
+                          children: [
+                            service('Áp bản CV đã sửa', 'services/selection/edited-cv.ts', {
+                              symbols: ['loadEditedCv', 'applyEditedCv', 'pickClaimToVerify'],
+                              does: 'Người dùng đã sửa "CV theo JD" thì phỏng vấn theo bản đó: áp phần đã sửa lên hồ sơ CV gốc, không gọi AI.',
+                              how: [
+                                'So bản đã lưu với bản nháp đầu hệ thống tự dựng; giống hệt thì dùng hồ sơ gốc.',
+                                'Kỹ năng bị xoá khỏi CV thì bớt, kỹ năng mới ghi thì thêm; mục bị xoá không được hỏi nữa.',
+                                'Câu mới viết có nhắc kỹ năng JD được chọn để hỏi kiểm chứng, ưu tiên kỹ năng CV gốc chưa có.'
+                              ],
+                              note: 'Câu còn ô `[...]` chưa điền bị bỏ qua: đó chưa phải lời khẳng định của ứng viên.'
+                            })
                           ]
                         }),
                         group(
@@ -67,6 +79,7 @@ export const flow: FeatureFlowSpec = {
                                 'Chọn độ khó gốc: CALIBRATED theo thâm niên trong CV, các chế độ khác theo thâm niên JD, không có thì theo cấp độ (mặc định 3).',
                                 'Kỹ năng "lỗ hổng" = kỹ năng JD mà CV không có hoặc báo cáo Fit cho là thiếu.',
                                 'Câu kỹ thuật: lọc ngân hàng theo kỹ năng JD, ưu tiên kỹ năng yếu của người dùng.',
+                                'Ô "đào sâu CV": ưu tiên câu người dùng vừa viết thêm trong CV theo JD, không có thì dự án nổi bật.',
                                 'Câu cá nhân hoá: gọi AI một lần cho mọi ô; AI lỗi thì dùng câu mẫu dựng từ CV (0 token).'
                               ],
                               children: [

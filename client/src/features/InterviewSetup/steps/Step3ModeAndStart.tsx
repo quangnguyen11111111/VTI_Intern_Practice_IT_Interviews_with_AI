@@ -33,6 +33,7 @@ export const Step3ModeAndStart: React.FC<Step3ModeAndStartProps> = ({ flow }) =>
   // TECH-2: thu tu goi y (cong nghe CV da co truoc) va cong nghe JD can ma CV chua co.
   const [suggestedOrder, setSuggestedOrder] = useState<string[]>([]);
   const [missingInCv, setMissingInCv] = useState<string[]>([]);
+  const [usesEditedCv, setUsesEditedCv] = useState(false);
   const fitAssessmentId = fitAssessment?._id;
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export const Step3ModeAndStart: React.FC<Step3ModeAndStartProps> = ({ flow }) =>
       setHasSuggestion(Boolean(suggestion.roleId || suggestion.levelId || suggestion.technologyIds.length));
       setSuggestedOrder(suggestion.technologyIds);
       setMissingInCv(suggestion.missingInCvTechnologyIds ?? []);
+      setUsesEditedCv(suggestion.usesEditedCv ?? false);
       // Chi dien san khi nguoi dung chua tu chon.
       if (suggestion.levelId) setLevel((prev) => prev || suggestion.levelId!);
       if (suggestion.roleId) {
@@ -123,6 +125,11 @@ export const Step3ModeAndStart: React.FC<Step3ModeAndStartProps> = ({ flow }) =>
 
   return (
     <div className="space-y-8">
+      {usesEditedCv && (
+        <p data-testid="uses-edited-cv" className="p-4 rounded-2xl border border-line bg-surface-2 text-sm text-fg-soft">
+          {t('setup.start.usesEditedCv')}
+        </p>
+      )}
       <div>
         <h3 className="text-lg font-bold text-fg mb-3">{t('setup.start.modeTitle')}</h3>
         <ModeSelector value={mode} onChange={setMode} recommendedMode={fitAssessment.recommendedMode} />
