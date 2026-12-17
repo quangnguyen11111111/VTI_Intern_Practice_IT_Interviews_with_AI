@@ -5,7 +5,7 @@
  * ← POST /fit-assessments/:id/rewrite-suggestions/all (routes/fit.route.ts, có hạn mức intake: AI lỗi → 503, lượt được trả).
  * 1. Lấy bản nháp hiện tại + danh sách câu có thể chèn (TailoredCvService.get), chọn mục SURFACE / RENAME / QUANTIFY có
  *    chỗ đặt (`target`), lọc theo `items` client gửi (câu gợi ý chính của các dòng chưa áp dụng), tối đa MAX_BATCH_ITEMS, lợi điểm cao trước.
- * 2. Mỗi mục gửi AI: yêu cầu JD, gạch đầu dòng của mục kinh nghiệm / dự án đích (bỏ câu còn [...]), kỹ năng được phép nêu.
+ * 2. Mỗi mục gửi AI: yêu cầu JD, gạch đầu dòng của mục kinh nghiệm / dự án đích (bỏ câu còn [...] và câu đề xuất chưa Giữ), kỹ năng được phép nêu.
  * 3. AI trả `basedOn` (câu được viết lại) hoặc null (câu mới). RewriteGuard đối chiếu với đúng câu gốc đó + tiêu đề mục.
  * 4. Câu đạt lưu vào `rewriteSuggestions` (mode AI, `replaces` = câu gốc) → buildInserts dùng làm câu "Áp dụng";
  *    client đưa vào CV dưới dạng câu đề xuất chờ Giữ / Bỏ. Điểm KHÔNG đổi ở đây, chỉ đổi khi bản nháp đổi.
@@ -176,6 +176,9 @@ export class RewriteAllService {
     const nameOf = (skillId: unknown) => (skillId ? idToNode.get(String(skillId))?.name.vi ?? null : null);
     const cvSkillIds = cv.skills.map((s) => s.skillId.toString());
 
+    // Câu đề xuất chưa Giữ không làm căn cứ cho câu khác (MATCH-6). Câu gốc nó đã thay cũng không gửi lại, để AI khỏi viết
+    // lại cùng một câu hai lần.
+    const pendingTexts = new Set((view.draft.pending ?? []).map((p) => p.text.trim()));
     const candidates: Candidate[] = [];
     for (const [index, insert] of picked.entries()) {
       const action = (assessment.gapActions ?? []).find(
@@ -185,7 +188,7 @@ export class RewriteAllService {
       const entry = (target.kind === 'PROJECT' ? view.draft.projects : view.draft.experiences)[target.index];
       const bullets = (entry?.bullets ?? [])
         .map((b) => b.trim())
-        .filter((b) => b && !hasUnfilledPlaceholder(b))
+        .filter((b) => b && !hasUnfilledPlaceholder(b) && !pendingTexts.has(b))
         .slice(0, MAX_BATCH_BULLETS);
       const sectionTitle = [entry?.title, entry?.subtitle].filter(Boolean).join(' — ');
 

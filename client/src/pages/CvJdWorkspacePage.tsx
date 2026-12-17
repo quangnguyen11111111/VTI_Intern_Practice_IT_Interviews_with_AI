@@ -196,10 +196,8 @@ export const CvJdWorkspacePage: React.FC = () => {
   };
 
   // Sang "Trải nghiệm phỏng vấn" với đúng JD + CV này (bước chọn chế độ): ghi acknowledgedAt (đã xem đối chiếu) và lưu nốt
-  // bản nháp đang chờ tự lưu trước khi rời trang. Buổi phỏng vấn hỏi theo CV đã sửa (MATCH-4), gồm cả câu đề xuất chưa
-  // duyệt, nên hỏi lại trước.
+  // bản nháp đang chờ tự lưu trước khi rời trang. Câu đề xuất chưa Giữ không được hỏi (MATCH-6).
   const practice = async () => {
-    if (pendingCount > 0 && !window.confirm(t('cv.page.confirmPendingPractice', { count: pendingCount }))) return;
     setIsStartingPractice(true);
     try {
       if (!assessment.acknowledgedAt) await fitApi.acknowledge(assessment._id);
@@ -230,6 +228,7 @@ export const CvJdWorkspacePage: React.FC = () => {
           projection={projection}
           doneCount={doneCount}
           totalCount={totalCount}
+          pendingCount={pendingCount}
           saveStatus={cv.saveStatus}
           isExporting={isExporting}
           isStartingPractice={isStartingPractice}

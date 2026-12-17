@@ -261,6 +261,25 @@ describe('"Gợi ý sửa tất cả" qua HTTP (MATCH-2 bước 4): một lần 
     };
     await request(app).put(`/api/v1/fit-assessments/${fit._id}/tailored-cv`).set('Authorization', authorization).send(draft).expect(200);
 
+    // MATCH-6: câu đề xuất chưa Giữ đi trọn vòng PUT → Mongo → GET và không được tính điểm; Giữ rồi mới tính.
+    const suggestion = 'Triển khai dịch vụ lên Kubernetes';
+    const waitingDraft = {
+      ...draft,
+      experiences: [{ ...draft.experiences[0], bullets: [original, suggestion] }],
+      pending: [{ requirementId: reqId, actionType: 'SURFACE', text: suggestion }],
+    };
+    const cvUrl = `/api/v1/fit-assessments/${fit._id}/tailored-cv`;
+    await request(app).put(cvUrl).set('Authorization', authorization).send(waitingDraft).expect(200);
+    const waiting = (await request(app).get(cvUrl).set('Authorization', authorization).expect(200)).body.data;
+    expect(waiting.draft.pending).toEqual(waitingDraft.pending);
+    expect(waiting.projection.appliedRequirementIds).not.toContain(reqId);
+    const kept = (
+      await request(app).put(cvUrl).set('Authorization', authorization).send({ ...waitingDraft, pending: [] }).expect(200)
+    ).body.data;
+    expect(kept.projection.appliedRequirementIds).toContain(reqId);
+    expect(kept.projection.score).toBeGreaterThan(waiting.projection.score);
+    await request(app).put(cvUrl).set('Authorization', authorization).send(draft).expect(200);
+
     const used = async () => {
       await new Promise((r) => setTimeout(r, 50)); // lượt được chốt / trả khi response 'finish'
       return (await IntakeQuotaModel.findOne({}))?.used ?? 0;

@@ -63,6 +63,20 @@ export const saveTailoredCvSchema = z.object({
       educations: cvList(15),
       certifications: cvList(15),
       languages: cvList(15),
+      // MATCH-6: câu đề xuất chưa duyệt (Giữ / Bỏ).
+      pending: z
+        .array(
+          z
+            .object({
+              requirementId: requirementIdSchema,
+              actionType: z.enum(['SURFACE', 'RENAME', 'QUANTIFY']),
+              text: cvText(300),
+              replaces: cvText(300).optional(),
+            })
+            .strict()
+        )
+        .max(60)
+        .optional(),
     })
     .strict(),
 });

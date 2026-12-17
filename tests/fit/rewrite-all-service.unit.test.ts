@@ -53,13 +53,13 @@ const GAPS = [
   { requirementId: 'REQ-03', type: 'RENAME', targetSkillId: 'spring', matchedSkillId: 'java' },
 ];
 
-function build(ai: unknown, inserts = [insert('REQ-01', 'SURFACE', 10), insert('REQ-02', 'QUANTIFY', 5), insert('REQ-03', 'RENAME', 3), insert('REQ-04', 'CONFIRM', 20)]) {
+function build(ai: unknown, inserts: TailoredCvInsert[] = [insert('REQ-01', 'SURFACE', 10), insert('REQ-02', 'QUANTIFY', 5), insert('REQ-03', 'RENAME', 3), insert('REQ-04', 'CONFIRM', 20)], pending?: TailoredCvDraft['pending']) {
   const assessment: any = { _id: 'fa-1', userId: 'u1', candidateProfileId: 'cv-1', jobProfileId: 'jd-1', gapActions: GAPS, rewriteSuggestions: [{ requirementId: 'REQ-09', actionType: 'SURFACE', mode: 'AI', items: [] }] };
   const repo = {
     findOne: vi.fn(async (f: any) => (f.userId === 'u1' && f._id === 'fa-1' ? assessment : null)),
     update: vi.fn(async (_id: string, patch: any) => Object.assign(assessment, patch)),
   };
-  const view = { assessmentId: 'fa-1', jobTitle: 'BE', draft, isSaved: true, updatedAt: new Date(), inserts, projection: {} };
+  const view = { assessmentId: 'fa-1', jobTitle: 'BE', draft: { ...draft, pending }, isSaved: true, updatedAt: new Date(), inserts, projection: {} };
   const tailoredCvService = { get: vi.fn(async () => view) };
   const fitAssessmentService = {
     loadInputs: vi.fn(async () => ({ cv: { skills: [{ skillId: 'java' }] }, jd: {}, policy: {} })),
@@ -111,6 +111,14 @@ describe('RewriteAllService.suggestAll', () => {
     const result = await service.suggestAll('u1', 'fa-1');
     expect(result.summary).toEqual({ requested: 3, ai: 1, template: 2, rejected: 2, aiKeys: ['REQ-02:QUANTIFY'] });
     expect(assessment.rewriteSuggestions.map((s: any) => s.requirementId)).toEqual(['REQ-09', 'REQ-02']);
+  });
+
+  it('câu đề xuất chưa Giữ không được dùng làm căn cứ (MATCH-6)', async () => {
+    const pending = [{ requirementId: 'REQ-02', actionType: 'QUANTIFY', text: BULLETS[1], replaces: 'Tối ưu API thanh toán.' }];
+    const { service, extractDocument } = build({ suggestions: [] }, undefined, pending);
+    await service.suggestAll('u1', 'fa-1');
+    const payload = JSON.parse((extractDocument.mock.calls[0] as any[])[2].split('\n')[1]);
+    expect(payload.items[0].bullets).toEqual([BULLETS[0]]);
   });
 
   it('chỉ gửi các câu client yêu cầu (đúng cả loại hành động)', async () => {

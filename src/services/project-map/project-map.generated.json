@@ -2122,7 +2122,7 @@
                       ],
                       "does": "Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.",
                       "how": [
-                        "Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.",
+                        "Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / REVIEW (chờ Giữ) / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.",
                         "Server đã tính yêu cầu là đạt (`appliedRequirementIds`) thì dòng thành xanh \"đã sửa trong bản này\".",
                         "Đếm \"x/y yêu cầu\" không tính kỹ năng mềm vì CV không kiểm được."
                       ]
@@ -2935,14 +2935,13 @@
                     "mergeNormal",
                     "replaceBullet",
                     "removeBullet",
-                    "prunePending",
                     "countPending",
                     "hasPlaceholder"
                   ],
-                  "does": "Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, dọn câu không còn.",
+                  "does": "Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, đếm.",
                   "how": [
                     "Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.",
-                    "Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.",
+                    "Câu không còn trong bản nháp thì server tự bỏ khỏi danh sách khi lưu (`sanitizeDraft`).",
                     "`applySuggestion` (bước 4): có `replaces` và câu gốc còn nguyên văn → thay đúng chỗ, trả câu gốc để Bỏ hoàn lại; không thì thêm cuối mục. `mergeNormal` giữ vị trí câu đề xuất khi người dùng sửa ô câu thường."
                   ]
                 },
@@ -2973,7 +2972,7 @@
                 "Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp. Câu AI viết lại một câu có sẵn (bước 4) hiện \"Thay cho câu gốc\"; Bỏ thì trả câu gốc về đúng chỗ.",
                 "Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó)."
               ],
-              "note": "Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp."
+              "note": "Danh sách câu chờ duyệt lưu cùng bản nháp trên server (`tailoredCv.pending`, MATCH-6): chưa Giữ thì không tính điểm, không bị hỏi khi phỏng vấn."
             },
             {
               "id": "tailored-cv.0.2",
@@ -9482,7 +9481,7 @@
     "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
     "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
     "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
-    "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
+    "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
     "client/src/features/CvJdWorkspace/SuggestAllBar.tsx": "Thanh \"✨ Gợi ý sửa tất cả\" trên danh sách yêu cầu (MATCH-2 bước 4): một nút gọi AI một lần cho mọi dòng \"Có gợi ý sửa\", kèm lời giải thích (chỉ dùng thông tin có trong CV, tốn 1 lượt hạn mức) và thông báo kết quả.",
     "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx": "Các mục phụ, thu gọn sẵn, ở cuối cột trái màn hình đối chiếu (MATCH-2): trình bày CV (lỗi không phụ thuộc JD), buổi phỏng vấn sẽ hỏi gì + chế độ gợi ý, công việc trong JD, so sánh với lần đánh giá trước.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
@@ -9534,9 +9533,9 @@
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
     "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (tìm chỗ [...] chưa điền, tên file, dòng liên hệ). Chèn / thay câu gợi ý nằm ở pendingSuggestions.ts (`applySuggestion`, MATCH-2 bước 4).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
-    "client/src/features/TailoredCv/pendingSuggestions.ts": "Hàm thuần cho \"câu đề xuất\" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu). Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu. Bước 4: câu AI viết lại một câu có sẵn (`replaces`) thay đúng chỗ câu gốc; Bỏ thì trả lại câu gốc.",
+    "client/src/features/TailoredCv/pendingSuggestions.ts": "Hàm thuần cho \"câu đề xuất\" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu). Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu (`draft.pending`). Bước 4: câu AI viết lại một câu có sẵn (`replaces`) thay đúng chỗ câu gốc; Bỏ thì trả lại câu gốc.",
     "client/src/features/TailoredCv/taskStatus.ts": "Hàm thuần cho biết mỗi việc \"Thêm vào CV\" đang ở trạng thái nào (đã tính điểm / đã có nhưng mục không cộng điểm / đang lưu / còn chỗ [...] chưa điền / chưa làm), để thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1 bước 3). Điểm vẫn chỉ do server quyết định (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại (từng dòng, hoặc \"Gợi ý sửa tất cả\" một lần gọi); câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại (từng dòng, hoặc \"Gợi ý sửa tất cả\" một lần gọi); câu đề xuất chờ Giữ / Bỏ (lưu trong bản nháp, chưa Giữ thì server không tính điểm, MATCH-6); thông tin liên hệ chỉ ở localStorage.",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",

@@ -1,7 +1,7 @@
 // Tác dụng: Trình soạn CV theo JD: sửa từng mục; câu gợi ý vừa áp dụng hiện tại chỗ trong khung nét đứt (sửa được,
 //   Giữ / Bỏ, bấm "Đề xuất cho …" để mở yêu cầu tương ứng bên trái).
 import React from 'react';
-import type { TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
+import type { PendingSuggestion, TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
 import {
   countPending,
   hasPlaceholder,
@@ -10,7 +10,6 @@ import {
   replaceBullet,
   splitBullets,
   type EntryKind,
-  type PendingSuggestion,
 } from './pendingSuggestions';
 import { useT, type MessageKey } from '../../i18n/translate';
 

@@ -54,7 +54,7 @@ export const flow: FeatureFlowSpec = {
                   symbols: ['buildRequirementRows', 'defaultOpenId'],
                   does: 'Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.',
                   how: [
-                    'Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.',
+                    'Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / REVIEW (chờ Giữ) / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.',
                     'Server đã tính yêu cầu là đạt (`appliedRequirementIds`) thì dòng thành xanh "đã sửa trong bản này".',
                     'Đếm "x/y yêu cầu" không tính kỹ năng mềm vì CV không kiểm được.'
                   ]

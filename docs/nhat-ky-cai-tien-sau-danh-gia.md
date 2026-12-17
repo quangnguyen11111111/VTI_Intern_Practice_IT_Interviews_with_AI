@@ -4048,7 +4048,7 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Kiểm tra:** backend `tsc --noEmit` sạch; `tests/fit tests/ai tests/project-map tests/intake` 48 file / 486 test pass, sau khi sửa RewriteGuard chạy lại `tests/fit tests/project-map` 20 file / 228 pass. Client `tsc -b`, eslint sạch; `features/TailoredCv`, `features/CvJdWorkspace`, `pages` 85 test pass + `SuggestAllBar` 4.
 
 **Còn để chủ dự án quyết (chưa sửa):**
-1. **Điểm tăng trước khi bấm Giữ.** Server chấm trên nội dung bản nháp, mà câu AI không có `[...]` thì được tính ngay (lần 2: 73 → 79 trước khi duyệt). Đây là cách đã chốt ở bước 2 ("điểm = điểm của đúng file sẽ tải về", tải file khi còn câu chưa duyệt thì hỏi lại). Nếu muốn chặt hơn: chỉ tính câu AI sau khi Giữ, phải đưa trạng thái "chờ duyệt" lên server.
+1. **Điểm tăng trước khi bấm Giữ** (đã sửa ở MATCH-6). Server chấm trên nội dung bản nháp, mà câu AI không có `[...]` thì được tính ngay (lần 2: 73 → 79 trước khi duyệt). Đây là cách đã chốt ở bước 2 ("điểm = điểm của đúng file sẽ tải về", tải file khi còn câu chưa duyệt thì hỏi lại). Nếu muốn chặt hơn: chỉ tính câu AI sau khi Giữ, phải đưa trạng thái "chờ duyệt" lên server.
 2. **SURFACE được nêu tên kỹ năng của yêu cầu** (VD "… kết hợp Bảo mật ứng dụng"), giống luồng từng dòng từ `CVREWRITE-v2`: Fit đã thấy bằng chứng yếu của kỹ năng đó trong CV. RewriteGuard không kiểm được câu khẳng định kiểu "đảm bảo tính toàn vẹn dữ liệu"; người dùng phải đọc và Giữ / Bỏ.
 
 **Hội đồng có thể hỏi:**
@@ -4084,7 +4084,7 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Còn hạn chế:**
 1. Đối chiếu **đã tạo trước** FIT-v2.8 giữ phân loại cũ (kể cả "Next.js (React)" trong bản nháp đã lưu) cho tới khi đối chiếu lại cặp JD + CV đó.
 2. "Luyện phỏng vấn" mở `/setup` ở bước 1 trống: người dùng phải chọn lại đúng JD và CV vừa đối chiếu. Đề xuất làm riêng.
-3. Vẫn mở từ bước 4: điểm tăng trước khi bấm Giữ.
+3. Điểm tăng trước khi bấm Giữ (từ bước 4): đã sửa ở MATCH-6.
 4. Câu gợi ý cho yêu cầu không gắn kỹ năng, nếu người dùng sửa chữ rồi tải lại trang, dòng đó quay về "Có gợi ý sửa" (trạng thái "đã áp dụng" chỉ nhớ trong phiên).
 
 **Hội đồng có thể hỏi:**
@@ -4147,7 +4147,7 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 **Còn hạn chế:**
 1. Mỗi buổi chỉ hỏi sâu **một** câu mới viết (kế hoạch có đúng một ô đào sâu CV); buổi sau hỏi câu khác từ MATCH-5. Các câu mới khác chỉ nằm trong ngữ cảnh cho AI.
 2. Câu mới không nhắc kỹ năng JD nào thì không được ưu tiên hỏi.
-3. Server không biết câu nào là đề xuất chưa duyệt (trạng thái đó chỉ lưu ở trình duyệt), nên dựa vào hộp hỏi lại ở nút "Luyện phỏng vấn".
+3. Server không biết câu nào là đề xuất chưa duyệt (trạng thái đó chỉ lưu ở trình duyệt), nên dựa vào hộp hỏi lại ở nút "Luyện phỏng vấn". (Đã sửa ở MATCH-6.)
 
 **Hội đồng có thể hỏi:**
 - *Người dùng bịa kỹ năng vào CV để tăng điểm thì sao?* Chính câu đó bị hỏi đầu tiên, và trả lời yếu thì trang kết quả ghi kỹ năng đó chưa chứng minh được. Người dùng thấy trước rủi ro trước khi gửi CV thật.
@@ -4186,3 +4186,43 @@ Chỉ tính câu **đã trả lời hoặc bỏ qua**: thoát buổi trước kh
 **Hội đồng có thể hỏi:**
 - *Sao lưu mã băm mà không lưu câu?* Chỉ cần biết "có phải câu đó không", không cần nội dung; không nhân bản dữ liệu CV ra thêm chỗ khác.
 - *Sao không ưu tiên câu trả lời yếu để luyện lại?* Luyện đủ các câu trước đã. Câu yếu vẫn quay lại khi hết vòng, và trang kết quả có sẵn "Luyện chủ đề này" cho kỹ năng yếu.
+
+## Điểm chỉ tăng sau khi bấm Giữ (MATCH-6, 17/12/2026, đã duyệt)
+
+**Vì sao:** câu AI vừa chèn vào CV được tính điểm ngay, dù người dùng chưa đọc. Nguyên nhân: danh sách câu chờ duyệt chỉ nằm ở trình duyệt nên server không phân biệt được câu nào chưa Giữ.
+
+**Cách sửa:** lưu danh sách đó cùng bản nháp (`tailoredCv.pending`). Server tính trên "phần đã duyệt" của CV (`confirmedDraft`): bỏ câu chưa Giữ; câu nào thay một câu gốc thì tính theo câu gốc.
+
+| Việc | Trước | Sau |
+|---|---|---|
+| Áp dụng câu gợi ý | Điểm tăng ngay | Điểm đứng yên; đầu trang báo "n câu đề xuất chờ bạn bấm Giữ, chưa tính vào điểm" |
+| Dòng yêu cầu bên trái | Chuyển xanh "Đã có trong CV" | "Chờ bạn bấm Giữ", vẫn ghi số điểm sẽ tăng |
+| Luyện phỏng vấn | Hỏi lại, rồi hỏi cả câu chưa duyệt | Không hỏi lại; chỉ hỏi câu đã Giữ |
+| "Gợi ý sửa tất cả" | Câu chưa duyệt có thể làm căn cứ cho câu khác | Không gửi câu chưa duyệt cho AI |
+| Mở trên máy khác | Mất khung đề xuất | Khung vẫn còn |
+| Tải DOCX / PDF | Có câu chưa duyệt, hỏi lại trước | Giữ nguyên |
+
+| File | Đổi gì |
+|---|---|
+| [`fit-assessment.model.ts`](../src/models/fit-assessment.model.ts), [`fit.validator.ts`](../src/validators/fit.validator.ts) | Trường `pending` không bắt buộc (tối đa 60 câu). Bản nháp cũ không cần chuyển đổi. |
+| [`TailoredCvService.ts`](../src/services/fit/TailoredCvService.ts) | `confirmedDraft`; `sanitizeDraft` che và cắt câu chờ giống câu trong CV, bỏ câu không còn trong CV; chấm điểm trên phần đã duyệt. |
+| [`edited-cv.ts`](../src/services/selection/edited-cv.ts), [`RewriteAllService.ts`](../src/services/fit/RewriteAllService.ts) | Bỏ qua câu chưa Giữ. |
+| [`useTailoredCv.ts`](../client/src/features/TailoredCv/useTailoredCv.ts), [`pendingSuggestions.ts`](../client/src/features/TailoredCv/pendingSuggestions.ts) | Bỏ localStorage; bấm Giữ / Bỏ thì lưu sau 0,3 giây để điểm đổi gần như ngay. |
+| [`requirementRows.ts`](../client/src/features/CvJdWorkspace/requirementRows.ts), [`RequirementList.tsx`](../client/src/features/CvJdWorkspace/RequirementList.tsx), [`MatchHeader.tsx`](../client/src/features/CvJdWorkspace/MatchHeader.tsx), [`CvJdWorkspacePage.tsx`](../client/src/pages/CvJdWorkspacePage.tsx) | Bước `REVIEW`, dòng báo chưa tính điểm, bỏ hộp hỏi lại khi luyện. |
+
+Công thức Fit không đổi nên giữ `FIT-v2.8`; lời prompt không đổi nên giữ phiên bản prompt.
+
+**Test thêm:** `tailored-cv-branches.unit` (+3), `rewrite-all-service.unit` (+1), `edited-cv.unit` (+1), `cv-tailoring-e2e` (vòng lưu / đọc lại qua HTTP), `requirementRows` (+1).
+
+**Thử trên trình duyệt** (`e2e-insights/run-match6-keep-score.mjs`, 0 token, ảnh `out/match-6/`): 83 điểm, áp dụng câu Git vẫn 83, tải lại trang vẫn 83 và còn khung, bấm Giữ lên 93. 8/8 mục đạt, bản nháp thử đã trả về như cũ.
+
+**Kiểm tra:** backend 118 file / 1324 pass, client 45 file / 287 pass, `tsc` hai bên và eslint client sạch. Một lần chạy client song song với tsc và eslint có 1 test `ConversationRoom` fail vì chờ quá 1 giây; chạy riêng 3 lần và chạy lại cả bộ đều đạt.
+
+**Còn hạn chế:**
+1. File tải về vẫn có câu chưa Giữ nên có thể "hơn" điểm đang hiện; trang hỏi lại trước khi tải.
+2. Câu đề xuất chờ duyệt từ trước MATCH-6 (chỉ có trên máy phát triển, chưa lên `main`) được coi là đã Giữ.
+3. Giữ chỉ xác nhận người dùng đã đọc, không chứng minh họ làm thật; việc đó do buổi phỏng vấn kiểm (MATCH-4).
+
+**Hội đồng có thể hỏi:**
+- *Sao không để client tự trừ điểm câu chưa Giữ?* Điểm chỉ tính ở một nơi (server). Nếu client tự trừ, buổi phỏng vấn và lần mở trên máy khác vẫn sai.
+- *Sao vẫn để câu nằm trong CV khi chưa duyệt?* Người dùng cần thấy câu đúng chỗ, đọc cùng các câu xung quanh rồi mới quyết.

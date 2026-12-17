@@ -1,6 +1,6 @@
 // Tác dụng: Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu
 //   (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu,
-//   điền chỗ trống, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).
+//   điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).
 import type {
   FitAssessment,
   FitBreakdownStatus,
@@ -11,6 +11,7 @@ import type {
   TailoredCvInsert,
 } from '../../types/intake';
 import { isDoneStatus, taskStatus } from '../TailoredCv/taskStatus';
+import { hasPlaceholder } from '../TailoredCv/pendingSuggestions';
 
 /** Màu của dòng: HAVE xanh, WEAK cam, MISSING đỏ, SOFT xám (kỹ năng mềm, không kiểm qua CV). */
 export type RowColor = 'HAVE' | 'WEAK' | 'MISSING' | 'SOFT';
@@ -20,6 +21,7 @@ export type RowStep =
   | 'ASK' // CV chưa nhắc: hỏi "bạn có chưa?"
   | 'SUGGEST' // có câu gợi ý để áp dụng vào CV
   | 'FILL' // câu đã áp dụng còn chỗ [...] chưa điền
+  | 'REVIEW' // câu đề xuất đã nằm trong CV, chờ người dùng Giữ / Bỏ; chưa Giữ thì chưa tính điểm
   | 'CHECKING' // vừa áp dụng, đang lưu để server tính lại
   | 'MANUAL' // chưa thể hiện rõ nhưng không có câu gợi ý: tự viết rõ trong CV
   | 'LEARN' // chưa có: không thêm vào CV, luyện phỏng vấn
@@ -68,20 +70,22 @@ const BASE_COLOR: Record<FitBreakdownStatus, RowColor> = {
   MISSING: 'MISSING',
   UNVERIFIABLE: 'SOFT',
 };
-const STEP_RANK: Record<RowStep, number> = { ASK: 0, SUGGEST: 1, FILL: 1, CHECKING: 1, MANUAL: 2, LEARN: 3, SOFT: 4, DONE: 5 };
+const STEP_RANK: Record<RowStep, number> = { ASK: 0, SUGGEST: 1, FILL: 1, REVIEW: 1, CHECKING: 1, MANUAL: 2, LEARN: 3, SOFT: 4, DONE: 5 };
 const NECESSITY_RANK: Record<NecessityLevel, number> = { MUST: 0, NICE: 1, PLUS: 2 };
-const ACTIONABLE: ReadonlySet<RowStep> = new Set(['ASK', 'SUGGEST', 'FILL', 'CHECKING', 'MANUAL']);
+const ACTIONABLE: ReadonlySet<RowStep> = new Set(['ASK', 'SUGGEST', 'FILL', 'REVIEW', 'CHECKING', 'MANUAL']);
 
 /** Dòng mở sẵn khi vào trang: dòng `?req=` nếu có, không thì dòng đầu tiên còn việc. */
 export const defaultOpenId = (rows: RequirementRow[], requested?: string | null): string | null =>
   (requested && rows.some((r) => r.id === requested) ? requested : null) ?? rows.find((r) => ACTIONABLE.has(r.step))?.id ?? null;
 
-const keyOf = (i: TailoredCvInsert) => `${i.requirementId}:${i.actionType}`;
+const keyOf = (i: { requirementId: string; actionType: string }) => `${i.requirementId}:${i.actionType}`;
 
 export function buildRequirementRows(input: RowInput): RowSummary {
   const { assessment, jobProfile, inserts, appliedIds, draft, saving, insertedIds } = input;
   const reqById = new Map((jobProfile?.requirements ?? []).map((r) => [r.id, r]));
   const statusOf = (i: TailoredCvInsert) => taskStatus(i, { draft, appliedIds, saving, inserted: insertedIds.has(keyOf(i)) });
+  // Câu của gợi ý này đang chờ duyệt trong CV (đừng mời áp dụng lần nữa).
+  const pendingOf = (i: TailoredCvInsert) => draft.pending?.find((p) => keyOf(p) === keyOf(i)) ?? null;
 
   const rows: RequirementRow[] = assessment.breakdown.map((item) => {
     const id = item.requirementId;
@@ -94,7 +98,7 @@ export function buildRequirementRows(input: RowInput): RowSummary {
     const requirement = reqById.get(id);
     const base = BASE_COLOR[item.status];
     const fixedHere = appliedIds.has(id);
-    const extra = quantify && !isDoneStatus(statusOf(quantify)) ? quantify : null;
+    const extra = quantify && !pendingOf(quantify) && !isDoneStatus(statusOf(quantify)) ? quantify : null;
 
     let step: RowStep;
     let insert: TailoredCvInsert | null = null;
@@ -102,8 +106,10 @@ export function buildRequirementRows(input: RowInput): RowSummary {
     else if (confirm) [step, insert] = ['ASK', confirm];
     else if (fix) {
       const status = statusOf(fix);
+      const waiting = pendingOf(fix);
       insert = fix;
-      step = isDoneStatus(status) ? 'DONE' : status === 'NEEDS_FILL' ? 'FILL' : status === 'CHECKING' ? 'CHECKING' : 'SUGGEST';
+      if (waiting) step = hasPlaceholder(waiting.text) ? 'FILL' : 'REVIEW';
+      else step = isDoneStatus(status) ? 'DONE' : status === 'NEEDS_FILL' ? 'FILL' : status === 'CHECKING' ? 'CHECKING' : 'SUGGEST';
     } else if (actions.some((a) => a.type === 'LEARN')) step = 'LEARN';
     else if (base === 'SOFT') step = 'SOFT';
     else if (base === 'MISSING') step = 'LEARN';
@@ -118,7 +124,7 @@ export function buildRequirementRows(input: RowInput): RowSummary {
       action,
       insert,
       extra,
-      gain: step === 'ASK' || step === 'SUGGEST' ? (insert?.estimatedGain ?? 0) : 0,
+      gain: step === 'ASK' || step === 'SUGGEST' || step === 'REVIEW' ? (insert?.estimatedGain ?? 0) : 0,
       fixedHere,
     };
   });

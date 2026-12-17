@@ -113,6 +113,14 @@ describe('loadEditedCv', () => {
     expect(edited.cv.experiences[0].bullets).toEqual(['Viết API đơn hàng bằng Node.js']);
   });
 
+  it('câu đề xuất chưa bấm Giữ: không hỏi, không tính kỹ năng (MATCH-6)', async () => {
+    const draft = saved();
+    const text = 'Dùng Kafka đồng bộ đơn hàng';
+    draft.experiences[0].bullets.push(text);
+    expect(await load({ ...draft, pending: [{ requirementId: 'REQ-2', actionType: 'SURFACE', text }] })).toBeNull();
+    expect((await load(draft))?.newClaims.map((c) => c.text)).toEqual([text]);
+  });
+
   it('xoá dự án và kỹ năng khỏi CV → không còn trong CV phỏng vấn lẫn bản tóm tắt; vị trí dự án gốc vẫn đúng', async () => {
     const draft = saved();
     draft.projects = [draft.projects[1]];

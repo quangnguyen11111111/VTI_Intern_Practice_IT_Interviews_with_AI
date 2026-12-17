@@ -1,17 +1,15 @@
-// Tác dụng: Kiểm thử hàm thuần của câu đề xuất trong CV (tách / ghép gạch đầu dòng, sửa / xoá, dọn câu không còn).
+// Tác dụng: Kiểm thử hàm thuần của câu đề xuất trong CV (tách / ghép gạch đầu dòng, sửa / xoá, đếm).
 import { describe, expect, it } from 'vitest';
 import {
   countPending,
   hasPlaceholder,
   applySuggestion,
   mergeNormal,
-  prunePending,
   removeBullet,
   replaceBullet,
   splitBullets,
-  type PendingSuggestion,
 } from './pendingSuggestions';
-import type { TailoredCvDraft } from '../../types/intake';
+import type { PendingSuggestion, TailoredCvDraft } from '../../types/intake';
 
 const docker: PendingSuggestion = { requirementId: 'REQ-03', actionType: 'SURFACE', text: 'Dùng Docker để [mô tả]' };
 const aws: PendingSuggestion = { requirementId: 'REQ-08', actionType: 'SURFACE', text: 'Dùng AWS RDS cho dịch vụ thanh toán' };
@@ -95,10 +93,9 @@ describe('replaceBullet / removeBullet', () => {
   });
 });
 
-describe('prunePending / countPending', () => {
-  it('drops suggestions whose line is no longer in the draft and counts the rest', () => {
+describe('countPending', () => {
+  it('counts only suggestions whose line is still in the draft', () => {
     const draft = draftWith(['Xây API', aws.text]);
-    expect(prunePending([docker, aws], draft)).toEqual([aws]);
     expect(countPending([docker, aws], draft)).toBe(1);
   });
 });

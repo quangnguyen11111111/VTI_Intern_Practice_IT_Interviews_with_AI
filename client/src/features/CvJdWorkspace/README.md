@@ -8,7 +8,7 @@
 
 | File | Tác dụng |
 |---|---|
-| [`MatchHeader.tsx`](MatchHeader.tsx) | Thanh trên cùng: tên vị trí, một con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng STRONG của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút DOCX / PDF / "Luyện phỏng vấn". |
+| [`MatchHeader.tsx`](MatchHeader.tsx) | Thanh trên cùng: tên vị trí, một con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng STRONG của FitPolicy), phần tăng nhờ sửa CV, số câu đề xuất chưa Giữ (chưa tính điểm), số yêu cầu đã có, trạng thái lưu, nút DOCX / PDF / "Luyện phỏng vấn". |
 | [`RequirementList.tsx`](RequirementList.tsx) | Cột trái: danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo; mở một dòng để trả lời có/chưa, áp dụng câu gợi ý, nhờ AI viết lại, hoàn tác, đổi ý. Bấm dòng thì CV bên phải cuộn tới chỗ liên quan. |
 | [`requirementRows.ts`](requirementRows.ts) | Hàm thuần dựng các dòng yêu cầu (màu, bước tiếp theo, điểm tăng, thứ tự, đếm x/y). Điểm chỉ lấy từ server (`appliedRequirementIds`). |
 | [`requirementRows.test.ts`](requirementRows.test.ts) | Kiểm thử hàm dựng dòng yêu cầu. |

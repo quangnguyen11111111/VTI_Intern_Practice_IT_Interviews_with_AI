@@ -11,6 +11,8 @@ interface MatchHeaderProps {
   projection: TailoredCvProjection;
   doneCount: number;
   totalCount: number;
+  /** Số câu đề xuất chưa Giữ / Bỏ: chưa tính vào điểm. */
+  pendingCount: number;
   saveStatus: SaveStatus;
   isExporting: boolean;
   isStartingPractice: boolean;
@@ -34,6 +36,7 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({
   projection,
   doneCount,
   totalCount,
+  pendingCount,
   saveStatus,
   isExporting,
   isStartingPractice,
@@ -76,6 +79,11 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({
         <p className="text-xs text-fg-subtle">
           {reached ? t('fit.ws.targetReached') : t('fit.ws.target', { target: projection.targetScore })}
         </p>
+        {pendingCount > 0 && (
+          <p className="text-xs font-semibold text-primary-700" data-testid="pending-not-scored">
+            {t('fit.ws.pendingNotScored', { count: pendingCount })}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 // Tác dụng: Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo
 //   cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại (từng dòng, hoặc "Gợi ý sửa tất
-//   cả" một lần gọi); câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).
+//   cả" một lần gọi); câu đề xuất chờ Giữ / Bỏ (lưu trong bản nháp, chưa Giữ thì server không tính điểm, MATCH-6); thông tin liên hệ
+//   chỉ ở localStorage.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';
@@ -9,6 +10,7 @@ import type {
   CvContactInfo,
   FitAssessment,
   JobRequirementProfile,
+  PendingSuggestion,
   RewriteActionType,
   RewriteAllItem,
   RewriteAllSummary,
@@ -17,12 +19,14 @@ import type {
   TailoredCvProjection,
 } from '../../types/intake';
 import { EMPTY_CONTACT } from './draftOps';
-import { prunePending, type PendingSuggestion } from './pendingSuggestions';
 import { describeError } from '../../i18n/errorMessages';
 
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
 const AUTOSAVE_MS = 1500;
+// Bấm Giữ / Bỏ: lưu gần như ngay để điểm đổi theo, vẫn gộp được khi bấm liền nhiều câu.
+const DECISION_SAVE_MS = 300;
+const NO_PENDING: PendingSuggestion[] = [];
 const CONTACT_STORAGE_KEY = 'tailored-cv:contact';
 
 function readContact(): CvContactInfo {
@@ -34,37 +38,8 @@ function readContact(): CvContactInfo {
   }
 }
 
-// Câu đề xuất chờ duyệt, theo từng báo cáo (MATCH-2 bước 2). Thay khoá cũ 'tailored-cv:added:' (chỉ để tô vàng).
-const PENDING_STORAGE_PREFIX = 'tailored-cv:pending:';
-
-const isPending = (v: unknown): v is PendingSuggestion =>
-  typeof v === 'object' &&
-  v !== null &&
-  typeof (v as PendingSuggestion).requirementId === 'string' &&
-  typeof (v as PendingSuggestion).actionType === 'string' &&
-  typeof (v as PendingSuggestion).text === 'string' &&
-  ['string', 'undefined'].includes(typeof (v as PendingSuggestion).replaces);
-
-function readPending(assessmentId: string): PendingSuggestion[] {
-  try {
-    const raw = window.localStorage.getItem(PENDING_STORAGE_PREFIX + assessmentId);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isPending) : [];
-  } catch {
-    return [];
-  }
-}
-
 /** Khoá của một câu gợi ý trong `insertedIds` (trùng `keyOf` của `requirementRows.ts`). */
 const insertKey = (s: { requirementId: string; actionType: string }) => `${s.requirementId}:${s.actionType}`;
-
-function writePending(assessmentId: string, list: PendingSuggestion[]) {
-  try {
-    window.localStorage.setItem(PENDING_STORAGE_PREFIX + assessmentId, JSON.stringify(list));
-  } catch {
-    // Storage may be unavailable (private mode); suggestions still work for this session.
-  }
-}
 
 export const useTailoredCv =(assessmentId: string | undefined) => {
   const [draft, setDraftState] = useState<TailoredCvDraft | null>(null);
@@ -82,7 +57,6 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   const [jobProfile, setJobProfile] = useState<JobRequirementProfile | null>(null);
   // Contact details never leave the browser (privacy policy): localStorage only.
   const [contact, setContactState] = useState<CvContactInfo>(readContact);
-  const [pending, setPendingState] = useState<PendingSuggestion[]>([]);
 
   const draftRef = useRef<TailoredCvDraft | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -103,8 +77,6 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
         setJobProfile(jobProfiles.find((p) => p._id === fit.jobProfileId) ?? null);
         draftRef.current = view.draft;
         setDraftState(view.draft);
-        // Câu đề xuất không còn trong bản nháp (VD đã xoá ở máy khác) thì bỏ khỏi danh sách chờ duyệt.
-        setPendingState(prunePending(readPending(assessmentId), view.draft));
         setJobTitle(view.jobTitle);
         setInserts(view.inserts);
         setProjection(view.projection);
@@ -139,7 +111,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   }, [assessmentId]);
 
   const setDraft = useCallback(
-    (updater: (prev: TailoredCvDraft) => TailoredCvDraft) => {
+    (updater: (prev: TailoredCvDraft) => TailoredCvDraft, saveDelay = AUTOSAVE_MS) => {
       if (!draftRef.current) return;
       const next = updater(draftRef.current);
       draftRef.current = next;
@@ -147,7 +119,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
       setSaveStatus('dirty');
       setError(null);
       if (timerRef.current) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => void saveNow(), AUTOSAVE_MS);
+      timerRef.current = window.setTimeout(() => void saveNow(), saveDelay);
     },
     [saveNow]
   );
@@ -160,13 +132,9 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   );
 
   const setPending = useCallback(
-    (updater: (prev: PendingSuggestion[]) => PendingSuggestion[]) =>
-      setPendingState((prev) => {
-        const next = updater(prev);
-        if (assessmentId) writePending(assessmentId, next);
-        return next;
-      }),
-    [assessmentId]
+    (updater: (prev: PendingSuggestion[]) => PendingSuggestion[], saveDelay?: number) =>
+      setDraft((prev) => ({ ...prev, pending: updater(prev.pending ?? []) }), saveDelay),
+    [setDraft]
   );
 
   /** Vừa áp dụng một câu gợi ý vào CV: thành câu đề xuất chờ Giữ / Bỏ. `replaces`: câu gốc nó đã thay chỗ (bước 4). */
@@ -187,16 +155,16 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     [setPending]
   );
 
-  /** Giữ: câu thành gạch đầu dòng bình thường (bỏ khỏi danh sách chờ duyệt, nội dung CV không đổi). */
+  /** Giữ: câu thành gạch đầu dòng bình thường (bỏ khỏi danh sách chờ duyệt) và từ lúc này mới được tính điểm. */
   const keepPending = useCallback(
-    (item: PendingSuggestion) => setPending((prev) => prev.filter((p) => p !== item)),
+    (item: PendingSuggestion) => setPending((prev) => prev.filter((p) => p !== item), DECISION_SAVE_MS),
     [setPending]
   );
 
   /** Bỏ: bên gọi đã xoá câu khỏi bản nháp; ở đây bỏ khỏi danh sách và để dòng yêu cầu quay lại bước gợi ý. */
   const dropPending = useCallback(
     (item: PendingSuggestion) => {
-      setPending((prev) => prev.filter((p) => p !== item));
+      setPending((prev) => prev.filter((p) => p !== item), DECISION_SAVE_MS);
       setInsertedIds((prev) => {
         const next = new Set(prev);
         next.delete(insertKey(item));
@@ -293,7 +261,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     inserts,
     insertedIds,
     markInserted,
-    pending,
+    pending: draft?.pending ?? NO_PENDING,
     editPending,
     keepPending,
     dropPending,

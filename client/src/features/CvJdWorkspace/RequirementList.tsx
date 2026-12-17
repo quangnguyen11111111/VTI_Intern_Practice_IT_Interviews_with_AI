@@ -155,6 +155,15 @@ export const RequirementList: React.FC<RequirementListProps> = ({
             </button>
           </div>
         );
+      case 'REVIEW':
+        return (
+          <div className="space-y-2">
+            <p className="text-sm text-fg-soft">{t('fit.ws.review')}</p>
+            <button type="button" onClick={() => onLocate(row)} className={LINK}>
+              {t('cv.task.locate')}
+            </button>
+          </div>
+        );
       case 'CHECKING':
         return <p className="text-sm text-fg-muted">{t('cv.task.status.CHECKING')}</p>;
       case 'MANUAL':

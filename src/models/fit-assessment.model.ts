@@ -94,7 +94,17 @@ export interface ITailoredCv {
   educations: string[];
   certifications: string[];
   languages: string[];
+  /** Câu đề xuất đã chèn vào CV nhưng người dùng chưa bấm Giữ / Bỏ (MATCH-6): chưa tính điểm, chưa dùng để phỏng vấn. */
+  pending?: ITailoredCvPending[];
   updatedAt: Date;
+}
+
+/** Nhận ra câu theo nội dung (`text` trùng một gạch đầu dòng); `replaces` = câu gốc nó đã thay chỗ. */
+export interface ITailoredCvPending {
+  requirementId: string;
+  actionType: string;
+  text: string;
+  replaces?: string;
 }
 
 export interface IFitAssessment extends Document {
@@ -152,6 +162,10 @@ const tailoredCvSchema = new Schema<ITailoredCv>(
     educations: { type: [String], default: [] },
     certifications: { type: [String], default: [] },
     languages: { type: [String], default: [] },
+    pending: {
+      type: [{ _id: false, requirementId: String, actionType: String, text: String, replaces: { type: String, default: undefined } }],
+      default: undefined,
+    },
     updatedAt: { type: Date, required: true },
   },
   { _id: false }

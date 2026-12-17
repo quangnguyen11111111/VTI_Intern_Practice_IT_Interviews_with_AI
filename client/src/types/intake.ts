@@ -416,6 +416,17 @@ export interface TailoredCvDraft {
   educations: string[];
   certifications: string[];
   languages: string[];
+  /** Câu đề xuất chưa duyệt (MATCH-6); server không tính điểm và không hỏi phỏng vấn các câu này. */
+  pending?: PendingSuggestion[];
+}
+
+/** Một câu đề xuất đang chờ Giữ / Bỏ. `text` là nội dung hiện tại của gạch đầu dòng đó trong CV. */
+export interface PendingSuggestion {
+  requirementId: string;
+  actionType: string;
+  text: string;
+  /** Câu gốc mà câu đề xuất đã thay chỗ (MATCH-2 bước 4); Bỏ thì trả câu này lại. Không có = câu thêm mới. */
+  replaces?: string;
 }
 
 export type TailoredCvSectionKind = 'EXPERIENCE' | 'PROJECT';

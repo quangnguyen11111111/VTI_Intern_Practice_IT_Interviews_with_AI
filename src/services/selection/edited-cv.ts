@@ -13,7 +13,7 @@ import { IJobRequirementProfile } from '../../models/job-requirement-profile.mod
 import type { CvInterviewInsights } from '../ai/extraction-prompt';
 import { SkillNormalizer } from '../taxonomy/SkillNormalizer';
 import { containsTerm } from '../fit/RequirementEvidenceMatcher';
-import { buildInitialDraft, hasUnfilledPlaceholder, sanitizeDraft, TAILORED_CV_LIMITS, TailoredCvDraft } from '../fit/TailoredCvService';
+import { buildInitialDraft, confirmedDraft, hasUnfilledPlaceholder, sanitizeDraft, TAILORED_CV_LIMITS, TailoredCvDraft } from '../fit/TailoredCvService';
 
 /** Phần của hồ sơ CV mà việc chọn câu hỏi đọc tới. */
 export type InterviewCv = Pick<ICandidateProfile, 'skills' | 'projects' | 'experiences' | 'interviewInsights'>;
@@ -262,7 +262,8 @@ export async function loadEditedCv(
     )
   );
   // Mongoose subdocument → object thường, cùng dạng với bản nháp đầu để so sánh được.
-  const edited = sanitizeDraft(JSON.parse(JSON.stringify(assessment.tailoredCv)) as TailoredCvDraft);
+  // Câu đề xuất người dùng chưa bấm Giữ thì chưa phải lời của họ: không hỏi (MATCH-6).
+  const edited = confirmedDraft(sanitizeDraft(JSON.parse(JSON.stringify(assessment.tailoredCv)) as TailoredCvDraft));
   return applyEditedCv(cv, initial, edited, findSkills);
 }
 

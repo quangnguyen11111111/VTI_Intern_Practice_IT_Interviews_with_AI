@@ -8,10 +8,12 @@
 // CHANGED (vs. the generated first draft) in Experience/Projects names the target skill and has no
 // unfilled [placeholder]. CONFIRM/LEARN gaps never count — the user must answer "Có" first, which
 // turns them into SURFACE.
+//
+// MATCH-6: câu đề xuất chưa bấm Giữ (`draft.pending`) không tính điểm: mọi nơi tính toán dùng confirmedDraft().
 import { injectable, inject } from 'tsyringe';
 import { IFitAssessmentRepository } from '../../repositories/interfaces/IFitAssessmentRepository';
 import { IJobRequirementProfileRepository } from '../../repositories/interfaces/IJobRequirementProfileRepository';
-import { IFitAssessment, IGapAction, ITailoredCv, ITailoredCvEntry } from '../../models/fit-assessment.model';
+import { IFitAssessment, IGapAction, ITailoredCv, ITailoredCvEntry, ITailoredCvPending } from '../../models/fit-assessment.model';
 import { ICandidateProfile } from '../../models/candidate-profile.model';
 import { IJobRequirementProfile } from '../../models/job-requirement-profile.model';
 import { ISkillNode } from '../../models/skill-node.model';
@@ -282,6 +284,27 @@ export function buildInserts(input: InsertInput): TailoredCvInsert[] {
   return inserts;
 }
 
+/**
+ * CV gồm đúng những gì người dùng đã xác nhận (MATCH-6): bỏ câu đề xuất chưa Giữ, câu nó đã thay chỗ thì trả về, y như bấm
+ * "Bỏ" hết. Khớp theo nội dung như `splitBullets` ở client. Dùng để tính điểm và chọn câu hỏi phỏng vấn.
+ */
+export function confirmedDraft({ pending, ...draft }: TailoredCvDraft): TailoredCvDraft {
+  if (!pending?.length) return draft;
+  const confirmed = (entry: ITailoredCvEntry): ITailoredCvEntry => {
+    const used = new Set<ITailoredCvPending>();
+    return {
+      ...entry,
+      bullets: entry.bullets.flatMap((bullet) => {
+        const item = pending.find((p) => !used.has(p) && p.text.trim() === bullet.trim());
+        if (!item) return [bullet];
+        used.add(item);
+        return item.replaces ? [item.replaces] : [];
+      }),
+    };
+  };
+  return { ...draft, experiences: draft.experiences.map(confirmed), projects: draft.projects.map(confirmed) };
+}
+
 /** Bullets present in `draft` but not in `initial` (added or edited by the user). */
 function userWrittenEvidence(draft: TailoredCvDraft, initial: TailoredCvDraft): string[] {
   const initialBullets = new Set(
@@ -344,16 +367,29 @@ export function sanitizeDraft(draft: TailoredCvDraft): TailoredCvDraft {
     technologies: clipList(e.technologies, TAILORED_CV_LIMITS.listItems),
     bullets: clipList(e.bullets, TAILORED_CV_LIMITS.bullets),
   });
+  const experiences = draft.experiences.slice(0, TAILORED_CV_LIMITS.entries).map(entry);
+  const projects = draft.projects.slice(0, TAILORED_CV_LIMITS.entries).map(entry);
+  // Cắt / che giống hệt gạch đầu dòng để còn khớp nội dung; câu không còn trong CV thì thôi.
+  const lines = new Set([...experiences, ...projects].flatMap((e) => e.bullets.map((b) => b.trim())));
+  const pending = (draft.pending ?? [])
+    .map((p) => ({
+      requirementId: p.requirementId,
+      actionType: p.actionType,
+      text: clip(p.text, TAILORED_CV_LIMITS.text),
+      ...(p.replaces ? { replaces: clip(p.replaces, TAILORED_CV_LIMITS.text) } : {}),
+    }))
+    .filter((p) => lines.has(p.text.trim()));
   return {
     headline: clip(draft.headline, 200),
     summary: clip(draft.summary, TAILORED_CV_LIMITS.summary),
     skills: clipList(draft.skills, TAILORED_CV_LIMITS.listItems),
     achievements: clipList(draft.achievements, TAILORED_CV_LIMITS.bullets),
-    experiences: draft.experiences.slice(0, TAILORED_CV_LIMITS.entries).map(entry),
-    projects: draft.projects.slice(0, TAILORED_CV_LIMITS.entries).map(entry),
+    experiences,
+    projects,
     educations: clipList(draft.educations, TAILORED_CV_LIMITS.entries),
     certifications: clipList(draft.certifications, TAILORED_CV_LIMITS.entries),
     languages: clipList(draft.languages, TAILORED_CV_LIMITS.entries),
+    ...(pending.length > 0 ? { pending } : {}),
   };
 }
 
@@ -436,7 +472,7 @@ export class TailoredCvService {
         engineInput: prepared.ctx.engineInput,
         gapActions: assessment.gapActions ?? [],
         skillTerms: prepared.skillTerms,
-        draft,
+        draft: confirmedDraft(draft),
         initial: prepared.initial,
       }),
     };

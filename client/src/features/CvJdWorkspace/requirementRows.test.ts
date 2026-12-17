@@ -114,6 +114,21 @@ describe('buildRequirementRows', () => {
     expect(stepOf(base({ ...edited, draft: draft(['Viết bug report cho [dự án].']) }), 'WEAK')?.step).toBe('SUGGEST');
   });
 
+  it('waits for Keep while the suggestion is pending, never offers it again (MATCH-6)', () => {
+    const pendingDraft = (text: string, actionType = 'SURFACE', requirementId = 'WEAK') => ({
+      ...draft([text]),
+      pending: [{ requirementId, actionType, text }],
+    });
+    const waiting = stepOf(base({ draft: pendingDraft('Dùng PostgreSQL cho ví điện tử') }), 'WEAK');
+    expect(waiting).toMatchObject({ step: 'REVIEW', color: 'WEAK', gain: 5 });
+    expect(stepOf(base({ draft: pendingDraft('Dùng PostgreSQL cho [dự án]') }), 'WEAK')?.step).toBe('FILL');
+    const quantify = base({
+      inserts: [insert('MET', 'QUANTIFY', 0, 'Giảm [x]% thời gian')],
+      draft: pendingDraft('Giảm [x]% thời gian', 'QUANTIFY', 'MET'),
+    });
+    expect(stepOf(quantify, 'MET')).toMatchObject({ step: 'DONE', extra: null });
+  });
+
   it('keeps an unfinished QUANTIFY tip as an extra on a met requirement', () => {
     const input = base({ inserts: [insert('MET', 'QUANTIFY', 0, 'Giảm [x]% thời gian')] });
     const row = stepOf(input, 'MET');

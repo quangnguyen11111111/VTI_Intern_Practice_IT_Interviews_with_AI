@@ -1,17 +1,8 @@
 // Tác dụng: Hàm thuần cho "câu đề xuất" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD
 //   vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu).
-//   Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu.
+//   Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu (`draft.pending`).
 //   Bước 4: câu AI viết lại một câu có sẵn (`replaces`) thay đúng chỗ câu gốc; Bỏ thì trả lại câu gốc.
-import type { TailoredCvDraft } from '../../types/intake';
-
-/** Một câu đề xuất đang chờ duyệt. `text` là nội dung hiện tại của gạch đầu dòng đó trong CV. */
-export interface PendingSuggestion {
-  requirementId: string;
-  actionType: string;
-  text: string;
-  /** Câu gốc mà câu đề xuất đã thay chỗ (MATCH-2 bước 4); Bỏ thì trả câu này lại. Không có = câu thêm mới. */
-  replaces?: string;
-}
+import type { PendingSuggestion, TailoredCvDraft } from '../../types/intake';
 
 export type EntryKind = 'experiences' | 'projects';
 
@@ -117,12 +108,6 @@ export function removeBullet(draft: TailoredCvDraft, kind: EntryKind, entryIndex
       i === entryIndex ? { ...entry, bullets: entry.bullets.filter((_, j) => j !== bulletIndex) } : entry
     ),
   };
-}
-
-/** Bỏ các câu đề xuất không còn trong bản nháp (mục bị xoá, hoặc người dùng đã xoá câu bằng tay). */
-export function prunePending(list: readonly PendingSuggestion[], draft: TailoredCvDraft): PendingSuggestion[] {
-  const lines = [...draft.experiences, ...draft.projects].flatMap((e) => e.bullets);
-  return list.filter((p) => lines.some((line) => same(line, p.text)));
 }
 
 /** Số câu đề xuất còn chờ duyệt trong bản nháp. */

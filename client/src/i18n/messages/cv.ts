@@ -17,8 +17,6 @@ const vi = {
 
   'cv.page.notFound': 'Không tìm thấy báo cáo.',
   'cv.page.confirmExport': 'CV còn {count} chỗ chưa điền ({list}...). Vẫn xuất file?',
-  'cv.page.confirmPendingPractice':
-    'Còn {count} câu đề xuất chưa duyệt (Giữ / Bỏ). Người phỏng vấn sẽ hỏi về các câu này như việc bạn đã làm. Vẫn sang luyện phỏng vấn?',
   'cv.page.confirmPending': 'Còn {count} câu đề xuất chưa duyệt (Giữ / Bỏ); file tải về vẫn có các câu này. Vẫn xuất file?',
   'cv.page.docxFailed': 'Không thể tạo file DOCX.',
   'cv.page.contactLocalOnly': 'Thông tin liên hệ chỉ lưu trên trình duyệt này',
@@ -79,7 +77,7 @@ const vi = {
   'cv.suggestAll.none': 'AI chưa viết được câu nào đáng tin cho các yêu cầu này. Các dòng vẫn có câu mẫu để bạn tự điền.',
   'cv.pending.legend': '{count} câu đề xuất',
   'cv.pending.legendText':
-    'Khung nét đứt là câu gợi ý theo JD bạn vừa áp dụng. Sửa ngay trong khung, rồi bấm Giữ (thành gạch đầu dòng bình thường) hoặc Bỏ (xoá câu).',
+    'Khung nét đứt là câu gợi ý theo JD bạn vừa áp dụng. Sửa ngay trong khung, rồi bấm Giữ (thành gạch đầu dòng bình thường, lúc đó mới tính điểm) hoặc Bỏ (xoá câu).',
   'cv.editor.headline': 'Chức danh mong muốn',
   'cv.editor.skillsHint': 'Mỗi dòng một kỹ năng; kỹ năng khớp JD đã được xếp lên đầu.',
 
@@ -119,8 +117,6 @@ const en = {
 
   'cv.page.notFound': 'Report not found.',
   'cv.page.confirmExport': 'The CV still has {count} blanks to fill ({list}...). Export anyway?',
-  'cv.page.confirmPendingPractice':
-    '{count} suggestions are not reviewed yet (Keep / Remove). The interviewer will ask about them as things you have done. Start practising anyway?',
   'cv.page.confirmPending': '{count} suggestions are not reviewed yet (Keep / Remove); the file will still include them. Export anyway?',
   'cv.page.docxFailed': 'Could not create the DOCX file.',
   'cv.page.contactLocalOnly': 'Contact details are stored in this browser only',

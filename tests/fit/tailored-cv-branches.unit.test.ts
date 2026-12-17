@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildInitialDraft,
   buildInserts,
+  confirmedDraft,
   InitialDraftInput,
   projectTailoredScore,
   sanitizeDraft,
@@ -220,6 +221,43 @@ describe('sanitizeDraft', () => {
   });
 });
 
+describe('confirmedDraft (MATCH-6)', () => {
+  const entry = (bullets: string[]) => ({ title: 'Dev', subtitle: '', period: '', technologies: [], bullets });
+
+  it('bỏ câu đề xuất chưa Giữ, trả câu gốc về đúng chỗ; không có câu chờ thì bản nháp giữ nguyên', () => {
+    const draft: TailoredCvDraft = {
+      ...emptyDraft(),
+      experiences: [entry(['Câu gốc 1', 'Viết lại bằng Docker', 'Câu mới có Docker', 'Câu mới có Docker'])],
+      projects: [entry(['Câu dự án'])],
+      pending: [
+        { requirementId: 'REQ-01', actionType: 'RENAME', text: 'Viết lại bằng Docker', replaces: 'Câu gốc 2' },
+        { requirementId: 'REQ-02', actionType: 'SURFACE', text: ' Câu mới có Docker' },
+      ],
+    };
+    const result = confirmedDraft(draft);
+    // Câu trùng chữ: mỗi đề xuất chỉ ứng với một dòng.
+    expect(result.experiences[0].bullets).toEqual(['Câu gốc 1', 'Câu gốc 2', 'Câu mới có Docker']);
+    expect(result.projects).toEqual(draft.projects);
+    expect(result).not.toHaveProperty('pending');
+    const plain = { ...emptyDraft(), experiences: [entry(['a'])] };
+    expect(confirmedDraft(plain)).toEqual(plain);
+  });
+
+  it('sanitizeDraft cắt / che câu chờ duyệt giống hệt gạch đầu dòng và bỏ câu không còn trong CV', () => {
+    const text = `Dùng Docker, liên hệ a.b@example.com ${'x'.repeat(400)}`;
+    const clean = sanitizeDraft({
+      ...emptyDraft(),
+      experiences: [entry([text])],
+      pending: [
+        { requirementId: 'REQ-01', actionType: 'SURFACE', text },
+        { requirementId: 'REQ-02', actionType: 'SURFACE', text: 'Câu đã xoá' },
+      ],
+    });
+    expect(clean.pending).toEqual([{ requirementId: 'REQ-01', actionType: 'SURFACE', text: clean.experiences[0].bullets[0].trim() }]);
+    expect(confirmedDraft(clean).experiences[0].bullets).toEqual([]);
+  });
+});
+
 describe('projectTailoredScore', () => {
   const POLICY: FitPolicyInput = {
     groupWeights: { must: 0.7, nice: 0.2, domain: 0.1 },
@@ -331,6 +369,19 @@ describe('TailoredCvService get / save / list', () => {
     expect(after.draft.headline).toBe('Mới');
     expect(after.draft.summary).not.toContain('x@y.com');
     expect(after.isSaved).toBe(true);
+  });
+
+  it('điểm chỉ tăng sau khi Giữ: câu còn chờ duyệt không được tính (MATCH-6)', async () => {
+    const { service } = build(assessmentDoc({ gapActions: [action({})] }));
+    const text = 'Đóng gói dịch vụ bằng Docker';
+    const draft = { ...emptyDraft(), experiences: [{ title: 'Dev', subtitle: '', period: '', technologies: [], bullets: [text] }] };
+    const waiting = await service.save('u1', 'fa-1', { ...draft, pending: [{ requirementId: 'REQ-01', actionType: 'SURFACE', text }] });
+    expect(waiting.projection).toMatchObject({ score: waiting.projection.baseScore, appliedRequirementIds: [] });
+    expect(waiting.draft.experiences[0].bullets).toEqual([text]); // câu vẫn nằm trong CV
+    expect(waiting.draft.pending).toHaveLength(1);
+    const kept = await service.save('u1', 'fa-1', { ...draft, pending: [] });
+    expect(kept.projection.appliedRequirementIds).toEqual(['REQ-01']);
+    expect(kept.projection.score).toBeGreaterThan(kept.projection.baseScore);
   });
 
   it('list: tên công việc lấy từ JD (insights → nhãn → "JD"); không có JD thì không truy vấn', async () => {

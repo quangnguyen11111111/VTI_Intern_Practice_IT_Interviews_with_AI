@@ -177,14 +177,14 @@ export const flow: FeatureFlowSpec = {
             'Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp. Câu AI viết lại một câu có sẵn (bước 4) hiện "Thay cho câu gốc"; Bỏ thì trả câu gốc về đúng chỗ.',
             'Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó).'
           ],
-          note: 'Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp.',
+          note: 'Danh sách câu chờ duyệt lưu cùng bản nháp trên server (`tailoredCv.pending`, MATCH-6): chưa Giữ thì không tính điểm, không bị hỏi khi phỏng vấn.',
           children: [
             component('Câu đề xuất trong CV', 'features/TailoredCv/pendingSuggestions.ts', {
-              symbols: ['applySuggestion', 'placeSuggestion', 'splitBullets', 'mergeNormal', 'replaceBullet', 'removeBullet', 'prunePending', 'countPending', 'hasPlaceholder'],
-              does: 'Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, dọn câu không còn.',
+              symbols: ['applySuggestion', 'placeSuggestion', 'splitBullets', 'mergeNormal', 'replaceBullet', 'removeBullet', 'countPending', 'hasPlaceholder'],
+              does: 'Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, đếm.',
               how: [
                 'Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.',
-                'Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.',
+                'Câu không còn trong bản nháp thì server tự bỏ khỏi danh sách khi lưu (`sanitizeDraft`).',
                 '`applySuggestion` (bước 4): có `replaces` và câu gốc còn nguyên văn → thay đúng chỗ, trả câu gốc để Bỏ hoàn lại; không thì thêm cuối mục. `mergeNormal` giữ vị trí câu đề xuất khi người dùng sửa ô câu thường.'
               ]
             }),
