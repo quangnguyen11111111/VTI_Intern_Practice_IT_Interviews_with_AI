@@ -3881,3 +3881,20 @@ Không đổi code ứng dụng.
 **Hội đồng có thể hỏi:**
 - *Sao không dò từ khoá ngay ở trình duyệt cho nhanh?* Điểm phải có một nguồn duy nhất. Server dò theo alias trong taxonomy (client không có), nên client chỉ hiển thị và giải thích kết quả của server; độ trễ là 1,5 s tự lưu, có dòng "đang lưu" che khoảng đó.
 - *"Không làm đổi điểm" mà vẫn tính là xong?* Thêm số liệu (QUANTIFY) làm CV thuyết phục hơn với người đọc, nhưng công thức Fit không chấm số liệu (`GapClassifier` ghi rõ). Nên thẻ nói thẳng "mục này không làm đổi điểm ước tính" thay vì im lặng.
+
+### MATCH-1: thử trên trình duyệt thật sau bước 3 (17/12/2026)
+
+Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo cáo có sẵn `6b22506330f115d0b7f1dee1` (60 điểm, đủ CONFIRM / SURFACE / QUANTIFY), không gọi Gemini. Script: `e2e-insights/run-match-ui.mjs`, ảnh `e2e-insights/out/match-1/` (1–3 báo cáo, 4–8 trang soạn, 9–11 vòng điền chỗ trống).
+
+**Đạt:** báo cáo hiện đúng thứ tự (kết luận + 4 ô lọc, bảng 8 yêu cầu, trình bày CV 3 lỗi, chủ đề phỏng vấn); bấm ô "CV chưa thể hiện rõ" còn 4 dòng. Trang soạn: tab "Cần xác nhận (3)" mở sẵn. Bấm "Thêm vào CV" → câu vào mục "Backend Developer", thẻ báo còn chỗ [...]. Điền câu thật → tự lưu → thẻ chuyển ✓ "Đã được tính điểm", xuống cuối; điểm **60 → 65 (+5)**, "Đã đưa vào CV 1/6 việc".
+
+**Lỗi tìm ra và đã sửa ngay (chưa commit):**
+| Lỗi | Sửa |
+|---|---|
+| Chèn 1 câu thì **3 thẻ** cùng báo "còn chỗ [...]": các việc nhắm cùng một mục kinh nghiệm, `taskStatus` xét cả mục | `taskStatus.ts`: chỉ báo khi **chính câu của việc đó** (`insert.text`, có `[..]` theo `PLACEHOLDER`) còn nguyên trong mục. Nhờ vậy tải lại trang vẫn nhận ra, nên trang bỏ suy luận "đã thêm" qua `addedTexts`. Thêm test hồi quy + test tải lại trang. |
+| Thẻ hiện hai dòng nhắc trùng ý ("còn chỗ [...]" và "Sau khi thêm, hãy thay [...]") | `TaskPanel.tsx`: ẩn dòng cũ khi trạng thái là `NEEDS_FILL`. |
+| Thanh tiến độ không thấy phần "CV gốc" (lớp `bg-fg-subtle/50` không ra màu), 60 = 60 trông như đã tăng | `TailoredCvPage.tsx`: đổi sang `bg-fg-muted`. |
+
+**Còn biết:** "Đang lưu để tính lại điểm..." chỉ hiện cho thẻ vừa bấm "Thêm" trong phiên; người dùng tự sửa câu trong khung CV thì thẻ không báo đang lưu (sau 1,5 s vẫn tự ✓). Lỗi 403 trong console là nút "Đăng nhập bằng Google" ở trang đăng nhập (Google chặn origin localhost), không liên quan.
+
+**Kiểm tra sau khi sửa:** client `npx tsc -b`, eslint sạch; `npx vitest run` 44 file / 271 test pass (chạy từ PowerShell đường dẫn `D:\` viết hoa: từ Git Bash client cũng gặp lỗi "reading 'config'" như backend).

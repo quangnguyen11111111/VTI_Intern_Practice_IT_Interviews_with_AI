@@ -14,9 +14,16 @@ const draftWith = (bullets: string[]): TailoredCvDraft => ({
   certifications: [],
   languages: [],
 });
-const insert = (actionType: TailoredCvInsert['actionType'], estimatedGain: number, skillName: string | null = 'Docker') =>
+const insert = (
+  actionType: TailoredCvInsert['actionType'],
+  estimatedGain: number,
+  skillName: string | null = 'Docker',
+  text = 'Dùng Docker để [mô tả]'
+) =>
   ({
     requirementId: 'R1',
+    text,
+    placeholders: (text.match(/\[[^\]]+\]/g) ?? []) as string[],
     requirementLabel: 'Docker / container',
     actionType,
     estimatedGain,
@@ -37,8 +44,15 @@ describe('taskStatus', () => {
 
   it('explains that an inserted sentence with [..] blanks does not count (same rule as the server)', () => {
     expect(taskStatus(insert('SURFACE', 4), ctx(['Dùng Docker để [mô tả]'], { inserted: true, saving: true }))).toBe('NEEDS_FILL');
+    // Sau khi tải lại trang (không còn cờ "vừa thêm") vẫn nhận ra câu chưa điền.
+    expect(taskStatus(insert('SURFACE', 4), ctx(['Dùng Docker để [mô tả]']))).toBe('NEEDS_FILL');
     // [REDACTED] là chỗ server đã che thông tin liên hệ, không phải chỗ trống.
-    expect(taskStatus(insert('SURFACE', 4), ctx(['Liên hệ [REDACTED]'], { inserted: true }))).toBe('TODO');
+    expect(taskStatus(insert('SURFACE', 4, 'Docker', 'Liên hệ [REDACTED]'), ctx(['Liên hệ [REDACTED]']))).toBe('TODO');
+  });
+
+  it('does not blame another task for the [..] blank of a sentence in the same entry (regression)', () => {
+    const other = insert('SURFACE', 5, 'Kafka', 'Dùng Kafka để [mô tả]');
+    expect(taskStatus(other, ctx(['Dùng Docker để [mô tả]']))).toBe('TODO');
   });
 
   it('shows "checking" for a scorable item while the draft is being saved, never ticks it by itself', () => {

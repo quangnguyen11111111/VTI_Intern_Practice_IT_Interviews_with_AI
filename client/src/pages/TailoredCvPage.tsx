@@ -10,7 +10,7 @@ import { CvEditor } from '../features/TailoredCv/CvEditor';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
 import { TaskPanel } from '../features/TailoredCv/TaskPanel';
 import { buildTaskGroups } from '../features/TailoredCv/taskGroups';
-import { isDoneStatus, targetBullets, taskStatus } from '../features/TailoredCv/taskStatus';
+import { isDoneStatus, taskStatus } from '../features/TailoredCv/taskStatus';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
 import { useT, type MessageKey } from '../i18n/translate';
@@ -78,9 +78,7 @@ export const TailoredCvPage: React.FC = () => {
       draft,
       appliedIds,
       saving,
-      inserted:
-        cv.insertedIds.has(`${insert.requirementId}:${insert.actionType}`) ||
-        targetBullets(draft, insert).some((b) => cv.addedTexts.includes(b)),
+      inserted: cv.insertedIds.has(`${insert.requirementId}:${insert.actionType}`),
     });
   const groups = buildTaskGroups(
     cv.inserts,
@@ -170,7 +168,7 @@ export const TailoredCvPage: React.FC = () => {
             aria-label={t('cv.task.progressAria', { score: projection.score, base: projection.baseScore })}
           >
             <div className="absolute inset-y-0 left-0 bg-emerald-500" style={{ width: `${Math.min(100, projection.score)}%` }} />
-            <div className="absolute inset-y-0 left-0 bg-fg-subtle/50" style={{ width: `${Math.min(100, projection.baseScore)}%` }} />
+            <div className="absolute inset-y-0 left-0 bg-fg-muted" style={{ width: `${Math.min(100, projection.baseScore)}%` }} />
           </div>
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="text-fg-muted">{t('cv.task.progress', { done: groups.doneCount, total: groups.add.length })}</span>

@@ -153,7 +153,7 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
           </p>
         )}
         <p className="text-sm text-fg bg-surface-2 border border-line rounded-xl px-3 py-2">{insert.text}</p>
-        {insert.placeholders.length > 0 && (
+        {insert.placeholders.length > 0 && status !== 'NEEDS_FILL' && (
           <p className="text-xs text-primary-700">{t('cv.suggest.fillPlaceholders', { list: insert.placeholders.join(', ') })}</p>
         )}
         {where && <p className="text-xs text-fg-subtle">{t('cv.suggest.willAddTo', { where })}</p>}

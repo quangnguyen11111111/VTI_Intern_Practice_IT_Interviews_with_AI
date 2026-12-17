@@ -10,7 +10,7 @@ export interface TaskStatusContext {
   appliedIds: ReadonlySet<string>;
   /** Bản nháp đang chờ lưu / đang lưu: server chưa tính lại điểm. */
   saving: boolean;
-  /** Việc này đã được bấm "Thêm vào CV" (trong phiên, hoặc câu đã chèn còn nguyên trong CV). */
+  /** Việc này vừa được bấm "Thêm vào CV" trong phiên này. */
   inserted: boolean;
 }
 
@@ -39,7 +39,8 @@ export function taskStatus(insert: TailoredCvInsert, ctx: TaskStatusContext): Ta
   if (ctx.appliedIds.has(insert.requirementId)) return 'SCORED';
   const bullets = targetBullets(ctx.draft, insert);
   const filled = bullets.filter((b) => b.trim() && !PLACEHOLDER.test(b));
-  if (ctx.inserted && bullets.some((b) => PLACEHOLDER.test(b))) return 'NEEDS_FILL';
+  // Chỉ xét câu của CHÍNH việc này (còn nguyên chỗ [..]); nhiều việc có thể cùng nhắm một mục kinh nghiệm.
+  if (PLACEHOLDER.test(insert.text) && bullets.includes(insert.text)) return 'NEEDS_FILL';
 
   if (isScorable(insert)) return ctx.saving && ctx.inserted ? 'CHECKING' : 'TODO';
 
