@@ -3803,3 +3803,29 @@ Không đổi code ứng dụng.
 - *Sao không để client khỏi gửi PATCH khi không sửa gì?* Như vậy chỉ né lỗi cho người không sửa; người đã sửa thì tải lại vẫn mất bộ đệm. Gốc của lỗi là một trường làm hai việc (khoá bóc tách và khoá Fit), nên tách trường.
 - *Tải lại tài liệu cũ thì nhận bản đã sửa hay bản AI gốc?* Bản đã sửa, vì đó là bản người dùng đã xác nhận.
 - *Đổi khoá Fit có làm sai các báo cáo đã lưu không?* Không. Hồ sơ chưa sửa ra đúng khoá cũ (có test so với công thức cũ); hồ sơ đã sửa có khoá mới nên Fit được tính lại, đúng như mục đích ban đầu.
+
+## Thiết kế lại "Đối chiếu CV & JD", bước 1: báo cáo `/fit/:id` chỉ để xem và quyết định (MATCH-1, 17/12/2026, chờ duyệt)
+
+**Vì sao:** chủ dự án nhận xét phần đối chiếu CV ↔ JD "rất loạn". Kế hoạch 5 bước (mỗi bước một lượt) và khảo sát Jobscan / Teal / Rezi / Huntr ở `.cvm/plans/2026-12-17-thiet-ke-lai-doi-chieu-cv-jd.md`. Các sản phẩm đó giống nhau ở 3 điểm: một báo cáo đọc từ trên xuống, mỗi việc chỉ có một chỗ làm, bảng "JD cần gì / CV có chưa". Bản của mình trước đây: nút "Tôi có / Chưa có" nằm ở 3 chỗ, "AI viết lại" ở 2 chỗ, chi tiết gập trong `<details>` lồng nhau, 3 ô số liệu không bấm được.
+
+**Đổi gì (chỉ client, không đổi Fit Engine / API / điểm):**
+| File | Đổi gì |
+|---|---|
+| [`client/src/features/FitReport/FitReportView.tsx`](../client/src/features/FitReport/FitReportView.tsx) | Viết lại. Thứ tự: (1) kết luận (điểm, mức, nhận định) + **4 ô số liệu bấm để lọc** (thêm ô "kỹ năng mềm") + câu "N yêu cầu sửa được ngay, mục đáng sửa nhất tối đa +X điểm" + 2 nút "Sửa CV theo JD này" / "Luyện phỏng vấn"; (2) so sánh với lần trước (giữ); (3) **bảng đối chiếu từng yêu cầu**: mỗi dòng có trạng thái, bắt buộc/nên có, chỗ khớp trong CV, lý do, loại việc, điểm tăng tối đa, link "Sửa trong CV →"; có hàng nút lọc; (4) **Trình bày CV** (`cvFindings`) mở sẵn, xếp nặng → nhẹ, không lỗi thì hiện ✓; (5) chủ đề phỏng vấn (giữ). **Bỏ**: khối "Việc nên làm ngay", phần chi tiết gập lồng nhau, nút Tôi có / Chưa có, prop `onAssessmentChange`. |
+| [`client/src/features/FitReport/fitSummary.ts`](../client/src/features/FitReport/fitSummary.ts) | Mỗi `RequirementRow` có thêm `action`: việc sửa CV điểm cao nhất của yêu cầu đó (LEARN chỉ khi không còn việc nào khác). Trong cùng mức cần thiết, dòng được xếp theo thứ tự chưa thể hiện → thiếu → kỹ năng mềm → đạt. Bỏ `topActions`, thay bằng `fixableCount`; `bestGain` lấy từ các dòng sửa được. Thêm hàm `filterRows(rows, filter)`. |
+| `client/src/features/FitReport/CvImprovementPanel.tsx` | **Xoá.** Panel này là chỗ thứ 2 có xác nhận / AI viết lại. |
+| [`client/src/pages/FitReportPage.tsx`](../client/src/pages/FitReportPage.tsx) | Không truyền `onAssessmentChange` nữa. |
+| [`client/src/i18n/messages/fit.ts`](../client/src/i18n/messages/fit.ts) | Xoá các key `fit.view.*` không còn dùng (todo, hint.*, iHave, notYet, details...). Thêm key cho bảng, bộ lọc, trình bày CV, mức nặng (vi + en). Giữ nguyên `fit.improve.*` (xác nhận, hoàn tác, AI viết lại) để bước 2 dùng lại. |
+| [`client/src/features/FitReport/fitSummary.test.ts`](../client/src/features/FitReport/fitSummary.test.ts) | Thay test `topActions` bằng 2 test: việc tốt nhất của từng dòng + `fixableCount`; thứ tự dòng + `filterRows`. |
+| Sơ đồ luồng `flows/user/fit-report.ts` + `project-map.generated.json`, README `features/FitReport/` | Cập nhật theo; bỏ ô `CvImprovementPanel`. |
+
+**Luồng mới:** `/fit/:id` → `useFitReport` tải báo cáo + JD → `FitReportView` gọi `buildFitSummary` → bấm ô số liệu → `filterRows` → dòng nào sửa được thì có link sang `/fit/:id/cv`, mọi thao tác sửa làm ở trang đó.
+
+**Tạm thiếu giữa bước 1 và bước 2 (cần biết):** 3 thao tác trước đây chỉ có ở `CvImprovementPanel`, trang soạn CV chưa có: (a) LEARN "Đổi ý: thực ra tôi có", (b) hoàn tác sau khi đã xác nhận "Có", (c) dán câu của mình để AI viết lại sát hơn. Bước 2 (danh sách việc 3 tab ở trang soạn) đưa cả 3 về đó. Nếu dừng sau bước 1 thì 3 thao tác này mất.
+
+**Kiểm tra:** client `npx tsc -b` sạch, eslint sạch, `npx vitest run` 42 file / 259 test pass (một lần chạy có 1 test hỏng ngẫu nhiên, chạy lại pass; bản trước khi sửa cũng pass). Backend `tests/project-map` 25/25. **Chưa mở trình duyệt xem giao diện thật.**
+
+**Hội đồng có thể hỏi:**
+- *Sao bỏ nút xác nhận khỏi báo cáo?* Cùng một việc ở nhiều chỗ thì người dùng không biết làm ở đâu, và hai trang hiện hai con số khác nhau. Báo cáo là "chẩn đoán", trang soạn CV là "chỗ làm việc", giống cách Teal để bảng từ khoá cạnh trình soạn.
+- *"+X điểm" có cộng dồn được không?* Không. Mỗi số là điểm tối đa nếu riêng yêu cầu đó được thể hiện đầy đủ (tính lại bằng cùng công thức Fit), nên báo cáo chỉ nêu mục lớn nhất. Điểm sau khi sửa nhiều mục xem ở trang soạn CV (`projectedScore`).
+- *Sắp xếp dòng theo gì?* Bắt buộc → nên có → điểm cộng; trong mỗi mức thì mục sửa được ngay đứng trước, mục đã đạt đứng cuối.

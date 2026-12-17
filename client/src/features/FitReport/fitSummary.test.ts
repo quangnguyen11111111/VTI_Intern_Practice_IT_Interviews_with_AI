@@ -1,6 +1,6 @@
 // Tác dụng: Kiểm thử hàm tóm tắt báo cáo độ phù hợp.
 import { describe, expect, it } from 'vitest';
-import { buildFitSummary } from './fitSummary';
+import { buildFitSummary, filterRows } from './fitSummary';
 import { findPlaceholders, insertBullet } from '../TailoredCv/draftOps';
 import type { FitAssessment, JobRequirementProfile, TailoredCvDraft } from '../../types/intake';
 
@@ -53,9 +53,20 @@ describe('buildFitSummary', () => {
     expect(summary.verdict).toContain('còn thiếu');
   });
 
-  it('ranks top actions by gain, one per requirement, without LEARN or zero-gain items', () => {
-    expect(summary.topActions.map((a) => `${a.requirementId}:${a.type}`)).toEqual(['REQ-03:CONFIRM', 'REQ-02:SURFACE']);
+  it('gives each row its best CV action (fixable beats zero-gain and LEARN) and counts fixable requirements', () => {
+    const actionOf = (id: string) => summary.rows.find((r) => r.requirement.id === id)?.action;
+    expect(actionOf('REQ-02')?.type).toBe('SURFACE');
+    expect(actionOf('REQ-03')?.type).toBe('CONFIRM');
+    expect(actionOf('REQ-05')?.type).toBe('LEARN');
+    expect(actionOf('REQ-01')).toBeNull();
+    expect(summary.fixableCount).toBe(2);
     expect(summary.bestGain).toBe(6);
+  });
+
+  it('puts items to fix before met ones within the same necessity, and filters by group', () => {
+    expect(summary.rows.map((r) => r.requirement.id)).toEqual(['REQ-02', 'REQ-03', 'REQ-04', 'REQ-01', 'REQ-05']);
+    expect(filterRows(summary.rows, 'NOT_SHOWN').map((r) => r.requirement.id)).toEqual(['REQ-02', 'REQ-05']);
+    expect(filterRows(summary.rows, 'ALL')).toHaveLength(5);
   });
 });
 

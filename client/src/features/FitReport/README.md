@@ -8,9 +8,8 @@
 
 | File | Tác dụng |
 |---|---|
-| [`CvImprovementPanel.tsx`](CvImprovementPanel.tsx) | Khối gợi ý cải thiện CV (các lỗi CV phát hiện được và cách sửa). |
 | [`FitComparisonPanel.tsx`](FitComparisonPanel.tsx) | Khối so sánh điểm phù hợp giữa hai lần đánh giá. |
-| [`FitReportView.tsx`](FitReportView.tsx) | Hiển thị toàn bộ báo cáo độ phù hợp CV ↔ JD (điểm, yêu cầu đạt/thiếu, lỗ hổng, gợi ý). |
-| [`fitSummary.ts`](fitSummary.ts) | Gom yêu cầu JD thành nhóm hiển thị, chọn tối đa 3 gap nên sửa trước. |
+| [`FitReportView.tsx`](FitReportView.tsx) | Báo cáo độ phù hợp CV ↔ JD, chỉ để xem và quyết định (MATCH-1): kết luận + điểm, bảng đối chiếu từng yêu cầu lọc được, trình bày CV, chủ đề phỏng vấn. Thao tác sửa CV nằm ở trang `/fit/:id/cv`. |
+| [`fitSummary.ts`](fitSummary.ts) | Gom yêu cầu JD thành nhóm hiển thị cho bảng đối chiếu (mỗi yêu cầu kèm việc nên làm), xếp mục cần sửa lên trước, đếm số yêu cầu sửa được, lọc theo nhóm. |
 | [`useFitReport.ts`](useFitReport.ts) | Hook tải báo cáo độ phù hợp và xử lý xác nhận kỹ năng. |
 | [`fitSummary.test.ts`](fitSummary.test.ts) | Kiểm thử hàm tóm tắt báo cáo độ phù hợp. |

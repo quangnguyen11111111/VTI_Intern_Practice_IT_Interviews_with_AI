@@ -31,25 +31,18 @@ export const flow: FeatureFlowSpec = {
             }),
             component('Hiển thị báo cáo', 'features/FitReport/FitReportView.tsx', {
               symbols: ['FitReportView'],
-              does: 'Vẽ toàn bộ báo cáo: điểm và mức, yêu cầu đạt / một phần / thiếu, 3 lỗ hổng nên sửa trước, gợi ý sửa CV, so sánh với lần trước.',
+              does: 'Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.',
               how: [
-                'Dùng `buildFitSummary` để gom dữ liệu thành các nhóm dễ đọc.',
-                'Nếu trang cha không truyền hàm cập nhật thì tự giữ bản báo cáo mới nhất sau khi người dùng xác nhận kỹ năng.',
+                'Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.',
+                'Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV.',
+                'Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.',
+                'Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.',
                 'Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn).'
               ],
               children: [
-                component('Gom nhóm yêu cầu, chọn 3 gap ưu tiên', 'features/FitReport/fitSummary.ts', {
-                  symbols: ['buildFitSummary'],
-                  does: 'Hàm thuần: ghép từng dòng chấm điểm với tên yêu cầu trong JD, chia nhóm theo trạng thái, xếp MUST trước, chọn tối đa 3 lỗ hổng nên sửa trước.'
-                }),
-                component('Gợi ý sửa CV', 'features/FitReport/CvImprovementPanel.tsx', {
-                  symbols: ['CvImprovementPanel'],
-                  does: 'Liệt kê từng hành động sửa CV cho mỗi lỗ hổng; với hành động cần xác nhận thì hỏi "Bạn có kỹ năng này không?", có nút nhờ AI gợi ý câu viết lại.',
-                  how: [
-                    'Lấy `gapActions` của báo cáo (lọc theo một yêu cầu nếu được truyền `requirementId`).',
-                    'Trả lời Có / Không gọi API confirmations → báo cáo được tính lại hành động.',
-                    'Nút gợi ý viết lại gọi API rewrite-suggestions (xem chức năng "CV theo JD").'
-                  ]
+                component('Gom nhóm yêu cầu cho bảng đối chiếu', 'features/FitReport/fitSummary.ts', {
+                  symbols: ['buildFitSummary', 'filterRows'],
+                  does: 'Hàm thuần: ghép dòng chấm điểm với tên yêu cầu JD và việc nên làm tốt nhất, chia nhóm, xếp MUST trước rồi mục cần sửa trước, đếm yêu cầu sửa được.'
                 }),
                 component('So sánh hai lần chấm', 'features/FitReport/FitComparisonPanel.tsx', {
                   symbols: ['FitComparisonPanel'],

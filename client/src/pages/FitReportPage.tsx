@@ -10,7 +10,7 @@ export const FitReportPage: React.FC = () => {
   const { t } = useT();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { assessment, setAssessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
+  const { assessment, jobProfile, isLoading, isAcknowledging, error, acknowledge } = useFitReport(id);
 
   // Sang "Trải nghiệm phỏng vấn": ghi acknowledgedAt (người dùng đã đọc báo cáo) trước khi rời trang.
   const goPractice = async () => {
@@ -64,7 +64,6 @@ export const FitReportPage: React.FC = () => {
             onContinue={() => void goPractice()}
             continueLabel={t('fit.page.practice')}
             isContinuing={isAcknowledging}
-            onAssessmentChange={setAssessment}
           />
         )}
       </div>

@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 671,
-    "files": 386
+    "nodes": 670,
+    "files": 385
   },
   "features": [
     {
@@ -2059,7 +2059,7 @@
       "title": "Báo cáo độ phù hợp CV ↔ JD",
       "group": "USER",
       "summary": "Trang /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 36,
+      "nodeCount": 35,
       "children": [
         {
           "id": "fit-report.0",
@@ -2093,33 +2093,18 @@
                   "children": [
                     {
                       "id": "fit-report.0.0.1.0",
-                      "title": "Gom nhóm yêu cầu, chọn 3 gap ưu tiên",
+                      "title": "Gom nhóm yêu cầu cho bảng đối chiếu",
                       "layer": "component",
                       "children": [],
                       "file": "client/src/features/FitReport/fitSummary.ts",
                       "symbols": [
-                        "buildFitSummary"
+                        "buildFitSummary",
+                        "filterRows"
                       ],
-                      "does": "Hàm thuần: ghép từng dòng chấm điểm với tên yêu cầu trong JD, chia nhóm theo trạng thái, xếp MUST trước, chọn tối đa 3 lỗ hổng nên sửa trước."
+                      "does": "Hàm thuần: ghép dòng chấm điểm với tên yêu cầu JD và việc nên làm tốt nhất, chia nhóm, xếp MUST trước rồi mục cần sửa trước, đếm yêu cầu sửa được."
                     },
                     {
                       "id": "fit-report.0.0.1.1",
-                      "title": "Gợi ý sửa CV",
-                      "layer": "component",
-                      "children": [],
-                      "file": "client/src/features/FitReport/CvImprovementPanel.tsx",
-                      "symbols": [
-                        "CvImprovementPanel"
-                      ],
-                      "does": "Liệt kê từng hành động sửa CV cho mỗi lỗ hổng; với hành động cần xác nhận thì hỏi \"Bạn có kỹ năng này không?\", có nút nhờ AI gợi ý câu viết lại.",
-                      "how": [
-                        "Lấy `gapActions` của báo cáo (lọc theo một yêu cầu nếu được truyền `requirementId`).",
-                        "Trả lời Có / Không gọi API confirmations → báo cáo được tính lại hành động.",
-                        "Nút gợi ý viết lại gọi API rewrite-suggestions (xem chức năng \"CV theo JD\")."
-                      ]
-                    },
-                    {
-                      "id": "fit-report.0.0.1.2",
                       "title": "So sánh hai lần chấm",
                       "layer": "component",
                       "children": [],
@@ -2135,10 +2120,12 @@
                   "symbols": [
                     "FitReportView"
                   ],
-                  "does": "Vẽ toàn bộ báo cáo: điểm và mức, yêu cầu đạt / một phần / thiếu, 3 lỗ hổng nên sửa trước, gợi ý sửa CV, so sánh với lần trước.",
+                  "does": "Báo cáo chỉ để xem và quyết định: điểm và mức, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, so sánh với lần trước.",
                   "how": [
-                    "Dùng `buildFitSummary` để gom dữ liệu thành các nhóm dễ đọc.",
-                    "Nếu trang cha không truyền hàm cập nhật thì tự giữ bản báo cáo mới nhất sau khi người dùng xác nhận kỹ năng.",
+                    "Dùng `buildFitSummary` để gom dữ liệu; bấm ô số liệu (đạt / chưa thể hiện / thiếu / kỹ năng mềm) để lọc bảng bằng `filterRows`.",
+                    "Mỗi dòng: trạng thái, bắt buộc hay nên có, chỗ khớp trong CV, lý do, loại việc và điểm tăng tối đa; dòng sửa được có link sang trang soạn CV.",
+                    "Không có nút xác nhận hay AI viết lại ở đây (MATCH-1): mọi thao tác sửa CV làm ở trang /fit/:id/cv để không trùng chỗ.",
+                    "Lỗi trình bày CV (`cvFindings`) hiện sẵn theo mức nặng → nhẹ.",
                     "Có cảnh báo khi CV / JD được bóc tách bằng chế độ dự phòng (độ chính xác thấp hơn)."
                   ]
                 }
@@ -9308,10 +9295,9 @@
     "client/src/features/AuthForms/GoogleSignInButton.tsx": "Nút \"Đăng nhập bằng Google\" (Google Identity Services).",
     "client/src/features/CvJdMatch/CvJdMatchForm.tsx": "Stepper \"Đối chiếu CV & JD\" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở trang báo cáo /fit/:id.",
     "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại báo cáo hoặc bản CV cũ. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
-    "client/src/features/FitReport/CvImprovementPanel.tsx": "Khối gợi ý cải thiện CV (các lỗi CV phát hiện được và cách sửa).",
     "client/src/features/FitReport/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
-    "client/src/features/FitReport/FitReportView.tsx": "Hiển thị toàn bộ báo cáo độ phù hợp CV ↔ JD (điểm, yêu cầu đạt/thiếu, lỗ hổng, gợi ý).",
-    "client/src/features/FitReport/fitSummary.ts": "Gom yêu cầu JD thành nhóm hiển thị, chọn tối đa 3 gap nên sửa trước.",
+    "client/src/features/FitReport/FitReportView.tsx": "Hiển thị báo cáo độ phù hợp CV ↔ JD, chỉ để xem và quyết định (MATCH-1): kết luận + điểm, bảng đối chiếu từng yêu cầu JD lọc được, trình bày CV, chủ đề phỏng vấn. Mọi thao tác sửa CV nằm ở trang /fit/:id/cv.",
+    "client/src/features/FitReport/fitSummary.ts": "Gom yêu cầu JD thành nhóm hiển thị cho bảng đối chiếu (mỗi yêu cầu kèm việc nên làm), xếp mục cần sửa lên trước, đếm số yêu cầu sửa được ngay trong CV và lọc theo nhóm.",
     "client/src/features/FitReport/useFitReport.ts": "Hook tải báo cáo độ phù hợp và xử lý xác nhận kỹ năng.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
     "client/src/features/Intake/ExtractionReview.tsx": "Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.",

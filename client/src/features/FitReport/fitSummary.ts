@@ -1,4 +1,5 @@
-// Tác dụng: Gom yêu cầu JD thành nhóm hiển thị, chọn tối đa 3 gap nên sửa trước.
+// Tác dụng: Gom yêu cầu JD thành nhóm hiển thị cho bảng đối chiếu (mỗi yêu cầu kèm việc nên làm), xếp mục
+//   cần sửa lên trước, đếm số yêu cầu sửa được ngay trong CV và lọc theo nhóm.
 import type {
   FitAssessment,
   FitBreakdownStatus,
@@ -34,21 +35,30 @@ export interface RequirementRow {
   requirement: Pick<IJobRequirement, 'id' | 'rawLabel' | 'necessity'>;
   item: IFitBreakdownItem;
   group: RequirementGroup;
+  /** Việc nên làm cho yêu cầu này: ưu tiên việc sửa CV (không phải LEARN) có điểm cao nhất; null nếu không có. */
+  action: IGapAction | null;
 }
+
+/** Bộ lọc của bảng đối chiếu: một nhóm, hoặc tất cả. */
+export type RequirementFilter = RequirementGroup | 'ALL';
 
 export interface FitSummary {
   rows: RequirementRow[];
   counts: Record<RequirementGroup, number>;
   must: Record<RequirementGroup, number> & { verifiable: number };
   verdict: string;
-  /** Up to 3 gaps worth fixing first, highest score gain first. */
-  topActions: IGapAction[];
+  /** Số yêu cầu sửa được ngay trong CV (có việc khác LEARN và tăng điểm > 0). */
+  fixableCount: number;
+  /** Điểm tối đa của mục đáng sửa nhất (các mục không cộng dồn tuyệt đối). */
   bestGain: number;
   /** Requirements the interview will probe (not clearly met). */
   interviewTopics: RequirementRow[];
 }
 
 const NECESSITY_RANK: Record<NecessityLevel, number> = { MUST: 0, NICE: 1, PLUS: 2 };
+// Trong cùng mức cần thiết: việc sửa được ngay trước, rồi còn thiếu, kỹ năng mềm, cuối cùng là đã đạt.
+const GROUP_RANK: Record<RequirementGroup, number> = { NOT_SHOWN: 0, MISSING: 1, INTERVIEW_CHECK: 2, MET: 3 };
+const isFixable = (a: IGapAction) => a.type !== 'LEARN' && a.estimatedGain > 0;
 const emptyCounts = (): Record<RequirementGroup, number> => ({ MET: 0, NOT_SHOWN: 0, MISSING: 0, INTERVIEW_CHECK: 0 });
 
 export function buildFitSummary(
@@ -57,8 +67,14 @@ export function buildFitSummary(
   lang: Lang = getLanguage()
 ): FitSummary {
   const requirementById = new Map((jobProfile?.requirements ?? []).map((r) => [r.id, r]));
+  // Mỗi yêu cầu giữ một việc: việc sửa CV điểm cao nhất thắng; LEARN chỉ giữ khi không còn việc nào khác.
   const actionsByReq = new Map<string, IGapAction>();
-  for (const a of assessment.gapActions ?? []) if (!actionsByReq.has(a.requirementId)) actionsByReq.set(a.requirementId, a);
+  const better = (a: IGapAction, b: IGapAction) =>
+    isFixable(a) !== isFixable(b) ? isFixable(a) : a.type !== 'LEARN' && b.type === 'LEARN' ? true : a.estimatedGain > b.estimatedGain;
+  for (const a of assessment.gapActions ?? []) {
+    const current = actionsByReq.get(a.requirementId);
+    if (!current || better(a, current)) actionsByReq.set(a.requirementId, a);
+  }
 
   const rows: RequirementRow[] = assessment.breakdown.map((item) => {
     const requirement = requirementById.get(item.requirementId) ?? {
@@ -66,9 +82,12 @@ export function buildFitSummary(
       rawLabel: item.requirementId,
       necessity: actionsByReq.get(item.requirementId)?.necessity ?? 'NICE',
     };
-    return { requirement, item, group: GROUP_OF_STATUS[item.status] };
+    return { requirement, item, group: GROUP_OF_STATUS[item.status], action: actionsByReq.get(item.requirementId) ?? null };
   });
-  rows.sort((a, b) => NECESSITY_RANK[a.requirement.necessity] - NECESSITY_RANK[b.requirement.necessity]);
+  rows.sort(
+    (a, b) =>
+      NECESSITY_RANK[a.requirement.necessity] - NECESSITY_RANK[b.requirement.necessity] || GROUP_RANK[a.group] - GROUP_RANK[b.group]
+  );
 
   const counts = emptyCounts();
   const must = { ...emptyCounts(), verifiable: 0 };
@@ -91,20 +110,19 @@ export function buildFitSummary(
     if (must.MISSING > 0) parts.push(translate(lang, 'fit.verdict.missing', { count: must.MISSING }));
   }
 
-  const seen = new Set<string>();
-  const topActions = [...(assessment.gapActions ?? [])]
-    .filter((a) => a.type !== 'LEARN' && a.estimatedGain > 0)
-    .sort((a, b) => b.estimatedGain - a.estimatedGain || NECESSITY_RANK[a.necessity] - NECESSITY_RANK[b.necessity])
-    .filter((a) => (seen.has(a.requirementId) ? false : (seen.add(a.requirementId), true)))
-    .slice(0, 3);
+  const fixable = rows.flatMap((r) => (r.action && isFixable(r.action) ? [r.action] : []));
 
   return {
     rows,
     counts,
     must,
     verdict: parts.join(' '),
-    topActions,
-    bestGain: topActions[0]?.estimatedGain ?? 0,
+    fixableCount: fixable.length,
+    bestGain: fixable.reduce((max, a) => Math.max(max, a.estimatedGain), 0),
     interviewTopics: rows.filter((r) => r.group !== 'MET').slice(0, 6),
   };
 }
+
+/** Lọc hàng của bảng đối chiếu theo nhóm; giữ nguyên thứ tự đã xếp. */
+export const filterRows = (rows: RequirementRow[], filter: RequirementFilter): RequirementRow[] =>
+  filter === 'ALL' ? rows : rows.filter((r) => r.group === filter);
