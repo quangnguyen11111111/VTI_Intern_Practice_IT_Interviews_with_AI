@@ -55,6 +55,7 @@ interface Candidate {
   sectionTitle: string;
   allowedSkillIds: Set<string>;
   allowedSkills: string[];
+  rename: { from: string; to: string } | null;
 }
 
 @injectable()
@@ -113,6 +114,8 @@ export class RewriteAllService {
               original: based ?? '',
               skillIdsInSuggestion: await this.skillNormalizer.findAllExact(answer.suggested),
               allowedSkillIds: candidate.allowedSkillIds,
+              originalSkillIds: based ? await this.skillNormalizer.findAllExact(based) : undefined,
+              rename: candidate.rename,
             });
       if (reason) {
         rejected += 1;
@@ -199,6 +202,10 @@ export class RewriteAllService {
         sectionTitle,
         allowedSkillIds,
         allowedSkills,
+        rename:
+          insert.actionType === 'RENAME' && action?.matchedSkillId && action.targetSkillId
+            ? { from: String(action.matchedSkillId), to: String(action.targetSkillId) }
+            : null,
         item: {
           id: `r${index + 1}`,
           action: insert.actionType as RewriteActionType,

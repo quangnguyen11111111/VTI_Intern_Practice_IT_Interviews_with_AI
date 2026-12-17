@@ -40,7 +40,7 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['get', 'buildInitialDraft', 'buildInserts'],
                           does: 'Trả bản nháp đã lưu; chưa lưu lần nào thì dựng bản đầu tiên từ hồ sơ CV, kèm danh sách câu có thể chèn để lấp lỗ hổng.',
                           how: [
-                            '`buildInitialDraft`: đưa kỹ năng đáp ứng yêu cầu JD lên đầu (MUST trước), với lỗ hổng RENAME thì ghi tên kỹ năng theo cách JD gọi, ví dụ "ReactJS (React)".',
+                            '`buildInitialDraft`: đưa kỹ năng đáp ứng yêu cầu JD lên đầu (MUST trước), với lỗ hổng RENAME thì ghi tên kỹ năng theo cách JD gọi kèm tên trong CV, ví dụ "SQL (PostgreSQL)"; không liệt kê trùng.',
                             'Mục kinh nghiệm lấy sẵn gạch đầu dòng gốc từ hồ sơ CV (`experiences[].bullets`, EXTRACT-v5), bỏ dấu `[REDACTED]` và câu trùng; hồ sơ bóc tách trước đó thì để trống.',
                             '`buildInserts`: mỗi hành động sửa CV (trừ LEARN) tạo một câu gợi ý, đặt vào đúng kinh nghiệm / dự án liên quan, không có thì đặt vào mục đầu tiên.',
                             'Lỗ hổng cần xác nhận (CONFIRM) cũng được liệt kê để người dùng trả lời ngay tại đây.',
@@ -112,6 +112,7 @@ export const flow: FeatureFlowSpec = {
                                 'Loại `UNCHANGED` nếu câu giống hệt câu gốc.',
                                 'Loại `INVENTED_NUMBER` nếu có con số không xuất hiện trong CV gốc (trừ dạng `[placeholder]`).',
                                 'Loại `UNBACKED_SKILL` nếu nhắc tới kỹ năng mà CV không có.',
+                                'Loại `SWAPPED_SKILL` nếu viết lại một câu mà bỏ công nghệ của câu đó để thay bằng công nghệ khác ("bằng ReactJS" → "bằng Next.js").',
                                 '`findInventedClaim` (0 token) loại tiếp `INVENTED_NUMBER` (số viết bằng chữ: "hàng nghìn", "bốn mươi phần trăm"), `INVENTED_ROLE` ("trưởng nhóm", "dẫn dắt", "led") và `INVENTED_CONTEXT` ("khách hàng", "doanh nghiệp", "thực tế", "production") khi câu gốc + tiêu đề mục không có từ cùng loại.',
                                 '`templateRewrite` tạo câu mẫu theo loại hành động, VD: "Phát triển [tính năng/module] bằng <kỹ năng JD>…, giúp [kết quả đo được]."'
                               ]
@@ -155,7 +156,7 @@ export const flow: FeatureFlowSpec = {
                                 'Dựng `cvRewriteBatchPrompt` (1–10 mục, ≤ 8 gạch đầu dòng mỗi mục), gọi `provider.extractDocument("CV_REWRITE", …)`.',
                                 '`validateCvRewriteBatch`: khoá lạ ở gốc → lỗi; mục sai khuôn bị bỏ riêng; `basedOn` ngoài phạm vi → null.'
                               ],
-                              note: 'Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v1`).'
+                              note: 'Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v2`).'
                             })
                           ]
                         })

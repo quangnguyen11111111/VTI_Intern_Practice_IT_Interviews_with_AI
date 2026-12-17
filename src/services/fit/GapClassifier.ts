@@ -75,11 +75,19 @@ function confirmOr(confirmation: ConfirmationAnswer | null, haveType: GapActionT
   return 'CONFIRM';
 }
 
-function actionTypeFor(item: FitBreakdownItem, confirmation: ConfirmationAnswer | null): GapActionType {
+/**
+ * `cvIsNarrower` (FIT-v2.8): khớp cha / con chỉ là "khác tên" khi CV ghi kỹ năng CON của kỹ năng JD cần (PostgreSQL → SQL).
+ * Chiều ngược lại (CV ghi React, JD cần Next.js) thì CV chưa hề nói có kỹ năng đó: phải hỏi, không được tự đổi tên.
+ */
+function actionTypeFor(
+  item: FitBreakdownItem,
+  confirmation: ConfirmationAnswer | null,
+  cvIsNarrower: boolean
+): GapActionType {
   if (item.status === 'UNVERIFIABLE' || (item.status === 'MISSING' && item.matchVia === 'NONE')) {
     return confirmOr(confirmation, 'SURFACE');
   }
-  if (item.matchVia === 'HIERARCHY') return 'RENAME';
+  if (item.matchVia === 'HIERARCHY') return cvIsNarrower ? 'RENAME' : confirmOr(confirmation, 'SURFACE');
   if (item.matchVia === 'RELATED' || FACTUAL_SHORTFALL_CODES.has(item.reasonCode)) {
     return confirmOr(confirmation, 'SURFACE');
   }
@@ -163,13 +171,18 @@ export function classifyGaps(params: ClassifyGapsParams): GapAction[] {
     const confirmation = confirmations[item.requirementId] ?? null;
     const matched = item.matchedSkillId;
     // FITAND-1: yêu cầu "và" chỉ sẵn kỹ năng yếu nhất (targetSkillId); "hoặc" giữ cách cũ.
+    const matchedAncestors = (matched && engineInput.skillGraph[matched]?.ancestors) || [];
     const targetSkillId =
-      item.targetSkillId ?? (matched && requirement.skillIds.includes(matched) ? matched : (requirement.skillIds[0] ?? null));
+      item.targetSkillId ??
+      (matched && requirement.skillIds.includes(matched)
+        ? matched
+        : (requirement.skillIds.find((id) => matchedAncestors.includes(id)) ?? requirement.skillIds[0] ?? null));
+    const cvIsNarrower = targetSkillId !== null && matchedAncestors.includes(targetSkillId);
     const skillIdsForLocation = new Set([...requirement.skillIds, ...(matched ? [matched] : [])]);
 
     actions.push({
       requirementId: item.requirementId,
-      type: actionTypeFor(item, confirmation),
+      type: actionTypeFor(item, confirmation, cvIsNarrower),
       necessity: requirement.necessity,
       reasonCode: item.reasonCode,
       targetSkillId,

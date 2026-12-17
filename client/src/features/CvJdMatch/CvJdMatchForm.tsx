@@ -1,4 +1,4 @@
-// Tác dụng: Stepper "Đối chiếu CV & JD" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở trang báo cáo /fit/:id.
+// Tác dụng: Stepper "Đối chiếu CV & JD" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở màn hình đối chiếu /fit/:id.
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được dùng bởi: pages/CvJdMatchPage.tsx (route /fit).
@@ -22,7 +22,7 @@ export const CvJdMatchForm: React.FC = () => {
   const { t } = useT();
   const assessmentId = flow.fitAssessment?._id;
 
-  // Có kết quả Fit thì mở trang báo cáo (replace: bấm Back không quay lại stepper đã xong).
+  // Có kết quả Fit thì mở màn hình đối chiếu (replace: bấm Back không quay lại stepper đã xong).
   useEffect(() => {
     if (assessmentId) navigate(`/fit/${assessmentId}`, { replace: true });
   }, [assessmentId, navigate]);

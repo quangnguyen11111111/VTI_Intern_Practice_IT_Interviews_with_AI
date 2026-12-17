@@ -143,6 +143,7 @@ export class CvTailoringService {
     // F-04: tiêu đề mục (VD "Thực tập sinh — Công ty ABC") cũng là chữ của chính ứng viên, nên vai trò /
     // bối cảnh có trong tiêu đề được coi là có căn cứ.
     const backingText = `${sourceText} ${sectionTitle ?? ''} ${allowedSkills.join(' ')}`;
+    const ownSkillIds = request.sourceText?.trim() ? await this.skillNormalizer.findAllExact(sourceText) : undefined;
     const items: IRewriteSuggestion['items'] = [];
     let rejectedCount = 0;
     for (const suggestion of ai?.suggestions ?? []) {
@@ -152,6 +153,12 @@ export class CvTailoringService {
         original: sourceText,
         skillIdsInSuggestion: await this.skillNormalizer.findAllExact(suggestion.suggested),
         allowedSkillIds,
+        // Luật tráo công nghệ chỉ áp khi người dùng đưa đúng một câu của mình; mặc định `sourceText` là cả mục.
+        originalSkillIds: ownSkillIds,
+        rename:
+          actionType === 'RENAME' && action.matchedSkillId && action.targetSkillId
+            ? { from: String(action.matchedSkillId), to: String(action.targetSkillId) }
+            : null,
       });
       if (reason) {
         rejectedCount += 1;

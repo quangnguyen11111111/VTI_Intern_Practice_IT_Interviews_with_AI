@@ -61,7 +61,9 @@ import { requirementSkillMatch } from './requirement-skill-match';
 // unless its wording offers a choice ("hoặc", "or", "/"); soft skills inside a technical requirement are dropped.
 // v2.7 (FITNICE-1): an empty NICE group takes the MUST group's coverage instead of counting as fully met (20 free
 // points for every CV when the JD has only MUST + PLUS), mirroring v2.4 for an empty MUST group.
-export const ENGINE_VERSION = 'FIT-v2.7';
+// v2.8 (MATCH-2 bước 5): no score change; a parent-skill match (CV says React, JD needs Next.js) is now CONFIRM instead
+// of RENAME, so the CV draft never claims a skill the candidate did not state.
+export const ENGINE_VERSION = 'FIT-v2.8';
 
 type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
 

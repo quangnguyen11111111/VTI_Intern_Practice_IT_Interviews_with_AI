@@ -103,6 +103,17 @@ describe('buildRequirementRows', () => {
     expect(stepOf(input, 'WEAK')?.step).toBe('CHECKING');
   });
 
+  it('marks an unscored requirement done once its sentence is in the CV (no second "Apply")', () => {
+    const text = 'Ghi nhận lỗi kèm severity và priority trên Jira.';
+    const inserts = [{ ...insert('WEAK', 'SURFACE', 0, text), skillName: null, requirementLabel: 'Biết viết bug report' } as TailoredCvInsert];
+    expect(stepOf(base({ inserts }), 'WEAK')).toMatchObject({ step: 'SUGGEST', gain: 0 });
+    expect(stepOf(base({ inserts, draft: draft([text]) }), 'WEAK')?.step).toBe('DONE');
+    // Vừa áp dụng rồi sửa câu: vẫn xong; còn ô [...] thì chưa.
+    const edited = { inserts, insertedIds: new Set(['WEAK:SURFACE']) };
+    expect(stepOf(base({ ...edited, draft: draft(['Viết bug report trên Jira.']) }), 'WEAK')?.step).toBe('DONE');
+    expect(stepOf(base({ ...edited, draft: draft(['Viết bug report cho [dự án].']) }), 'WEAK')?.step).toBe('SUGGEST');
+  });
+
   it('keeps an unfinished QUANTIFY tip as an extra on a met requirement', () => {
     const input = base({ inserts: [insert('MET', 'QUANTIFY', 0, 'Giảm [x]% thời gian')] });
     const row = stepOf(input, 'MET');

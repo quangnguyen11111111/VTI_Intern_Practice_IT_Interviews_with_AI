@@ -47,6 +47,9 @@ export function taskStatus(insert: TailoredCvInsert, ctx: TaskStatusContext): Ta
   if (insert.actionType === 'QUANTIFY') {
     return filled.some((b) => STANDALONE_NUMBER.test(b)) ? 'DONE_UNSCORED' : 'TODO';
   }
+  // Câu gợi ý đã nằm trong CV (hoặc vừa áp dụng rồi sửa, không còn ô trống): xong, đừng mời chèn câu đó lần nữa.
+  const allFilled = bullets.every((b) => !PLACEHOLDER.test(b));
+  if (filled.some((b) => b.trim() === insert.text.trim()) || (ctx.inserted && allFilled)) return 'DONE_UNSCORED';
   const terms = [insert.skillName, insert.requirementLabel].filter((v): v is string => !!v && v.trim().length >= 2).map(normalize);
   return filled.some((b) => terms.some((term) => normalize(b).includes(term))) ? 'DONE_UNSCORED' : 'TODO';
 }

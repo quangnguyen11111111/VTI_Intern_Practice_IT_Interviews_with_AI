@@ -139,6 +139,8 @@ export function buildInitialDraft(input: InitialDraftInput): TailoredCvDraft {
       .map((a) => [idOf(a.matchedSkillId) ?? '', idOf(a.targetSkillId)] as const)
   );
   const matchedNames: string[] = [];
+  const cvSkillIds = new Set(cv.skills.map((s) => String(s.skillId)));
+  const shownAsAlias = new Set<string>(); // tên CV đã nằm trong ngoặc "Tên JD (tên CV)": không liệt kê lại lần nữa
   for (const requirement of requirementOrder) {
     const item = input.breakdown.find((b) => b.requirementId === requirement.id);
     const matched = idOf(item?.matchedSkillId);
@@ -147,13 +149,20 @@ export function buildInitialDraft(input: InitialDraftInput): TailoredCvDraft {
     if (!cvName) continue;
     const renameTarget = renameBy.get(matched);
     const jdName = renameTarget ? skillName(renameTarget) : null;
-    matchedNames.push(jdName && jdName !== cvName ? `${jdName} (${cvName})` : cvName);
+    if (!jdName || jdName === cvName) matchedNames.push(cvName);
+    else if (cvSkillIds.has(renameTarget!)) matchedNames.push(jdName); // CV đã ghi sẵn tên JD dùng
+    else {
+      matchedNames.push(`${jdName} (${cvName})`);
+      shownAsAlias.add(cvName);
+    }
   }
-  const otherNames = cv.skills.map((s) => skillName(String(s.skillId))).filter((n): n is string => Boolean(n));
+  const otherNames = cv.skills
+    .map((s) => skillName(String(s.skillId)))
+    .filter((n): n is string => Boolean(n) && !shownAsAlias.has(n!));
   const skills = unique([...matchedNames, ...otherNames]).slice(0, MAX_SKILLS_FROM_PROFILE);
 
   const headline = insights?.currentTitle ?? cv.experiences?.[0]?.title ?? '';
-  const strengths = matchedNames.slice(0, 5).map((n) => n.replace(/ \(.*\)$/, ''));
+  const strengths = unique(matchedNames.map((n) => n.replace(/ \(.*\)$/, ''))).slice(0, 5);
   const summaryParts = [
     headline
       ? `${headline}${cv.totalYears ? ` với ${cv.totalYears} năm kinh nghiệm` : ''}.`
@@ -266,7 +275,8 @@ export function buildInserts(input: InsertInput): TailoredCvInsert[] {
       placeholders: extractPlaceholders(text),
       target,
       replaces,
-      estimatedGain: action.estimatedGain,
+      // Không gắn kỹ năng nào thì projectTailoredScore không bao giờ cộng điểm cho câu này: đừng hứa "+N".
+      estimatedGain: targetSkillId ? action.estimatedGain : 0,
     });
   }
   return inserts;

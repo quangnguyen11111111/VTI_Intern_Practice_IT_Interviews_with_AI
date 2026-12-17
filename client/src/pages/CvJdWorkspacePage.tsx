@@ -278,7 +278,6 @@ export const CvJdWorkspacePage: React.FC = () => {
             <p className="text-xs text-fg-muted">
               {tRich('cv.page.notice', {
                 noStore: <strong>{t('cv.page.noticeNoStore')}</strong>,
-                experience: <strong>{t('cv.page.noticeExperience')}</strong>,
               })}
             </p>
           </div>

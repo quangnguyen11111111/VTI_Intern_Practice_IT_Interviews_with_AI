@@ -18,7 +18,7 @@
 |---|---|
 | [`ai-output-log.ts`](ai-output-log.ts) | Ghi log an toàn khi output AI bị từ chối hoặc được sửa lỗi cú pháp nhỏ (F-20.4): chỉ mã lý do, đường dẫn trường lỗi, độ dài; không bao giờ in nội dung. |
 | [`AiAvailabilityService.ts`](AiAvailabilityService.ts) | Circuit breaker nhẹ theo operation dựa trên `AiSettings.providerCircuitState`. |
-| [`cv-rewrite-batch-prompt.ts`](cv-rewrite-batch-prompt.ts) | Prompt "Gợi ý sửa tất cả" (MATCH-2 bước 4, `CVREWRITE-BATCH-v1`): MỘT lần gọi AI viết lại câu CV cho nhiều yêu cầu JD, mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder]. |
+| [`cv-rewrite-batch-prompt.ts`](cv-rewrite-batch-prompt.ts) | Prompt "Gợi ý sửa tất cả" (MATCH-2 bước 4, `CVREWRITE-BATCH-v2`): MỘT lần gọi AI viết lại câu CV cho nhiều yêu cầu JD, mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder]. |
 | [`cv-rewrite-prompt.ts`](cv-rewrite-prompt.ts) | Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder]. |
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
 | [`interview-personalize-prompt.ts`](interview-personalize-prompt.ts) | Prompt cá nhân hoá câu hỏi theo JD+CV. |

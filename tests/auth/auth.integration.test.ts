@@ -493,6 +493,29 @@ describe("AIP-15 & AIP-16: Authentication & Session Management Tests", () => {
   // 6. LOGIN THÀNH CÔNG & THẤT BẠI
   // =================================================================
   describe("POST /api/v1/auth/login", () => {
+    // MATCH-2 bước 5: thiếu cvConsentAt thì ô đồng ý ở bước tải CV trống lại sau mỗi lần đăng nhập / làm mới phiên.
+    it("Login và refresh trả cvConsentAt đã ghi nhận", async () => {
+      const credentials = { email: "consent@example.com", password: "Password123" };
+      const registered = await request(app)
+        .post("/api/v1/auth/register")
+        .send({ ...credentials, fullName: "Consent User" });
+      expect(registered.status).toBe(201);
+      expect(registered.body.data.user.cvConsentAt).toBeNull();
+
+      const consentedAt = new Date("2026-12-16T08:00:00.000Z");
+      await User.updateOne({ email: credentials.email }, { cvConsentAt: consentedAt });
+
+      const login = await request(app).post("/api/v1/auth/login").send(credentials);
+      expect(login.status).toBe(200);
+      expect(login.body.data.user.cvConsentAt).toBe(consentedAt.toISOString());
+
+      const refreshed = await request(app)
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: login.body.data.tokens.refreshToken });
+      expect(refreshed.status).toBe(200);
+      expect(refreshed.body.data.user.cvConsentAt).toBe(consentedAt.toISOString());
+    });
+
     it("6.1 Login thành công: trả 200, đúng message tiếng Việt UTF-8, JWT payload { sub, role, type }, tạo session DB", async () => {
       const regRes = await request(app).post("/api/v1/auth/register").send({
         email: "login.test@example.com",

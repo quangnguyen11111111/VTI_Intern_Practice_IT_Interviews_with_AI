@@ -46,6 +46,38 @@ describe('RewriteGuard.auditRewrite', () => {
   });
 });
 
+// MATCH-2 bước 5: thử Gemini thật, "bằng ReactJS" bị viết lại thành "bằng Next.js".
+describe('RewriteGuard.auditRewrite — tráo công nghệ của câu gốc', () => {
+  const original = 'Xây dựng trang quản lý đơn hàng bằng ReactJS và TypeScript.';
+  const audit = (suggested: string, after: string[], rename: { from: string; to: string } | null = null, originalSkillIds: string[] | undefined = ['react', 'ts']) =>
+    auditRewrite({
+      suggested,
+      original,
+      backingText: `${original} Next.js HTML`,
+      skillIdsInSuggestion: after,
+      allowedSkillIds: new Set(['react', 'ts', 'next', 'html']),
+      originalSkillIds,
+      rename,
+    });
+
+  it('loại câu bỏ công nghệ cũ rồi thêm công nghệ khác, dù cả hai đều được phép nêu', () => {
+    expect(audit('Xây dựng trang quản lý đơn hàng bằng Next.js và TypeScript.', ['next', 'ts'])).toBe('SWAPPED_SKILL');
+  });
+
+  it('cho phép chỉ thêm, chỉ bớt, và đổi đúng cặp tên của RENAME', () => {
+    expect(audit('Xây dựng trang quản lý đơn hàng bằng ReactJS, TypeScript và HTML.', ['react', 'ts', 'html'])).toBeNull();
+    expect(audit('Xây dựng trang quản lý đơn hàng bằng ReactJS.', ['react'])).toBeNull();
+    expect(audit('Xây dựng trang đơn hàng bằng HTML và TypeScript.', ['html', 'ts'], { from: 'react', to: 'html' })).toBeNull();
+    expect(audit('Xây dựng trang đơn hàng bằng HTML và Next.js.', ['html', 'next'], { from: 'react', to: 'html' })).toBe('SWAPPED_SKILL');
+  });
+
+  it('câu mới (không viết lại câu nào) không áp luật này', () => {
+    expect(
+      auditRewrite({ suggested: 'Viết trang bằng Next.js', original: '', backingText: original, skillIdsInSuggestion: ['next'], allowedSkillIds: new Set(['next']) })
+    ).toBeNull();
+  });
+});
+
 // F-04: bịa đặt không có chữ số (báo cáo kiểm thử 26/11, luồng L6).
 describe('RewriteGuard.auditRewrite — bịa đặt không có chữ số (F-04)', () => {
   const source = 'Xây dựng trang quản lý sản phẩm bằng React cho đồ án môn học.';

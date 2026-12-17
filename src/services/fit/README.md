@@ -26,5 +26,5 @@
 | [`GapClassifier.ts`](GapClassifier.ts) | Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực. |
 | [`RequirementEvidenceMatcher.ts`](RequirementEvidenceMatcher.ts) | Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain). |
 | [`RewriteAllService.ts`](RewriteAllService.ts) | "✨ Gợi ý sửa tất cả" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi yêu cầu còn sửa được, dựa trên gạch đầu dòng thật của bản nháp; RewriteGuard kiểm từng câu, câu không đạt giữ câu mẫu 0 token. |
-| [`RewriteGuard.ts`](RewriteGuard.ts) | Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc. |
+| [`RewriteGuard.ts`](RewriteGuard.ts) | Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc, hoặc tráo công nghệ của câu gốc. |
 | [`TailoredCvService.ts`](TailoredCvService.ts) | "CV theo JD": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm (`projectedScore`) 0 token; get/save/list. |

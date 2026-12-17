@@ -115,7 +115,7 @@ export const flow: FeatureFlowSpec = {
                         '`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.',
                         'Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.'
                       ],
-                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.4`), nếu không người dùng vẫn thấy kết quả cũ.',
+                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.8`), nếu không người dùng vẫn thấy kết quả cũ.',
                       children: [
                         repository('Bộ trọng số đang công bố', 'repositories/fit-policy.repository.ts', {
                           symbols: ['findPublished'],
@@ -164,8 +164,8 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['classifyGaps'],
                           does: 'Với mỗi yêu cầu chưa đạt, quyết định nên làm gì với CV và ước tính điểm tăng thêm nếu làm.',
                           how: [
-                            'SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng cha / con → ghi đúng tên JD dùng.',
-                            'CONFIRM: không chắc người dùng có kỹ năng không → hỏi; trả lời "Có" thành SURFACE, "Không" thành LEARN (cần học thật).',
+                            'SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng con của kỹ năng JD cần (PostgreSQL → SQL) → ghi đúng tên JD dùng.',
+                            'CONFIRM: không chắc người dùng có kỹ năng không (gồm cả khi CV chỉ ghi kỹ năng cha: React nhưng JD cần Next.js, FIT-v2.8) → hỏi; trả lời "Có" thành SURFACE, "Không" thành LEARN (cần học thật).',
                             'QUANTIFY: tối đa 3 gạch đầu dòng thiếu con số cụ thể.',
                             'Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt.',
                             'Kỹ năng đích của hành động: yêu cầu "và" lấy kỹ năng yếu nhất (`targetSkillId`, FITAND-1); yêu cầu "hoặc" lấy kỹ năng đã khớp, không có thì kỹ năng đầu danh sách.'

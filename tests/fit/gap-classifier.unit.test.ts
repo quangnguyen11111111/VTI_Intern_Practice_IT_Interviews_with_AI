@@ -78,6 +78,28 @@ describe('GapClassifier — action types', () => {
     expect(actions[0]).toMatchObject({ type: 'RENAME', matchedSkillId: 'react-hooks', targetSkillId: 'react' });
   });
 
+  it('CONFIRM (not RENAME) when the CV only shows the parent skill — React is not Next.js (FIT-v2.8)', () => {
+    const input = engineInput({
+      cvSkills: [{ skillId: 'react', evidence: 'EXPLICIT', yearsUsed: 3, lastUsedYear: ASOF, strength: 1 }],
+      requirements: [{ id: 'REQ-01', skillIds: ['next'], necessity: 'MUST', minYears: null, weight: 1 }],
+      skillGraph: { next: { ancestors: ['react'], relatedIds: [] }, react: { ancestors: [], relatedIds: [] } },
+    });
+    expect(run(input).actions[0]).toMatchObject({ type: 'CONFIRM', matchedSkillId: 'react', targetSkillId: 'next' });
+    expect(run(input, undefined, { 'REQ-01': 'HAVE' }).actions[0].type).toBe('SURFACE');
+    expect(run(input, undefined, { 'REQ-01': 'NOT_HAVE' }).actions[0].type).toBe('LEARN');
+  });
+
+  it('RENAME targets the parent the CV skill really belongs to when the requirement lists several skills', () => {
+    const { actions } = run(
+      engineInput({
+        cvSkills: [{ skillId: 'postgres', evidence: 'EXPLICIT', yearsUsed: 3, lastUsedYear: ASOF, strength: 1 }],
+        requirements: [{ id: 'REQ-01', skillIds: ['mongodb', 'sql'], necessity: 'MUST', minYears: null, weight: 1 }],
+        skillGraph: { postgres: { ancestors: ['sql'], relatedIds: [] } },
+      })
+    );
+    expect(actions[0]).toMatchObject({ type: 'RENAME', targetSkillId: 'sql' });
+  });
+
   it('CONFIRM (not RENAME) for a merely related skill — Vue is not React', () => {
     const { actions } = run(
       engineInput({

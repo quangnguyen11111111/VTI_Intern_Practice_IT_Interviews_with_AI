@@ -45,7 +45,7 @@ describe('CvJdMatchForm', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '1Tải JD',
       '2Tải CV',
-      '3Báo cáo độ phù hợp',
+      '3Đối chiếu & sửa CV',
     ]);
     // Không có bước chọn chế độ / bắt đầu phỏng vấn ở trang này.
     expect(screen.queryByText('Chọn chế độ & bắt đầu')).not.toBeInTheDocument();

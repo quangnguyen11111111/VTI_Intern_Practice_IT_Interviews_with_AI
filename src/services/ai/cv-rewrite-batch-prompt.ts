@@ -2,7 +2,7 @@
 //   mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder].
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md mục 3.6)
- * ← Được gọi bởi: services/fit/CvTailoringService.ts `suggestAll` (POST /fit-assessments/:id/rewrite-suggestions/all).
+ * ← Được gọi bởi: services/fit/RewriteAllService.ts `suggestAll` (POST /fit-assessments/:id/rewrite-suggestions/all).
  * Quy tắc trung thực giống prompt từng dòng (cv-rewrite-prompt.ts, CVREWRITE-v2); RewriteGuard kiểm lại từng câu trong
  * code, câu vi phạm bị bỏ (mục đó dùng câu mẫu 0 token như trước). Lỗi provider / sai khuôn → null, bên gọi báo lỗi.
  */
@@ -12,7 +12,7 @@ import { IAiProvider } from '../../domain/interview/types';
 import { minimizeText, parseProviderJson, outputError } from './prompt-security';
 import type { RewriteActionType } from './cv-rewrite-prompt';
 
-export const CV_REWRITE_BATCH_PROMPT_VERSION = 'CVREWRITE-BATCH-v1';
+export const CV_REWRITE_BATCH_PROMPT_VERSION = 'CVREWRITE-BATCH-v2';
 
 /** Tối đa số yêu cầu trong một lần gọi; còn lại giữ câu mẫu (người dùng vẫn bấm AI từng dòng được). */
 export const MAX_BATCH_ITEMS = 10;
@@ -38,7 +38,7 @@ Rules (the "source" of an item = the rewritten bullet if basedOn is set, otherwi
 - Never add a role or leadership claim (team lead, trưởng nhóm, dẫn dắt, led, managed a team, mentor) that is not in the source.
 - Never change the context of the work: a school or personal project stays one; do not add clients, companies, enterprise, production, real users or large scale unless the source says so.
 - Mention technologies only from the item's allowedSkills.
-- When you rewrite a bullet, keep every fact it states (numbers, technologies, results); only reword and add what the rules allow.
+- When you rewrite a bullet, keep every fact it states (numbers, technologies, results); only reword and add what the rules allow. Never replace a technology named in the bullet with another one (except the RENAME wording below): "built X with ReactJS" must not become "built X with Next.js".
 - action "RENAME": use the exact wording of targetSkill (the employer's term) instead of matchedSkill.
 - action "SURFACE": make the use of targetSkill (or the requirement) explicit and concrete; if no bullet fits, write a new bullet template with placeholders for what the candidate did.
 - action "QUANTIFY": rewrite the bullet that lacks a measurable result and add placeholders for its impact.

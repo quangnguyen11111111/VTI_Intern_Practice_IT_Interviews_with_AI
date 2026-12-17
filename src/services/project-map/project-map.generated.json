@@ -2326,8 +2326,8 @@
                               ],
                               "does": "Với mỗi yêu cầu chưa đạt, quyết định nên làm gì với CV và ước tính điểm tăng thêm nếu làm.",
                               "how": [
-                                "SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng cha / con → ghi đúng tên JD dùng.",
-                                "CONFIRM: không chắc người dùng có kỹ năng không → hỏi; trả lời \"Có\" thành SURFACE, \"Không\" thành LEARN (cần học thật).",
+                                "SURFACE: có kỹ năng nhưng chưa thể hiện rõ → đưa lên CV. RENAME: CV ghi kỹ năng con của kỹ năng JD cần (PostgreSQL → SQL) → ghi đúng tên JD dùng.",
+                                "CONFIRM: không chắc người dùng có kỹ năng không (gồm cả khi CV chỉ ghi kỹ năng cha: React nhưng JD cần Next.js, FIT-v2.8) → hỏi; trả lời \"Có\" thành SURFACE, \"Không\" thành LEARN (cần học thật).",
                                 "QUANTIFY: tối đa 3 gạch đầu dòng thiếu con số cụ thể.",
                                 "Ước tính điểm tăng bằng cách chấm lại với yêu cầu đó coi như đã đạt.",
                                 "Kỹ năng đích của hành động: yêu cầu \"và\" lấy kỹ năng yếu nhất (`targetSkillId`, FITAND-1); yêu cầu \"hoặc\" lấy kỹ năng đã khớp, không có thì kỹ năng đầu danh sách."
@@ -2388,7 +2388,7 @@
                             "`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.",
                             "Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh."
                           ],
-                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.4`), nếu không người dùng vẫn thấy kết quả cũ."
+                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.8`), nếu không người dùng vẫn thấy kết quả cũ."
                         }
                       ],
                       "file": "src/controllers/fit.controller.ts",
@@ -2639,7 +2639,7 @@
                               ],
                               "does": "Trả bản nháp đã lưu; chưa lưu lần nào thì dựng bản đầu tiên từ hồ sơ CV, kèm danh sách câu có thể chèn để lấp lỗ hổng.",
                               "how": [
-                                "`buildInitialDraft`: đưa kỹ năng đáp ứng yêu cầu JD lên đầu (MUST trước), với lỗ hổng RENAME thì ghi tên kỹ năng theo cách JD gọi, ví dụ \"ReactJS (React)\".",
+                                "`buildInitialDraft`: đưa kỹ năng đáp ứng yêu cầu JD lên đầu (MUST trước), với lỗ hổng RENAME thì ghi tên kỹ năng theo cách JD gọi kèm tên trong CV, ví dụ \"SQL (PostgreSQL)\"; không liệt kê trùng.",
                                 "Mục kinh nghiệm lấy sẵn gạch đầu dòng gốc từ hồ sơ CV (`experiences[].bullets`, EXTRACT-v5), bỏ dấu `[REDACTED]` và câu trùng; hồ sơ bóc tách trước đó thì để trống.",
                                 "`buildInserts`: mỗi hành động sửa CV (trừ LEARN) tạo một câu gợi ý, đặt vào đúng kinh nghiệm / dự án liên quan, không có thì đặt vào mục đầu tiên.",
                                 "Lỗ hổng cần xác nhận (CONFIRM) cũng được liệt kê để người dùng trả lời ngay tại đây.",
@@ -2770,6 +2770,7 @@
                                     "Loại `UNCHANGED` nếu câu giống hệt câu gốc.",
                                     "Loại `INVENTED_NUMBER` nếu có con số không xuất hiện trong CV gốc (trừ dạng `[placeholder]`).",
                                     "Loại `UNBACKED_SKILL` nếu nhắc tới kỹ năng mà CV không có.",
+                                    "Loại `SWAPPED_SKILL` nếu viết lại một câu mà bỏ công nghệ của câu đó để thay bằng công nghệ khác (\"bằng ReactJS\" → \"bằng Next.js\").",
                                     "`findInventedClaim` (0 token) loại tiếp `INVENTED_NUMBER` (số viết bằng chữ: \"hàng nghìn\", \"bốn mươi phần trăm\"), `INVENTED_ROLE` (\"trưởng nhóm\", \"dẫn dắt\", \"led\") và `INVENTED_CONTEXT` (\"khách hàng\", \"doanh nghiệp\", \"thực tế\", \"production\") khi câu gốc + tiêu đề mục không có từ cùng loại.",
                                     "`templateRewrite` tạo câu mẫu theo loại hành động, VD: \"Phát triển [tính năng/module] bằng <kỹ năng JD>…, giúp [kết quả đo được].\""
                                   ]
@@ -2856,7 +2857,7 @@
                                     "Dựng `cvRewriteBatchPrompt` (1–10 mục, ≤ 8 gạch đầu dòng mỗi mục), gọi `provider.extractDocument(\"CV_REWRITE\", …)`.",
                                     "`validateCvRewriteBatch`: khoá lạ ở gốc → lỗi; mục sai khuôn bị bỏ riêng; `basedOn` ngoài phạm vi → null."
                                   ],
-                                  "note": "Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v1`)."
+                                  "note": "Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v2`)."
                                 }
                               ],
                               "file": "src/services/fit/RewriteAllService.ts",
@@ -9450,7 +9451,7 @@
     "client/src/features/AdminUsers/useAdminUsers.ts": "Hook tải danh sách người dùng và thực hiện khoá / mở khoá.",
     "client/src/features/AuthForms/AuthForm.tsx": "Form đăng nhập / đăng ký dùng chung (react-hook-form + zod).",
     "client/src/features/AuthForms/GoogleSignInButton.tsx": "Nút \"Đăng nhập bằng Google\" (Google Identity Services).",
-    "client/src/features/CvJdMatch/CvJdMatchForm.tsx": "Stepper \"Đối chiếu CV & JD\" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở trang báo cáo /fit/:id.",
+    "client/src/features/CvJdMatch/CvJdMatchForm.tsx": "Stepper \"Đối chiếu CV & JD\" (/fit): tải JD → tải CV → tính độ phù hợp rồi mở màn hình đối chiếu /fit/:id.",
     "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại màn hình đối chiếu (/fit/:id) của bản CV đó. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
     "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
     "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
@@ -9520,7 +9521,7 @@
     "client/src/pages/AdminSkillTaxonomyPage.tsx": "Trang admin quản lý cây kỹ năng.",
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
-    "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
+    "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi mở màn hình đối chiếu & sửa CV; cuối trang là các bản CV theo JD đã soạn.",
     "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm \"Đề xuất cho …\" trong CV → mở dòng đó. \"✨ Gợi ý sửa tất cả\" (SuggestAllBar): AI viết lại một lần cho mọi dòng \"Có gợi ý sửa\", câu AI vào CV chờ duyệt.",
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
@@ -9728,7 +9729,7 @@
     "src/services/fit/requirement-skill-match.ts": "FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là \"hoặc\" (ANY: \"Redux hoặc Zustand\", \"Java/Kotlin\", \"một trong các framework\") hay \"và\" (ALL: \"JavaScript và ReactJS\", \"Jest, RTL\").",
     "src/services/fit/RequirementEvidenceMatcher.ts": "Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain).",
     "src/services/fit/RewriteAllService.ts": "\"✨ Gợi ý sửa tất cả\" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi yêu cầu còn sửa được, dựa trên gạch đầu dòng thật của bản nháp; RewriteGuard kiểm từng câu, câu không đạt giữ câu mẫu 0 token.",
-    "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.",
+    "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc, hoặc tráo công nghệ của câu gốc.",
     "src/services/fit/rules/index.ts": "Danh sách các luật lint CV.",
     "src/services/fit/TailoredCvService.ts": "\"CV theo JD\": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm (`projectedScore`) 0 token; get/save/list.",
     "src/services/intake/cv-sections.ts": "Chia chữ CV thành từng dòng kèm mục chứa nó (Kỹ năng / Kinh nghiệm / Dự án / Học vấn / Chứng chỉ / khác) bằng tiêu đề mục, 0 token, và chọn nguồn kỹ năng cho bản LEXICAL (`lexicalSkillSource`): kỹ năng \"chỉ được liệt kê\" hay \"có dùng\" (F-05).",

@@ -24,9 +24,8 @@ const vi = {
   'cv.page.downloadDocx': 'Tải DOCX',
   'cv.page.downloadPdf': 'Tải PDF',
   'cv.page.notice':
-    'Bản nháp được dựng từ dữ liệu đã phân tích trong CV của bạn. Hệ thống {noStore}, nên phần {experience} cần bạn dán lại các gạch đầu dòng hoặc dùng gợi ý bên trái. Điểm chỉ tăng khi câu do bạn viết thật sự thể hiện yêu cầu của JD.',
-  'cv.page.noticeNoStore': 'không lưu nội dung CV gốc',
-  'cv.page.noticeExperience': 'Kinh nghiệm',
+    'Bản nháp được dựng từ dữ liệu đã phân tích trong CV của bạn. Hệ thống {noStore}, nên hãy đọc lại từng mục và bổ sung chỗ còn thiếu. Điểm chỉ tăng khi câu bạn sửa hoặc thêm thật sự thể hiện yêu cầu của JD.',
+  'cv.page.noticeNoStore': 'không lưu file CV gốc',
   'cv.page.contactTitle': 'Thông tin liên hệ (chỉ dùng khi xuất file)',
   'cv.page.contactMissing': 'chưa điền họ tên, nên điền trước khi tải file',
   'cv.page.placeholdersLeft': 'Còn {count} chỗ cần điền: {list}',
@@ -125,9 +124,8 @@ const en = {
   'cv.page.downloadDocx': 'Download DOCX',
   'cv.page.downloadPdf': 'Download PDF',
   'cv.page.notice':
-    'This draft is built from the data analysed in your CV. The system {noStore}, so for {experience} you need to paste your bullet points again or use the suggestions on the left. The score only rises when sentences you write really show the JD requirements.',
-  'cv.page.noticeNoStore': 'does not store your original CV text',
-  'cv.page.noticeExperience': 'Experience',
+    'This draft is built from the data analysed in your CV. The system {noStore}, so please check each section and fill in anything missing. The score only rises when lines you edit or add really show the JD requirements.',
+  'cv.page.noticeNoStore': 'does not store your original CV file',
   'cv.page.contactTitle': 'Contact details (used only when exporting)',
   'cv.page.contactMissing': 'name not filled in yet, add it before downloading',
   'cv.page.placeholdersLeft': '{count} blanks left to fill: {list}',

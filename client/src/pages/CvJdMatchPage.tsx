@@ -1,4 +1,4 @@
-// Tác dụng: Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản
+// Tác dụng: Trang "Đối chiếu CV & JD" (route /fit): tải JD + CV rồi mở màn hình đối chiếu & sửa CV; cuối trang là các bản
 //   CV theo JD đã soạn.
 import React from 'react';
 import { Link } from 'react-router-dom';

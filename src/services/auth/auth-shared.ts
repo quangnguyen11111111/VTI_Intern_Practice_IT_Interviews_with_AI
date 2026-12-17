@@ -33,6 +33,8 @@ export const formatSafeUser = (user: IUser): SafeUser => {
     role: user.role,
     status: user.status,
     avatarUrl: user.avatarUrl ?? null,
+    // Client giữ user này trong authStore sau đăng nhập / làm mới phiên; thiếu trường này thì ô đồng ý ở bước tải CV trống lại.
+    cvConsentAt: user.cvConsentAt ?? null,
     createdAt: user.createdAt,
   };
 };

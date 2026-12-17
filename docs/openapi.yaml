@@ -44,6 +44,11 @@ components:
           enum: [ADMIN, INTERVIEWER, CANDIDATE]
         avatarUrl:
           type: string
+        cvConsentAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Thời điểm đồng ý xử lý CV (null = chưa); có trong phản hồi đăng nhập, làm mới phiên và hồ sơ.
         currentLevel:
           type: string
 

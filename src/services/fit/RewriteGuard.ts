@@ -1,5 +1,5 @@
 // Tác dụng: Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò
-//   lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.
+//   lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc, hoặc tráo công nghệ của câu gốc.
 // Deterministic audit of AI-written CV bullets (0 token). A suggestion is dropped — never shown —
 // when it introduces a fact that is not backed by the candidate's own text.
 //
@@ -21,6 +21,7 @@ export type RewriteRejectReason =
   | 'INVENTED_ROLE'
   | 'INVENTED_CONTEXT'
   | 'UNBACKED_SKILL'
+  | 'SWAPPED_SKILL'
   | 'UNCHANGED'
   | null;
 
@@ -59,7 +60,7 @@ function wordRegex(source: string): RegExp {
 
 interface LexicalRule {
   id: string;
-  reason: Exclude<RewriteRejectReason, null | 'UNBACKED_SKILL' | 'UNCHANGED'>;
+  reason: Exclude<RewriteRejectReason, null | 'UNBACKED_SKILL' | 'SWAPPED_SKILL' | 'UNCHANGED'>;
   /** Regex source viết có dấu, chữ thường. */
   source: string;
   /** Chữ số tương đương: văn bản gốc có số này thì từ được coi là có căn cứ ("2 dịch vụ" ↔ "hai dịch vụ"). */
@@ -150,6 +151,27 @@ export interface RewriteAuditInput {
   original: string;
   skillIdsInSuggestion: string[];
   allowedSkillIds: ReadonlySet<string>;
+  /** Kỹ năng có trong đúng câu được viết lại; không truyền (câu mới) = bỏ qua luật tráo công nghệ. */
+  originalSkillIds?: string[];
+  /** RENAME: được thay tên kỹ năng CV (`from`) bằng tên JD (`to`). */
+  rename?: { from: string; to: string } | null;
+}
+
+/**
+ * MATCH-2 bước 5 (thử Gemini thật: "bằng ReactJS" → "bằng Next.js"): câu viết lại bỏ một công nghệ của câu gốc VÀ thêm
+ * công nghệ khác là đổi sự thật, dù cả hai đều được phép nêu. Chỉ thêm (giữ đủ cái cũ) hoặc chỉ bớt thì không tính.
+ */
+function swapsSkill(input: RewriteAuditInput): boolean {
+  if (!input.originalSkillIds) return false;
+  const before = new Set(input.originalSkillIds);
+  const after = new Set(input.skillIdsInSuggestion);
+  const dropped = [...before].filter((id) => !after.has(id));
+  const added = [...after].filter((id) => !before.has(id));
+  const { rename } = input;
+  const renamed = Boolean(rename && dropped.includes(rename.from) && added.includes(rename.to));
+  return (
+    dropped.some((id) => !(renamed && id === rename!.from)) && added.some((id) => !(renamed && id === rename!.to))
+  );
 }
 
 export function auditRewrite(input: RewriteAuditInput): RewriteRejectReason {
@@ -157,6 +179,7 @@ export function auditRewrite(input: RewriteAuditInput): RewriteRejectReason {
   if (input.original && normalize(input.original) === normalize(input.suggested)) return 'UNCHANGED';
   if (hasInventedNumbers(input.suggested, input.backingText)) return 'INVENTED_NUMBER';
   if (input.skillIdsInSuggestion.some((id) => !input.allowedSkillIds.has(id))) return 'UNBACKED_SKILL';
+  if (swapsSkill(input)) return 'SWAPPED_SKILL';
   return findInventedClaim(input.suggested, input.backingText)?.reason ?? null;
 }
 

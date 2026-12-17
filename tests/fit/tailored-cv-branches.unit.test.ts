@@ -100,6 +100,16 @@ describe('buildInitialDraft', () => {
     expect(draft.summary).toContain('Thế mạnh: React, Node.js.');
   });
 
+  it('gap RENAME: không liệt kê trùng (tên CV đã ở trong ngoặc; CV đã ghi sẵn tên JD thì không thêm ngoặc)', () => {
+    const gapActions = [{ requirementId: 'REQ-M', type: 'RENAME', targetSkillId: 'react', matchedSkillId: 'reactjs' }] as any;
+    const input = baseInput({ gapActions });
+    expect(buildInitialDraft(input).skills).not.toContain('ReactJS');
+    input.cv = { ...input.cv, skills: [...input.cv.skills, { skillId: 'react' }, { skillId: 'reactjs' }] as any };
+    const draft = buildInitialDraft(input);
+    expect(draft.skills.filter((s) => s.startsWith('React'))).toEqual(['React', 'ReactJS']);
+    expect(draft.summary).toContain('Thế mạnh: React, Node.js.');
+  });
+
   it('có insights: dùng chức danh, lĩnh vực, thành tựu, ngôn ngữ, và ghép điểm nổi bật dự án', () => {
     const input = baseInput();
     input.cv.interviewInsights = {
@@ -187,6 +197,7 @@ describe('buildInserts', () => {
     expect(quantify.skillName).toBeNull();
     expect(quantify.text).toContain('[kết quả đo được');
     expect(noSkill.text).toContain('Nhãn R3');
+    expect([rename.estimatedGain > 0, noSkill.estimatedGain]).toEqual([true, 0]); // không gắn kỹ năng: server không cộng điểm
   });
 });
 

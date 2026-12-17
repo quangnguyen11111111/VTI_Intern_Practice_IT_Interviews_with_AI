@@ -4056,3 +4056,38 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 - *AI viết lại câu thật thì có bịa không?* Câu viết lại chỉ được đối chiếu với **đúng câu gốc** đó (không phải cả CV): số liệu, kỹ năng, vai trò, bối cảnh, quy mô không có trong câu gốc → loại. Lần thử thật đã bắt được một trường hợp lọt ("chịu tải cao") và bổ sung luật. Câu nào cũng phải qua người dùng Giữ / Bỏ.
 - *Tính hạn mức thế nào, lỗi có mất lượt không?* Một lần bấm = một lượt intake ngày (đúng một lời gọi AI). AI lỗi trả 503, không còn gì trả 409; middleware trả lại lượt (có test tích hợp đo `IntakeQuota.used`).
 - *Người dùng sửa câu gốc rồi mới áp dụng thì sao?* `replaces` chỉ có hiệu lực khi câu gốc còn nguyên văn; không thì câu gợi ý được thêm cuối mục như trước, không ghi đè nội dung người dùng.
+
+## Xây lại "Đối chiếu CV & JD", bước 5: thử trọn luồng trên trình duyệt, sửa 4 lỗi tìm được (MATCH-2, 17/12/2026, chờ duyệt)
+
+**Vì sao:** bước 1–4 đều thử từng phần với dữ liệu có sẵn. Bước này đi lại đúng đường của người dùng, từ lúc tải file tới lúc có CV trong tay, với Gemini thật: `/fit` → tải JD → tải CV → `/fit/:id` → trả lời "Có, tôi đã dùng" → Gợi ý sửa tất cả → điền `[...]`, Giữ, Bỏ → tải DOCX / PDF → tải lại trang → tiếng Anh → màn hình 390 px → Luyện phỏng vấn.
+
+**Lỗi tìm được và cách sửa:**
+
+| # | Lỗi (người dùng thấy gì) | Nguyên nhân | Sửa |
+|---|---|---|---|
+| 1 | **CV tự nhận kỹ năng ứng viên không có.** CV mẫu FE chỉ ghi ReactJS, JD cần Next.js; bản nháp tự ghi "Next.js (React)" ở Kỹ năng, "Thế mạnh: … Next.js" ở Tóm tắt, và AI viết lại "trang quản lý đơn hàng bằng ReactJS" thành "bằng Next.js". | `GapClassifier` coi mọi khớp cha / con là "khác tên" (RENAME), không xét chiều. Có từ trước MATCH-2. | [`GapClassifier.ts`](../src/services/fit/GapClassifier.ts) `actionTypeFor`: chỉ RENAME khi CV ghi kỹ năng **con** (PostgreSQL → SQL, luôn đúng); CV chỉ ghi kỹ năng **cha** → CONFIRM, hỏi "Bạn đã thực sự dùng chưa?". `ENGINE_VERSION` `FIT-v2.8`. **Công thức điểm không đổi.** |
+| 2 | Câu AI tráo công nghệ của câu gốc mà vẫn lọt. | RewriteGuard chỉ hỏi "kỹ năng này có được phép nêu không", không hỏi "câu gốc nói gì". | [`RewriteGuard.ts`](../src/services/fit/RewriteGuard.ts) `swapsSkill` → lý do `SWAPPED_SKILL`: bỏ một công nghệ của câu gốc **và** thêm công nghệ khác thì loại (trừ đúng cặp tên của RENAME). Áp cho "Gợi ý sửa tất cả" và "Viết lại từ câu của tôi". Prompt `CVREWRITE-BATCH-v2` nói rõ luật này. |
+| 3 | Yêu cầu không gắn kỹ năng nào (VD "biết viết bug report") hứa "+5" nhưng không bao giờ cộng điểm; câu đã vào CV mà dòng vẫn mời "Áp dụng", bấm nữa là chèn câu trùng. | `projectTailoredScore` bỏ qua hành động không có kỹ năng đích, nhưng mức tăng ước tính vẫn gửi ra; client chờ điểm mãi. | [`TailoredCvService.ts`](../src/services/fit/TailoredCvService.ts) `buildInserts`: không có kỹ năng đích → `estimatedGain` 0. [`taskStatus.ts`](../client/src/features/TailoredCv/taskStatus.ts): câu gợi ý đã nằm trong CV → xong. |
+| 4 | Đã đồng ý xử lý CV rồi mà ô đồng ý trống lại sau mỗi lần đăng nhập / tải lại trang, phải tick lại mới tải được CV. | Phản hồi đăng nhập và làm mới phiên thiếu `cvConsentAt`, ghi đè dữ liệu người dùng ở client. Có từ trước MATCH-2. | [`auth-shared.ts`](../src/services/auth/auth-shared.ts) `formatSafeUser` trả thêm `cvConsentAt`. |
+
+**Chỉnh nhỏ:** bỏ kỹ năng liệt kê trùng ("HTML/CSS (Tailwind CSS)" cạnh "HTML/CSS"; "Next.js" hai lần trong Tóm tắt) ở `buildInitialDraft`; dòng hướng dẫn trên CV không còn bảo "dán lại gạch đầu dòng" (từ bước 3 đã có sẵn) và nói đúng là "không lưu **file** CV gốc"; stepper `/fit` đổi "Báo cáo độ phù hợp" thành "Đối chiếu & sửa CV".
+
+**Test thêm:** `gap-classifier` (+2: React → Next.js phải hỏi; RENAME chọn đúng kỹ năng cha khi yêu cầu có nhiều kỹ năng), `rewrite-guard` (+3), `tailored-cv-branches` (+1, và mức tăng 0), `auth.integration` (+1: đăng nhập và refresh trả `cvConsentAt`), client `requirementRows` (+1).
+
+**Thử với Gemini thật** (`e2e-insights/run-match2-full-flow.mjs [fe|qa]`, ảnh + DOCX + PDF ở `out/match-2/full-<role>/`, tài khoản thử mới `match2.e2e@example.com` vì tài khoản f20 đã hết 10 lượt tải trong ngày):
+- FE: điểm 76 → 83, 53 s cả luồng (bóc tách JD 11,0 s, CV 12,8 s, gợi ý tất cả 3,9 s: 3 câu gửi, 2 đạt, 1 bị chặn). Mọi mục đạt; Next.js thành câu hỏi, bản nháp không tự ghi. Lần này FE chạy trước bản sửa lỗi 3.
+- QA: điểm 82 → 90, 38 s (JD và CV lấy từ bộ đệm bóc tách; lần đầu 10,2 s và 9,7 s), gợi ý tất cả 9,3 s: 2 gửi, 2 đạt. Mọi mục đạt, sau khi sửa cả 4 lỗi.
+- DOCX được đọc lại bằng code: có đủ câu đã Giữ, không có câu đã Bỏ, không còn `[...]`. PDF tạo từ bản in của trình duyệt, xem bằng mắt.
+
+**Kiểm tra:** toàn bộ test backend 117 file / 1310 pass (chạy hai phần song song); `tsc` hai bên sạch; eslint client sạch; toàn bộ test client 45 file / 282 pass, sau khi sửa lỗi 3 chạy lại ba thư mục liên quan 33 pass. Một lần chạy test client cùng lúc với trình duyệt bị trượt 17+ test vì hết thời gian chờ (máy quá tải), chạy riêng thì đạt hết.
+
+**Còn hạn chế:**
+1. Đối chiếu **đã tạo trước** FIT-v2.8 giữ phân loại cũ (kể cả "Next.js (React)" trong bản nháp đã lưu) cho tới khi đối chiếu lại cặp JD + CV đó.
+2. "Luyện phỏng vấn" mở `/setup` ở bước 1 trống: người dùng phải chọn lại đúng JD và CV vừa đối chiếu. Đề xuất làm riêng.
+3. Vẫn mở từ bước 4: điểm tăng trước khi bấm Giữ.
+4. Câu gợi ý cho yêu cầu không gắn kỹ năng, nếu người dùng sửa chữ rồi tải lại trang, dòng đó quay về "Có gợi ý sửa" (trạng thái "đã áp dụng" chỉ nhớ trong phiên).
+
+**Hội đồng có thể hỏi:**
+- *Sao React không được tính là biết Next.js?* Next.js xây trên React nên biết Next.js thì chắc chắn dùng React, nhưng ngược lại thì không. Điểm vẫn cho một phần (khớp cha / con 0,7), còn câu chữ trong CV thì phải do ứng viên xác nhận.
+- *Đổi phân loại có làm thay đổi điểm Fit đã hiệu chỉnh không?* Không. `FitEngine.compute` giữ nguyên; tăng `ENGINE_VERSION` chỉ để đánh giá mới không lấy bản phân loại cũ từ bộ đệm.
+- *Vì sao test tự động trước đó không thấy lỗi 1?* Test cũ chỉ thử chiều đúng (React Hooks → React). Lỗi lộ ra khi đọc file PDF xuất ra và đối chiếu với CV gốc; giờ có test cho chiều ngược lại.
