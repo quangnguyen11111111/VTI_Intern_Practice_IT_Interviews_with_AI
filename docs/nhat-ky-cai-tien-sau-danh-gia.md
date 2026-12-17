@@ -3855,3 +3855,29 @@ Không đổi code ứng dụng.
 - *Sao mở tab "Cần xác nhận" trước?* Câu trả lời quyết định việc nào được thêm vào CV (GapClassifier: HAVE → SURFACE, NOT_HAVE → LEARN), nên trả lời trước thì danh sách "Thêm vào CV" mới đúng; cũng là chỗ chống bịa: hệ thống không gợi ý thêm kỹ năng chưa được người dùng xác nhận.
 - *"x/y việc" tính thế nào?* y = số việc ở tab "Thêm vào CV", x = số việc trong đó server đã tính điểm (`projection.appliedRequirementIds`), tức câu trong CV thật sự thể hiện yêu cầu, không phải chỉ bấm "Chèn".
 - *Tab "Nên học" có làm đổi điểm không?* Không, chỉ đọc. Nút "Đổi ý" gửi xác nhận HAVE, khi đó yêu cầu chuyển sang "Thêm vào CV".
+
+## Thiết kế lại "Đối chiếu CV & JD", bước 3: thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1, 17/12/2026, chờ duyệt)
+
+**Vì sao, và vì sao làm khác kế hoạch:** kế hoạch ghi "client tự tích khi CV chứa từ khoá" (giống Rezi). Đọc lại server thì **việc tự tích đã có sẵn**: sau mỗi lần tự lưu (1,5 s), `projectTailoredScore` (`src/services/fit/TailoredCvService.ts`) dò câu người dùng viết theo tên + alias kỹ năng (`containsTerm`) và trả `appliedRequirementIds`. Viết thêm bộ dò ở client sẽ thành hai nguồn sự thật (client báo xong, server không cộng điểm). Cái người dùng thật sự gặp là:
+1. **Câu còn `[...]` không được tính** (server bỏ qua câu khớp `PLACEHOLDER`), mà thẻ không nói gì: bấm "Thêm vào CV" xong chờ mãi không thấy ✓.
+2. **QUANTIFY không bao giờ được tính điểm** (`estimatedGain: 0`, `projectTailoredScore` chỉ xét SURFACE / RENAME) → bộ đếm "x/y việc" của bước 2 **không bao giờ đạt đủ** (lỗi của bước 2).
+3. Trong lúc chờ lưu, thẻ không báo gì.
+
+**Đổi gì (chỉ client):**
+| File | Đổi gì |
+|---|---|
+| [`client/src/features/TailoredCv/taskStatus.ts`](../client/src/features/TailoredCv/taskStatus.ts) (**mới**) | `taskStatus(insert, ctx)` → `SCORED` (server đã tính) / `NEEDS_FILL` (đã thêm nhưng mục đích còn câu có `[..]`; cùng biểu thức với server, bỏ qua `[REDACTED]`) / `CHECKING` (việc tính điểm được, vừa thêm, bản nháp đang lưu) / `DONE_UNSCORED` (việc không đổi điểm: QUANTIFY khi mục có số đứng riêng (cùng quy tắc RewriteGuard, "EC2" không tính); SURFACE/RENAME không có điểm tăng khi mục nhắc tên kỹ năng) / `TODO`. `isScorable`, `targetBullets`, `isDoneStatus`. |
+| [`client/src/features/TailoredCv/taskGroups.ts`](../client/src/features/TailoredCv/taskGroups.ts) | Tham số `appliedIds` → `isDone(insert)`; xếp và đếm "xong" theo trạng thái, nên QUANTIFY cũng tính vào tiến độ. |
+| [`client/src/features/TailoredCv/TaskPanel.tsx`](../client/src/features/TailoredCv/TaskPanel.tsx) | Prop `appliedIds` → `statusOf`; mỗi thẻ hiện một dòng trạng thái (`role="status"`), viền xanh khi xong, `data-status` cho test E2E. |
+| [`client/src/pages/TailoredCvPage.tsx`](../client/src/pages/TailoredCvPage.tsx) | Tính `statusOf`: "đã thêm" = bấm trong phiên **hoặc** câu đã chèn (lưu ở localStorage `addedTexts`) còn nguyên trong mục; "đang lưu" = `saveStatus` dirty / saving. |
+| `client/src/i18n/messages/cv.ts` | Thêm `cv.task.status.*` (vi + en), bỏ `cv.suggest.scored`. |
+| [`client/src/features/TailoredCv/taskStatus.test.ts`](../client/src/features/TailoredCv/taskStatus.test.ts) (**mới**) | 6 test: ưu tiên điểm server, `[..]` và `[REDACTED]`, đang lưu không tự tích, QUANTIFY với số thật / "EC2", RENAME không điểm, `isDoneStatus`. |
+| Sơ đồ luồng `flows/user/tailored-cv.ts` + generated, README `features/TailoredCv/` | Cập nhật theo. |
+
+**Luồng:** gõ trong CV → `setDraft` (saveStatus `dirty`) → thẻ vừa thêm hiện "Đang lưu để tính lại điểm..." → 1,5 s → PUT tailored-cv → `projection.appliedRequirementIds` mới → `taskStatus` → ✓ "Đã được tính điểm", hoặc "còn chỗ [...]" nếu chưa điền.
+
+**Kiểm tra:** client `npx tsc -b` sạch, eslint sạch, `npx vitest run` 44 file / 270 test pass. **Chưa mở trình duyệt.**
+
+**Hội đồng có thể hỏi:**
+- *Sao không dò từ khoá ngay ở trình duyệt cho nhanh?* Điểm phải có một nguồn duy nhất. Server dò theo alias trong taxonomy (client không có), nên client chỉ hiển thị và giải thích kết quả của server; độ trễ là 1,5 s tự lưu, có dòng "đang lưu" che khoảng đó.
+- *"Không làm đổi điểm" mà vẫn tính là xong?* Thêm số liệu (QUANTIFY) làm CV thuyết phục hơn với người đọc, nhưng công thức Fit không chấm số liệu (`GapClassifier` ghi rõ). Nên thẻ nói thẳng "mục này không làm đổi điểm ước tính" thay vì im lặng.

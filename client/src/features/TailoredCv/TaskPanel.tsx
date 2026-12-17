@@ -6,13 +6,15 @@ import type { ConfirmationAnswer, IGapAction, TailoredCvDraft, TailoredCvInsert 
 import { isMessageKey, translate, useT, type MessageKey } from '../../i18n/translate';
 import type { Lang } from '../../i18n/languageStore';
 import { confirmationOf, defaultTab, type LearnTask, type TaskGroups, type TaskTab } from './taskGroups';
+import { isDoneStatus, type TaskStatus } from './taskStatus';
 
 interface TaskPanelProps {
   groups: TaskGroups;
   gapActions: IGapAction[];
   draft: TailoredCvDraft;
   insertedIds: Set<string>;
-  appliedIds: string[];
+  /** Trạng thái từng việc "Thêm vào CV" (taskStatus.ts): thẻ tự đánh dấu xong và nói vì sao chưa xong. */
+  statusOf: (insert: TailoredCvInsert) => TaskStatus;
   busyRequirement: string | null;
   onInsert: (insert: TailoredCvInsert) => void;
   onAiRewrite: (insert: TailoredCvInsert, sourceText?: string) => void;
@@ -36,6 +38,13 @@ const targetLabel = (draft: TailoredCvDraft, insert: TailoredCvInsert, lang: Lan
   return translate(lang, insert.target.kind === 'EXPERIENCE' ? 'cv.suggest.targetExperience' : 'cv.suggest.targetProject', { title });
 };
 
+const STATUS_CLASS: Record<Exclude<TaskStatus, 'TODO'>, string> = {
+  SCORED: 'text-emerald-700',
+  DONE_UNSCORED: 'text-emerald-700',
+  NEEDS_FILL: 'text-amber-700',
+  CHECKING: 'text-fg-muted',
+};
+
 const learnReasonKey = (task: LearnTask): MessageKey => {
   const key = `fit.improve.reason.${task.reasonCode}`;
   return isMessageKey(key) ? key : 'fit.improve.type.LEARN.hint';
@@ -52,7 +61,7 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
   gapActions,
   draft,
   insertedIds,
-  appliedIds,
+  statusOf,
   busyRequirement,
   onInsert,
   onAiRewrite,
@@ -99,7 +108,8 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
   const renderAdd = (insert: TailoredCvInsert) => {
     const key = `${insert.requirementId}:${insert.actionType}`;
     const busy = busyRequirement === insert.requirementId;
-    const applied = appliedIds.includes(insert.requirementId);
+    const status = statusOf(insert);
+    const done = isDoneStatus(status);
     const inserted = insertedIds.has(key);
     const where = targetLabel(draft, insert, lang);
     const subject = insert.skillName || insert.requirementLabel;
@@ -107,11 +117,12 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
     return (
       <li
         key={key}
-        className={`p-4 rounded-2xl border space-y-2 ${applied ? 'border-emerald-400/60 bg-emerald-500/5' : 'border-line bg-surface'}`}
+        className={`p-4 rounded-2xl border space-y-2 ${done ? 'border-emerald-400/60 bg-emerald-500/5' : 'border-line bg-surface'}`}
+        data-status={status}
       >
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold text-sm text-fg">
-            {applied && <span className="text-emerald-700">✓ </span>}
+            {done && <span className="text-emerald-700">✓ </span>}
             {insert.requirementLabel}
           </p>
           {insert.estimatedGain > 0 && (
@@ -122,8 +133,12 @@ export const TaskPanel: React.FC<TaskPanelProps> = ({
         </div>
         <p className="text-xs font-semibold text-fg-muted">
           {t(TYPE_LABEL_KEY[insert.actionType])} · {t(`intake.necessity.${insert.necessity}`)}
-          {applied && <span className="text-emerald-700"> · {t('cv.suggest.scored')}</span>}
         </p>
+        {status !== 'TODO' && (
+          <p role="status" className={`text-xs font-semibold ${STATUS_CLASS[status]}`}>
+            {t(`cv.task.status.${status}`)}
+          </p>
+        )}
         {confirmedHave && (
           <p className="text-xs text-emerald-700">
             {t('fit.improve.confirmed', { subject })}{' '}

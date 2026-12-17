@@ -1,5 +1,5 @@
 // Tác dụng: Hàm thuần chia gợi ý CV theo JD thành 3 tab việc (Cần xác nhận / Thêm vào CV / Nên học), xếp việc chưa
-//   xong lên trước và đếm tiến độ cho thanh trên cùng trang soạn CV (MATCH-1 bước 2).
+//   xong lên trước và đếm tiến độ cho thanh trên cùng trang soạn CV (MATCH-1 bước 2; "xong" theo taskStatus, bước 3).
 import type { ConfirmationAnswer, IGapAction, NecessityLevel, TailoredCvInsert } from '../../types/intake';
 
 export type TaskTab = 'CONFIRM' | 'ADD' | 'LEARN';
@@ -14,10 +14,10 @@ export interface LearnTask {
 
 export interface TaskGroups {
   confirm: TailoredCvInsert[];
-  /** Việc chưa được tính điểm trước (điểm tăng lớn trước), việc đã tính điểm xuống cuối. */
+  /** Việc chưa xong trước (điểm tăng lớn trước), việc đã xong xuống cuối. */
   add: TailoredCvInsert[];
   learn: LearnTask[];
-  /** Số việc "Thêm vào CV" đã được tính điểm. */
+  /** Số việc "Thêm vào CV" đã xong (đã tính điểm, hoặc mục không cộng điểm nhưng CV đã có câu phù hợp). */
   doneCount: number;
   /** Số việc làm được trên trang này (xác nhận + thêm vào CV); "Nên học" không tính. */
   totalCount: number;
@@ -27,11 +27,10 @@ const NECESSITY_RANK: Record<NecessityLevel, number> = { MUST: 0, NICE: 1, PLUS:
 
 export function buildTaskGroups(
   inserts: TailoredCvInsert[],
-  appliedIds: string[],
+  isDone: (insert: TailoredCvInsert) => boolean,
   gapActions: IGapAction[],
   labelOf: (requirementId: string) => string
 ): TaskGroups {
-  const applied = new Set(appliedIds);
   const confirm = inserts
     .filter((i) => i.actionType === 'CONFIRM')
     .sort((a, b) => NECESSITY_RANK[a.necessity] - NECESSITY_RANK[b.necessity] || b.estimatedGain - a.estimatedGain);
@@ -39,7 +38,7 @@ export function buildTaskGroups(
     .filter((i) => i.actionType !== 'CONFIRM')
     .sort(
       (a, b) =>
-        Number(applied.has(a.requirementId)) - Number(applied.has(b.requirementId)) ||
+        Number(isDone(a)) - Number(isDone(b)) ||
         b.estimatedGain - a.estimatedGain ||
         NECESSITY_RANK[a.necessity] - NECESSITY_RANK[b.necessity]
     );
@@ -59,7 +58,7 @@ export function buildTaskGroups(
     confirm,
     add,
     learn,
-    doneCount: add.filter((i) => applied.has(i.requirementId)).length,
+    doneCount: add.filter(isDone).length,
     totalCount: confirm.length + add.length,
   };
 }

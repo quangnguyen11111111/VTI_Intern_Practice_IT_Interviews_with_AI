@@ -150,12 +150,21 @@ export const flow: FeatureFlowSpec = {
           does: 'Cần xác nhận (Tôi có / Chưa có) → Thêm vào CV (chèn, AI viết giúp, viết lại từ câu của mình, hoàn tác) → Nên học (đổi ý). Chỗ duy nhất có thao tác sửa CV.',
           how: [
             'Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời "Tôi có" thì việc chuyển sang tab "Thêm vào CV", "Chưa có" thì sang "Nên học".',
-            'Việc đã được tính điểm có dấu ✓ và xuống cuối danh sách.'
+            'Mỗi thẻ "Thêm vào CV" tự hiện trạng thái theo `taskStatus` (đã tính điểm / không cộng điểm / còn chỗ [...] / đang lưu); việc xong có dấu ✓ và xuống cuối.'
           ],
           children: [
             component('Chia tab việc', 'features/TailoredCv/taskGroups.ts', {
               symbols: ['buildTaskGroups', 'defaultTab', 'confirmationOf'],
               does: 'Hàm thuần: tách gợi ý xác nhận / thêm vào CV / LEARN, xếp việc chưa xong và điểm tăng lớn lên trước, đếm tiến độ.'
+            }),
+            component('Trạng thái từng việc', 'features/TailoredCv/taskStatus.ts', {
+              symbols: ['taskStatus', 'isScorable', 'targetBullets', 'isDoneStatus'],
+              does: 'Hàm thuần: cho biết việc đã được server tính điểm, đã có câu nhưng mục không cộng điểm, còn chỗ [...] chưa điền, đang lưu, hay chưa làm.',
+              how: [
+                'Điểm chỉ lấy từ server (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.',
+                'Câu còn [..] bị server bỏ qua (cùng biểu thức PLACEHOLDER), nên thẻ nhắc "điền thông tin thật thì mới được tính".',
+                'QUANTIFY và yêu cầu chưa nhận diện kỹ năng không đổi điểm: coi là xong khi mục đích có số liệu / nhắc tên kỹ năng.'
+              ]
             })
           ]
         }),

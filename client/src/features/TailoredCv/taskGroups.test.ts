@@ -17,13 +17,14 @@ describe('buildTaskGroups', () => {
     insert('R4', 'CONFIRM', 1),
     insert('R5', 'QUANTIFY', 9),
   ];
-  const groups = buildTaskGroups(inserts, ['R5'], [gap('R6', 'LEARN', 'NICE'), gap('R7', 'LEARN'), gap('R1', 'LEARN'), gap('R7', 'LEARN')], label);
+  const done = (i: TailoredCvInsert) => i.requirementId === 'R5';
+  const groups = buildTaskGroups(inserts, done, [gap('R6', 'LEARN', 'NICE'), gap('R7', 'LEARN'), gap('R1', 'LEARN'), gap('R7', 'LEARN')], label);
 
   it('splits confirmations from CV additions, MUST first', () => {
     expect(groups.confirm.map((i) => i.requirementId)).toEqual(['R4', 'R3']);
   });
 
-  it('puts unscored additions first (highest gain first) and scored ones last', () => {
+  it('puts unfinished additions first (highest gain first) and finished ones last', () => {
     expect(groups.add.map((i) => i.requirementId)).toEqual(['R2', 'R1', 'R5']);
     expect(groups.doneCount).toBe(1);
     expect(groups.totalCount).toBe(5);
@@ -38,8 +39,8 @@ describe('buildTaskGroups', () => {
 
   it('opens the confirmation tab while questions remain, then the additions tab', () => {
     expect(defaultTab(groups)).toBe('CONFIRM');
-    expect(defaultTab(buildTaskGroups([insert('R1', 'SURFACE', 2)], [], [], label))).toBe('ADD');
-    expect(defaultTab(buildTaskGroups([], [], [gap('R7', 'LEARN')], label))).toBe('LEARN');
+    expect(defaultTab(buildTaskGroups([insert('R1', 'SURFACE', 2)], () => false, [], label))).toBe('ADD');
+    expect(defaultTab(buildTaskGroups([], () => false, [gap('R7', 'LEARN')], label))).toBe('LEARN');
   });
 
   it('reads the user confirmation of a requirement (for the undo link)', () => {

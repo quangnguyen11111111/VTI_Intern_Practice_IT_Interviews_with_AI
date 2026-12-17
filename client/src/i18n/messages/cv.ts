@@ -80,7 +80,6 @@ const vi = {
   'cv.suggest.targetProject': 'Dự án “{title}”',
   'cv.suggest.untitled': '(chưa đặt tên)',
   'cv.suggest.empty': 'CV của bạn đã thể hiện đủ các yêu cầu có thể sửa bằng cách viết lại.',
-  'cv.suggest.scored': '✓ Đã được tính điểm',
   'cv.suggest.confirmQuestion':
     'CV chưa nhắc tới {skill}. Bạn có thực sự có/đã dùng không? Hệ thống chỉ gợi ý viết vào CV khi bạn xác nhận.',
   'cv.suggest.thisRequirement': 'yêu cầu này',
@@ -107,6 +106,10 @@ const vi = {
   'cv.task.ownTextSubmit': 'AI viết lại câu này',
   'cv.task.progress': 'Đã đưa vào CV {done}/{total} việc',
   'cv.task.progressAria': 'Điểm ước tính {score}/100, CV gốc {base}/100',
+  'cv.task.status.SCORED': '✓ Đã được tính điểm',
+  'cv.task.status.DONE_UNSCORED': '✓ CV đã có câu phù hợp (mục này không làm đổi điểm ước tính)',
+  'cv.task.status.NEEDS_FILL': 'Câu đã thêm còn chỗ [...] chưa điền. Điền thông tin thật của bạn thì mới được tính.',
+  'cv.task.status.CHECKING': 'Đang lưu để tính lại điểm...',
 
   'cv.error.load': 'Không thể tải CV theo JD.',
   'cv.error.save': 'Không thể lưu bản nháp.',
@@ -192,7 +195,6 @@ const en = {
   'cv.suggest.targetProject': 'Project “{title}”',
   'cv.suggest.untitled': '(untitled)',
   'cv.suggest.empty': 'Your CV already shows every requirement that can be fixed by rewriting.',
-  'cv.suggest.scored': '✓ Counted in the score',
   'cv.suggest.confirmQuestion':
     'Your CV does not mention {skill}. Do you really have/use it? The system only suggests adding it to your CV after you confirm.',
   'cv.suggest.thisRequirement': 'this requirement',
@@ -219,6 +221,10 @@ const en = {
   'cv.task.ownTextSubmit': 'Let AI rewrite this',
   'cv.task.progress': '{done}/{total} items added to your CV',
   'cv.task.progressAria': 'Estimated score {score}/100, original CV {base}/100',
+  'cv.task.status.SCORED': '✓ Counted in the score',
+  'cv.task.status.DONE_UNSCORED': '✓ Your CV has a fitting sentence (this item does not change the estimate)',
+  'cv.task.status.NEEDS_FILL': 'The added sentence still has [...] blanks. Fill in your real details for it to count.',
+  'cv.task.status.CHECKING': 'Saving to recalculate the score...',
 
   'cv.error.load': 'Could not load the JD-tailored CV.',
   'cv.error.save': 'Could not save the draft.',

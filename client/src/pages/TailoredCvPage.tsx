@@ -10,6 +10,7 @@ import { CvEditor } from '../features/TailoredCv/CvEditor';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
 import { TaskPanel } from '../features/TailoredCv/TaskPanel';
 import { buildTaskGroups } from '../features/TailoredCv/taskGroups';
+import { isDoneStatus, targetBullets, taskStatus } from '../features/TailoredCv/taskStatus';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
 import { useT, type MessageKey } from '../i18n/translate';
@@ -70,9 +71,20 @@ export const TailoredCvPage: React.FC = () => {
   const gain = projection.score - projection.baseScore;
   const placeholders = findPlaceholders(draft);
   const gapActions = cv.assessment?.gapActions ?? [];
+  const appliedIds = new Set(projection.appliedRequirementIds);
+  const saving = cv.saveStatus === 'dirty' || cv.saveStatus === 'saving';
+  const statusOf = (insert: TailoredCvInsert) =>
+    taskStatus(insert, {
+      draft,
+      appliedIds,
+      saving,
+      inserted:
+        cv.insertedIds.has(`${insert.requirementId}:${insert.actionType}`) ||
+        targetBullets(draft, insert).some((b) => cv.addedTexts.includes(b)),
+    });
   const groups = buildTaskGroups(
     cv.inserts,
-    projection.appliedRequirementIds,
+    (insert) => isDoneStatus(statusOf(insert)),
     gapActions,
     (requirementId) => cv.requirementLabels[requirementId] ?? requirementId
   );
@@ -199,7 +211,7 @@ export const TailoredCvPage: React.FC = () => {
               gapActions={gapActions}
               draft={draft}
               insertedIds={cv.insertedIds}
-              appliedIds={projection.appliedRequirementIds}
+              statusOf={statusOf}
               busyRequirement={cv.busyRequirement}
               onInsert={handleInsert}
               onAiRewrite={(insert, sourceText) => void cv.aiRewrite(insert, sourceText)}
