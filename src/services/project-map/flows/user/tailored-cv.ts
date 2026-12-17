@@ -1,7 +1,7 @@
 // Tác dụng: Luồng "CV theo JD" trên sơ đồ: dựng bản nháp CV từ hồ sơ + báo cáo Fit, chèn gợi ý, nhờ AI viết lại
 //   có kiểm tra bịa đặt, tính điểm ước tính 0 token, tự lưu, xuất DOCX / PDF.
 import { FeatureFlowSpec } from '../../flow-types';
-import { ai, apiClient, component, controller, group, hook, route, service, validator } from '../helpers';
+import { ai, apiClient, component, controller, group, hook, middleware, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'tailored-cv',
@@ -21,12 +21,13 @@ export const flow: FeatureFlowSpec = {
             'Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện "đang lưu / đã lưu / lỗi".',
             'Tải song song báo cáo Fit + danh sách JD (để có kết quả chấm từng yêu cầu, câu trả lời xác nhận và tên yêu cầu); một trong ba lời gọi lỗi thì cả màn hình báo lỗi vì danh sách yêu cầu cần đủ ba.',
             'Chèn gợi ý (thành câu đề xuất chờ Giữ / Bỏ: `markInserted`, `editPending`, `keepPending`, `dropPending`), nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.',
+            '`suggestAll` (MATCH-2 bước 4): lưu bản nháp ngay, gọi "Gợi ý sửa tất cả" một lần, nhận lại danh sách gợi ý mới + `aiKeys` (các câu AI vừa viết).',
             'Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server.'
           ],
           children: [
             apiClient('API CV theo JD', 'services/api/fitApi.ts', {
-              symbols: ['getTailoredCv', 'saveTailoredCv', 'suggestRewrite', 'confirmRequirement'],
-              does: 'Bốn hàm: lấy bản nháp (GET), lưu bản nháp (PUT), xin gợi ý viết lại (POST rewrite-suggestions), xác nhận có / không có kỹ năng (POST confirmations).',
+              symbols: ['getTailoredCv', 'saveTailoredCv', 'suggestRewrite', 'suggestRewriteAll', 'confirmRequirement'],
+              does: 'Năm hàm: lấy / lưu bản nháp (GET / PUT), xin gợi ý viết lại một dòng hoặc tất cả (POST rewrite-suggestions, …/all), xác nhận có / không có kỹ năng.',
               children: [
                 route('fit.route.ts', '/fit-assessments', 'GET', '/:id/tailored-cv', {
                   does: 'Cửa vào lấy bản nháp CV theo JD của một báo cáo Fit.',
@@ -120,6 +121,47 @@ export const flow: FeatureFlowSpec = {
                       ]
                     })
                   ]
+                }),
+                route('fit.route.ts', '/fit-assessments', 'POST', '/:id/rewrite-suggestions/all', {
+                  does: 'Cửa vào "✨ Gợi ý sửa tất cả" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi dòng còn sửa được.',
+                  children: [
+                    validator('Kiểm tra danh sách câu', 'validators/fit.validator.ts', {
+                      symbols: ['rewriteAllSchema'],
+                      does: 'Body tuỳ chọn `items`: tối đa 50 cặp `{ requirementId, actionType }` (SURFACE / RENAME / QUANTIFY); bỏ trống = mọi câu sửa được.'
+                    }),
+                    middleware('Hạn mức ngày', 'middlewares/intake-quota.middleware.ts', {
+                      symbols: ['IntakeQuotaMiddleware'],
+                      does: 'Mỗi lần bấm tính một lượt trong hạn mức tải JD/CV mỗi ngày; trả lỗi (AI hỏng 503, không còn gì 409) thì lượt được trả lại.'
+                    }),
+                    controller('Gợi ý sửa tất cả', 'controllers/fit.controller.ts', {
+                      symbols: ['suggestRewriteAll'],
+                      does: 'Gọi `rewriteAllService.suggestAll(userId, id, items)`, trả `{ view, summary }` (bản nháp + gợi ý mới, số câu AI / câu mẫu / câu bị loại).',
+                      children: [
+                        service('Viết lại hàng loạt', 'services/fit/RewriteAllService.ts', {
+                          symbols: ['suggestAll', 'buildCandidates'],
+                          does: 'Gửi AI một lần mọi câu gợi ý còn sửa được kèm gạch đầu dòng thật của mục đích; RewriteGuard kiểm từng câu, câu đạt lưu lại kèm câu gốc được viết lại.',
+                          how: [
+                            'Lấy bản nháp + gợi ý hiện tại (`TailoredCvService.get`), chọn SURFACE / RENAME / QUANTIFY có chỗ đặt, lọc theo `items`, tối đa 10, lợi điểm cao trước. Không còn gì → 409 `REWRITE_NOTHING_TO_DO`.',
+                            'Mỗi mục: gạch đầu dòng của mục kinh nghiệm / dự án đích (bỏ câu còn `[...]`), kỹ năng được phép nêu (CV có + kỹ năng của yêu cầu trừ QUANTIFY + tên có trong mục).',
+                            'AI trả `basedOn` (câu được viết lại) hoặc null (câu mới). `auditRewrite` đối chiếu với đúng câu gốc đó + tiêu đề mục; hai mục cùng viết lại một câu thì mục sau bị loại.',
+                            'AI lỗi / sai khuôn → 503 `AI_REWRITE_UNAVAILABLE` (không ghi gì). Câu đạt → `rewriteSuggestions` (mode AI, `replaces` = câu gốc); câu bị loại → dòng đó giữ câu mẫu.'
+                          ],
+                          note: 'Không đổi điểm: điểm chỉ đổi khi bản nháp đổi (người dùng Giữ / điền câu). Câu dùng lại đúng luật trung thực của luồng từng dòng.',
+                          children: [
+                            ai('Prompt viết lại hàng loạt', 'services/ai/cv-rewrite-batch-prompt.ts', {
+                              symbols: ['rewriteCvBatchWithAi', 'CV_REWRITE_BATCH_PROMPT_VERSION', 'MAX_BATCH_ITEMS'],
+                              does: 'Một prompt cho nhiều yêu cầu: mỗi mục trả đúng một câu `{ id, basedOn, suggested, rationale }`; số liệu không có thì `[placeholder]`.',
+                              how: [
+                                'Dựng `cvRewriteBatchPrompt` (1–10 mục, ≤ 8 gạch đầu dòng mỗi mục), gọi `provider.extractDocument("CV_REWRITE", …)`.',
+                                '`validateCvRewriteBatch`: khoá lạ ở gốc → lỗi; mục sai khuôn bị bỏ riêng; `basedOn` ngoài phạm vi → null.'
+                              ],
+                              note: 'Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v1`).'
+                            })
+                          ]
+                        })
+                      ]
+                    })
+                  ]
                 })
               ]
             })
@@ -131,24 +173,24 @@ export const flow: FeatureFlowSpec = {
           how: [
             'Gạch đầu dòng thường soạn chung một ô; mỗi câu đề xuất một khung riêng có "Đề xuất cho: <yêu cầu>" (bấm để mở dòng đó bên trái).',
             'Giữ chỉ bấm được khi đã thay hết `[...]` bằng thông tin thật (không để câu mẫu vào CV chính thức); Giữ → thành gạch đầu dòng thường.',
-            'Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp.',
+            'Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp. Câu AI viết lại một câu có sẵn (bước 4) hiện "Thay cho câu gốc"; Bỏ thì trả câu gốc về đúng chỗ.',
             'Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó).'
           ],
           note: 'Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp.',
           children: [
             component('Câu đề xuất trong CV', 'features/TailoredCv/pendingSuggestions.ts', {
-              symbols: ['splitBullets', 'mergeNormal', 'replaceBullet', 'removeBullet', 'prunePending', 'countPending', 'hasPlaceholder'],
-              does: 'Hàm thuần: tách gạch đầu dòng thành câu thường / câu đề xuất (so nguyên văn), ghép lại khi sửa, sửa / xoá một câu, dọn câu không còn.',
+              symbols: ['applySuggestion', 'placeSuggestion', 'splitBullets', 'mergeNormal', 'replaceBullet', 'removeBullet', 'prunePending', 'countPending', 'hasPlaceholder'],
+              does: 'Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, dọn câu không còn.',
               how: [
                 'Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.',
-                'Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.'
+                'Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.',
+                '`applySuggestion` (bước 4): có `replaces` và câu gốc còn nguyên văn → thay đúng chỗ, trả câu gốc để Bỏ hoàn lại; không thì thêm cuối mục. `mergeNormal` giữ vị trí câu đề xuất khi người dùng sửa ô câu thường.'
               ]
             }),
             component('Thao tác sửa bản nháp', 'features/TailoredCv/draftOps.ts', {
-              symbols: ['insertBullet', 'findPlaceholders'],
-              does: 'Hàm thuần sửa bản nháp: chèn một gạch đầu dòng vào kinh nghiệm / dự án đích, và tìm các ô `[...]` còn chưa điền.',
+              symbols: ['findPlaceholders'],
+              does: 'Hàm thuần: tìm các ô `[...]` còn chưa điền trong bản nháp (chèn câu gợi ý nay ở `pendingSuggestions.ts`).',
               how: [
-                '`insertBullet`: thêm câu vào mục đích; mục đó đã bị xoá thì chèn vào mục đầu tiên.',
                 '`findPlaceholders`: quét toàn bản nháp, liệt kê các `[...]` còn sót để nhắc người dùng trước khi xuất.'
               ]
             })

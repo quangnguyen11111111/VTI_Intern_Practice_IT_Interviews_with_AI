@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 672,
-    "files": 386
+    "nodes": 679,
+    "files": 389
   },
   "features": [
     {
@@ -2062,7 +2062,7 @@
       "title": "Đối chiếu CV ↔ JD (màn hình /fit/:id)",
       "group": "USER",
       "summary": "Màn hình /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 37,
+      "nodeCount": 38,
       "children": [
         {
           "id": "fit-report.0",
@@ -2091,11 +2091,26 @@
                 },
                 {
                   "id": "fit-report.0.0.1",
+                  "title": "Nút \"Gợi ý sửa tất cả\"",
+                  "layer": "component",
+                  "children": [],
+                  "file": "client/src/features/CvJdWorkspace/SuggestAllBar.tsx",
+                  "symbols": [
+                    "SuggestAllBar"
+                  ],
+                  "does": "Một nút trên danh sách yêu cầu: AI viết lại một lần cho mọi dòng \"Có gợi ý sửa\", rồi báo đã đưa bao nhiêu câu vào CV.",
+                  "how": [
+                    "Lời giải thích dưới nút: chỉ dùng thông tin có trong CV, tốn 1 lượt hạn mức tải JD/CV mỗi ngày."
+                  ],
+                  "note": "Ẩn khi không còn dòng SUGGEST. Lỗi (AI hỏng, hết lượt) hiện ở khung lỗi chung của trang."
+                },
+                {
+                  "id": "fit-report.0.0.2",
                   "title": "Danh sách yêu cầu JD",
                   "layer": "component",
                   "children": [
                     {
-                      "id": "fit-report.0.0.1.0",
+                      "id": "fit-report.0.0.2.0",
                       "title": "Dựng dòng yêu cầu",
                       "layer": "component",
                       "children": [],
@@ -2112,7 +2127,7 @@
                       ]
                     },
                     {
-                      "id": "fit-report.0.0.1.1",
+                      "id": "fit-report.0.0.2.1",
                       "title": "Trạng thái từng câu gợi ý",
                       "layer": "component",
                       "children": [],
@@ -2143,12 +2158,12 @@
                   ]
                 },
                 {
-                  "id": "fit-report.0.0.2",
+                  "id": "fit-report.0.0.3",
                   "title": "Mục phụ thu gọn",
                   "layer": "component",
                   "children": [
                     {
-                      "id": "fit-report.0.0.2.0",
+                      "id": "fit-report.0.0.3.0",
                       "title": "So sánh hai lần chấm",
                       "layer": "component",
                       "children": [],
@@ -2176,7 +2191,8 @@
                 "Mở ngay sau stepper /fit, hoặc từ danh sách \"CV theo JD đã soạn\"; đường cũ /fit/:id/cv tự chuyển về đây.",
                 "Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.",
                 "Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.",
-                "\"Áp dụng vào CV\" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án, thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.",
+                "\"Áp dụng vào CV\" gọi `applySuggestion` (`placeAll`) đưa câu gợi ý vào đúng kinh nghiệm / dự án (thay câu gốc nếu AI viết lại câu đó), thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.",
+                "\"✨ Gợi ý sửa tất cả\": gửi các dòng SUGGEST cho `useTailoredCv.suggestAll`, rồi đưa đúng các câu AI vừa viết (`aiKeys`) vào CV một lượt; dòng AI không viết được giữ câu mẫu.",
                 "Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm \"Đề xuất cho …\" trong CV thì mở dòng đó và cuộn danh sách tới.",
                 "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup."
               ],
@@ -2583,7 +2599,7 @@
       "title": "CV theo JD",
       "group": "USER",
       "summary": "Nửa phải của màn hình /fit/:id (trước MATCH-2 là trang riêng /fit/:id/cv): từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
-      "nodeCount": 20,
+      "nodeCount": 26,
       "children": [
         {
           "id": "tailored-cv.0",
@@ -2786,6 +2802,92 @@
                         "fullPath": "/api/v1/fit-assessments/:id/rewrite-suggestions"
                       },
                       "does": "Cửa vào xin AI gợi ý viết lại một câu trong CV cho một yêu cầu của JD."
+                    },
+                    {
+                      "id": "tailored-cv.0.0.0.3",
+                      "title": "POST /api/v1/fit-assessments/:id/rewrite-suggestions/all",
+                      "layer": "route",
+                      "children": [
+                        {
+                          "id": "tailored-cv.0.0.0.3.0",
+                          "title": "Kiểm tra danh sách câu",
+                          "layer": "validator",
+                          "children": [],
+                          "file": "src/validators/fit.validator.ts",
+                          "symbols": [
+                            "rewriteAllSchema"
+                          ],
+                          "does": "Body tuỳ chọn `items`: tối đa 50 cặp `{ requirementId, actionType }` (SURFACE / RENAME / QUANTIFY); bỏ trống = mọi câu sửa được."
+                        },
+                        {
+                          "id": "tailored-cv.0.0.0.3.1",
+                          "title": "Hạn mức ngày",
+                          "layer": "middleware",
+                          "children": [],
+                          "file": "src/middlewares/intake-quota.middleware.ts",
+                          "symbols": [
+                            "IntakeQuotaMiddleware"
+                          ],
+                          "does": "Mỗi lần bấm tính một lượt trong hạn mức tải JD/CV mỗi ngày; trả lỗi (AI hỏng 503, không còn gì 409) thì lượt được trả lại."
+                        },
+                        {
+                          "id": "tailored-cv.0.0.0.3.2",
+                          "title": "Gợi ý sửa tất cả",
+                          "layer": "controller",
+                          "children": [
+                            {
+                              "id": "tailored-cv.0.0.0.3.2.0",
+                              "title": "Viết lại hàng loạt",
+                              "layer": "service",
+                              "children": [
+                                {
+                                  "id": "tailored-cv.0.0.0.3.2.0.0",
+                                  "title": "Prompt viết lại hàng loạt",
+                                  "layer": "ai",
+                                  "children": [],
+                                  "file": "src/services/ai/cv-rewrite-batch-prompt.ts",
+                                  "symbols": [
+                                    "rewriteCvBatchWithAi",
+                                    "CV_REWRITE_BATCH_PROMPT_VERSION",
+                                    "MAX_BATCH_ITEMS"
+                                  ],
+                                  "does": "Một prompt cho nhiều yêu cầu: mỗi mục trả đúng một câu `{ id, basedOn, suggested, rationale }`; số liệu không có thì `[placeholder]`.",
+                                  "how": [
+                                    "Dựng `cvRewriteBatchPrompt` (1–10 mục, ≤ 8 gạch đầu dòng mỗi mục), gọi `provider.extractDocument(\"CV_REWRITE\", …)`.",
+                                    "`validateCvRewriteBatch`: khoá lạ ở gốc → lỗi; mục sai khuôn bị bỏ riêng; `basedOn` ngoài phạm vi → null."
+                                  ],
+                                  "note": "Sửa prompt thì tăng `CV_REWRITE_BATCH_PROMPT_VERSION` (hiện `CVREWRITE-BATCH-v1`)."
+                                }
+                              ],
+                              "file": "src/services/fit/RewriteAllService.ts",
+                              "symbols": [
+                                "suggestAll",
+                                "buildCandidates"
+                              ],
+                              "does": "Gửi AI một lần mọi câu gợi ý còn sửa được kèm gạch đầu dòng thật của mục đích; RewriteGuard kiểm từng câu, câu đạt lưu lại kèm câu gốc được viết lại.",
+                              "how": [
+                                "Lấy bản nháp + gợi ý hiện tại (`TailoredCvService.get`), chọn SURFACE / RENAME / QUANTIFY có chỗ đặt, lọc theo `items`, tối đa 10, lợi điểm cao trước. Không còn gì → 409 `REWRITE_NOTHING_TO_DO`.",
+                                "Mỗi mục: gạch đầu dòng của mục kinh nghiệm / dự án đích (bỏ câu còn `[...]`), kỹ năng được phép nêu (CV có + kỹ năng của yêu cầu trừ QUANTIFY + tên có trong mục).",
+                                "AI trả `basedOn` (câu được viết lại) hoặc null (câu mới). `auditRewrite` đối chiếu với đúng câu gốc đó + tiêu đề mục; hai mục cùng viết lại một câu thì mục sau bị loại.",
+                                "AI lỗi / sai khuôn → 503 `AI_REWRITE_UNAVAILABLE` (không ghi gì). Câu đạt → `rewriteSuggestions` (mode AI, `replaces` = câu gốc); câu bị loại → dòng đó giữ câu mẫu."
+                              ],
+                              "note": "Không đổi điểm: điểm chỉ đổi khi bản nháp đổi (người dùng Giữ / điền câu). Câu dùng lại đúng luật trung thực của luồng từng dòng."
+                            }
+                          ],
+                          "file": "src/controllers/fit.controller.ts",
+                          "symbols": [
+                            "suggestRewriteAll"
+                          ],
+                          "does": "Gọi `rewriteAllService.suggestAll(userId, id, items)`, trả `{ view, summary }` (bản nháp + gợi ý mới, số câu AI / câu mẫu / câu bị loại)."
+                        }
+                      ],
+                      "file": "src/routes/fit.route.ts",
+                      "endpoint": {
+                        "method": "POST",
+                        "path": "/:id/rewrite-suggestions/all",
+                        "fullPath": "/api/v1/fit-assessments/:id/rewrite-suggestions/all"
+                      },
+                      "does": "Cửa vào \"✨ Gợi ý sửa tất cả\" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi dòng còn sửa được."
                     }
                   ],
                   "file": "client/src/services/api/fitApi.ts",
@@ -2793,9 +2895,10 @@
                     "getTailoredCv",
                     "saveTailoredCv",
                     "suggestRewrite",
+                    "suggestRewriteAll",
                     "confirmRequirement"
                   ],
-                  "does": "Bốn hàm: lấy bản nháp (GET), lưu bản nháp (PUT), xin gợi ý viết lại (POST rewrite-suggestions), xác nhận có / không có kỹ năng (POST confirmations)."
+                  "does": "Năm hàm: lấy / lưu bản nháp (GET / PUT), xin gợi ý viết lại một dòng hoặc tất cả (POST rewrite-suggestions, …/all), xác nhận có / không có kỹ năng."
                 }
               ],
               "file": "client/src/features/TailoredCv/useTailoredCv.ts",
@@ -2808,6 +2911,7 @@
                 "Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện \"đang lưu / đã lưu / lỗi\".",
                 "Tải song song báo cáo Fit + danh sách JD (để có kết quả chấm từng yêu cầu, câu trả lời xác nhận và tên yêu cầu); một trong ba lời gọi lỗi thì cả màn hình báo lỗi vì danh sách yêu cầu cần đủ ba.",
                 "Chèn gợi ý (thành câu đề xuất chờ Giữ / Bỏ: `markInserted`, `editPending`, `keepPending`, `dropPending`), nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.",
+                "`suggestAll` (MATCH-2 bước 4): lưu bản nháp ngay, gọi \"Gợi ý sửa tất cả\" một lần, nhận lại danh sách gợi ý mới + `aiKeys` (các câu AI vừa viết).",
                 "Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server."
               ]
             },
@@ -2823,6 +2927,8 @@
                   "children": [],
                   "file": "client/src/features/TailoredCv/pendingSuggestions.ts",
                   "symbols": [
+                    "applySuggestion",
+                    "placeSuggestion",
                     "splitBullets",
                     "mergeNormal",
                     "replaceBullet",
@@ -2831,10 +2937,11 @@
                     "countPending",
                     "hasPlaceholder"
                   ],
-                  "does": "Hàm thuần: tách gạch đầu dòng thành câu thường / câu đề xuất (so nguyên văn), ghép lại khi sửa, sửa / xoá một câu, dọn câu không còn.",
+                  "does": "Hàm thuần: đưa câu gợi ý vào CV (thay câu gốc hoặc thêm cuối), tách / ghép câu thường với câu đề xuất, sửa / xoá một câu, dọn câu không còn.",
                   "how": [
                     "Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.",
-                    "Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp."
+                    "Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.",
+                    "`applySuggestion` (bước 4): có `replaces` và câu gốc còn nguyên văn → thay đúng chỗ, trả câu gốc để Bỏ hoàn lại; không thì thêm cuối mục. `mergeNormal` giữ vị trí câu đề xuất khi người dùng sửa ô câu thường."
                   ]
                 },
                 {
@@ -2844,12 +2951,10 @@
                   "children": [],
                   "file": "client/src/features/TailoredCv/draftOps.ts",
                   "symbols": [
-                    "insertBullet",
                     "findPlaceholders"
                   ],
-                  "does": "Hàm thuần sửa bản nháp: chèn một gạch đầu dòng vào kinh nghiệm / dự án đích, và tìm các ô `[...]` còn chưa điền.",
+                  "does": "Hàm thuần: tìm các ô `[...]` còn chưa điền trong bản nháp (chèn câu gợi ý nay ở `pendingSuggestions.ts`).",
                   "how": [
-                    "`insertBullet`: thêm câu vào mục đích; mục đó đã bị xoá thì chèn vào mục đầu tiên.",
                     "`findPlaceholders`: quét toàn bản nháp, liệt kê các `[...]` còn sót để nhắc người dùng trước khi xuất."
                   ]
                 }
@@ -2863,7 +2968,7 @@
               "how": [
                 "Gạch đầu dòng thường soạn chung một ô; mỗi câu đề xuất một khung riêng có \"Đề xuất cho: <yêu cầu>\" (bấm để mở dòng đó bên trái).",
                 "Giữ chỉ bấm được khi đã thay hết `[...]` bằng thông tin thật (không để câu mẫu vào CV chính thức); Giữ → thành gạch đầu dòng thường.",
-                "Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp.",
+                "Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp. Câu AI viết lại một câu có sẵn (bước 4) hiện \"Thay cho câu gốc\"; Bỏ thì trả câu gốc về đúng chỗ.",
                 "Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó)."
               ],
               "note": "Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp."
@@ -9351,6 +9456,7 @@
     "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
     "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
     "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
+    "client/src/features/CvJdWorkspace/SuggestAllBar.tsx": "Thanh \"✨ Gợi ý sửa tất cả\" trên danh sách yêu cầu (MATCH-2 bước 4): một nút gọi AI một lần cho mọi dòng \"Có gợi ý sửa\", kèm lời giải thích (chỉ dùng thông tin có trong CV, tốn 1 lượt hạn mức) và thông báo kết quả.",
     "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx": "Các mục phụ, thu gọn sẵn, ở cuối cột trái màn hình đối chiếu (MATCH-2): trình bày CV (lỗi không phụ thuộc JD), buổi phỏng vấn sẽ hỏi gì + chế độ gợi ý, công việc trong JD, so sánh với lần đánh giá trước.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
     "client/src/features/Intake/ExtractionReview.tsx": "Màn hình xem và sửa kết quả bóc tách JD/CV trước khi dùng.",
@@ -9399,11 +9505,11 @@
     "client/src/features/InterviewSetup/useInterviewSetup.ts": "Hook xử lý form chuẩn bị phỏng vấn thủ công: tải danh mục, tạo phiên.",
     "client/src/features/TailoredCv/CvEditor.tsx": "Trình soạn CV theo JD: sửa từng mục; câu gợi ý vừa áp dụng hiện tại chỗ trong khung nét đứt (sửa được, Giữ / Bỏ, bấm \"Đề xuất cho …\" để mở yêu cầu tương ứng bên trái).",
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
-    "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (chèn gợi ý, tìm chỗ [...] chưa điền, tên file, dòng liên hệ).",
+    "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (tìm chỗ [...] chưa điền, tên file, dòng liên hệ). Chèn / thay câu gợi ý nằm ở pendingSuggestions.ts (`applySuggestion`, MATCH-2 bước 4).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
-    "client/src/features/TailoredCv/pendingSuggestions.ts": "Hàm thuần cho \"câu đề xuất\" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu). Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu.",
+    "client/src/features/TailoredCv/pendingSuggestions.ts": "Hàm thuần cho \"câu đề xuất\" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu). Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu. Bước 4: câu AI viết lại một câu có sẵn (`replaces`) thay đúng chỗ câu gốc; Bỏ thì trả lại câu gốc.",
     "client/src/features/TailoredCv/taskStatus.ts": "Hàm thuần cho biết mỗi việc \"Thêm vào CV\" đang ở trạng thái nào (đã tính điểm / đã có nhưng mục không cộng điểm / đang lưu / còn chỗ [...] chưa điền / chưa làm), để thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1 bước 3). Điểm vẫn chỉ do server quyết định (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại; câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại (từng dòng, hoặc \"Gợi ý sửa tất cả\" một lần gọi); câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
@@ -9415,7 +9521,7 @@
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
     "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
-    "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm \"Đề xuất cho …\" trong CV → mở dòng đó.",
+    "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm \"Đề xuất cho …\" trong CV → mở dòng đó. \"✨ Gợi ý sửa tất cả\" (SuggestAllBar): AI viết lại một lần cho mọi dòng \"Có gợi ý sửa\", câu AI vào CV chờ duyệt.",
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",
@@ -9453,7 +9559,7 @@
     "src/controllers/admin-user.controller.ts": "Nhận request API admin quản lý người dùng: xem danh sách, khoá, mở khoá tài khoản.",
     "src/controllers/auth.controller.ts": "Handler đăng ký, đăng nhập, Google, đổi/quên/đặt lại mật khẩu, refresh, logout, khoá user.",
     "src/controllers/avatar.controller.ts": "`/interviews/:id/avatar/*` (người phỏng vấn ảo, CALL-1 C3): GET status, POST/DELETE session (SDP), POST speak (đọc câu hiện tại), POST interrupt, POST nod (gật đầu). Gọi AvatarService; không đổi trạng thái phiên phỏng vấn.",
-    "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions.",
+    "src/controllers/fit.controller.ts": "Tạo/xem FitAssessment, acknowledge, compare, confirmations, tailored CV (GET/PUT, list), rewrite suggestions (từng dòng, và \"Gợi ý sửa tất cả\" MATCH-2).",
     "src/controllers/intake.controller.ts": "Upload JD/CV → DocumentExtractionService; list/patch/delete profile (patch ghi `editHash` mới để tránh cache Fit cũ, giữ `sourceHash` cho cache bóc tách; delete cascade FitAssessment).",
     "src/controllers/interview.controller.ts": "Controller phỏng vấn: create, generate-from-jd, setup-suggestion, history, analytics, get, SSE stream (subscribe `STATE_CHANGED`), generate/submit/progress/evaluation-retry (InterviewWorkflowService, luồng Outbox), turns (ConversationService), abandon (InterviewAbandonmentService, M2).",
     "src/controllers/level.controller.ts": "Nhận request API danh mục cấp độ kinh nghiệm (xem; admin thêm/sửa/xoá).",
@@ -9534,7 +9640,7 @@
     "src/routes/admin-skill-node.route.ts": "Khai báo API admin cây kỹ năng (/api/v1/admin/skill-nodes). Các endpoint: GET / · GET /:id · PUT /:id · POST /:id/approve",
     "src/routes/admin-user.route.ts": "Khai báo API admin quản lý người dùng (/api/v1/admin). Các endpoint: GET /users · PATCH /users/:id/lock · PATCH /users/:id/unlock",
     "src/routes/auth.route.ts": "Khai báo API đăng ký, đăng nhập, Google, refresh, đổi/quên mật khẩu (/api/v1/auth). Các endpoint: POST /register · POST /login · POST /google · POST /refresh · POST /logout · PATCH /users/:id/lock · PATCH /lock/:id · PATCH /password · POST /password/forgot · POST /password/reset",
-    "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions",
+    "src/routes/fit.route.ts": "Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions · POST /:id/rewrite-suggestions/all",
     "src/routes/index.ts": "Gom tất cả router con và gắn vào tiền tố /api/v1.",
     "src/routes/intake.route.ts": "Khai báo API tải và quản lý JD/CV (/api/v1/intake). Các endpoint: POST /jd · POST /cv · GET /candidate-profiles · PATCH /candidate-profiles/:id · DELETE /candidate-profiles/:id · GET /job-profiles · PATCH /job-profiles/:id · DELETE /job-profiles/:id",
     "src/routes/interview.route.ts": "Khai báo API phỏng vấn: tạo phiên, SSE, hội thoại theo lượt, giọng nói, lịch sử, thống kê (/api/v1/interviews). Các endpoint: POST / · POST /generate-from-jd · GET /analytics · GET /setup-suggestion · GET /history · GET /:id · GET /:id/stream · POST /:id/generate · POST /:id/progress · POST /:id/turns · POST /:id/transcribe · POST /:id/submit · POST /:id/evaluation/retry · POST /:id/abandon · GET /:id/practice-topics · GET /:id/topic-progress · GET /:id/avatar/status · POST|DELETE /:id/avatar/session · POST /:id/avatar/speak · POST /:id/avatar/interrupt · POST /:id/avatar/nod",
@@ -9559,6 +9665,7 @@
     "src/services/admin/AdminMetricsService.ts": "Service nghiệp vụ admin-metrics (getMetrics).",
     "src/services/admin/AdminUserService.ts": "Service nghiệp vụ admin-user (getUsers, lockUser, unlockUser).",
     "src/services/ai/AiAvailabilityService.ts": "Circuit breaker nhẹ theo operation dựa trên `AiSettings.providerCircuitState`.",
+    "src/services/ai/cv-rewrite-batch-prompt.ts": "Prompt \"Gợi ý sửa tất cả\" (MATCH-2 bước 4): MỘT lần gọi AI viết lại câu CV cho nhiều yêu cầu JD, mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder].",
     "src/services/ai/cv-rewrite-prompt.ts": "Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder].",
     "src/services/ai/extraction-prompt.ts": "Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms).",
     "src/services/ai/interview-clarify-prompt.ts": "Prompt trả lời khi ứng viên HỎI LẠI về câu hỏi phỏng vấn (CLARIFY-1): AI vừa phân loại tin nhắn (hỏi lại / xin đáp án / thật ra là câu trả lời) vừa viết lời làm rõ ngắn, không đưa đáp án.",
@@ -9620,6 +9727,7 @@
     "src/services/fit/GapClassifier.ts": "Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực.",
     "src/services/fit/requirement-skill-match.ts": "FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là \"hoặc\" (ANY: \"Redux hoặc Zustand\", \"Java/Kotlin\", \"một trong các framework\") hay \"và\" (ALL: \"JavaScript và ReactJS\", \"Jest, RTL\").",
     "src/services/fit/RequirementEvidenceMatcher.ts": "Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain).",
+    "src/services/fit/RewriteAllService.ts": "\"✨ Gợi ý sửa tất cả\" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi yêu cầu còn sửa được, dựa trên gạch đầu dòng thật của bản nháp; RewriteGuard kiểm từng câu, câu không đạt giữ câu mẫu 0 token.",
     "src/services/fit/RewriteGuard.ts": "Kiểm tra bullet AI viết lại: loại nếu thêm số liệu (chữ số hoặc chữ), công nghệ, vai trò lãnh đạo hay bối cảnh (khách hàng, doanh nghiệp, production...) không có trong CV gốc.",
     "src/services/fit/rules/index.ts": "Danh sách các luật lint CV.",
     "src/services/fit/TailoredCvService.ts": "\"CV theo JD\": dựng bản nháp từ CandidateProfile, chèn bullet theo gap, tính lại điểm (`projectedScore`) 0 token; get/save/list.",

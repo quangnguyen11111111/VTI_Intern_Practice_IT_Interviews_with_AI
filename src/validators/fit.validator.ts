@@ -71,6 +71,22 @@ export const listTailoredCvsSchema = z.object({
   query: emptyQuerySchema,
 });
 
+// MATCH-2 bước 4: "Gợi ý sửa tất cả"; items = các câu gợi ý client còn muốn viết lại (bỏ trống = mọi câu sửa được).
+export const rewriteAllSchema = z.object({
+  params: idParamsSchema,
+  query: emptyQuerySchema,
+  body: z
+    .object({
+      items: z
+        .array(z.object({ requirementId: requirementIdSchema, actionType: z.enum(['SURFACE', 'RENAME', 'QUANTIFY']) }).strict())
+        .max(50)
+        .optional(),
+    })
+    .strict()
+    .optional()
+    .default({}),
+});
+
 export const rewriteSuggestionSchema = z.object({
   params: idParamsSchema,
   query: emptyQuerySchema,

@@ -1,6 +1,7 @@
 // Tác dụng: Hàm thuần cho "câu đề xuất" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD
 //   vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu).
 //   Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu.
+//   Bước 4: câu AI viết lại một câu có sẵn (`replaces`) thay đúng chỗ câu gốc; Bỏ thì trả lại câu gốc.
 import type { TailoredCvDraft } from '../../types/intake';
 
 /** Một câu đề xuất đang chờ duyệt. `text` là nội dung hiện tại của gạch đầu dòng đó trong CV. */
@@ -8,6 +9,8 @@ export interface PendingSuggestion {
   requirementId: string;
   actionType: string;
   text: string;
+  /** Câu gốc mà câu đề xuất đã thay chỗ (MATCH-2 bước 4); Bỏ thì trả câu này lại. Không có = câu thêm mới. */
+  replaces?: string;
 }
 
 export type EntryKind = 'experiences' | 'projects';
@@ -44,11 +47,56 @@ export function splitBullets(bullets: readonly string[], list: readonly PendingS
 }
 
 /**
- * Người dùng sửa ô gạch đầu dòng thường: ghép lại với các câu đề xuất (giữ nguyên thứ tự của chúng, đặt sau câu thường).
- * Câu đề xuất do "Áp dụng" luôn được thêm vào cuối mục, nên trong thực tế thứ tự không đổi.
+ * Người dùng sửa ô gạch đầu dòng thường: ghép lại với các câu đề xuất, GIỮ VỊ TRÍ của câu đề xuất (câu viết lại nằm đúng
+ * chỗ câu gốc). Các ô câu thường lấp lần lượt bằng dòng mới; thiếu thì bỏ ô thừa; dòng mới dư chèn ngay sau dòng thường
+ * cuối cùng (nên câu đề xuất thêm ở cuối mục vẫn ở cuối).
  */
 export function mergeNormal(bullets: readonly string[], list: readonly PendingSuggestion[], normal: string[]): string[] {
-  return [...normal, ...splitBullets(bullets, list).pending.map((p) => p.text)];
+  const pendingAt = new Map(splitBullets(bullets, list).pending.map((p) => [p.index, p.text]));
+  const next = [...normal];
+  const merged: string[] = [];
+  let afterLastNormal = 0;
+  bullets.forEach((_, index) => {
+    const text = pendingAt.get(index);
+    if (text !== undefined) merged.push(text);
+    else if (next.length > 0) {
+      merged.push(next.shift()!);
+      afterLastNormal = merged.length;
+    }
+  });
+  merged.splice(afterLastNormal, 0, ...next);
+  return merged;
+}
+
+/**
+ * Đưa một câu gợi ý vào bullets của mục: có `replaces` và câu gốc còn nguyên văn thì thay đúng chỗ (trả về câu gốc đã thay),
+ * không thì thêm vào cuối.
+ */
+export function placeSuggestion(bullets: readonly string[], text: string, replaces?: string | null) {
+  const at = replaces ? bullets.findIndex((b) => same(b, replaces)) : -1;
+  if (at < 0) return { bullets: [...bullets, text], replaced: undefined };
+  return { bullets: bullets.map((b, i) => (i === at ? text : b)), replaced: bullets[at].trim() };
+}
+
+/**
+ * Áp dụng một câu gợi ý vào bản nháp: vào mục đích (mục không còn thì mục đầu cùng loại), thay câu gốc nếu có `replaces`,
+ * không thì thêm cuối. Trả `replaced` = câu gốc đã bị thay (để Bỏ trả lại).
+ */
+export function applySuggestion(
+  draft: TailoredCvDraft,
+  target: { kind: 'EXPERIENCE' | 'PROJECT'; index: number },
+  text: string,
+  replaces?: string | null
+): { draft: TailoredCvDraft; replaced?: string } {
+  const kind: EntryKind = target.kind === 'PROJECT' ? 'projects' : 'experiences';
+  const entries = draft[kind];
+  if (entries.length === 0) return { draft };
+  const index = entries[target.index] ? target.index : 0;
+  const placed = placeSuggestion(entries[index].bullets, text, replaces);
+  return {
+    draft: { ...draft, [kind]: entries.map((e, i) => (i === index ? { ...e, bullets: placed.bullets } : e)) },
+    replaced: placed.replaced,
+  };
 }
 
 /** Thay nội dung gạch đầu dòng thứ `bulletIndex` của một mục. */

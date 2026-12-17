@@ -1,6 +1,6 @@
 // Tác dụng: Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo
-//   cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại; câu đề xuất chờ Giữ / Bỏ và
-//   thông tin liên hệ (hai thứ này chỉ ở localStorage).
+//   cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại (từng dòng, hoặc "Gợi ý sửa tất
+//   cả" một lần gọi); câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
 import { intakeApi } from '../../services/api/intakeApi';
@@ -10,6 +10,8 @@ import type {
   FitAssessment,
   JobRequirementProfile,
   RewriteActionType,
+  RewriteAllItem,
+  RewriteAllSummary,
   TailoredCvDraft,
   TailoredCvInsert,
   TailoredCvProjection,
@@ -40,7 +42,8 @@ const isPending = (v: unknown): v is PendingSuggestion =>
   v !== null &&
   typeof (v as PendingSuggestion).requirementId === 'string' &&
   typeof (v as PendingSuggestion).actionType === 'string' &&
-  typeof (v as PendingSuggestion).text === 'string';
+  typeof (v as PendingSuggestion).text === 'string' &&
+  ['string', 'undefined'].includes(typeof (v as PendingSuggestion).replaces);
 
 function readPending(assessmentId: string): PendingSuggestion[] {
   try {
@@ -73,6 +76,7 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [busyRequirement, setBusyRequirement] = useState<string | null>(null);
+  const [isSuggestingAll, setIsSuggestingAll] = useState(false);
   // Báo cáo Fit (trạng thái từng yêu cầu, gapActions, câu trả lời xác nhận) và hồ sơ JD (tên yêu cầu, công việc).
   const [assessment, setAssessment] = useState<FitAssessment | null>(null);
   const [jobProfile, setJobProfile] = useState<JobRequirementProfile | null>(null);
@@ -165,11 +169,14 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     [assessmentId]
   );
 
-  /** Vừa áp dụng một câu gợi ý vào CV: thành câu đề xuất chờ Giữ / Bỏ. */
+  /** Vừa áp dụng một câu gợi ý vào CV: thành câu đề xuất chờ Giữ / Bỏ. `replaces`: câu gốc nó đã thay chỗ (bước 4). */
   const markInserted = useCallback(
-    (insert: TailoredCvInsert, text: string) => {
+    (insert: TailoredCvInsert, text: string, replaces?: string) => {
       setInsertedIds((prev) => new Set(prev).add(insertKey(insert)));
-      setPending((prev) => [...prev, { requirementId: insert.requirementId, actionType: insert.actionType, text }]);
+      setPending((prev) => [
+        ...prev,
+        { requirementId: insert.requirementId, actionType: insert.actionType, text, ...(replaces ? { replaces } : {}) },
+      ]);
     },
     [setPending]
   );
@@ -245,6 +252,31 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     [assessmentId]
   );
 
+  /**
+   * "✨ Gợi ý sửa tất cả" (MATCH-2 bước 4): lưu bản nháp (server viết lại dựa trên đúng nội dung đang thấy), gọi AI một
+   * lần cho các câu gợi ý `items`, nhận lại danh sách câu gợi ý mới. Bên gọi đưa các câu vào CV thành câu đề xuất.
+   */
+  const suggestAll = useCallback(
+    async (items: RewriteAllItem[]): Promise<{ inserts: TailoredCvInsert[]; summary: RewriteAllSummary } | null> => {
+      if (!assessmentId || items.length === 0) return null;
+      setIsSuggestingAll(true);
+      setError(null);
+      try {
+        await saveNow();
+        const result = await fitApi.suggestRewriteAll(assessmentId, items);
+        setInserts(result.view.inserts);
+        setProjection(result.view.projection);
+        return { inserts: result.view.inserts, summary: result.summary };
+      } catch (err) {
+        setError(describeError(err, 'cv.error.suggestAll'));
+        return null;
+      } finally {
+        setIsSuggestingAll(false);
+      }
+    },
+    [assessmentId, saveNow]
+  );
+
   const setContact = useCallback((next: CvContactInfo) => {
     setContactState(next);
     try {
@@ -273,6 +305,8 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     busyRequirement,
     confirm,
     aiRewrite,
+    suggestAll,
+    isSuggestingAll,
     assessment,
     jobProfile,
     contact,

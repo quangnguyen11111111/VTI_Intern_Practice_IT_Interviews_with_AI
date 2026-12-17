@@ -69,6 +69,8 @@ describe('RewriteGuard.auditRewrite — bịa đặt không có chữ số (F-04
     ['Mentored juniors while building a React product page.', 'INVENTED_ROLE'],
     ['Xây dựng trang quản lý sản phẩm bằng React cho khách hàng doanh nghiệp thực tế.', 'INVENTED_CONTEXT'],
     ['Deployed a React product page to production.', 'INVENTED_CONTEXT'],
+    ['Thiết kế kiến trúc microservice chịu tải cao cho trang quản lý sản phẩm bằng React.', 'INVENTED_CONTEXT'],
+    ['Built a React product page that handles high load.', 'INVENTED_CONTEXT'],
   ])('loại: %s → %s', (suggested, reason) => {
     expect(audit(suggested)).toBe(reason);
   });

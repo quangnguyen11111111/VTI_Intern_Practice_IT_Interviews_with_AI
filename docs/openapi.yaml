@@ -1449,6 +1449,53 @@ paths:
           description: Không có gợi ý nào áp dụng cho yêu cầu này (REWRITE_NOT_APPLICABLE)
         "409":
           description: Yêu cầu đang ở trạng thái CONFIRM — cần xác nhận trước (REWRITE_NEEDS_CONFIRMATION)
+  /fit-assessments/{id}/rewrite-suggestions/all:
+    post:
+      summary: "Gợi ý sửa tất cả: một lần gọi AI viết lại câu CV cho mọi yêu cầu SURFACE / RENAME / QUANTIFY (MATCH-2)"
+      description: >
+        Dựa trên gạch đầu dòng hiện có của bản nháp CV theo JD (tối đa 10 yêu cầu, lợi điểm cao trước). AI có thể viết lại
+        một câu có sẵn (`replaces`) hoặc viết câu mới. RewriteGuard kiểm từng câu; câu bị loại thì dòng đó giữ câu mẫu.
+        Câu đạt được lưu vào `rewriteSuggestions` và hiện trong `view.inserts`. Tính một lượt hạn mức intake ngày
+        (DAILY_INTAKE_QUOTA); lỗi thì lượt được trả lại.
+      tags:
+        - Fit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [requirementId, actionType]
+                    properties:
+                      requirementId:
+                        type: string
+                      actionType:
+                        type: string
+                        enum: [SURFACE, RENAME, QUANTIFY]
+                  description: Chỉ gợi ý cho các câu này (bỏ trống = mọi câu sửa được)
+      responses:
+        "200":
+          description: "`{ view: TailoredCvView (inserts có thêm replaces), summary: { requested, ai, template, rejected, aiKeys } }`"
+        "409":
+          description: Không còn yêu cầu nào để gợi ý (REWRITE_NOTHING_TO_DO)
+        "429":
+          description: Hết lượt hạn mức intake trong ngày (INTAKE_QUOTA_EXCEEDED)
+        "503":
+          description: AI không trả được gợi ý hợp lệ (AI_REWRITE_UNAVAILABLE); các dòng vẫn còn câu mẫu
 
   /fit-assessments/{id}/compare:
     get:

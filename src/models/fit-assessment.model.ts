@@ -57,6 +57,8 @@ export interface IRewriteSuggestionItem {
   suggested: string;
   rationale: string;
   placeholders: string[];
+  /** MATCH-2 bước 4: gạch đầu dòng của bản nháp mà câu này viết lại (null = câu mới / luồng từng dòng). */
+  replaces?: string | null;
 }
 
 export interface IRewriteSuggestion {
@@ -245,6 +247,7 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
             suggested: { type: String, required: true, maxlength: 600 },
             rationale: { type: String, maxlength: 300, default: '' },
             placeholders: { type: [String], default: [] },
+            replaces: { type: String, maxlength: 300, default: null },
           },
         ],
         rejectedCount: { type: Number, default: 0 },

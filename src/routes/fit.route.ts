@@ -1,6 +1,7 @@
 // Tác dụng: Khai báo API đánh giá độ phù hợp CV ↔ JD và CV theo JD (/api/v1/fit-assessments). Các
 //   endpoint: POST / · GET /tailored-cvs · GET /:id · POST /:id/acknowledge · GET /:id/compare · POST
-//   /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions
+//   /:id/confirmations · GET /:id/tailored-cv · PUT /:id/tailored-cv · POST /:id/rewrite-suggestions · POST
+//   /:id/rewrite-suggestions/all
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -12,11 +13,13 @@ import {
   createFitAssessmentSchema,
   fitAssessmentIdSchema,
   listTailoredCvsSchema,
+  rewriteAllSchema,
   rewriteSuggestionSchema,
   saveTailoredCvSchema,
 } from '../validators/fit.validator';
 import { RateLimitMiddleware } from '../middlewares/rate-limit.middleware';
 import { getEnv } from '../config/env';
+import { IntakeQuotaMiddleware } from '../middlewares/intake-quota.middleware';
 
 const router = Router();
 const fitController = container.resolve(FitController);
@@ -116,6 +119,19 @@ router.post(
   validate(rewriteSuggestionSchema),
   fitRateLimit,
   fitController.suggestRewrite
+);
+
+// MATCH-2 bước 4: một lần gọi AI cho mọi dòng → tính một lượt hạn mức ngày của intake (DAILY_INTAKE_QUOTA). Lỗi (AI hỏng
+// → 503, không còn gì để sửa → 409) thì middleware trả lại lượt.
+const intakeQuota = container.resolve(IntakeQuotaMiddleware).create();
+router.post(
+  '/:id/rewrite-suggestions/all',
+  authenticate,
+  authorize('CANDIDATE', 'INTERVIEWER'),
+  validate(rewriteAllSchema),
+  fitRateLimit,
+  intakeQuota,
+  fitController.suggestRewriteAll
 );
 
 export default router;

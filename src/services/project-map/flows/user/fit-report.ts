@@ -20,7 +20,8 @@ export const flow: FeatureFlowSpec = {
             'Mở ngay sau stepper /fit, hoặc từ danh sách "CV theo JD đã soạn"; đường cũ /fit/:id/cv tự chuyển về đây.',
             'Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.',
             'Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.',
-            '"Áp dụng vào CV" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án, thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.',
+            '"Áp dụng vào CV" gọi `applySuggestion` (`placeAll`) đưa câu gợi ý vào đúng kinh nghiệm / dự án (thay câu gốc nếu AI viết lại câu đó), thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.',
+            '"✨ Gợi ý sửa tất cả": gửi các dòng SUGGEST cho `useTailoredCv.suggestAll`, rồi đưa đúng các câu AI vừa viết (`aiKeys`) vào CV một lượt; dòng AI không viết được giữ câu mẫu.',
             'Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm "Đề xuất cho …" trong CV thì mở dòng đó và cuộn danh sách tới.',
             'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup.'
           ],
@@ -33,6 +34,12 @@ export const flow: FeatureFlowSpec = {
                 'Điểm là `projection.score` server tính lại sau mỗi lần lưu (0 token); phần xám là điểm CV gốc, vạch đen là mốc mục tiêu.',
                 'Mốc mục tiêu = `projection.targetScore` = ngưỡng STRONG của Fit policy (không viết cứng trong giao diện).'
               ]
+            }),
+            component('Nút "Gợi ý sửa tất cả"', 'features/CvJdWorkspace/SuggestAllBar.tsx', {
+              symbols: ['SuggestAllBar'],
+              does: 'Một nút trên danh sách yêu cầu: AI viết lại một lần cho mọi dòng "Có gợi ý sửa", rồi báo đã đưa bao nhiêu câu vào CV.',
+              how: ['Lời giải thích dưới nút: chỉ dùng thông tin có trong CV, tốn 1 lượt hạn mức tải JD/CV mỗi ngày.'],
+              note: 'Ẩn khi không còn dòng SUGGEST. Lỗi (AI hỏng, hết lượt) hiện ở khung lỗi chung của trang.'
             }),
             component('Danh sách yêu cầu JD', 'features/CvJdWorkspace/RequirementList.tsx', {
               symbols: ['RequirementList'],

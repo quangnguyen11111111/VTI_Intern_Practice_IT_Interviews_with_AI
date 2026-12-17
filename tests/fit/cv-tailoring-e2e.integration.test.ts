@@ -20,6 +20,7 @@ import FitPolicy from '../../src/models/fit-policy.model';
 import CandidateProfile from '../../src/models/candidate-profile.model';
 import JobRequirementProfile from '../../src/models/job-requirement-profile.model';
 import FitAssessment from '../../src/models/fit-assessment.model';
+import { IntakeQuotaModel } from '../../src/models/intake-quota.model';
 import { generateAuthTokens } from '../../src/utils/token';
 import { MockAiProvider } from '../../src/services/ai/providers/MockAiProvider';
 import { container } from '../../src/config/di';
@@ -46,6 +47,7 @@ beforeEach(async () => {
     CandidateProfile.deleteMany({}),
     JobRequirementProfile.deleteMany({}),
     FitAssessment.deleteMany({}),
+    IntakeQuotaModel.deleteMany({}),
   ]);
 
   await SkillNode.insertMany([
@@ -217,5 +219,79 @@ describe('CV tailoring loop: confirm -> rewrite suggestion -> re-upload -> befor
     expect(comparison.previousAssessmentId).toBe(fit1._id);
     expect(comparison.scoreDelta).toBeGreaterThan(0);
     expect(comparison.items.find((i: any) => i.requirementId === reqId).change).toBe('IMPROVED');
+  });
+});
+
+describe('"Gợi ý sửa tất cả" qua HTTP (MATCH-2 bước 4): một lần gọi AI, tính / trả lượt hạn mức intake', () => {
+  it('AI lỗi → 503 và trả lượt; AI trả lời → câu viết lại đúng câu gốc, tính một lượt', async () => {
+    let batchResponse: unknown = null;
+    const extract = vi.spyOn(MockAiProvider.prototype, 'extractDocument').mockImplementation(async (kind: string) => {
+      if (kind === 'CV_REWRITE' && batchResponse) {
+        return { data: batchResponse, audit: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } };
+      }
+      throw new Error('simulated AI provider outage');
+    });
+    const authorization = await createCandidate();
+    const jd = (await request(app).post('/api/v1/intake/jd').set('Authorization', authorization).send({ text: JD_TEXT }).expect(201))
+      .body.data;
+    const cv = (
+      await request(app).post('/api/v1/intake/cv').set('Authorization', authorization).send({ text: cvText('Node.js, MongoDB') }).expect(201)
+    ).body.data;
+    const fit = (
+      await request(app)
+        .post('/api/v1/fit-assessments')
+        .set('Authorization', authorization)
+        .send({ candidateProfileId: cv._id, jobProfileId: jd._id })
+        .expect(201)
+    ).body.data;
+    const reqId = jd.requirements.find((r: any) => /kubernetes/i.test(r.rawLabel)).id;
+    await request(app)
+      .post(`/api/v1/fit-assessments/${fit._id}/confirmations`)
+      .set('Authorization', authorization)
+      .send({ requirementId: reqId, answer: 'HAVE' })
+      .expect(200);
+
+    // Bản nháp có một mục kinh nghiệm thật để AI viết lại.
+    const original = 'Phát triển và vận hành dịch vụ backend bằng Node.js, tối ưu truy vấn';
+    const view = (await request(app).get(`/api/v1/fit-assessments/${fit._id}/tailored-cv`).set('Authorization', authorization).expect(200))
+      .body.data;
+    const draft = {
+      ...view.draft,
+      experiences: [{ title: 'Backend Developer', subtitle: '', period: '2021 – 2024', technologies: [], bullets: [original] }],
+    };
+    await request(app).put(`/api/v1/fit-assessments/${fit._id}/tailored-cv`).set('Authorization', authorization).send(draft).expect(200);
+
+    const used = async () => {
+      await new Promise((r) => setTimeout(r, 50)); // lượt được chốt / trả khi response 'finish'
+      return (await IntakeQuotaModel.findOne({}))?.used ?? 0;
+    };
+    const before = await used();
+    const items = [{ requirementId: reqId, actionType: 'SURFACE' }];
+
+    const down = await request(app)
+      .post(`/api/v1/fit-assessments/${fit._id}/rewrite-suggestions/all`)
+      .set('Authorization', authorization)
+      .send({ items })
+      .expect(503);
+    expect(JSON.stringify(down.body)).toContain('AI_REWRITE_UNAVAILABLE');
+    expect(await used()).toBe(before);
+
+    batchResponse = {
+      suggestions: [{ id: 'r1', basedOn: 0, suggested: 'Phát triển và vận hành dịch vụ backend Node.js trên Kubernetes, tối ưu truy vấn', rationale: 'nêu Kubernetes' }],
+    };
+    const calls = extract.mock.calls.length;
+    const result = (
+      await request(app)
+        .post(`/api/v1/fit-assessments/${fit._id}/rewrite-suggestions/all`)
+        .set('Authorization', authorization)
+        .send({ items })
+        .expect(200)
+    ).body.data;
+    expect(extract.mock.calls.length - calls).toBe(1);
+    expect(result.summary).toMatchObject({ requested: 1, ai: 1, aiKeys: [`${reqId}:SURFACE`] });
+    const insert = result.view.inserts.find((i: any) => i.requirementId === reqId && i.actionType === 'SURFACE');
+    expect(insert).toMatchObject({ replaces: original, target: { kind: 'EXPERIENCE', index: 0 } });
+    expect(insert.text).toContain('Kubernetes');
+    expect(await used()).toBe(before + 1);
   });
 });

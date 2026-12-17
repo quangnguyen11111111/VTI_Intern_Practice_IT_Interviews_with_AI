@@ -36,6 +36,11 @@ export interface TailoredCvInsert {
   text: string;
   placeholders: string[];
   target: { kind: 'EXPERIENCE' | 'PROJECT'; index: number } | null;
+  /**
+   * MATCH-2 bước 4: câu có sẵn trong mục đích mà câu gợi ý (AI "Gợi ý sửa tất cả") viết lại; "Áp dụng" thay đúng câu đó
+   * thay vì thêm câu mới. null = thêm câu mới (hoặc câu gốc không còn trong bản nháp).
+   */
+  replaces: string | null;
   estimatedGain: number;
 }
 
@@ -76,6 +81,8 @@ export const TAILORED_CV_LIMITS = {
 
 // Unfilled "[...]" slot; "[REDACTED]" is the contact mask added by redactContacts, not a slot.
 const PLACEHOLDER = /\[(?!REDACTED\])[^[\]]{1,40}\]/;
+/** Câu còn ô `[...]` chưa điền (không tính dấu che `[REDACTED]`). */
+export const hasUnfilledPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
 const MAX_SKILLS_FROM_PROFILE = 40;
 
 const idOf = (value: unknown): string | null => {
@@ -227,6 +234,7 @@ export function buildInserts(input: InsertInput): TailoredCvInsert[] {
             : null;
 
     let text = '';
+    let replaces: string | null = null;
     if (action.type !== 'CONFIRM') {
       const ai = input.rewriteSuggestions?.find(
         (s) => s.requirementId === action.requirementId && s.actionType === action.type && s.items.length > 0
@@ -242,6 +250,10 @@ export function buildInserts(input: InsertInput): TailoredCvInsert[] {
           sectionTitle: null,
           sourceText: '',
         }).suggested;
+      // Câu viết lại chỉ thay được khi câu gốc vẫn còn nguyên văn trong mục đích.
+      const original = ai?.items[0].replaces?.trim();
+      const entry = target ? (target.kind === 'PROJECT' ? input.draft.projects : input.draft.experiences)[target.index] : null;
+      if (original && entry?.bullets.some((b) => b.trim() === original)) replaces = original;
     }
 
     inserts.push({
@@ -253,6 +265,7 @@ export function buildInserts(input: InsertInput): TailoredCvInsert[] {
       text,
       placeholders: extractPlaceholders(text),
       target,
+      replaces,
       estimatedGain: action.estimatedGain,
     });
   }

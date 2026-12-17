@@ -97,7 +97,13 @@ const RAW_RULES: LexicalRule[] = [
   { id: 'ctx-company', reason: 'INVENTED_CONTEXT', source: 'doanh nghiệp|công ty|enterprise|commercial|thương mại' },
   { id: 'ctx-real', reason: 'INVENTED_CONTEXT', source: 'thực tế|người dùng thật|real[- ]world|real users' },
   { id: 'ctx-production', reason: 'INVENTED_CONTEXT', source: 'production|môi trường thật|go[- ]live' },
-  { id: 'ctx-scale', reason: 'INVENTED_CONTEXT', source: 'quy mô lớn|large[- ]scale|high[- ]traffic|doanh thu|revenue' },
+  // MATCH-2 bước 4: thêm "chịu tải cao" / "high load" (thử Gemini thật: câu viết lại tự thêm "kiến trúc chịu tải cao").
+  {
+    id: 'ctx-scale',
+    reason: 'INVENTED_CONTEXT',
+    source:
+      'quy mô lớn|large[- ]scale|high[- ]traffic|doanh thu|revenue|chịu tải cao|tải cao|tải lớn|lưu lượng (?:cao|lớn)|high[- ](?:load|concurrency)|heavy load',
+  },
 ];
 const LEXICAL_RULES: LexicalRule[] = RAW_RULES.map((rule) => ({ ...rule, source: rule.source.normalize('NFC') }));
 

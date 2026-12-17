@@ -65,7 +65,7 @@ const LinesField: React.FC<{
   </label>
 );
 
-/** Một câu đề xuất trong CV: khung nét đứt, sửa tại chỗ, Giữ (khi đã điền hết [...]) / Bỏ. */
+/** Một câu đề xuất trong CV: khung nét đứt, sửa tại chỗ, Giữ (khi đã điền hết [...]) / Bỏ (câu viết lại → trả câu gốc). */
 const PendingCard: React.FC<{
   kind: EntryKind;
   entryIndex: number;
@@ -83,10 +83,13 @@ const PendingCard: React.FC<{
     handlers.onEdit(suggestion, oneLine);
   };
   const drop = () => {
-    // Tìm lại theo nội dung trong bản nháp mới nhất, phòng khi vị trí đã đổi.
+    // Tìm lại theo nội dung trong bản nháp mới nhất, phòng khi vị trí đã đổi. Câu viết lại (bước 4) thì trả câu gốc về chỗ cũ.
     onChange((prev) => {
       const at = prev[kind][entryIndex]?.bullets.findIndex((b) => b.trim() === suggestion.text.trim()) ?? -1;
-      return at < 0 ? prev : removeBullet(prev, kind, entryIndex, at);
+      if (at < 0) return prev;
+      return suggestion.replaces
+        ? replaceBullet(prev, kind, entryIndex, at, suggestion.replaces)
+        : removeBullet(prev, kind, entryIndex, at);
     });
     handlers.onDrop(suggestion);
   };
@@ -111,13 +114,18 @@ const PendingCard: React.FC<{
         aria-label={t('cv.pending.edit')}
         className="w-full px-3 py-2 rounded-lg border border-line bg-surface text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25"
       />
+      {suggestion.replaces && (
+        <p data-testid="pending-original" className="text-xs text-fg-subtle">
+          {t('cv.pending.replaces')} <span className="line-through">{suggestion.replaces}</span>
+        </p>
+      )}
       {unfilled && <p className="text-xs text-primary-700">{t('cv.pending.fillFirst')}</p>}
       <div className="flex gap-2">
         <button type="button" disabled={unfilled} onClick={() => handlers.onKeep(suggestion)} className={BTN_PRIMARY}>
           {t('cv.pending.keep')}
         </button>
         <button type="button" onClick={drop} className={BTN_GREY}>
-          {t('cv.pending.drop')}
+          {suggestion.replaces ? t('cv.pending.dropRestore') : t('cv.pending.drop')}
         </button>
       </div>
     </div>

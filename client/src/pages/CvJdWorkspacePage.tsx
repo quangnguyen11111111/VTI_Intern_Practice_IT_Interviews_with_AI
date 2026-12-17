@@ -2,19 +2,21 @@
 //   /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc
 //   ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý
 //   vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm "Đề xuất cho …" trong CV → mở dòng đó.
+//   "✨ Gợi ý sửa tất cả" (SuggestAllBar): AI viết lại một lần cho mọi dòng "Có gợi ý sửa", câu AI vào CV chờ duyệt.
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CvContactInfo, TailoredCvInsert } from '../types/intake';
 import { fitApi } from '../services/api/fitApi';
 import { useTailoredCv } from '../features/TailoredCv/useTailoredCv';
 import { CvEditor, type SuggestionHandlers } from '../features/TailoredCv/CvEditor';
-import { countPending } from '../features/TailoredCv/pendingSuggestions';
+import { applySuggestion, countPending } from '../features/TailoredCv/pendingSuggestions';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
-import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
+import { cvFileName, findPlaceholders, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
 import { MatchHeader } from '../features/CvJdWorkspace/MatchHeader';
 import { RequirementList } from '../features/CvJdWorkspace/RequirementList';
 import { WorkspaceExtras } from '../features/CvJdWorkspace/WorkspaceExtras';
+import { SuggestAllBar, type SuggestAllNotice } from '../features/CvJdWorkspace/SuggestAllBar';
 import { buildRequirementRows, defaultOpenId, type RequirementRow } from '../features/CvJdWorkspace/requirementRows';
 import { useT, type MessageKey } from '../i18n/translate';
 import { describeError } from '../i18n/errorMessages';
@@ -51,6 +53,7 @@ export const CvJdWorkspacePage: React.FC = () => {
   const [pageError, setPageError] = useState<string | null>(null);
   // Dòng yêu cầu đang mở; undefined = chưa chọn, lấy mặc định một lần khi có dữ liệu (rồi giữ nguyên dù thứ tự dòng đổi).
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  const [suggestNotice, setSuggestNotice] = useState<SuggestAllNotice | null>(null);
 
   if (cv.isLoading) {
     return (
@@ -103,12 +106,42 @@ export const CvJdWorkspacePage: React.FC = () => {
     if (target) focusTarget(target);
   };
 
-  const apply = (insert: TailoredCvInsert) => {
-    if (!insert.target) return;
-    const target = insert.target;
-    cv.setDraft((prev) => insertBullet(prev, target, insert.text));
-    cv.markInserted(insert, insert.text);
-    focusTarget(target);
+  // Đưa câu gợi ý vào CV thành câu đề xuất chờ duyệt. Câu AI viết lại một câu có sẵn (`replaces`) thì thay đúng chỗ câu đó.
+  // Dựng trên bản nháp MỚI NHẤT (setDraft của hook chạy hàm cập nhật ngay): người dùng có thể gõ tiếp trong lúc chờ AI.
+  const placeAll = (list: TailoredCvInsert[]) => {
+    const placed: Array<[TailoredCvInsert, string | undefined]> = [];
+    if (!list.some((i) => i.target)) return;
+    cv.setDraft((prev) => {
+      let next = prev;
+      placed.length = 0;
+      for (const insert of list) {
+        if (!insert.target) continue;
+        const result = applySuggestion(next, insert.target, insert.text, insert.replaces);
+        next = result.draft;
+        placed.push([insert, result.replaced]);
+      }
+      return next;
+    });
+    placed.forEach(([insert, replaced]) => cv.markInserted(insert, insert.text, replaced));
+    focusTarget(placed[0][0].target!);
+  };
+
+  const apply = (insert: TailoredCvInsert) => placeAll([insert]);
+
+  // Dòng "Có gợi ý sửa" chưa áp dụng: đúng những câu "Gợi ý sửa tất cả" sẽ nhờ AI viết lại.
+  const suggestRows = rows.filter((r) => r.step === 'SUGGEST' && r.insert && r.insert.actionType !== 'CONFIRM');
+  const suggestAll = async () => {
+    setSuggestNotice(null);
+    const items = suggestRows.map((r) => ({
+      requirementId: r.id,
+      actionType: r.insert!.actionType as Exclude<TailoredCvInsert['actionType'], 'CONFIRM'>,
+    }));
+    const result = await cv.suggestAll(items);
+    if (!result) return;
+    const fresh = new Set(result.summary.aiKeys);
+    const toPlace = result.inserts.filter((i) => fresh.has(`${i.requirementId}:${i.actionType}`));
+    placeAll(toPlace);
+    setSuggestNotice({ added: toPlace.length, template: result.summary.requested - toPlace.length });
   };
 
   // Từ câu đề xuất trong CV: mở dòng yêu cầu của nó ở cột trái và cuộn danh sách tới dòng đó.
@@ -219,6 +252,12 @@ export const CvJdWorkspacePage: React.FC = () => {
             <h2 className="font-bold text-fg">{t('fit.ws.listTitle')}</h2>
             <p className="text-xs text-fg-subtle">{t('fit.ws.listHint')}</p>
           </div>
+          <SuggestAllBar
+            count={suggestRows.length}
+            busy={cv.isSuggestingAll}
+            notice={suggestNotice}
+            onRun={() => void suggestAll()}
+          />
           <RequirementList
             rows={rows}
             draft={draft}

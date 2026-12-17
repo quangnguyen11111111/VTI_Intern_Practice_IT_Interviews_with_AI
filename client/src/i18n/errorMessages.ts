@@ -135,6 +135,8 @@ export const ERROR_MESSAGES: Record<string, ErrorText> = {
   REQUIREMENT_NOT_FOUND: { en: 'Requirement not found in the report.' },
   REWRITE_NEEDS_CONFIRMATION: { en: 'Please confirm you have this skill/requirement before getting a rewrite suggestion.' },
   REWRITE_NOT_APPLICABLE: { en: 'There is no rewrite suggestion for this requirement.' },
+  REWRITE_NOTHING_TO_DO: { en: 'There are no requirements left to suggest fixes for.' },
+  AI_REWRITE_UNAVAILABLE: { en: 'The AI could not write suggestions right now. Please try again later; each row still has a template.' },
 
   // --- Phỏng vấn ---
   QUOTA_EXCEEDED: {

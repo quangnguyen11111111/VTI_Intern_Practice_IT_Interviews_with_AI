@@ -1,4 +1,5 @@
-// Tác dụng: Các thao tác sửa bản nháp CV theo JD (chèn gợi ý, tìm chỗ [...] chưa điền, tên file, dòng liên hệ).
+// Tác dụng: Các thao tác sửa bản nháp CV theo JD (tìm chỗ [...] chưa điền, tên file, dòng liên hệ). Chèn / thay câu gợi ý
+//   nằm ở pendingSuggestions.ts (`applySuggestion`, MATCH-2 bước 4).
 import type { CvContactInfo, TailoredCvDraft, TailoredCvSectionKind } from '../../types/intake';
 
 // "[REDACTED]" is the server's contact mask, not a slot left for the user.
@@ -8,22 +9,6 @@ export const EMPTY_CONTACT: CvContactInfo = { fullName: '', email: '', phone: ''
 
 export const sectionKey = (kind: TailoredCvSectionKind): 'experiences' | 'projects' =>
   kind === 'EXPERIENCE' ? 'experiences' : 'projects';
-
-/** Appends a bullet to an experience/project; falls back to the first entry when the target is gone. */
-export function insertBullet(
-  draft: TailoredCvDraft,
-  target: { kind: TailoredCvSectionKind; index: number },
-  text: string
-): TailoredCvDraft {
-  const key = sectionKey(target.kind);
-  const entries = draft[key];
-  if (entries.length === 0) return draft;
-  const index = entries[target.index] ? target.index : 0;
-  return {
-    ...draft,
-    [key]: entries.map((entry, i) => (i === index ? { ...entry, bullets: [...entry.bullets, text] } : entry)),
-  };
-}
 
 /** Distinct unfilled [placeholders] left anywhere in the draft. */
 export function findPlaceholders(draft: TailoredCvDraft): string[] {

@@ -9,6 +9,8 @@ import type {
   TailoredCvDraft,
   TailoredCvListItem,
   TailoredCvView,
+  RewriteAllItem,
+  RewriteAllSummary,
 } from '../../types/intake';
 
 export const fitApi = {
@@ -30,6 +32,13 @@ export const fitApi = {
     request<FitAssessment>(`fit-assessments/${id}/confirmations`, {
       method: 'POST',
       body: JSON.stringify({ requirementId, answer }),
+    }),
+
+  /** MATCH-2 bước 4: một lần gọi AI cho mọi dòng còn sửa được (tính một lượt hạn mức intake). */
+  suggestRewriteAll: (id: string, items: RewriteAllItem[]) =>
+    request<{ view: TailoredCvView; summary: RewriteAllSummary }>(`fit-assessments/${id}/rewrite-suggestions/all`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
     }),
 
   suggestRewrite: (id: string, requirementId: string, options: { actionType?: RewriteActionType; sourceText?: string } = {}) =>

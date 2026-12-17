@@ -16,6 +16,7 @@
 | [`fit-comparison.unit.test.ts`](fit-comparison.unit.test.ts) | Kiểm thử FitComparison (so sánh 2 lần đánh giá trước / sau): cải thiện, giảm, không đổi theo độ khớp hoặc theo bậc trạng thái, yêu cầu chỉ có ở một phía, sắp xếp và đếm. |
 | [`fit-degraded.unit.test.ts`](fit-degraded.unit.test.ts) | Kiểm thử đánh giá độ phù hợp khi AI lỗi hoặc trả dữ liệu xấu. |
 | [`fit-engine.unit.test.ts`](fit-engine.unit.test.ts) | Kiểm thử công thức chấm điểm độ phù hợp CV ↔ JD (có nhóm F-05: kỹ năng chỉ được liệt kê × 0,5, trần WEAK_EVIDENCE, vẫn là blocker). |
+| [`rewrite-all-service.unit.test.ts`](rewrite-all-service.unit.test.ts) | Kiểm thử "Gợi ý sửa tất cả" (MATCH-2 bước 4): RewriteAllService (một lần gọi AI, RewriteGuard từng câu, câu viết lại đúng câu gốc, lỗi AI → 503, không còn gì → 409), prompt batch và buildInserts dùng `replaces`. |
 | [`requirement-skill-match.unit.test.ts`](requirement-skill-match.unit.test.ts) | Test FITAND-1: nhận dạng yêu cầu "và" / "hoặc" từ câu gốc JD và cách FitEngine chấm yêu cầu 'ALL' (trung bình từng kỹ năng, chỉ vào kỹ năng yếu nhất) so với 'ANY'. |
 | [`fit-gate.unit.test.ts`](fit-gate.unit.test.ts) | Kiểm thử cổng chặn: phải có đánh giá Fit trước khi phỏng vấn theo JD/CV. |
 | [`gap-classifier.unit.test.ts`](gap-classifier.unit.test.ts) | Kiểm thử phân loại lỗ hổng kỹ năng. |

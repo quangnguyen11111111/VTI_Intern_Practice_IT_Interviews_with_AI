@@ -429,8 +429,22 @@ export interface TailoredCvInsert {
   text: string;
   placeholders: string[];
   target: { kind: TailoredCvSectionKind; index: number } | null;
+  /** MATCH-2 bước 4: câu có sẵn trong mục mà câu này viết lại ("Áp dụng" thay đúng câu đó); null = thêm câu mới. */
+  replaces?: string | null;
   estimatedGain: number;
 }
+
+/** Kết quả "Gợi ý sửa tất cả" (POST /fit-assessments/:id/rewrite-suggestions/all). */
+export interface RewriteAllSummary {
+  requested: number;
+  ai: number;
+  template: number;
+  rejected: number;
+  /** `requirementId:actionType` của các câu vừa có câu AI mới. */
+  aiKeys: string[];
+}
+
+export type RewriteAllItem = { requirementId: string; actionType: RewriteActionType };
 
 export interface TailoredCvProjection {
   baseScore: number;

@@ -67,6 +67,15 @@ const vi = {
   'cv.pending.fillFirst': 'Thay các chỗ [...] bằng thông tin thật của bạn rồi bấm Giữ.',
   'cv.pending.keep': 'Giữ',
   'cv.pending.drop': 'Bỏ',
+  'cv.pending.dropRestore': 'Bỏ, giữ câu gốc',
+  'cv.pending.replaces': 'Thay cho câu gốc:',
+  'cv.suggestAll.button': '✨ Gợi ý sửa tất cả ({count})',
+  'cv.suggestAll.busy': 'AI đang viết lại CV…',
+  'cv.suggestAll.hint':
+    'AI viết lại câu trong CV cho {count} yêu cầu trong một lần, chỉ dùng thông tin đã có trong CV của bạn. Dùng 1 lượt trong hạn mức tải JD/CV mỗi ngày.',
+  'cv.suggestAll.done': 'Đã đưa {count} câu đề xuất vào CV. Duyệt từng câu trong khung nét đứt: Giữ hoặc Bỏ.',
+  'cv.suggestAll.doneTemplate': '{count} yêu cầu AI chưa viết được câu đáng tin, vẫn còn câu mẫu ở danh sách bên trái.',
+  'cv.suggestAll.none': 'AI chưa viết được câu nào đáng tin cho các yêu cầu này. Các dòng vẫn có câu mẫu để bạn tự điền.',
   'cv.pending.legend': '{count} câu đề xuất',
   'cv.pending.legendText':
     'Khung nét đứt là câu gợi ý theo JD bạn vừa áp dụng. Sửa ngay trong khung, rồi bấm Giữ (thành gạch đầu dòng bình thường) hoặc Bỏ (xoá câu).',
@@ -91,6 +100,7 @@ const vi = {
   'cv.error.save': 'Không thể lưu bản nháp.',
   'cv.error.confirm': 'Không thể ghi nhận xác nhận.',
   'cv.error.aiRewrite': 'Không thể tạo gợi ý bằng AI.',
+  'cv.error.suggestAll': 'Không thể tạo gợi ý cho tất cả các dòng.',
 
 } as const;
 
@@ -158,6 +168,15 @@ const en = {
   'cv.pending.fillFirst': 'Replace the [...] parts with your real details, then Keep.',
   'cv.pending.keep': 'Keep',
   'cv.pending.drop': 'Remove',
+  'cv.pending.dropRestore': 'Remove, keep the original',
+  'cv.pending.replaces': 'Replaces the original line:',
+  'cv.suggestAll.button': '✨ Suggest fixes for all ({count})',
+  'cv.suggestAll.busy': 'AI is rewriting your CV…',
+  'cv.suggestAll.hint':
+    'AI rewrites lines of your CV for {count} requirements in one go, using only what your CV already says. Uses 1 of your daily JD/CV upload allowance.',
+  'cv.suggestAll.done': 'Added {count} suggestions to your CV. Review each dashed box: Keep or Remove.',
+  'cv.suggestAll.doneTemplate': 'For {count} requirements the AI could not write a trustworthy line; the template is still in the list on the left.',
+  'cv.suggestAll.none': 'The AI could not write a trustworthy line for these requirements. Each row still has a template for you to fill in.',
   'cv.pending.legend': '{count} suggestions',
   'cv.pending.legendText':
     'Dashed boxes are JD suggestions you just applied. Edit them in place, then Keep (becomes a normal bullet) or Remove (deletes the line).',
@@ -182,6 +201,7 @@ const en = {
   'cv.error.save': 'Could not save the draft.',
   'cv.error.confirm': 'Could not record your confirmation.',
   'cv.error.aiRewrite': 'Could not create an AI suggestion.',
+  'cv.error.suggestAll': 'Could not create suggestions for all rows.',
 
 };
 

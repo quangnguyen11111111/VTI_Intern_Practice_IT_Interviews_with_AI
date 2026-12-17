@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countPending,
   hasPlaceholder,
+  applySuggestion,
   mergeNormal,
   prunePending,
   removeBullet,
@@ -51,6 +52,37 @@ describe('splitBullets / mergeNormal', () => {
       'Viết test',
       docker.text,
     ]);
+  });
+});
+
+describe('mergeNormal keeps a rewritten line where the original was (MATCH-2 bước 4)', () => {
+  it('fills normal slots in order and leaves the suggestion at its index', () => {
+    const rewritten = { ...aws, replaces: 'Dùng RDS' };
+    expect(mergeNormal(['Xây API', aws.text, 'Viết test'], [rewritten], ['Xây REST API', 'Viết unit test'])).toEqual([
+      'Xây REST API',
+      aws.text,
+      'Viết unit test',
+    ]);
+    // Xoá một dòng thường: ô thừa bị bỏ; thêm dòng: chèn sau dòng thường cuối.
+    expect(mergeNormal(['Xây API', aws.text, 'Viết test'], [rewritten], ['Xây API'])).toEqual(['Xây API', aws.text]);
+    expect(mergeNormal(['Xây API', aws.text], [rewritten], ['Xây API', 'Mới'])).toEqual(['Xây API', 'Mới', aws.text]);
+  });
+});
+
+describe('applySuggestion', () => {
+  it('replaces the original line in place when it is still there, and reports it', () => {
+    const result = applySuggestion(draftWith(['Xây API', 'Dùng RDS']), { kind: 'EXPERIENCE', index: 0 }, aws.text, ' Dùng RDS ');
+    expect(result.draft.experiences[0].bullets).toEqual(['Xây API', aws.text]);
+    expect(result.replaced).toBe('Dùng RDS');
+  });
+
+  it('appends when there is no original (or it was edited away), falling back to the first entry', () => {
+    const draft = draftWith(['a']);
+    const result = applySuggestion(draft, { kind: 'EXPERIENCE', index: 5 }, docker.text, 'không còn');
+    expect(result.draft.experiences[0].bullets).toEqual(['a', docker.text]);
+    expect(result.replaced).toBeUndefined();
+    expect(draft.experiences[0].bullets).toEqual(['a']);
+    expect(applySuggestion(draft, { kind: 'PROJECT', index: 0 }, docker.text).draft).toBe(draft);
   });
 });
 
