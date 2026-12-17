@@ -20,7 +20,8 @@ export const flow: FeatureFlowSpec = {
             'Mở ngay sau stepper /fit, hoặc từ danh sách "CV theo JD đã soạn"; đường cũ /fit/:id/cv tự chuyển về đây.',
             'Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.',
             'Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.',
-            '"Áp dụng vào CV" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án rồi tô sáng chỗ vừa chèn.',
+            '"Áp dụng vào CV" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án, thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.',
+            'Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm "Đề xuất cho …" trong CV thì mở dòng đó và cuộn danh sách tới.',
             'Nút "Luyện phỏng vấn": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup.'
           ],
           note: 'Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ.',
@@ -37,13 +38,13 @@ export const flow: FeatureFlowSpec = {
               symbols: ['RequirementList'],
               does: 'Mỗi yêu cầu một dòng có chấm màu (xanh có, cam chưa rõ, đỏ thiếu, xám kỹ năng mềm); mở một dòng thì thấy đúng một việc cần làm tiếp.',
               how: [
-                'Chỉ mở một dòng một lúc; mặc định mở dòng đầu tiên còn việc.',
+                'Chỉ mở một dòng một lúc (trang giữ id dòng mở); mặc định mở dòng `?req=` hoặc dòng đầu tiên còn việc.',
                 'Hỏi "bạn có kỹ năng này chưa?" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.',
                 'Dòng có câu gợi ý: "Áp dụng vào CV", "AI viết lại", "Viết lại từ câu của tôi"; dòng còn [..] nhắc điền thông tin thật.'
               ],
               children: [
                 component('Dựng dòng yêu cầu', 'features/CvJdWorkspace/requirementRows.ts', {
-                  symbols: ['buildRequirementRows'],
+                  symbols: ['buildRequirementRows', 'defaultOpenId'],
                   does: 'Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.',
                   how: [
                     'Bước: ASK (hỏi có / chưa) → SUGGEST / FILL / CHECKING (câu gợi ý) → MANUAL (tự viết rõ) → LEARN (nên học) → SOFT → DONE.',

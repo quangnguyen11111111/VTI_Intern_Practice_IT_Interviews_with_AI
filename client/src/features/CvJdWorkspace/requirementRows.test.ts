@@ -1,6 +1,6 @@
 // Tác dụng: Kiểm thử hàm dựng danh sách yêu cầu JD (màu, bước tiếp theo, thứ tự, đếm) của màn hình đối chiếu MATCH-2.
 import { describe, expect, it } from 'vitest';
-import { buildRequirementRows, type RowInput } from './requirementRows';
+import { buildRequirementRows, defaultOpenId, type RowInput } from './requirementRows';
 import type { FitAssessment, JobRequirementProfile, TailoredCvDraft, TailoredCvInsert } from '../../types/intake';
 
 const draft = (bullets: string[] = []): TailoredCvDraft => ({
@@ -107,5 +107,18 @@ describe('buildRequirementRows', () => {
     const input = base({ inserts: [insert('MET', 'QUANTIFY', 0, 'Giảm [x]% thời gian')] });
     const row = stepOf(input, 'MET');
     expect([row?.step, row?.extra?.actionType]).toEqual(['DONE', 'QUANTIFY']);
+  });
+});
+
+describe('defaultOpenId', () => {
+  const rows = buildRequirementRows(base()).rows;
+
+  it('opens the first row that still needs work', () => {
+    expect(defaultOpenId(rows)).toBe('ASK');
+  });
+
+  it('opens the row named in ?req= when it exists', () => {
+    expect(defaultOpenId(rows, 'MET')).toBe('MET');
+    expect(defaultOpenId(rows, 'NOPE')).toBe('ASK');
   });
 });

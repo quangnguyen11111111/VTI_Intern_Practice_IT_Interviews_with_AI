@@ -3955,3 +3955,31 @@ Chạy backend + client máy, tài khoản thử `f20.gemini@example.com`, báo 
 - *Sao bỏ hẳn trang báo cáo?* Báo cáo và trang sửa hiển thị cùng một dữ liệu (`FitAssessment`); tách hai trang làm người dùng đi qua lại và thấy một yêu cầu ở hai chỗ. Gộp lại theo đúng cách Jobscan / Teal làm: nhìn yêu cầu và sửa CV ở cùng một chỗ.
 - *Điểm trên thanh có do giao diện tự cộng không?* Không. Giao diện chỉ hiển thị `projection.score` và `appliedRequirementIds` server tính lại bằng `FitEngine` (0 token) sau mỗi lần lưu; câu còn `[...]` server bỏ qua.
 - *Mốc 75 lấy ở đâu?* `targetScore` = ngưỡng mức STRONG trong FitPolicy (admin sửa được), không viết cứng.
+
+## Xây lại "Đối chiếu CV & JD", bước 2: câu đề xuất nằm ngay trong CV, Giữ / Bỏ, CV ↔ danh sách hai chiều (MATCH-2, 17/12/2026, chờ duyệt)
+
+**Vì sao:** sau bước 1, bấm "Áp dụng vào CV" thì câu gợi ý lẫn ngay vào ô gạch đầu dòng, chỉ phân biệt bằng nền vàng, và không có cách nào "từ chối" câu đó ngoài tự xoá bằng tay. Huntr / Jobscan đặt đề xuất **tại chỗ trong CV**, người dùng duyệt từng cái (Giữ / Bỏ). Đây cũng là nền cho bước 4 ("Gợi ý sửa tất cả" sẽ tạo nhiều câu đề xuất một lúc để duyệt).
+
+**Luồng mới:** bấm "Áp dụng vào CV" → câu hiện trong mục kinh nghiệm / dự án dưới dạng **khung nét đứt** "✨ Đề xuất cho: <yêu cầu>". Trong khung: sửa trực tiếp; **Giữ** chỉ bấm được khi đã thay hết `[...]` bằng thông tin thật → thành gạch đầu dòng thường; **Bỏ** → xoá câu, dòng yêu cầu quay lại "Có gợi ý sửa". Bấm "Đề xuất cho: …" → mở đúng dòng đó ở cột trái (chiều ngược của "bấm dòng → CV cuộn tới" đã có). Tải DOCX / PDF khi còn câu chưa duyệt thì hỏi lại.
+
+**Đổi gì (chỉ client):**
+| File | Đổi gì |
+|---|---|
+| [`client/src/features/TailoredCv/pendingSuggestions.ts`](../client/src/features/TailoredCv/pendingSuggestions.ts) (**mới**) | Hàm thuần: `splitBullets` tách câu thường / câu đề xuất (so **nguyên văn**, mỗi câu đề xuất nhận một dòng), `mergeNormal` ghép lại khi sửa ô thường, `replaceBullet` / `removeBullet`, `prunePending` bỏ câu không còn trong bản nháp, `countPending`, `hasPlaceholder` (cùng biểu thức với server). 7 test. |
+| [`client/src/features/TailoredCv/useTailoredCv.ts:36`](../client/src/features/TailoredCv/useTailoredCv.ts#L36), `:169–:198` | Thay danh sách "câu tô vàng" (`tailored-cv:added:`) bằng danh sách câu đề xuất `tailored-cv:pending:<id>` (localStorage): `markInserted(insert, text)`, `editPending`, `keepPending`, `dropPending` (bỏ luôn khoá trong `insertedIds` để dòng hết "đang kiểm tra"). Mở trang thì `prunePending`. |
+| [`client/src/features/TailoredCv/CvEditor.tsx:69`](../client/src/features/TailoredCv/CvEditor.tsx#L69) | `PendingCard`: khung nét đứt, ô sửa (xuống dòng đổi thành dấu cách để vẫn là một gạch đầu dòng), Giữ khoá khi còn `[...]` (`:116`), Bỏ tìm lại câu theo nội dung trước khi xoá. Ô gạch đầu dòng thường chỉ còn câu thường. Bỏ lớp tô vàng (`HighlightLinesField`). |
+| [`client/src/pages/CvJdWorkspacePage.tsx:84`](../client/src/pages/CvJdWorkspacePage.tsx#L84), `:115`, `:134` | Trang giữ id dòng đang mở (lấy mặc định **một lần** bằng `defaultOpenId`, để thứ tự dòng đổi sau khi trả lời không làm nhảy dòng); `openRequirement` mở dòng + cuộn danh sách; `confirmExport` hỏi thêm khi còn câu đề xuất. |
+| `client/src/features/CvJdWorkspace/RequirementList.tsx`, `requirementRows.ts` | Danh sách nhận `openId` / `onOpenChange` từ trang; `defaultOpenId` chuyển vào `requirementRows.ts` (+2 test). |
+| `client/src/features/TailoredCv/draftOps.ts` | Xoá `buildAddedMatcher` (không còn dùng) + test của nó. |
+| i18n `cv.ts` | Thêm `cv.pending.*`, `cv.page.confirmPending`; bỏ `cv.editor.addedCount`, `highlightLegend*`; sửa chữ nhắc "Thêm vào CV" cũ thành "Áp dụng vào CV". |
+| Sơ đồ luồng `tailored-cv.ts`, `fit-report.ts` + generated, README `features/TailoredCv/`, `docs/huong-dan-doc-code-theo-luong.md` mục 3.6 | Cập nhật theo. |
+
+**Thử trên trình duyệt** (`e2e-insights/run-match2-pending.mjs`, ảnh `out/match-2/11–14`, không gọi Gemini, tài khoản f20): **14/14 mục đạt**, không lỗi HTTP. Dọn câu mẫu cũ qua giao diện → 6 dòng về "Có gợi ý sửa"; áp dụng → khung hiện, Giữ bị khoá; mở dòng khác rồi bấm "Đề xuất cho" → dòng gốc mở lại; điền chỗ trống → Giữ mở, **điểm 65 → 69**, dòng thành xanh "Đã được tính điểm"; Giữ → khung biến mất, câu nằm trong ô thường; áp dụng câu khác → Bỏ → câu bị xoá, dòng về SUGGEST; tải lại trang → khung còn. Chạy lại `run-match2-ui.mjs` của bước 1: vẫn đúng.
+
+**Kiểm tra:** client `tsc -b`, eslint sạch; vitest 44 file / 275 test, có 274 pass. Test hỏng là `ConversationRoom.test.tsx` "gui cau tra loi, hien cau hoi noi tiep…": chỉ hỏng khi cả bộ chạy song song (chờ chữ quá 1 giây khi máy bận), chạy riêng 3/3 lần pass, không liên quan bước này (đã thấy ở bước 1). Backend `tests/project-map` pass.
+
+**Hội đồng có thể hỏi:**
+- *Câu đề xuất chưa "Giữ" có được tính điểm không?* Có, nếu đã điền thật: server chấm trên nội dung bản nháp, không biết câu nào đang chờ duyệt. "Giữ / Bỏ" là bước người dùng duyệt nội dung; điểm luôn khớp với đúng thứ sẽ có trong file tải về (vì vậy tải file khi còn câu chưa duyệt thì hỏi lại).
+- *Sao Giữ bị khoá khi còn `[...]`?* Nguyên tắc không bịa: câu mẫu có chỗ trống để người dùng điền sự thật của mình (RewriteGuard). Không cho "chốt" câu còn chỗ trống để file CV không lọt `[kết quả đo được]`.
+- *Danh sách câu đề xuất lưu ở đâu, có lộ dữ liệu không?* Chỉ ở localStorage của trình duyệt (giống cách cũ tô vàng); server chỉ lưu bản nháp như trước. Mở ở máy khác thì câu vẫn có trong CV nhưng hiện như câu thường.
+- *Sao nhận diện câu đề xuất bằng nội dung, không bằng vị trí?* Vị trí đổi khi người dùng thêm / xoá dòng. Nội dung thì mỗi lần sửa trong khung đều cập nhật theo, nên luôn khớp.

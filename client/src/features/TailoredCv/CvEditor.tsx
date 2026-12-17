@@ -1,70 +1,42 @@
-// Tác dụng: Trình soạn CV theo JD: sửa từng mục, chèn gợi ý.
-import React, { useMemo } from 'react';
+// Tác dụng: Trình soạn CV theo JD: sửa từng mục; câu gợi ý vừa áp dụng hiện tại chỗ trong khung nét đứt (sửa được,
+//   Giữ / Bỏ, bấm "Đề xuất cho …" để mở yêu cầu tương ứng bên trái).
+import React from 'react';
 import type { TailoredCvDraft, TailoredCvEntry } from '../../types/intake';
-import { buildAddedMatcher } from './draftOps';
+import {
+  countPending,
+  hasPlaceholder,
+  mergeNormal,
+  removeBullet,
+  replaceBullet,
+  splitBullets,
+  type EntryKind,
+  type PendingSuggestion,
+} from './pendingSuggestions';
 import { useT, type MessageKey } from '../../i18n/translate';
+
+/** Câu đề xuất chờ duyệt ngay trong CV (MATCH-2 bước 2) và các thao tác trên nó. */
+export interface SuggestionHandlers {
+  list: PendingSuggestion[];
+  /** Tên yêu cầu JD của câu đề xuất (hiện "Đề xuất cho: …"). */
+  labelOf: (requirementId: string) => string;
+  onEdit: (item: PendingSuggestion, text: string) => void;
+  onKeep: (item: PendingSuggestion) => void;
+  /** Gọi sau khi câu đã bị xoá khỏi bản nháp. */
+  onDrop: (item: PendingSuggestion) => void;
+  /** Mở dòng yêu cầu tương ứng ở danh sách bên trái. */
+  onOpen: (requirementId: string) => void;
+}
 
 interface CvEditorProps {
   draft: TailoredCvDraft;
   onChange: (updater: (prev: TailoredCvDraft) => TailoredCvDraft) => void;
   /** Entry to highlight right after a bullet was inserted, e.g. "experiences-0". */
   highlightKey?: string | null;
-  /** Cac cau da them tu goi y; dong khop se duoc to mau trong o gach dau dong. */
-  addedTexts?: string[];
+  suggestions?: SuggestionHandlers;
 }
 
-type IsAdded = (line: string) => boolean;
-
-// Khung chung cho textarea va lop nen to mau: phai giong het nhau (padding, border, font) de chu trung khop.
-const fieldBox = 'w-full px-3 py-2 rounded-xl border text-sm whitespace-pre-wrap break-words';
-
-/**
- * O gach dau dong co to mau tung dong duoc them tu goi y.
- * Lop nen (div trong luong layout) quyet dinh chieu cao va ve nen <mark>;
- * textarea trong suot nam de len tren nen nguoi dung van go binh thuong.
- */
-const HighlightLinesField: React.FC<{
-  label: string;
-  hint?: string;
-  values: string[];
-  rows?: number;
-  onChange: (values: string[]) => void;
-  placeholder?: string;
-  isAdded: IsAdded;
-}> = ({ label, hint, values, rows = 3, onChange, placeholder, isAdded }) => (
-  <label className="block">
-    <span className="text-xs font-bold uppercase tracking-wider text-fg-muted">{label}</span>
-    {hint && <span className="block text-xs text-fg-subtle">{hint}</span>}
-    <div className="relative mt-1">
-      <div
-        aria-hidden="true"
-        data-testid="bullets-backdrop"
-        className={`${fieldBox} border-line bg-surface text-transparent select-none`}
-        style={{ minHeight: `calc(${rows} * 1.25rem + 1rem + 2px)` }}
-      >
-        {values.map((line, i) => (
-          <React.Fragment key={i}>
-            {isAdded(line) ? (
-              <mark data-added="true" className="bg-amber-300/50 text-transparent rounded-sm">
-                {line}
-              </mark>
-            ) : (
-              line
-            )}
-            {'\n'}
-          </React.Fragment>
-        ))}
-        {' '}
-      </div>
-      <textarea
-        value={listToLines(values)}
-        onChange={(e) => onChange(linesToList(e.target.value))}
-        placeholder={placeholder}
-        className={`${fieldBox} absolute inset-0 h-full resize-none overflow-hidden border-transparent bg-transparent text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25`}
-      />
-    </div>
-  </label>
-);
+const BTN_PRIMARY = 'px-3 py-1.5 rounded-lg text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50';
+const BTN_GREY = 'px-3 py-1.5 rounded-lg text-sm font-bold text-fg-soft bg-surface-3 hover:bg-surface-4 disabled:opacity-50';
 
 const inputClass =
   'w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25';
@@ -93,21 +65,81 @@ const LinesField: React.FC<{
   </label>
 );
 
+/** Một câu đề xuất trong CV: khung nét đứt, sửa tại chỗ, Giữ (khi đã điền hết [...]) / Bỏ. */
+const PendingCard: React.FC<{
+  kind: EntryKind;
+  entryIndex: number;
+  bulletIndex: number;
+  text: string;
+  suggestion: PendingSuggestion;
+  onChange: CvEditorProps['onChange'];
+  handlers: SuggestionHandlers;
+}> = ({ kind, entryIndex, bulletIndex, text, suggestion, onChange, handlers }) => {
+  const { t } = useT();
+  const unfilled = hasPlaceholder(text);
+  const edit = (value: string) => {
+    const oneLine = value.replace(/\n/g, ' ');
+    onChange((prev) => replaceBullet(prev, kind, entryIndex, bulletIndex, oneLine));
+    handlers.onEdit(suggestion, oneLine);
+  };
+  const drop = () => {
+    // Tìm lại theo nội dung trong bản nháp mới nhất, phòng khi vị trí đã đổi.
+    onChange((prev) => {
+      const at = prev[kind][entryIndex]?.bullets.findIndex((b) => b.trim() === suggestion.text.trim()) ?? -1;
+      return at < 0 ? prev : removeBullet(prev, kind, entryIndex, at);
+    });
+    handlers.onDrop(suggestion);
+  };
+  return (
+    <div
+      data-testid="pending-suggestion"
+      data-req={suggestion.requirementId}
+      className="rounded-xl border-2 border-dashed border-primary-400/70 bg-primary-500/5 p-3 space-y-2"
+    >
+      <button
+        type="button"
+        onClick={() => handlers.onOpen(suggestion.requirementId)}
+        title={t('cv.pending.openRow')}
+        className="text-xs font-semibold text-primary-700 hover:underline text-left"
+      >
+        ✨ {t('cv.pending.for', { label: handlers.labelOf(suggestion.requirementId) })}
+      </button>
+      <textarea
+        value={text}
+        onChange={(e) => edit(e.target.value)}
+        rows={2}
+        aria-label={t('cv.pending.edit')}
+        className="w-full px-3 py-2 rounded-lg border border-line bg-surface text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+      />
+      {unfilled && <p className="text-xs text-primary-700">{t('cv.pending.fillFirst')}</p>}
+      <div className="flex gap-2">
+        <button type="button" disabled={unfilled} onClick={() => handlers.onKeep(suggestion)} className={BTN_PRIMARY}>
+          {t('cv.pending.keep')}
+        </button>
+        <button type="button" onClick={drop} className={BTN_GREY}>
+          {t('cv.pending.drop')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const EntryEditor: React.FC<{
-  kind: 'experiences' | 'projects';
+  kind: EntryKind;
   entry: TailoredCvEntry;
   index: number;
   onChange: CvEditorProps['onChange'];
   highlighted: boolean;
-  isAdded: IsAdded;
-}> = ({ kind, entry, index, onChange, highlighted, isAdded }) => {
+  suggestions?: SuggestionHandlers;
+}> = ({ kind, entry, index, onChange, highlighted, suggestions }) => {
   const { t } = useT();
   const update = (patch: Partial<TailoredCvEntry>) =>
     onChange((prev) => ({ ...prev, [kind]: prev[kind].map((e, i) => (i === index ? { ...e, ...patch } : e)) }));
   const remove = () => onChange((prev) => ({ ...prev, [kind]: prev[kind].filter((_, i) => i !== index) }));
   const isExperience = kind === 'experiences';
   const noBullets = entry.bullets.every((b) => !b.trim());
-  const addedCount = entry.bullets.filter(isAdded).length;
+  const list = suggestions?.list ?? [];
+  const { normal, pending } = splitBullets(entry.bullets, list);
 
   return (
     <div
@@ -142,23 +174,30 @@ const EntryEditor: React.FC<{
         placeholder={t('cv.editor.technologies')}
         className={inputClass}
       />
-      {addedCount > 0 && (
-        <p className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-300/40 text-amber-800">
-          {t('cv.editor.addedCount', { count: addedCount })}
-        </p>
-      )}
-      <HighlightLinesField
+      <LinesField
         label={t('cv.editor.bullets')}
         hint={t('cv.editor.bulletsHint')}
-        values={entry.bullets}
-        isAdded={isAdded}
-        onChange={(bullets) => update({ bullets })}
+        values={normal}
+        onChange={(next) => update({ bullets: mergeNormal(entry.bullets, list, next) })}
         placeholder={
           isExperience
             ? t('cv.editor.bulletsPlaceholderExperience')
             : t('cv.editor.bulletsPlaceholderProject')
         }
       />
+      {suggestions &&
+        pending.map((p) => (
+          <PendingCard
+            key={p.index}
+            kind={kind}
+            entryIndex={index}
+            bulletIndex={p.index}
+            text={p.text}
+            suggestion={p.suggestion}
+            onChange={onChange}
+            handlers={suggestions}
+          />
+        ))}
       {isExperience && noBullets && (
         <p className="text-xs text-amber-700">{t('cv.editor.emptyExperience')}</p>
       )}
@@ -171,14 +210,13 @@ const EntryEditor: React.FC<{
 
 const emptyEntry = (): TailoredCvEntry => ({ title: '', subtitle: '', period: '', technologies: [], bullets: [] });
 
-export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKey, addedTexts }) => {
+export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKey, suggestions }) => {
   const { t } = useT();
-  const isAdded = useMemo(() => buildAddedMatcher(addedTexts ?? []), [addedTexts]);
-  const hasAdded = [...draft.experiences, ...draft.projects].some((e) => e.bullets.some(isAdded));
+  const pendingCount = suggestions ? countPending(suggestions.list, draft) : 0;
   const set =<K extends keyof TailoredCvDraft>(key: K, value: TailoredCvDraft[K]) =>
     onChange((prev) => ({ ...prev, [key]: value }));
 
-  const entries = (kind: 'experiences' | 'projects', titleKey: MessageKey, addLabelKey: MessageKey) => (
+  const entries = (kind: EntryKind, titleKey: MessageKey, addLabelKey: MessageKey) => (
     <section className="space-y-3">
       <h3 className="font-bold text-fg">{t(titleKey)}</h3>
       {draft[kind].map((entry, index) => (
@@ -189,7 +227,7 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
           index={index}
           onChange={onChange}
           highlighted={highlightKey === `${kind}-${index}`}
-          isAdded={isAdded}
+          suggestions={suggestions}
         />
       ))}
       <button
@@ -204,10 +242,12 @@ export const CvEditor: React.FC<CvEditorProps> = ({ draft, onChange, highlightKe
 
   return (
     <div className="space-y-6">
-      {hasAdded && (
-        <p className="flex items-center gap-2 text-xs text-fg-muted">
-          <mark className="px-1.5 rounded-sm bg-amber-300/50 text-fg">{t('cv.editor.highlightLegend')}</mark>
-          {t('cv.editor.highlightLegendText')}
+      {pendingCount > 0 && (
+        <p className="flex items-start gap-2 text-xs text-fg-muted" data-testid="pending-legend">
+          <span className="flex-shrink-0 px-1.5 rounded border-2 border-dashed border-primary-400/70 bg-primary-500/5 font-bold text-primary-700">
+            {t('cv.pending.legend', { count: pendingCount })}
+          </span>
+          {t('cv.pending.legendText')}
         </p>
       )}
       <section className="space-y-2">

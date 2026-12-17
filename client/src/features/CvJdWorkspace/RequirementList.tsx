@@ -1,18 +1,20 @@
 // Tác dụng: Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở
 //   một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu
-//   của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc; bấm dòng thì CV bên phải cuộn tới chỗ liên quan.
+//   của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của
+//   nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.
 import React, { useState } from 'react';
 import type { ConfirmationAnswer, TailoredCvDraft, TailoredCvInsert } from '../../types/intake';
 import { isMessageKey, translate, useT, type MessageKey } from '../../i18n/translate';
 import type { Lang } from '../../i18n/languageStore';
-import type { RequirementRow, RowColor, RowStep } from './requirementRows';
+import type { RequirementRow, RowColor } from './requirementRows';
 
 interface RequirementListProps {
   rows: RequirementRow[];
   draft: TailoredCvDraft;
   busyRequirement: string | null;
-  /** Dòng mở sẵn (VD mở từ link có ?req=); mặc định là dòng đầu tiên còn việc. */
-  initialOpenId?: string | null;
+  /** Dòng đang mở (null: không mở dòng nào). Trang giữ giá trị này, xem `defaultOpenId`. */
+  openId: string | null;
+  onOpenChange: (id: string | null) => void;
   onApply: (insert: TailoredCvInsert) => void;
   onAiRewrite: (insert: TailoredCvInsert, sourceText?: string) => void;
   onConfirm: (requirementId: string, answer: ConfirmationAnswer) => void;
@@ -26,7 +28,6 @@ const COLOR_DOT: Record<RowColor, string> = {
   MISSING: 'bg-rose-500',
   SOFT: 'bg-fg-subtle',
 };
-const ACTIONABLE: ReadonlySet<RowStep> = new Set(['ASK', 'SUGGEST', 'FILL', 'CHECKING', 'MANUAL']);
 
 const BTN_PRIMARY = 'px-3 py-1.5 rounded-lg text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50';
 const BTN_SOFT =
@@ -52,24 +53,24 @@ export const RequirementList: React.FC<RequirementListProps> = ({
   rows,
   draft,
   busyRequirement,
-  initialOpenId,
+  openId,
+  onOpenChange,
   onApply,
   onAiRewrite,
   onConfirm,
   onLocate,
 }) => {
   const { t, lang } = useT();
-  const [openId, setOpenId] = useState<string | null>(
-    () => (initialOpenId && rows.some((r) => r.id === initialOpenId) ? initialOpenId : null) ?? rows.find((r) => ACTIONABLE.has(r.step))?.id ?? null
-  );
-  const [ownOpen, setOwnOpen] = useState(false);
-  const [ownText, setOwnText] = useState('');
+  // Ô "viết lại từ câu của tôi" thuộc về một dòng; đổi dòng mở thì coi như đóng và xoá chữ.
+  const [own, setOwn] = useState<{ id: string | null; open: boolean; text: string }>({ id: null, open: false, text: '' });
+  const ownOpen = own.id === openId && own.open;
+  const ownText = own.id === openId ? own.text : '';
+  const setOwnOpen = (update: (open: boolean) => boolean) => setOwn({ id: openId, open: update(ownOpen), text: ownText });
+  const setOwnText = (text: string) => setOwn({ id: openId, open: ownOpen, text });
 
   const toggle = (row: RequirementRow) => {
     const next = openId === row.id ? null : row.id;
-    setOpenId(next);
-    setOwnOpen(false);
-    setOwnText('');
+    onOpenChange(next);
     if (next) onLocate(row);
   };
 

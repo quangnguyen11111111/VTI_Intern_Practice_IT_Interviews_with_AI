@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 671,
-    "files": 385
+    "nodes": 672,
+    "files": 386
   },
   "features": [
     {
@@ -2098,7 +2098,8 @@
                       "children": [],
                       "file": "client/src/features/CvJdWorkspace/requirementRows.ts",
                       "symbols": [
-                        "buildRequirementRows"
+                        "buildRequirementRows",
+                        "defaultOpenId"
                       ],
                       "does": "Hàm thuần: ghép kết quả chấm, việc của Fit và câu gợi ý thành mỗi yêu cầu một dòng có màu và một bước tiếp theo, rồi xếp việc cần làm lên trước.",
                       "how": [
@@ -2133,7 +2134,7 @@
                   ],
                   "does": "Mỗi yêu cầu một dòng có chấm màu (xanh có, cam chưa rõ, đỏ thiếu, xám kỹ năng mềm); mở một dòng thì thấy đúng một việc cần làm tiếp.",
                   "how": [
-                    "Chỉ mở một dòng một lúc; mặc định mở dòng đầu tiên còn việc.",
+                    "Chỉ mở một dòng một lúc (trang giữ id dòng mở); mặc định mở dòng `?req=` hoặc dòng đầu tiên còn việc.",
                     "Hỏi \"bạn có kỹ năng này chưa?\" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.",
                     "Dòng có câu gợi ý: \"Áp dụng vào CV\", \"AI viết lại\", \"Viết lại từ câu của tôi\"; dòng còn [..] nhắc điền thông tin thật."
                   ]
@@ -2172,7 +2173,8 @@
                 "Mở ngay sau stepper /fit, hoặc từ danh sách \"CV theo JD đã soạn\"; đường cũ /fit/:id/cv tự chuyển về đây.",
                 "Dữ liệu lấy qua `useTailoredCv(id)` (bản nháp, gợi ý, điểm ước tính, báo cáo Fit, JD) rồi `buildRequirementRows` dựng danh sách.",
                 "Bấm một dòng yêu cầu thì cuộn CV tới mục liên quan và tô sáng 2,5 giây (`focusTarget`); `?req=<id>` mở sẵn dòng đó.",
-                "\"Áp dụng vào CV\" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án rồi tô sáng chỗ vừa chèn.",
+                "\"Áp dụng vào CV\" gọi `insertBullet` chèn câu gợi ý vào đúng kinh nghiệm / dự án, thành câu đề xuất chờ Giữ / Bỏ, rồi tô sáng chỗ vừa chèn.",
+                "Trang giữ id dòng đang mở (`defaultOpenId` một lần khi vào trang): bấm \"Đề xuất cho …\" trong CV thì mở dòng đó và cuộn danh sách tới.",
                 "Nút \"Luyện phỏng vấn\": chưa xác nhận đọc thì gọi `acknowledge` trước, rồi chuyển sang /setup."
               ],
               "note": "Thay hai trang cũ (báo cáo /fit/:id và trình soạn /fit/:id/cv) vì người dùng phải đi qua lại giữa hai trang, cùng một yêu cầu hiện ở hai chỗ."
@@ -2578,7 +2580,7 @@
       "title": "CV theo JD",
       "group": "USER",
       "summary": "Nửa phải của màn hình /fit/:id (trước MATCH-2 là trang riêng /fit/:id/cv): từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
-      "nodeCount": 19,
+      "nodeCount": 20,
       "children": [
         {
           "id": "tailored-cv.0",
@@ -2801,7 +2803,7 @@
                 "Mở trang: gọi `getTailoredCv` → nhận bản nháp (đã lưu hoặc dựng lần đầu), danh sách gợi ý chèn, điểm ước tính.",
                 "Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện \"đang lưu / đã lưu / lỗi\".",
                 "Tải song song báo cáo Fit + danh sách JD (để có kết quả chấm từng yêu cầu, câu trả lời xác nhận và tên yêu cầu); một trong ba lời gọi lỗi thì cả màn hình báo lỗi vì danh sách yêu cầu cần đủ ba.",
-                "Chèn gợi ý, nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.",
+                "Chèn gợi ý (thành câu đề xuất chờ Giữ / Bỏ: `markInserted`, `editPending`, `keepPending`, `dropPending`), nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.",
                 "Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server."
               ]
             },
@@ -2812,6 +2814,27 @@
               "children": [
                 {
                   "id": "tailored-cv.0.1.0",
+                  "title": "Câu đề xuất trong CV",
+                  "layer": "component",
+                  "children": [],
+                  "file": "client/src/features/TailoredCv/pendingSuggestions.ts",
+                  "symbols": [
+                    "splitBullets",
+                    "mergeNormal",
+                    "replaceBullet",
+                    "removeBullet",
+                    "prunePending",
+                    "countPending",
+                    "hasPlaceholder"
+                  ],
+                  "does": "Hàm thuần: tách gạch đầu dòng thành câu thường / câu đề xuất (so nguyên văn), ghép lại khi sửa, sửa / xoá một câu, dọn câu không còn.",
+                  "how": [
+                    "Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.",
+                    "Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp."
+                  ]
+                },
+                {
+                  "id": "tailored-cv.0.1.1",
                   "title": "Thao tác sửa bản nháp",
                   "layer": "component",
                   "children": [],
@@ -2829,9 +2852,17 @@
               ],
               "file": "client/src/features/TailoredCv/CvEditor.tsx",
               "symbols": [
-                "CvEditor"
+                "CvEditor",
+                "PendingCard"
               ],
-              "does": "Form sửa từng mục của CV (tiêu đề, tóm tắt, kỹ năng, kinh nghiệm, dự án…); câu vừa được chèn từ gợi ý được đánh dấu để dễ nhận ra."
+              "does": "Form sửa từng mục của CV; câu gợi ý vừa áp dụng nằm tại chỗ trong khung nét đứt (sửa được, Giữ / Bỏ), kiểu Huntr / Jobscan.",
+              "how": [
+                "Gạch đầu dòng thường soạn chung một ô; mỗi câu đề xuất một khung riêng có \"Đề xuất cho: <yêu cầu>\" (bấm để mở dòng đó bên trái).",
+                "Giữ chỉ bấm được khi đã thay hết `[...]` bằng thông tin thật (không để câu mẫu vào CV chính thức); Giữ → thành gạch đầu dòng thường.",
+                "Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp.",
+                "Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó)."
+              ],
+              "note": "Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp."
             },
             {
               "id": "tailored-cv.0.2",
@@ -9314,7 +9345,7 @@
     "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại màn hình đối chiếu (/fit/:id) của bản CV đó. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
     "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
     "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
-    "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc; bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
+    "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
     "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
     "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx": "Các mục phụ, thu gọn sẵn, ở cuối cột trái màn hình đối chiếu (MATCH-2): trình bày CV (lỗi không phụ thuộc JD), buổi phỏng vấn sẽ hỏi gì + chế độ gợi ý, công việc trong JD, so sánh với lần đánh giá trước.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
@@ -9362,12 +9393,13 @@
     "client/src/features/InterviewSetup/steps/Step3ModeAndStart.tsx": "Bước 3 của \"Trải nghiệm phỏng vấn\": chọn chế độ luyện tập, xác nhận công nghệ và bắt đầu phỏng vấn (không hiện báo cáo độ phù hợp, báo cáo nằm ở trang \"Đối chiếu CV & JD\").",
     "client/src/features/InterviewSetup/useFitFlow.ts": "State machine của stepper JD → CV → tính Fit, dùng chung cho trang /setup \"Trải nghiệm phỏng vấn\" (JD → CV → chọn chế độ) và trang /fit \"Đối chiếu CV & JD\" (JD → CV → mở báo cáo /fit/:id).",
     "client/src/features/InterviewSetup/useInterviewSetup.ts": "Hook xử lý form chuẩn bị phỏng vấn thủ công: tải danh mục, tạo phiên.",
-    "client/src/features/TailoredCv/CvEditor.tsx": "Trình soạn CV theo JD: sửa từng mục, chèn gợi ý.",
+    "client/src/features/TailoredCv/CvEditor.tsx": "Trình soạn CV theo JD: sửa từng mục; câu gợi ý vừa áp dụng hiện tại chỗ trong khung nét đứt (sửa được, Giữ / Bỏ, bấm \"Đề xuất cho …\" để mở yêu cầu tương ứng bên trái).",
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
-    "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (thêm/sửa/xoá gạch đầu dòng, chèn gợi ý).",
+    "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (chèn gợi ý, tìm chỗ [...] chưa điền, tên file, dòng liên hệ).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
+    "client/src/features/TailoredCv/pendingSuggestions.ts": "Hàm thuần cho \"câu đề xuất\" nằm ngay trong CV (MATCH-2 bước 2, kiểu Huntr / Jobscan): câu gợi ý theo JD vừa áp dụng hiện trong khung nét đứt, sửa được tại chỗ, rồi Giữ (thành gạch đầu dòng thường) hoặc Bỏ (xoá câu). Nhận diện câu đề xuất theo NỘI DUNG HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu.",
     "client/src/features/TailoredCv/taskStatus.ts": "Hàm thuần cho biết mỗi việc \"Thêm vào CV\" đang ở trạng thái nào (đã tính điểm / đã có nhưng mục không cộng điểm / đang lưu / còn chỗ [...] chưa điền / chưa làm), để thẻ việc tự đánh dấu và nói rõ vì sao chưa xong (MATCH-1 bước 3). Điểm vẫn chỉ do server quyết định (`projection.appliedRequirementIds`); hàm này không tự cộng điểm.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại, thông tin liên hệ (localStorage).",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook dữ liệu của màn hình đối chiếu CV ↔ JD (/fit/:id, MATCH-2): tải song song bản nháp CV theo JD, báo cáo Fit và hồ sơ JD; tự lưu bản nháp + tính lại điểm; xác nhận kỹ năng, AI viết lại; câu đề xuất chờ Giữ / Bỏ và thông tin liên hệ (hai thứ này chỉ ở localStorage).",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
@@ -9379,7 +9411,7 @@
     "client/src/pages/AdminUsersPage.tsx": "Trang admin quản lý người dùng.",
     "client/src/pages/ChangePasswordPage.tsx": "Trang đổi mật khẩu.",
     "client/src/pages/CvJdMatchPage.tsx": "Trang \"Đối chiếu CV & JD\" (route /fit): tải JD + CV rồi xem báo cáo độ phù hợp; cuối trang là các bản CV theo JD đã soạn.",
-    "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor).",
+    "client/src/pages/CvJdWorkspacePage.tsx": "Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm \"Đề xuất cho …\" trong CV → mở dòng đó.",
     "client/src/pages/ForgotPasswordPage.tsx": "Trang quên mật khẩu (nhập email để nhận OTP).",
     "client/src/pages/InterviewAnalyticsPage.tsx": "Trang thống kê kết quả phỏng vấn cá nhân (route /analytics).",
     "client/src/pages/InterviewHistoryPage.tsx": "Trang lịch sử phỏng vấn (route /history).",

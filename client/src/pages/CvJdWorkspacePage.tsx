@@ -1,19 +1,21 @@
 // Tác dụng: Màn hình đối chiếu CV ↔ JD một trang (route /fit/:id, MATCH-2), thay cho báo cáo /fit/:id + trang soạn
 //   /fit/:id/cv cũ. Trên: độ khớp + mục tiêu + tải CV + luyện phỏng vấn (MatchHeader). Trái: yêu cầu JD 3 màu, làm việc
-//   ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor).
+//   ngay trong dòng (RequirementList) + mục phụ (WorkspaceExtras). Phải: CV của bạn, sửa trực tiếp (CvEditor); câu gợi ý
+//   vừa áp dụng nằm tại chỗ chờ Giữ / Bỏ. Bấm dòng → CV cuộn tới; bấm "Đề xuất cho …" trong CV → mở dòng đó.
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CvContactInfo, TailoredCvInsert } from '../types/intake';
 import { fitApi } from '../services/api/fitApi';
 import { useTailoredCv } from '../features/TailoredCv/useTailoredCv';
-import { CvEditor } from '../features/TailoredCv/CvEditor';
+import { CvEditor, type SuggestionHandlers } from '../features/TailoredCv/CvEditor';
+import { countPending } from '../features/TailoredCv/pendingSuggestions';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
 import { MatchHeader } from '../features/CvJdWorkspace/MatchHeader';
 import { RequirementList } from '../features/CvJdWorkspace/RequirementList';
 import { WorkspaceExtras } from '../features/CvJdWorkspace/WorkspaceExtras';
-import { buildRequirementRows, type RequirementRow } from '../features/CvJdWorkspace/requirementRows';
+import { buildRequirementRows, defaultOpenId, type RequirementRow } from '../features/CvJdWorkspace/requirementRows';
 import { useT, type MessageKey } from '../i18n/translate';
 import { describeError } from '../i18n/errorMessages';
 
@@ -47,6 +49,8 @@ export const CvJdWorkspacePage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [isStartingPractice, setIsStartingPractice] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
+  // Dòng yêu cầu đang mở; undefined = chưa chọn, lấy mặc định một lần khi có dữ liệu (rồi giữ nguyên dù thứ tự dòng đổi).
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
 
   if (cv.isLoading) {
     return (
@@ -77,6 +81,8 @@ export const CvJdWorkspacePage: React.FC = () => {
     saving: cv.saveStatus === 'dirty' || cv.saveStatus === 'saving',
     insertedIds: cv.insertedIds,
   });
+  if (openId === undefined) setOpenId(defaultOpenId(rows, searchParams.get('req')));
+  const pendingCount = countPending(cv.pending, draft);
 
   // Cuộn tới mục CV (kinh nghiệm / dự án) và tô sáng 2,5 s. Cuộn ở khung hình sau (requestAnimationFrame): khi vừa chèn
   // câu, React đang vẽ lại CV, gọi cuộn mượt ngay lúc đó thì trình duyệt huỷ giữa chừng (thử ở MATCH-2 bước 1).
@@ -101,13 +107,36 @@ export const CvJdWorkspacePage: React.FC = () => {
     if (!insert.target) return;
     const target = insert.target;
     cv.setDraft((prev) => insertBullet(prev, target, insert.text));
-    cv.markInserted(`${insert.requirementId}:${insert.actionType}`, insert.text);
+    cv.markInserted(insert, insert.text);
     focusTarget(target);
   };
 
-  const confirmExport = () =>
-    placeholders.length === 0 ||
-    window.confirm(t('cv.page.confirmExport', { count: placeholders.length, list: placeholders.slice(0, 3).join(', ') }));
+  // Từ câu đề xuất trong CV: mở dòng yêu cầu của nó ở cột trái và cuộn danh sách tới dòng đó.
+  const openRequirement = (requirementId: string) => {
+    setOpenId(requirementId);
+    window.requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-testid="requirement-list"] > li[data-req="${CSS.escape(requirementId)}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    );
+  };
+
+  const suggestions: SuggestionHandlers = {
+    list: cv.pending,
+    labelOf: (requirementId) => rows.find((r) => r.id === requirementId)?.label ?? requirementId,
+    onEdit: cv.editPending,
+    onKeep: cv.keepPending,
+    onDrop: cv.dropPending,
+    onOpen: openRequirement,
+  };
+
+  // Hỏi lại trước khi tải nếu còn chỗ [...] chưa điền, hoặc còn câu đề xuất chưa duyệt (file vẫn có các câu đó).
+  const confirmExport = () => {
+    if (placeholders.length > 0) {
+      return window.confirm(t('cv.page.confirmExport', { count: placeholders.length, list: placeholders.slice(0, 3).join(', ') }));
+    }
+    return pendingCount === 0 || window.confirm(t('cv.page.confirmPending', { count: pendingCount }));
+  };
 
   const exportDocx = async () => {
     if (!confirmExport()) return;
@@ -194,7 +223,8 @@ export const CvJdWorkspacePage: React.FC = () => {
             rows={rows}
             draft={draft}
             busyRequirement={cv.busyRequirement}
-            initialOpenId={searchParams.get('req')}
+            openId={openId ?? null}
+            onOpenChange={setOpenId}
             onApply={apply}
             onAiRewrite={(insert, sourceText) => void cv.aiRewrite(insert, sourceText)}
             onConfirm={(requirementId, answer) => void cv.confirm(requirementId, answer)}
@@ -240,7 +270,7 @@ export const CvJdWorkspacePage: React.FC = () => {
               {placeholders.length > 4 ? '...' : ''}
             </p>
           )}
-          <CvEditor draft={draft} onChange={cv.setDraft} highlightKey={highlightKey} addedTexts={cv.addedTexts} />
+          <CvEditor draft={draft} onChange={cv.setDraft} highlightKey={highlightKey} suggestions={suggestions} />
         </main>
       </div>
 

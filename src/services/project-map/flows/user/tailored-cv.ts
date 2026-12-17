@@ -20,7 +20,7 @@ export const flow: FeatureFlowSpec = {
             'Mở trang: gọi `getTailoredCv` → nhận bản nháp (đã lưu hoặc dựng lần đầu), danh sách gợi ý chèn, điểm ước tính.',
             'Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện "đang lưu / đã lưu / lỗi".',
             'Tải song song báo cáo Fit + danh sách JD (để có kết quả chấm từng yêu cầu, câu trả lời xác nhận và tên yêu cầu); một trong ba lời gọi lỗi thì cả màn hình báo lỗi vì danh sách yêu cầu cần đủ ba.',
-            'Chèn gợi ý, nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.',
+            'Chèn gợi ý (thành câu đề xuất chờ Giữ / Bỏ: `markInserted`, `editPending`, `keepPending`, `dropPending`), nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.',
             'Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server.'
           ],
           children: [
@@ -125,9 +125,24 @@ export const flow: FeatureFlowSpec = {
           ]
         }),
         component('Trình soạn CV', 'features/TailoredCv/CvEditor.tsx', {
-          symbols: ['CvEditor'],
-          does: 'Form sửa từng mục của CV (tiêu đề, tóm tắt, kỹ năng, kinh nghiệm, dự án…); câu vừa được chèn từ gợi ý được đánh dấu để dễ nhận ra.',
+          symbols: ['CvEditor', 'PendingCard'],
+          does: 'Form sửa từng mục của CV; câu gợi ý vừa áp dụng nằm tại chỗ trong khung nét đứt (sửa được, Giữ / Bỏ), kiểu Huntr / Jobscan.',
+          how: [
+            'Gạch đầu dòng thường soạn chung một ô; mỗi câu đề xuất một khung riêng có "Đề xuất cho: <yêu cầu>" (bấm để mở dòng đó bên trái).',
+            'Giữ chỉ bấm được khi đã thay hết `[...]` bằng thông tin thật (không để câu mẫu vào CV chính thức); Giữ → thành gạch đầu dòng thường.',
+            'Bỏ → xoá câu khỏi bản nháp, dòng yêu cầu quay lại bước gợi ý sau lần lưu kế tiếp.',
+            'Tải DOCX / PDF khi còn câu đề xuất chưa duyệt thì hỏi lại (file vẫn có các câu đó).'
+          ],
+          note: 'Danh sách câu đề xuất chỉ lưu ở localStorage theo từng báo cáo (`tailored-cv:pending:<id>`); điểm vẫn do server tính trên nội dung bản nháp.',
           children: [
+            component('Câu đề xuất trong CV', 'features/TailoredCv/pendingSuggestions.ts', {
+              symbols: ['splitBullets', 'mergeNormal', 'replaceBullet', 'removeBullet', 'prunePending', 'countPending', 'hasPlaceholder'],
+              does: 'Hàm thuần: tách gạch đầu dòng thành câu thường / câu đề xuất (so nguyên văn), ghép lại khi sửa, sửa / xoá một câu, dọn câu không còn.',
+              how: [
+                'Nhận ra câu đề xuất theo nội dung HIỆN TẠI: sửa trong khung thì cập nhật luôn nội dung đã lưu, nên không phải đoán khớp chỗ trống.',
+                'Mở trang thì `prunePending` bỏ các câu không còn trong bản nháp.'
+              ]
+            }),
             component('Thao tác sửa bản nháp', 'features/TailoredCv/draftOps.ts', {
               symbols: ['insertBullet', 'findPlaceholders'],
               does: 'Hàm thuần sửa bản nháp: chèn một gạch đầu dòng vào kinh nghiệm / dự án đích, và tìm các ô `[...]` còn chưa điền.',

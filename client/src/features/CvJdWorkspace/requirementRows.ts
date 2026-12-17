@@ -70,6 +70,12 @@ const BASE_COLOR: Record<FitBreakdownStatus, RowColor> = {
 };
 const STEP_RANK: Record<RowStep, number> = { ASK: 0, SUGGEST: 1, FILL: 1, CHECKING: 1, MANUAL: 2, LEARN: 3, SOFT: 4, DONE: 5 };
 const NECESSITY_RANK: Record<NecessityLevel, number> = { MUST: 0, NICE: 1, PLUS: 2 };
+const ACTIONABLE: ReadonlySet<RowStep> = new Set(['ASK', 'SUGGEST', 'FILL', 'CHECKING', 'MANUAL']);
+
+/** Dòng mở sẵn khi vào trang: dòng `?req=` nếu có, không thì dòng đầu tiên còn việc. */
+export const defaultOpenId = (rows: RequirementRow[], requested?: string | null): string | null =>
+  (requested && rows.some((r) => r.id === requested) ? requested : null) ?? rows.find((r) => ACTIONABLE.has(r.step))?.id ?? null;
+
 const keyOf = (i: TailoredCvInsert) => `${i.requirementId}:${i.actionType}`;
 
 export function buildRequirementRows(input: RowInput): RowSummary {
