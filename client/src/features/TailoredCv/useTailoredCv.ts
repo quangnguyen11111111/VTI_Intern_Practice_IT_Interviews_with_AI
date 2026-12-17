@@ -1,9 +1,12 @@
-// Tác dụng: Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính.
+// Tác dụng: Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD
+//   để có tab "Nên học" và nút hoàn tác xác nhận (MATCH-1 bước 2).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fitApi } from '../../services/api/fitApi';
+import { intakeApi } from '../../services/api/intakeApi';
 import type {
   ConfirmationAnswer,
   CvContactInfo,
+  FitAssessment,
   RewriteActionType,
   TailoredCvDraft,
   TailoredCvInsert,
@@ -48,6 +51,9 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [busyRequirement, setBusyRequirement] = useState<string | null>(null);
+  // Báo cáo Fit (gapActions có LEARN + câu trả lời xác nhận) và tên yêu cầu JD; lỗi tải thì chỉ thiếu tab "Nên học".
+  const [assessment, setAssessment] = useState<FitAssessment | null>(null);
+  const [requirementLabels, setRequirementLabels] = useState<Record<string, string>>({});
   // Contact details never leave the browser (privacy policy): localStorage only.
   const [contact, setContactState] = useState<CvContactInfo>(readContact);
 
@@ -60,8 +66,17 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     (async () => {
       setIsLoading(true);
       try {
-        const view = await fitApi.getTailoredCv(assessmentId);
+        const [view, extra] = await Promise.all([
+          fitApi.getTailoredCv(assessmentId),
+          Promise.all([fitApi.getById(assessmentId), intakeApi.listJobProfiles()]).catch(() => null),
+        ]);
         if (cancelled) return;
+        if (extra) {
+          const [fit, jobProfiles] = extra;
+          setAssessment(fit);
+          const job = jobProfiles.find((p) => p._id === fit.jobProfileId);
+          setRequirementLabels(Object.fromEntries((job?.requirements ?? []).map((r) => [r.id, r.rawLabel])));
+        }
         draftRef.current = view.draft;
         setDraftState(view.draft);
         setJobTitle(view.jobTitle);
@@ -143,13 +158,13 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     []
   );
 
-  /** CONFIRM answer, then re-save so the server returns the updated inserts and score. */
+  /** Trả lời xác nhận (HAVE / NOT_HAVE, cũng dùng để hoàn tác hay đổi ý), rồi lưu lại để server trả gợi ý + điểm mới. */
   const confirm = useCallback(
     async (requirementId: string, answer: ConfirmationAnswer) => {
       if (!assessmentId) return;
       setBusyRequirement(requirementId);
       try {
-        await fitApi.confirmRequirement(assessmentId, requirementId, answer);
+        setAssessment(await fitApi.confirmRequirement(assessmentId, requirementId, answer));
         await saveNow();
       } catch (err) {
         setError(describeError(err, 'cv.error.confirm'));
@@ -160,14 +175,15 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     [assessmentId, saveNow]
   );
 
-  /** Opt-in AI rewrite (one provider call); replaces the template bullet of that insert. */
+  /** Opt-in AI rewrite (one provider call); replaces the template bullet of that insert. `sourceText`: câu người dùng dán. */
   const aiRewrite = useCallback(
-    async (insert: TailoredCvInsert) => {
+    async (insert: TailoredCvInsert, sourceText?: string) => {
       if (!assessmentId || insert.actionType === 'CONFIRM') return;
       setBusyRequirement(insert.requirementId);
       try {
         const suggestion = await fitApi.suggestRewrite(assessmentId, insert.requirementId, {
           actionType: insert.actionType as RewriteActionType,
+          sourceText,
         });
         const best = suggestion.items[0];
         if (best) {
@@ -213,6 +229,8 @@ export const useTailoredCv =(assessmentId: string | undefined) => {
     busyRequirement,
     confirm,
     aiRewrite,
+    assessment,
+    requirementLabels,
     contact,
     setContact,
   };

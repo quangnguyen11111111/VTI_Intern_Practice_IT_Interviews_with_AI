@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 670,
-    "files": 385
+    "nodes": 671,
+    "files": 386
   },
   "features": [
     {
@@ -2541,7 +2541,7 @@
       "title": "CV theo JD",
       "group": "USER",
       "summary": "Trang /fit/:id/cv: từ một báo cáo Fit, hệ thống dựng sẵn bản CV nhắm vào JD đó. Người dùng chấp nhận các gợi ý chèn ý, nhờ AI viết lại câu (AI bị cấm thêm số liệu / công nghệ không có thật), xem điểm phù hợp ước tính thay đổi ngay (không tốn token), rồi xuất DOCX hoặc in PDF.",
-      "nodeCount": 20,
+      "nodeCount": 21,
       "children": [
         {
           "id": "tailored-cv.0",
@@ -2763,7 +2763,8 @@
               "how": [
                 "Mở trang: gọi `getTailoredCv` → nhận bản nháp (đã lưu hoặc dựng lần đầu), danh sách gợi ý chèn, điểm ước tính.",
                 "Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện \"đang lưu / đã lưu / lỗi\".",
-                "Chèn gợi ý, nhờ AI viết lại, trả lời xác nhận kỹ năng đều đi qua hook này.",
+                "Tải song song báo cáo Fit + danh sách JD (để có việc \"Nên học\", câu trả lời xác nhận và tên yêu cầu); lỗi phần này thì chỉ thiếu tab \"Nên học\".",
+                "Chèn gợi ý, nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.",
                 "Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server."
               ]
             },
@@ -2797,15 +2798,32 @@
             },
             {
               "id": "tailored-cv.0.2",
-              "title": "Danh sách gợi ý",
+              "title": "Danh sách việc 3 tab",
               "layer": "component",
-              "children": [],
-              "file": "client/src/features/TailoredCv/SuggestionList.tsx",
-              "symbols": [
-                "SuggestionList"
+              "children": [
+                {
+                  "id": "tailored-cv.0.2.0",
+                  "title": "Chia tab việc",
+                  "layer": "component",
+                  "children": [],
+                  "file": "client/src/features/TailoredCv/taskGroups.ts",
+                  "symbols": [
+                    "buildTaskGroups",
+                    "defaultTab",
+                    "confirmationOf"
+                  ],
+                  "does": "Hàm thuần: tách gợi ý xác nhận / thêm vào CV / LEARN, xếp việc chưa xong và điểm tăng lớn lên trước, đếm tiến độ."
+                }
               ],
-              "does": "Danh sách gợi ý theo từng lỗ hổng: nút \"Chèn\", nút \"AI viết lại\", câu hỏi xác nhận có / không có kỹ năng; gợi ý đã làm thì đánh dấu.",
-              "note": "Hết gợi ý thì báo \"CV của bạn đã thể hiện đủ các yêu cầu có thể sửa bằng cách viết lại\"."
+              "file": "client/src/features/TailoredCv/TaskPanel.tsx",
+              "symbols": [
+                "TaskPanel"
+              ],
+              "does": "Cần xác nhận (Tôi có / Chưa có) → Thêm vào CV (chèn, AI viết giúp, viết lại từ câu của mình, hoàn tác) → Nên học (đổi ý). Chỗ duy nhất có thao tác sửa CV.",
+              "how": [
+                "Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời \"Tôi có\" thì việc chuyển sang tab \"Thêm vào CV\", \"Chưa có\" thì sang \"Nên học\".",
+                "Việc đã được tính điểm có dấu ✓ và xuống cuối danh sách."
+              ]
             },
             {
               "id": "tailored-cv.0.3",
@@ -2841,9 +2859,10 @@
           "symbols": [
             "TailoredCvPage"
           ],
-          "does": "Màn hình soạn CV: bên trái trình soạn, bên cạnh danh sách gợi ý và điểm ước tính, có nút tải DOCX / PDF.",
+          "does": "Chỗ làm việc duy nhất của luồng đối chiếu: thanh tiến độ điểm, danh sách việc 3 tab bên trái, CV bên phải, nút tải DOCX / PDF.",
           "how": [
-            "Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính và trạng thái lưu.",
+            "Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính, báo cáo Fit và trạng thái lưu.",
+            "Gọi `buildTaskGroups` chia gợi ý thành 3 tab; thanh trên cùng vẽ điểm CV gốc → điểm ước tính và \"đã đưa vào CV x/y việc\".",
             "Bấm một gợi ý thì tô sáng chỗ vừa chèn (`highlightKey`).",
             "Xuất DOCX gọi `buildCvDocx` + `downloadBlob`; xuất PDF in phần `CvPreview` bằng `window.print()`."
           ]
@@ -9348,8 +9367,9 @@
     "client/src/features/TailoredCv/CvPreview.tsx": "Bố cục in A4 của CV – thứ được in khi \"Tải PDF\" (`window.print()`).",
     "client/src/features/TailoredCv/draftOps.ts": "Các thao tác sửa bản nháp CV theo JD (thêm/sửa/xoá gạch đầu dòng, chèn gợi ý).",
     "client/src/features/TailoredCv/exportDocx.ts": "Xuất CV ra DOCX (thư viện `docx`, nạp động), bố cục 1 cột thân thiện ATS.",
-    "client/src/features/TailoredCv/SuggestionList.tsx": "Danh sách gợi ý sửa CV để người dùng chấp nhận / bỏ qua.",
-    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính.",
+    "client/src/features/TailoredCv/taskGroups.ts": "Hàm thuần chia gợi ý CV theo JD thành 3 tab việc (Cần xác nhận / Thêm vào CV / Nên học), xếp việc chưa xong lên trước và đếm tiến độ cho thanh trên cùng trang soạn CV (MATCH-1 bước 2).",
+    "client/src/features/TailoredCv/TaskPanel.tsx": "Danh sách việc ở trang soạn CV theo JD, chia 3 tab: Cần xác nhận (Tôi có / Chưa có), Thêm vào CV (chèn câu gợi ý, AI viết giúp, viết lại từ câu của mình, hoàn tác xác nhận), Nên học (chỉ đọc, nút đổi ý). Đây là chỗ DUY NHẤT có các thao tác sửa CV theo JD (MATCH-1); báo cáo /fit/:id chỉ để xem.",
+    "client/src/features/TailoredCv/useTailoredCv.ts": "Hook tải / lưu bản nháp CV theo JD và tính lại điểm ước tính; tải kèm báo cáo Fit + tên yêu cầu JD để có tab \"Nên học\" và nút hoàn tác xác nhận (MATCH-1 bước 2).",
     "client/src/pages/AdminAvatarServerPage.tsx": "Trang admin bật / tắt máy GPU L4 người phỏng vấn ảo (AVATAR-1): xem trạng thái máy (đã tắt / đang bật / Ditto đang khởi động / sẵn sàng / đang tắt), nút Bật, nút Tắt (có hỏi lại), giờ tự tắt, số phiên video đang mở. Thay cho việc vào Google Cloud Console hoặc chạy avatar-server.sh. Logic ở features/AdminAvatarServer/.",
     "client/src/pages/AdminFitPolicyPage.tsx": "Trang admin sửa bộ trọng số độ phù hợp (route /admin/fit-policy).",
     "client/src/pages/AdminInterviewBlueprintPage.tsx": "Trang admin quản lý blueprint phỏng vấn.",
@@ -9373,7 +9393,7 @@
     "client/src/pages/ProfilePage.tsx": "Trang hồ sơ cá nhân.",
     "client/src/pages/RegisterPage.tsx": "Trang đăng ký tài khoản.",
     "client/src/pages/ResetPasswordPage.tsx": "Trang đặt lại mật khẩu bằng mã OTP.",
-    "client/src/pages/TailoredCvPage.tsx": "Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv).",
+    "client/src/pages/TailoredCvPage.tsx": "Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv), chỗ làm việc duy nhất của luồng đối chiếu: thanh tiến độ điểm, danh sách việc 3 tab (TaskPanel) bên trái, CV bên phải (MATCH-1 bước 2).",
     "client/src/services/api/adminAvatarServerApi.ts": "Các hàm gọi API backend bật/tắt máy GPU người phỏng vấn ảo (admin, AVATAR-1): xem trạng thái, Bật, Tắt.",
     "client/src/services/api/adminFitPolicyApi.ts": "Các hàm gọi API backend cho bộ trọng số Fit (admin).",
     "client/src/services/api/adminInterviewBlueprintApi.ts": "Các hàm gọi API backend cho blueprint phỏng vấn (admin).",

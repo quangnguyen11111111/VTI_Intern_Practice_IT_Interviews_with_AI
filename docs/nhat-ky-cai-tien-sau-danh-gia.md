@@ -3829,3 +3829,29 @@ Không đổi code ứng dụng.
 - *Sao bỏ nút xác nhận khỏi báo cáo?* Cùng một việc ở nhiều chỗ thì người dùng không biết làm ở đâu, và hai trang hiện hai con số khác nhau. Báo cáo là "chẩn đoán", trang soạn CV là "chỗ làm việc", giống cách Teal để bảng từ khoá cạnh trình soạn.
 - *"+X điểm" có cộng dồn được không?* Không. Mỗi số là điểm tối đa nếu riêng yêu cầu đó được thể hiện đầy đủ (tính lại bằng cùng công thức Fit), nên báo cáo chỉ nêu mục lớn nhất. Điểm sau khi sửa nhiều mục xem ở trang soạn CV (`projectedScore`).
 - *Sắp xếp dòng theo gì?* Bắt buộc → nên có → điểm cộng; trong mỗi mức thì mục sửa được ngay đứng trước, mục đã đạt đứng cuối.
+
+## Thiết kế lại "Đối chiếu CV & JD", bước 2: trang soạn `/fit/:id/cv` thành danh sách việc 3 tab + thanh tiến độ (MATCH-1, 17/12/2026, chờ duyệt)
+
+**Vì sao:** sau bước 1, trang soạn CV là chỗ duy nhất được sửa CV. Trước đây cột trái chỉ có một danh sách gợi ý trộn lẫn câu hỏi xác nhận và câu để chèn, phía trên có hộp cảnh báo vàng to, phần liên hệ luôn mở; điểm hiện "CV gốc → ước tính" nhưng không cho biết đã làm được bao nhiêu việc. Ngoài ra bước 1 đã gỡ 3 thao tác (đổi ý với LEARN, hoàn tác xác nhận, dán câu của mình cho AI viết lại), bước này đưa chúng về đây.
+
+**Đổi gì (chỉ client, không đổi API):**
+| File | Đổi gì |
+|---|---|
+| [`client/src/features/TailoredCv/taskGroups.ts`](../client/src/features/TailoredCv/taskGroups.ts) (**mới**) | Hàm thuần `buildTaskGroups(inserts, appliedIds, gapActions, labelOf)` → `{ confirm, add, learn, doneCount, totalCount }`: xác nhận xếp MUST trước; "thêm vào CV" xếp việc chưa tính điểm trước, điểm tăng lớn trước, việc đã tính điểm xuống cuối; LEARN mỗi yêu cầu một lần, bỏ yêu cầu còn việc sửa CV. `defaultTab` (còn câu xác nhận thì mở tab đó), `confirmationOf` (cho nút hoàn tác). |
+| [`client/src/features/TailoredCv/TaskPanel.tsx`](../client/src/features/TailoredCv/TaskPanel.tsx) (**mới**, thay `SuggestionList.tsx` đã xoá) | 3 tab có số đếm: **Cần xác nhận** (Tôi có / Chưa có), **Thêm vào CV** (Thêm vào CV, AI viết giúp, **✎ Viết lại từ câu của tôi**, **Hoàn tác** khi đã xác nhận "Có"), **Nên học** (lý do + **"Đổi ý: thực ra tôi có"**). Mỗi tab có một dòng hướng dẫn. Tab chưa chọn tay thì đi theo `defaultTab`. |
+| [`client/src/features/TailoredCv/useTailoredCv.ts`](../client/src/features/TailoredCv/useTailoredCv.ts) | Tải song song bản nháp + báo cáo Fit (`fitApi.getById`) + danh sách JD (tên yêu cầu); lỗi phần thêm thì chỉ thiếu tab "Nên học", trang vẫn chạy. `confirm` lưu báo cáo trả về (để tab và nút hoàn tác cập nhật). `aiRewrite(insert, sourceText?)` gửi câu người dùng dán. |
+| [`client/src/pages/TailoredCvPage.tsx`](../client/src/pages/TailoredCvPage.tsx) | Thanh trên cùng: **thanh tiến độ** (xám = CV gốc, xanh = điểm tăng) + "Đã đưa vào CV x/y việc" + mức. Hộp cảnh báo vàng thành dòng chữ nhỏ đầu khung CV. Liên hệ thành khối gập, **mở sẵn khi chưa điền họ tên**. |
+| `client/src/i18n/messages/cv.ts`, `fit.ts` | Thêm `cv.task.*` (vi + en), bỏ `cv.page.suggestions`; xoá 20 key `fit.improve.*` / `fit.error.*` không còn ai dùng (kiểm bằng grep). |
+| [`client/src/features/TailoredCv/taskGroups.test.ts`](../client/src/features/TailoredCv/taskGroups.test.ts) (**mới**) | 5 test: tách xác nhận, thứ tự + tiến độ, LEARN không trùng, tab mặc định, đọc câu trả lời xác nhận. |
+| Sơ đồ luồng `flows/user/tailored-cv.ts` + `project-map.generated.json`, README `features/TailoredCv/` | Cập nhật theo. |
+
+**Luồng mới:** `/fit/:id/cv` → `useTailoredCv` (GET tailored-cv ∥ GET fit-assessment ∥ GET job-profiles) → `buildTaskGroups` → `TaskPanel`. Trả lời "Tôi có" → POST confirmations → báo cáo mới + `saveNow` (PUT tailored-cv) → server trả gợi ý mới: câu xác nhận biến thành việc "Thêm vào CV", "Chưa có" thì sang "Nên học". Hoàn tác = gửi NOT_HAVE; đổi ý = gửi HAVE.
+
+**Khác biệt nhỏ so với panel cũ (cần biết):** AI viết lại ở đây lấy câu tốt nhất thay vào thẻ, không hiện các dòng "đã loại N gợi ý bịa số liệu" / "đây là câu mẫu vì AI tạm lỗi" như `CvImprovementPanel` cũ. Nếu hội đồng cần thấy RewriteGuard hoạt động trên giao diện thì thêm lại ở bước sau.
+
+**Kiểm tra:** client `npx tsc -b` sạch, eslint sạch, `npx vitest run` 43 file / 264 test pass. Backend `tests/project-map` pass. **Chưa mở trình duyệt xem giao diện thật** (cả bước 1 lẫn 2).
+
+**Hội đồng có thể hỏi:**
+- *Sao mở tab "Cần xác nhận" trước?* Câu trả lời quyết định việc nào được thêm vào CV (GapClassifier: HAVE → SURFACE, NOT_HAVE → LEARN), nên trả lời trước thì danh sách "Thêm vào CV" mới đúng; cũng là chỗ chống bịa: hệ thống không gợi ý thêm kỹ năng chưa được người dùng xác nhận.
+- *"x/y việc" tính thế nào?* y = số việc ở tab "Thêm vào CV", x = số việc trong đó server đã tính điểm (`projection.appliedRequirementIds`), tức câu trong CV thật sự thể hiện yêu cầu, không phải chỉ bấm "Chèn".
+- *Tab "Nên học" có làm đổi điểm không?* Không, chỉ đọc. Nút "Đổi ý" gửi xác nhận HAVE, khi đó yêu cầu chuyển sang "Thêm vào CV".

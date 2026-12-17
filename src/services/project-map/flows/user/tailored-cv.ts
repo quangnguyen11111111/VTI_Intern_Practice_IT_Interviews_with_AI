@@ -12,9 +12,10 @@ export const flow: FeatureFlowSpec = {
   children: [
     page('Trang /fit/:id/cv', 'pages/TailoredCvPage.tsx', {
       symbols: ['TailoredCvPage'],
-      does: 'Màn hình soạn CV: bên trái trình soạn, bên cạnh danh sách gợi ý và điểm ước tính, có nút tải DOCX / PDF.',
+      does: 'Chỗ làm việc duy nhất của luồng đối chiếu: thanh tiến độ điểm, danh sách việc 3 tab bên trái, CV bên phải, nút tải DOCX / PDF.',
       how: [
-        'Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính và trạng thái lưu.',
+        'Dùng `useTailoredCv(id)` để có bản nháp, gợi ý, điểm ước tính, báo cáo Fit và trạng thái lưu.',
+        'Gọi `buildTaskGroups` chia gợi ý thành 3 tab; thanh trên cùng vẽ điểm CV gốc → điểm ước tính và "đã đưa vào CV x/y việc".',
         'Bấm một gợi ý thì tô sáng chỗ vừa chèn (`highlightKey`).',
         'Xuất DOCX gọi `buildCvDocx` + `downloadBlob`; xuất PDF in phần `CvPreview` bằng `window.print()`.'
       ],
@@ -25,7 +26,8 @@ export const flow: FeatureFlowSpec = {
           how: [
             'Mở trang: gọi `getTailoredCv` → nhận bản nháp (đã lưu hoặc dựng lần đầu), danh sách gợi ý chèn, điểm ước tính.',
             'Mỗi thay đổi hẹn giờ 1.500 ms rồi gọi `saveTailoredCv`; trạng thái hiện "đang lưu / đã lưu / lỗi".',
-            'Chèn gợi ý, nhờ AI viết lại, trả lời xác nhận kỹ năng đều đi qua hook này.',
+            'Tải song song báo cáo Fit + danh sách JD (để có việc "Nên học", câu trả lời xác nhận và tên yêu cầu); lỗi phần này thì chỉ thiếu tab "Nên học".',
+            'Chèn gợi ý, nhờ AI viết lại (có thể kèm câu người dùng dán), trả lời / hoàn tác / đổi ý xác nhận kỹ năng đều đi qua hook này.',
             'Thông tin liên hệ (tên, email, điện thoại…) chỉ đọc / ghi localStorage, KHÔNG gửi lên server.'
           ],
           children: [
@@ -143,10 +145,19 @@ export const flow: FeatureFlowSpec = {
             })
           ]
         }),
-        component('Danh sách gợi ý', 'features/TailoredCv/SuggestionList.tsx', {
-          symbols: ['SuggestionList'],
-          does: 'Danh sách gợi ý theo từng lỗ hổng: nút "Chèn", nút "AI viết lại", câu hỏi xác nhận có / không có kỹ năng; gợi ý đã làm thì đánh dấu.',
-          note: 'Hết gợi ý thì báo "CV của bạn đã thể hiện đủ các yêu cầu có thể sửa bằng cách viết lại".'
+        component('Danh sách việc 3 tab', 'features/TailoredCv/TaskPanel.tsx', {
+          symbols: ['TaskPanel'],
+          does: 'Cần xác nhận (Tôi có / Chưa có) → Thêm vào CV (chèn, AI viết giúp, viết lại từ câu của mình, hoàn tác) → Nên học (đổi ý). Chỗ duy nhất có thao tác sửa CV.',
+          how: [
+            'Còn câu hỏi xác nhận thì mở sẵn tab đó; trả lời "Tôi có" thì việc chuyển sang tab "Thêm vào CV", "Chưa có" thì sang "Nên học".',
+            'Việc đã được tính điểm có dấu ✓ và xuống cuối danh sách.'
+          ],
+          children: [
+            component('Chia tab việc', 'features/TailoredCv/taskGroups.ts', {
+              symbols: ['buildTaskGroups', 'defaultTab', 'confirmationOf'],
+              does: 'Hàm thuần: tách gợi ý xác nhận / thêm vào CV / LEARN, xếp việc chưa xong và điểm tăng lớn lên trước, đếm tiến độ.'
+            })
+          ]
         }),
         component('Bản in A4 (PDF)', 'features/TailoredCv/CvPreview.tsx', {
           symbols: ['CvPreview'],

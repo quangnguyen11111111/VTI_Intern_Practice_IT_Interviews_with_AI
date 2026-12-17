@@ -1,4 +1,5 @@
-// Tác dụng: Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv).
+// Tác dụng: Trang soạn CV theo JD và xuất DOCX/PDF (route /fit/:id/cv), chỗ làm việc duy nhất của luồng đối chiếu:
+//   thanh tiến độ điểm, danh sách việc 3 tab (TaskPanel) bên trái, CV bên phải (MATCH-1 bước 2).
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FIT_BAND_LABEL_KEY } from '../types/intake';
@@ -7,7 +8,8 @@ import { useTailoredCv } from '../features/TailoredCv/useTailoredCv';
 import type { SaveStatus } from '../features/TailoredCv/useTailoredCv';
 import { CvEditor } from '../features/TailoredCv/CvEditor';
 import { CvPreview } from '../features/TailoredCv/CvPreview';
-import { SuggestionList } from '../features/TailoredCv/SuggestionList';
+import { TaskPanel } from '../features/TailoredCv/TaskPanel';
+import { buildTaskGroups } from '../features/TailoredCv/taskGroups';
 import { cvFileName, findPlaceholders, insertBullet, sectionKey } from '../features/TailoredCv/draftOps';
 import { buildCvDocx, downloadBlob } from '../features/TailoredCv/exportDocx';
 import { useT, type MessageKey } from '../i18n/translate';
@@ -67,6 +69,13 @@ export const TailoredCvPage: React.FC = () => {
   const { draft, projection } = cv;
   const gain = projection.score - projection.baseScore;
   const placeholders = findPlaceholders(draft);
+  const gapActions = cv.assessment?.gapActions ?? [];
+  const groups = buildTaskGroups(
+    cv.inserts,
+    projection.appliedRequirementIds,
+    gapActions,
+    (requirementId) => cv.requirementLabels[requirementId] ?? requirementId
+  );
 
   const handleInsert = (insert: TailoredCvInsert) => {
     if (!insert.target) return;
@@ -131,22 +140,32 @@ export const TailoredCvPage: React.FC = () => {
             {t(SAVE_LABEL_KEY[cv.saveStatus])} · {t('cv.page.contactLocalOnly')}
           </p>
         </div>
-        <div className="flex items-center gap-3" data-testid="tailored-score">
-          <div className="text-center">
-            <p className="text-xs text-fg-subtle">{t('cv.page.baseScore')}</p>
-            <p className="text-2xl font-extrabold text-fg-muted">{projection.baseScore}</p>
+        <div className="w-full lg:w-80 space-y-1.5" data-testid="tailored-score">
+          <div className="flex items-baseline justify-between gap-2 text-xs text-fg-subtle">
+            <span>
+              {t('cv.page.baseScore')} <strong className="text-fg-muted">{projection.baseScore}</strong>
+            </span>
+            <span>
+              {t('cv.page.projectedScore')}{' '}
+              <strong className={`text-lg ${gain > 0 ? 'text-emerald-600' : 'text-fg'}`}>{projection.score}</strong>
+              {gain > 0 && <strong className="text-emerald-600"> (+{gain})</strong>}
+            </span>
           </div>
-          <span className="text-fg-subtle text-xl">→</span>
-          <div className="text-center">
-            <p className="text-xs text-fg-subtle">{t('cv.page.projectedScore')}</p>
-            <p className={`text-2xl font-extrabold ${gain > 0 ? 'text-emerald-600' : 'text-fg'}`}>
-              {projection.score}
-              {gain > 0 && <span className="text-sm font-bold"> (+{gain})</span>}
-            </p>
+          {/* Thanh tiến độ: phần xám = CV gốc, phần xanh = điểm tăng nhờ sửa CV */}
+          <div
+            className="relative h-2.5 rounded-full bg-surface-3 overflow-hidden"
+            role="img"
+            aria-label={t('cv.task.progressAria', { score: projection.score, base: projection.baseScore })}
+          >
+            <div className="absolute inset-y-0 left-0 bg-emerald-500" style={{ width: `${Math.min(100, projection.score)}%` }} />
+            <div className="absolute inset-y-0 left-0 bg-fg-subtle/50" style={{ width: `${Math.min(100, projection.baseScore)}%` }} />
           </div>
-          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary-500/15 text-primary-700">
-            {t(FIT_BAND_LABEL_KEY[projection.band])}
-          </span>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-fg-muted">{t('cv.task.progress', { done: groups.doneCount, total: groups.add.length })}</span>
+            <span className="px-2 py-0.5 rounded-full font-bold bg-primary-500/15 text-primary-700">
+              {t(FIT_BAND_LABEL_KEY[projection.band])}
+            </span>
+          </div>
         </div>
         <div className="flex gap-2">
           <button
@@ -171,31 +190,26 @@ export const TailoredCvPage: React.FC = () => {
         <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-sm text-red-700">{exportError ?? cv.error}</div>
       )}
 
-      <div className="mb-6 p-4 rounded-2xl border border-amber-400/40 bg-amber-500/10 text-sm text-amber-800">
-        {tRich('cv.page.notice', {
-          noStore: <strong>{t('cv.page.noticeNoStore')}</strong>,
-          experience: <strong>{t('cv.page.noticeExperience')}</strong>,
-        })}
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 print:hidden">
         <aside className="space-y-6 lg:sticky lg:top-56 lg:self-start lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto pr-1">
           <section className="space-y-3">
-            <h2 className="font-bold text-fg">{t('cv.page.suggestions', { count: cv.inserts.length })}</h2>
-            <SuggestionList
-              inserts={cv.inserts}
+            <h2 className="font-bold text-fg">{t('cv.task.title')}</h2>
+            <TaskPanel
+              groups={groups}
+              gapActions={gapActions}
               draft={draft}
               insertedIds={cv.insertedIds}
               appliedIds={projection.appliedRequirementIds}
               busyRequirement={cv.busyRequirement}
               onInsert={handleInsert}
-              onAiRewrite={(insert) => void cv.aiRewrite(insert)}
+              onAiRewrite={(insert, sourceText) => void cv.aiRewrite(insert, sourceText)}
               onConfirm={(requirementId, answer) => void cv.confirm(requirementId, answer)}
             />
           </section>
 
-          <section className="p-4 rounded-2xl border border-line bg-surface space-y-2">
-            <h2 className="font-bold text-fg">{t('cv.page.contactTitle')}</h2>
+          {/* Chưa điền họ tên thì mở sẵn, để file xuất ra không thiếu phần liên hệ */}
+          <details className="p-4 rounded-2xl border border-line bg-surface space-y-2" open={!cv.contact.fullName}>
+            <summary className="cursor-pointer select-none font-bold text-fg">{t('cv.page.contactTitle')}</summary>
             {CONTACT_FIELDS.map((field) => (
               <label key={field.key} className="block">
                 <span className="text-xs font-semibold text-fg-muted">{t(field.labelKey)}</span>
@@ -207,10 +221,16 @@ export const TailoredCvPage: React.FC = () => {
                 />
               </label>
             ))}
-          </section>
+          </details>
         </aside>
 
         <main className="p-5 sm:p-6 rounded-3xl border border-line bg-surface/80">
+          <p className="mb-4 text-xs text-fg-muted">
+            {tRich('cv.page.notice', {
+              noStore: <strong>{t('cv.page.noticeNoStore')}</strong>,
+              experience: <strong>{t('cv.page.noticeExperience')}</strong>,
+            })}
+          </p>
           {placeholders.length > 0 && (
             <p className="mb-4 text-sm text-primary-700">
               {t('cv.page.placeholdersLeft', { count: placeholders.length, list: placeholders.slice(0, 4).join(', ') })}
