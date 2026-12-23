@@ -29,20 +29,25 @@ export const flow: FeatureFlowSpec = {
       ]
     }),
     script('npm run metrics:fit-calibration', 'scripts/fit-calibration.ts', {
-      does: 'Đo độ chính xác điểm Fit: chấm 18 cặp CV – JD mẫu trên DB tạm (AI thật hoặc LEXICAL) rồi so với nhãn, xuất báo cáo và phiếu chấm mù.',
+      does: 'Đo độ chính xác điểm Fit: chấm 30 cặp CV – JD mẫu trên DB tạm (AI thật, LEXICAL, hoặc bản bóc tách đóng băng) rồi so với nhãn, xuất báo cáo và phiếu chấm.',
       how: [
-        '`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD.',
-        '`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù cho người tuyển dụng.'
+        '`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD. `--model` / `--temperature` (FITJ-1) thử cấu hình bóc tách khác `.env`.',
+        '`--save-frozen` (FITJ-2) lưu hồ sơ vừa bóc tách; `-- --frozen` nạp lại để chấm trên cùng đầu vào, 0 token bóc tách.',
+        '`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù tổng điểm, `-- --export-requirement-sheet` phiếu chấm từng yêu cầu.'
       ],
-      note: 'Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv`.',
+      note: 'Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv` (tổng điểm) và `fit-calibration-requirement-ratings.csv` (từng yêu cầu).',
       children: [
-        script('Bộ 18 cặp JD – CV mẫu', 'scripts/fit-calibration-set.ts', {
+        script('Bộ 30 cặp JD – CV mẫu', 'scripts/fit-calibration-set.ts', {
           symbols: ['CALIBRATION_JDS', 'CALIBRATION_PAIRS'],
-          does: '6 JD (Frontend / Backend / Tester × Junior / Senior), mỗi JD 3 CV từ rất hợp đến lệch hẳn, kèm nhãn nháp và lý do.'
+          does: '6 JD (Frontend / Backend / Tester × Junior / Senior): 18 cặp từ rất hợp đến lệch hẳn + 12 ca khó (đổi stack, thiếu thâm niên, nhồi từ khoá), kèm nhãn nháp.'
+        }),
+        script('Đóng băng bản bóc tách', 'scripts/fit-calibration-frozen.ts', {
+          symbols: ['freezeProfile', 'thawProfile'],
+          does: 'Lưu hồ sơ JD / CV đã bóc tách ra file (id kỹ năng đổi thành mã) và nạp lại vào DB tạm, để so các cách chấm trên cùng đầu vào.'
         }),
         service('Tính sai số engine vs người chấm', 'services/fit/FitCalibration.ts', {
-          symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement'],
-          does: 'Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.',
+          symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement', 'requirementAgreement'],
+          does: 'Sai số điểm máy so với điểm người, tương quan Spearman, tỉ lệ trùng band, xếp đúng thứ tự hai CV cùng JD, độ đồng ý theo từng yêu cầu.',
           note: 'Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`.'
         })
       ]

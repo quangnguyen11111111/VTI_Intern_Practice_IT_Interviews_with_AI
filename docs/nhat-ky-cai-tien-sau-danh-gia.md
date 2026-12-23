@@ -4258,7 +4258,7 @@ Kế hoạch cả 6 bước: `.cvm/plans/2026-12-23-cham-fit-lai-llm-tung-yeu-ca
 - `gemini-2.5-pro`: 404, project không gọi được.
 
 **Đọc kết quả:**
-1. **Ổn định:** Pro ở nhiệt độ 0 cho gần như cùng điểm ở mọi lần chạy (lệch 0,1 điểm, không cặp nào đổi band). Flash ở **mọi** nhiệt độ, kể cả 0, lệch 3–6 điểm một cặp giữa hai lần chạy và đổi band khoảng 1/9 số cặp: cùng một CV tải lên hai lần có thể ra hai band khác nhau.
+1. **Ổn định:** Pro ở nhiệt độ 0 cho gần như cùng điểm ở mọi lần chạy (lệch 0,1 điểm, không cặp nào đổi band). Flash ở **mọi** nhiệt độ, kể cả 0, lệch 3–6 điểm một cặp giữa hai lần chạy và đổi band khoảng 1/9 số cặp: cùng một CV tải lên hai lần có thể ra hai band khác nhau. *(Đính chính ở FITJ-2: lần chạy Pro nhiệt độ 0 thứ 3 lệch FC01 10 điểm, FC15 5 điểm; gộp 3 lần lệch 0,7 điểm / cặp, vẫn 0/54 lần đổi band.)*
 2. **Độ tin cậy:** Flash cứ khoảng 50 CV thì 1 lần trả JSON hỏng, CV đó rơi về LEXICAL (lần đo ngày 15/12 cũng có 1 lần, FC03). Pro chưa lần nào.
 3. **Độ chính xác:** MAE trung bình của Pro (7,4) tốt hơn trung bình của Flash (8,2–8,9) nhưng **chưa chứng minh được** là tốt hơn: lần chạy tốt nhất của Flash (7,0) còn thấp hơn, và chênh lệch nhỏ hơn mức nhiễu giữa các lần chạy Flash. Cả hai vẫn gần mức hai người chấm lệch nhau (6,9).
 4. **Giá:** Pro chậm khoảng 3 lần (khoảng 30 s mỗi CV thay vì khoảng 10 s). Proxy production cho phép 300 s (`docs/runbooks.md`) nên không bị ngắt.
@@ -4278,3 +4278,64 @@ Kế hoạch cả 6 bước: `.cvm/plans/2026-12-23-cham-fit-lai-llm-tung-yeu-ca
 - *Sao không chọn model "mạnh nhất" theo tên?* Tên không nói được chất lượng trên việc của mình: 5 model tên mã trả lời được câu thử nhưng hỏng hết khi bóc tách thật. Chỉ chọn bằng số đo trên bộ có nhãn người.
 - *Nhiệt độ 0 sao Flash vẫn ra kết quả khác nhau?* Model có bước "suy nghĩ" nội bộ nên nhiệt độ 0 không bảo đảm kết quả y hệt; đo thực tế Flash ở nhiệt độ 0 vẫn lệch 4,5 điểm / cặp. Vì vậy phải chạy lặp để đo, không giả định.
 - *Sao không bóc tách lại tài liệu cũ khi đổi model?* Bóc tách lại sẽ đè hồ sơ người dùng đã sửa tay; tài liệu mới tải lên mới dùng model mới.
+
+## Chấm Fit kiểu lai, bước 2: bộ dữ liệu đo, bản bóc tách đóng băng, phiếu chấm từng yêu cầu (FITJ-2, 23/12/2026, chờ duyệt)
+
+Cùng nhánh, cùng worktree với FITJ-1. **Không đổi code production**: `FitEngine`, `ENGINE_VERSION` (`FIT-v2.8`), prompt, API giữ nguyên; chỉ đổi script đo và hàm tính chỉ số.
+
+**Vì sao:**
+1. 18 cặp cũ phần lớn là ca dễ (rất hợp / lệch hẳn). Các ca mà cách khớp theo cây kỹ năng dễ sai (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò) quá ít để đo được bước FITJ-3 có giúp gì không.
+2. Chỉ đo tổng điểm thì không biết engine sai ở yêu cầu nào; FITJ-3 phán **từng yêu cầu** nên cần nhãn theo từng yêu cầu.
+3. Bóc tách AI mỗi lần chạy ra hơi khác. So hai cách chấm trên hai lần bóc tách khác nhau thì không biết điểm đổi do cách chấm hay do bóc tách.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`fit-calibration-set.ts`](../src/scripts/fit-calibration-set.ts) | +12 cặp **FC19–FC30** (`batch: 'FITJ-2'`), mỗi JD 2 cặp: 6 đổi stack (Angular → React ×2, Python Django → Node, Kotlin → Java, tester game → kiểm thử web, Playwright / k6 → Selenium / JMeter), 3 thiếu thâm niên (thực tập React 6 tháng, PHP 6 năm + React 2 năm, Java 3 năm cho Senior), 2 nhồi từ khoá, 1 đổi vai trò (Data Analyst → Tester). Mỗi cặp có nhãn nháp + lý do. |
+| [`fit-calibration-frozen.ts`](../src/scripts/fit-calibration-frozen.ts) (mới) | `freezeProfile` (dòng 41): đổi id kỹ năng / role thành mã (`{ "$ref": "skill:JAVASCRIPT" }`), bỏ `userId`, mốc thời gian, hạn xoá; gặp id không rõ thì báo lỗi. `thawProfile` (dòng 61): làm ngược lại theo id của lần seed mới; mã không còn trong seed thì báo lỗi. `textHash`: chữ JD / CV trong bộ dữ liệu đổi thì bỏ bản đóng băng cũ của cặp đó. |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) | `withSeededDb` (dòng 195) dùng chung cho mọi chế độ. `--save-frozen` (trong `runSet`, dòng 236): lưu hồ sơ vừa bóc tách, chỉ hồ sơ bóc tách AI, chỉ khi model / nhiệt độ / `EXTRACTOR_VERSION` khớp file đã có (không trộn hai cấu hình). `--frozen` (`runFrozen`, dòng 344): nạp lại và chấm, 0 token bóc tách, ra `fit-calibration-results.frozen.json`. `--export-requirement-sheet` (dòng 714): phiếu chấm từng yêu cầu + CSV mẫu. Báo cáo: tách nhãn nháp 18 cặp F-17 / 12 ca khó, mục "Chấm trên bản bóc tách đóng băng", mục "Theo từng yêu cầu JD" (`requirementRatingsSection`, dòng 746), cột "Đóng băng" ở bảng từng cặp. Mỗi cặp lưu thêm kết quả từng yêu cầu (`status`, `matchVia`, `m`). Phiếu chấm mù tổng điểm ghi "mới thêm" ở 12 cặp mới để người đã chấm 18 cặp chỉ chấm thêm phần mới. |
+| [`FitCalibration.ts`](../src/services/fit/FitCalibration.ts) (dòng 157–259) | Thang 5 mức `DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO / KHONG_XET`. `engineRequirementLevel`: MET → DU, khớp qua kỹ năng liên quan (RELATED) → CHUYEN_DOI, MISSING → KHONG_CO, không kiểm chứng được → KHONG_XET, còn lại → MOT_PHAN. `parseRequirementRatings` (đọc CSV có ngoặc kép). `requirementAgreement`: tỉ lệ trùng mức, tỉ lệ lệch ≤ 1 bậc, kappa có trọng số bậc hai; yêu cầu một bên ghi KHONG_XET thì bỏ khỏi phép so. |
+| [`maintenance-scripts.ts`](../src/services/project-map/flows/system/maintenance-scripts.ts) | Sơ đồ luồng: 30 cặp, 3 chế độ mới, thêm ô "Đóng băng bản bóc tách". |
+| `docs/metrics/` | `fit-calibration-frozen-profiles.json` (6 JD + 30 CV đã bóc tách, chỉ dữ liệu nhân tạo), `fit-calibration-results.frozen.json`, `fit-calibration-phieu-cham-yeu-cau.md` + `fit-calibration-requirement-ratings.template.csv` (245 dòng, mỗi người chấm), phiếu chấm mù 30 cặp. |
+
+**Luồng mới:**
+- Đóng băng: `--set --fresh --save-frozen` → `withSeededDb` (MongoDB tạm + seed) → `DocumentExtractionService` như khi người dùng dán chữ → `FitAssessmentService.assess` → `freezeProfile` → ghi file sau mỗi JD.
+- Chấm lại: `--frozen` → `withSeededDb` (id kỹ năng của lần seed **mới**) → `thawProfile` → `JobRequirementProfile.create` / `CandidateProfile.create` → `FitAssessmentService.assess` (đúng công thức production) → `fit-calibration-results.frozen.json`.
+- Nhãn từng yêu cầu: `--export-requirement-sheet` → người chấm điền CSV → lưu thành `fit-calibration-requirement-ratings.csv` → `--report` → `requirementAgreement` (engine ↔ từng người, và giữa hai người chấm).
+
+**Kết quả** (bóc tách `gemini-3.1-pro-preview`, nhiệt độ 0, 30/30 cặp, không cặp nào rơi LEXICAL; báo cáo [`fit-calibration.md`](metrics/fit-calibration.md)):
+
+1. **Bản đóng băng nạp lại đúng:** chấm trên bản đóng băng cho **cùng** điểm, band và kết quả từng yêu cầu với lần chạy bóc tách ở cả 30/30 cặp.
+2. Số đo:
+
+| Nhóm cặp | So với | MAE | Spearman | Trùng band hiển thị | Đúng thứ tự trong cùng JD |
+|---|---|--:|--:|--:|--:|
+| 18 cặp F-17 | nhãn người (2 người, lệch nhau 6,9) | 8,4 | 0,92 | 67% | 18/18 |
+| 18 cặp F-17 | nhãn nháp | 8,3 | 0,94 | 61% | 18/18 |
+| 12 ca khó FITJ-2 | nhãn nháp | **11,6** | **0,54** | 42% | 3/4 |
+| 12 ca khó, bóc tách LEXICAL | nhãn nháp | 12,6 | 0,22 | 25% | 1/4 |
+
+3. Ca khó lệch nhiều nhất (so với nhãn nháp): FC29 automation Playwright / k6 72 → **48** (công cụ tương đương không nằm cạnh nhau trên cây kỹ năng); FC28 Data Analyst 35 → **55** (SQL, Jira khớp đúng tên nhưng chưa từng làm tester); FC19 Angular 55 → **77**; FC27 tester game 52 → **33**; FC22 PHP chuyển React 48 → **62**. Đây đúng loại lỗi FITJ-3 nhắm tới: cần hiểu nghĩa kinh nghiệm, không chỉ khớp tên kỹ năng.
+4. **Đính chính FITJ-1:** lần chạy Pro nhiệt độ 0 thứ 3 (lần này) lệch hai lần trước ở FC01 **10 điểm** (96 → 86: lần này JavaScript bị bóc tách không có số năm, yêu cầu "1 năm JavaScript và ReactJS" chỉ khớp qua cây kỹ năng) và FC15 5 điểm. Gộp 3 lần: MAE TB 7,7 (7,4 – 8,4), lệch giữa các lần **0,7 điểm / cặp** (FITJ-1 ghi 0,1 khi mới có 2 lần), vẫn **0/54** lần đổi band, 0 lần rơi LEXICAL. Kết luận chọn Pro (ổn định hơn Flash rõ rệt, Flash lệch 3,4–6,1 điểm / cặp) giữ nguyên; câu "gần như cùng điểm ở mọi lần chạy" thì không đúng hẳn. Đây là lý do đo FITJ-3, FITJ-5 trên bản đóng băng.
+5. Lần chạy theo `.env` ghi đè `fit-calibration-results.ai.json`, vốn là một lần đo Flash 0,5 của FITJ-1. Đã lấy lại từ commit `b9a4620` thành `fit-calibration-results.ai.gemini-3.8-flash-t0.5-lan2.json` để bảng so sánh FITJ-1 vẫn đủ 3 lần chạy.
+
+**Test thêm:** `tests/fit/fit-calibration-requirement.unit.test.ts`, 7 test: đổi kết quả engine sang thang của người chấm; tách dòng CSV có dấu phẩy, ngoặc kép; đọc CSV nhãn (bỏ dòng thiếu người chấm hoặc mức lạ); độ đồng ý (trùng hoàn toàn → kappa 1, bỏ KHONG_XET, lệch một bậc); đóng băng rồi nạp lại theo id mới; báo lỗi khi gặp id không rõ / mã không còn; bộ dữ liệu không trùng mã cặp, mỗi cặp trỏ đúng một JD.
+
+**Kiểm tra:** `tsc` sạch; `tests/fit` + `tests/ai` + `tests/project-map` 33 file / 401 test pass; cả bộ backend 119/119 file, 1333/1333 test pass; `project-map:check` khớp.
+
+**Chưa làm so với kế hoạch:**
+1. Nạp cặp **thật** từ một thư mục PDF / DOCX: chưa làm vì chưa có cặp thật nào. Hiện chấm được CV thật bằng chế độ có sẵn `<pairs.json>` (CV tải qua app, có lời đồng ý), nhưng chế độ đó chưa đóng băng và chưa xuất phiếu theo yêu cầu. Làm khi có dữ liệu thật.
+2. Thêm 12 ca khó thay vì khoảng 18 như kế hoạch: 2 cặp mỗi JD để phiếu chấm từng yêu cầu vừa sức một người chấm (245 dòng).
+3. Chưa có nhãn người cho 12 ca khó và chưa có nhãn theo từng yêu cầu: phiếu đã xuất, cần người chấm điền.
+
+**Còn hạn chế:**
+1. 12 ca khó do Claude soạn cả CV lẫn nhãn nháp; nhãn nháp có thể sai (FC19 được 77 có thể là engine đúng hơn nhãn). Chưa có nhãn người thì mới chỉ là dấu hiệu.
+2. Bản đóng băng gắn với model + nhiệt độ + `EXTRACTOR_VERSION`: đổi prompt bóc tách thì phải đóng băng lại (script từ chối trộn hai cấu hình).
+
+**Hội đồng có thể hỏi:**
+- *Sao phải đóng băng bản bóc tách?* Bóc tách AI không tất định: kể cả Pro ở nhiệt độ 0 có lần lệch 10 điểm một cặp. Đo hai cách chấm trên hai lần bóc tách khác nhau thì chênh lệch lẫn nhiễu bóc tách; đóng băng thì cùng đầu vào, chênh lệch chỉ do cách chấm.
+- *Sao lưu mã kỹ năng thay vì id?* Id MongoDB sinh mới mỗi lần seed, mã kỹ năng (`JAVASCRIPT`) ổn định. Mã không còn trong seed thì báo lỗi, không chấm sai mà không ai biết.
+- *Sao chấm theo từng yêu cầu, không chỉ tổng điểm?* Tổng điểm đúng có thể do hai lỗi bù nhau; nhãn theo yêu cầu cho biết sai ở đâu. Người phán ở FITJ-3 cũng ra kết quả theo yêu cầu.
+- *Kappa có trọng số bậc hai là gì?* Độ đồng ý trên thang có thứ bậc, đã trừ phần trùng do may rủi; lệch hai bậc bị phạt nặng hơn lệch một bậc. 1 là trùng hoàn toàn, 0 là như đoán bừa.
+- *30 cặp nhân tạo đủ chưa?* Chưa. Đủ để thấy lỗi có hệ thống (công cụ tương đương, đổi vai trò), chưa đủ để kết luận độ chính xác trên CV thật.

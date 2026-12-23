@@ -1,6 +1,7 @@
-// Tác dụng: Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration).
+// Tác dụng: Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang
+//   DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration.
 // Calibration metrics for FitEngine against human-rated CV–JD pairs (design doc §13.1). Pure.
-import { FitBand } from './FitEngine';
+import { FitBand, MatchVia, RequirementStatus } from './FitEngine';
 
 export interface CalibrationRow {
   pairId: string;
@@ -143,4 +144,116 @@ export function withinJdOrderAgreement(
     }
   }
   return { agree, total };
+}
+
+// ------------------------------------------------------------------ FITJ-2: nhãn theo TỪNG yêu cầu JD
+
+/**
+ * Mức đáp ứng một yêu cầu JD. Cùng một thang cho người chấm (phiếu chấm theo yêu cầu) và cho người phán AI (FITJ-3):
+ * DU = có bằng chứng dùng thật, đủ số năm; MOT_PHAN = đúng kỹ năng nhưng thiếu năm / chỉ học / dự án nhỏ;
+ * CHUYEN_DOI = chưa có, nhưng có kỹ năng tương đương chuyển sang được (Vue cho React); KHONG_CO; KHONG_XET = CV không
+ * thể chứng minh (kỹ năng mềm), không đưa vào phép so.
+ */
+export type RequirementLevel = 'DU' | 'MOT_PHAN' | 'CHUYEN_DOI' | 'KHONG_CO' | 'KHONG_XET';
+export const REQUIREMENT_LEVELS: RequirementLevel[] = ['DU', 'MOT_PHAN', 'CHUYEN_DOI', 'KHONG_CO', 'KHONG_XET'];
+
+/** Thứ bậc để tính kappa có trọng số: có đúng kỹ năng (dù một phần) xếp trên có kỹ năng tương đương. */
+export const REQUIREMENT_LEVEL_RANK: Record<Exclude<RequirementLevel, 'KHONG_XET'>, number> = {
+  KHONG_CO: 0,
+  CHUYEN_DOI: 1,
+  MOT_PHAN: 2,
+  DU: 3,
+};
+
+/** Đổi kết quả FitEngine của một yêu cầu sang cùng thang với người chấm. */
+export function engineRequirementLevel(item: { status: RequirementStatus; matchVia: MatchVia }): RequirementLevel {
+  if (item.status === 'UNVERIFIABLE') return 'KHONG_XET';
+  if (item.status === 'MET') return 'DU';
+  if (item.status === 'MISSING') return 'KHONG_CO';
+  // PARTIAL / WEAK_EVIDENCE: chỉ khớp qua kỹ năng "liên quan" (RELATED) là chuyển đổi, còn lại là có kỹ năng nhưng chưa đủ.
+  return item.matchVia === 'RELATED' ? 'CHUYEN_DOI' : 'MOT_PHAN';
+}
+
+export interface RequirementRating {
+  pairId: string;
+  requirementId: string;
+  rater: string;
+  level: RequirementLevel;
+}
+
+/** Tách một dòng CSV có ô trong ngoặc kép ("a, b" và "" thoát dấu ngoặc). */
+export function splitCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      cells.push(cell);
+      cell = '';
+    } else cell += ch;
+  }
+  cells.push(cell);
+  return cells;
+}
+
+/**
+ * Đọc CSV nhãn theo yêu cầu `pairId,requirementId,rater,level,requirement,note` (dòng đầu là tiêu đề). Bỏ dòng thiếu
+ * người chấm hoặc mức không thuộc thang; mức viết hoa / thường đều nhận.
+ */
+export function parseRequirementRatings(csv: string): RequirementRating[] {
+  return csv
+    .split(/\r?\n/)
+    .slice(1)
+    .map(splitCsvLine)
+    .map((cols) => ({
+      pairId: (cols[0] ?? '').trim(),
+      requirementId: (cols[1] ?? '').trim(),
+      rater: (cols[2] ?? '').trim(),
+      level: (cols[3] ?? '').trim().toUpperCase() as RequirementLevel,
+    }))
+    .filter((r) => r.pairId && r.requirementId && r.rater && REQUIREMENT_LEVELS.includes(r.level));
+}
+
+export interface RequirementAgreement {
+  /** Số cặp (yêu cầu) đem so, đã bỏ những yêu cầu một bên ghi KHONG_XET. */
+  n: number;
+  /** Số yêu cầu bị bỏ vì một bên ghi KHONG_XET. */
+  skipped: number;
+  /** Tỉ lệ cùng mức. */
+  exact: number;
+  /** Tỉ lệ lệch tối đa một bậc. */
+  withinOne: number;
+  /** Kappa có trọng số bậc hai (1 = trùng hoàn toàn, 0 = như đoán ngẫu nhiên); null khi không tính được. */
+  kappa: number | null;
+}
+
+/** Độ đồng ý giữa hai nguồn nhãn trên cùng các yêu cầu (vd engine với người chấm, hoặc hai người chấm). */
+export function requirementAgreement(pairs: { a: RequirementLevel; b: RequirementLevel }[]): RequirementAgreement {
+  const usable = pairs.filter((p) => p.a !== 'KHONG_XET' && p.b !== 'KHONG_XET');
+  const skipped = pairs.length - usable.length;
+  if (usable.length === 0) return { n: 0, skipped, exact: 0, withinOne: 0, kappa: null };
+  const rank = (level: RequirementLevel) => REQUIREMENT_LEVEL_RANK[level as Exclude<RequirementLevel, 'KHONG_XET'>];
+  const xs = usable.map((p) => rank(p.a));
+  const ys = usable.map((p) => rank(p.b));
+  const n = usable.length;
+  const k = 4;
+  const exact = xs.filter((x, i) => x === ys[i]).length / n;
+  const withinOne = xs.filter((x, i) => Math.abs(x - ys[i]) <= 1).length / n;
+  // Kappa có trọng số bậc hai: 1 − Σ w·O / Σ w·E, w = (i − j)² / (k − 1)².
+  const weight = (i: number, j: number) => (i - j) ** 2 / (k - 1) ** 2;
+  const px = Array.from({ length: k }, (_, c) => xs.filter((x) => x === c).length / n);
+  const py = Array.from({ length: k }, (_, c) => ys.filter((y) => y === c).length / n);
+  let observed = 0;
+  for (let i = 0; i < n; i++) observed += weight(xs[i], ys[i]) / n;
+  let expected = 0;
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) expected += weight(i, j) * px[i] * py[j];
+  return { n, skipped, exact, withinOne, kappa: expected === 0 ? null : 1 - observed / expected };
 }

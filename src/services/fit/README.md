@@ -19,7 +19,7 @@
 | [`CvQualityLinter.ts`](CvQualityLinter.ts) | Chạy 11 luật `rules/cv-r01..r11` trên CV. |
 | [`CvTailoringService.ts`](CvTailoringService.ts) | Vòng "tailor CV": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau. |
 | [`FitAssessmentService.ts`](FitAssessmentService.ts) | Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge. |
-| [`FitCalibration.ts`](FitCalibration.ts) | Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration). |
+| [`FitCalibration.ts`](FitCalibration.ts) | Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration. |
 | [`FitComparison.ts`](FitComparison.ts) | So sánh 2 FitAssessment (trước/sau). |
 | [`FitEngine.ts`](FitEngine.ts) | Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED. F-05: kỹ năng chỉ được liệt kê (`listedOnly`) tính × `LISTED_ONLY_FACTOR` (0,5), trần 0,49, lý do `LISTED_ONLY`. FITAND-1: yêu cầu `skillMatch: ALL` = trung bình từng kỹ năng, `targetSkillId` là kỹ năng yếu nhất. |
 | [`requirement-skill-match.ts`](requirement-skill-match.ts) | FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là "hoặc" (ANY: "Redux hoặc Zustand", "Java/Kotlin", "một trong các framework") hay "và" (ALL: "JavaScript và ReactJS", "Jest, RTL"). |

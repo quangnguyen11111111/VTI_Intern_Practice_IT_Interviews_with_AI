@@ -1,10 +1,12 @@
-# Phiếu chấm độ phù hợp CV – JD (F-17)
+# Phiếu chấm độ phù hợp CV – JD (F-17, FITJ-2)
 
 Cảm ơn anh/chị đã giúp chấm. Với mỗi cặp, hãy đọc JD rồi CV và cho **một điểm 0–100**: "nếu là người tuyển dụng, ứng viên này đáp ứng JD bao nhiêu phần trăm".
 
 Gợi ý thang: 75–100 rất hợp (mời phỏng vấn ngay) · 55–74 khá hợp · 35–54 còn thiếu nhiều nhưng có thể cân nhắc · 0–34 không hợp.
 
 Chấm độc lập, không trao đổi với người chấm khác. Mọi tên người, công ty là giả. Ghi điểm vào dòng `Điểm:` của từng cặp, hoặc điền thẳng vào file CSV mẫu đi kèm (`fit-calibration-human-ratings.template.csv`, cột `rater` là tên viết tắt của anh/chị).
+
+Đã chấm phiếu lần trước (18 cặp) thì chỉ cần chấm các cặp ghi **mới thêm**.
 
 ## JD-FE-J: Frontend Developer (Junior) - React
 
@@ -91,6 +93,53 @@ ReactJS, TypeScript, Redux, Next.js, JavaScript, HTML, CSS, Git
 
 Học vấn
 Đại học Kinh tế Kỹ thuật, ngành Hệ thống thông tin, tốt nghiệp 2025.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC19 (JD JD-FE-J) · mới thêm
+
+```text
+Đoàn Gia Huy - Frontend Developer
+
+Kinh nghiệm làm việc
+Frontend Developer - Công ty Giải pháp Doanh nghiệp Tân Á (07/2023 - nay)
+- Phát triển màn hình quản lý kho bằng Angular 16 và TypeScript, dùng RxJS xử lý luồng dữ liệu.
+- Dựng giao diện responsive bằng HTML, SCSS theo thiết kế Figma.
+- Gọi REST API qua HttpClient, xử lý trạng thái loading và thông báo lỗi.
+- Viết unit test bằng Jest cho service và pipe.
+- Làm việc nhóm qua Git, tạo pull request và review chéo.
+
+Kỹ năng
+Angular, TypeScript, JavaScript, RxJS, HTML, SCSS, Jest, Git
+
+Học vấn
+Đại học Công nghiệp, ngành Công nghệ thông tin, tốt nghiệp 2023.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC20 (JD JD-FE-J) · mới thêm
+
+```text
+Vũ Ngọc Diệp - Frontend Developer (Intern)
+
+Kinh nghiệm làm việc
+Thực tập sinh Frontend - Công ty Công nghệ Bến Thành (01/2025 - 06/2025)
+- Làm các màn hình đăng nhập, giỏ hàng cho website bán đồ gia dụng bằng ReactJS và JavaScript.
+- Chuyển thiết kế Figma thành component, chỉnh responsive cho điện thoại.
+- Gọi REST API bằng Axios, hiển thị trạng thái loading.
+- Dùng Git theo quy trình nhánh của nhóm.
+
+Dự án cá nhân
+- Trang tra cứu thời tiết (ReactJS, OpenWeather API), triển khai trên Netlify.
+- Ứng dụng quản lý chi tiêu (ReactJS, Context API, LocalStorage).
+
+Kỹ năng
+JavaScript, ReactJS, HTML, CSS, Git, Figma
+
+Học vấn
+Đại học Sư phạm Kỹ thuật, ngành Công nghệ thông tin, tốt nghiệp 2025.
 ```
 
 Điểm: ____ / 100    Ghi chú: ______________________
@@ -189,6 +238,53 @@ Học vấn
 
 Điểm: ____ / 100    Ghi chú: ______________________
 
+### Cặp FC21 (JD JD-FE-S) · mới thêm
+
+```text
+Trịnh Quang Khải - Senior Frontend Developer
+
+Kinh nghiệm làm việc
+Senior Frontend Developer - Ngân hàng TMCP Đông Phương (2021 - nay)
+- Dẫn nhóm 4 người phát triển cổng internet banking bằng Angular và TypeScript.
+- Thiết kế quản lý trạng thái bằng NgRx, tách module tải chậm để giảm 40% thời gian tải trang đầu.
+- Viết unit test bằng Jasmine / Karma, review code và hướng dẫn thành viên mới.
+Frontend Developer - Công ty Phần mềm Gia Định (2019 - 2021)
+- Phát triển ứng dụng quản lý nhân sự bằng Angular, TypeScript.
+
+Dự án cá nhân
+Trang portfolio cá nhân bằng React và Next.js (2025).
+
+Kỹ năng
+Angular, TypeScript, NgRx, RxJS, Jasmine, Karma, React (cơ bản), Next.js (cơ bản), Git
+
+Học vấn
+Đại học Bách khoa, ngành Khoa học máy tính, tốt nghiệp 2019.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC22 (JD JD-FE-S) · mới thêm
+
+```text
+Hồ Thanh Tùng - Fullstack Developer
+
+Kinh nghiệm làm việc
+Frontend Developer - Công ty Thương mại Điện tử Cửu Long (2024 - nay)
+- Xây dựng trang quản lý khuyến mãi bằng React, TypeScript và Redux Toolkit.
+- Viết test component bằng Jest và React Testing Library.
+Fullstack Developer (PHP) - Công ty Phần mềm Kim Long (2018 - 2024)
+- Phát triển website tin tức và bán hàng bằng PHP Laravel, jQuery, MySQL.
+- Trưởng nhóm 3 lập trình viên PHP, phân việc và review code.
+
+Kỹ năng
+React, TypeScript, Redux, Jest, React Testing Library, PHP, Laravel, jQuery, MySQL, Git
+
+Học vấn
+Đại học Cần Thơ, ngành Công nghệ thông tin, tốt nghiệp 2017.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
 ## JD-BE-J: Backend Developer (Junior) - Node.js
 
 ```text
@@ -273,6 +369,47 @@ JavaScript, ReactJS, HTML, CSS, Node.js, Git
 
 Học vấn
 Đại học Sư phạm Kỹ thuật, ngành Công nghệ thông tin, tốt nghiệp 2024.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC23 (JD JD-BE-J) · mới thêm
+
+```text
+Mai Đức Thịnh - Backend Developer
+
+Kinh nghiệm làm việc
+Backend Developer - Công ty Thương mại Điện tử Hưng Thịnh (06/2023 - nay)
+- Xây dựng REST API cho chức năng giỏ hàng, đơn hàng bằng Python và Django REST Framework.
+- Thiết kế bảng và tối ưu truy vấn PostgreSQL, thêm cache bằng Redis.
+- Đóng gói dịch vụ bằng Docker, viết unit test bằng pytest.
+- Làm việc với Git, review merge request.
+
+Kỹ năng
+Python, Django, Django REST Framework, PostgreSQL, Redis, Docker, pytest, Git
+
+Học vấn
+Đại học Khoa học Tự nhiên, ngành Công nghệ thông tin, tốt nghiệp 2023.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC24 (JD JD-BE-J) · mới thêm
+
+```text
+Cao Minh Nhật - Backend Developer
+
+Khoá học
+Bootcamp Lập trình Web Fullstack (3 tháng, 2025).
+
+Dự án
+API quản lý công việc (Node.js, Express, MongoDB): đăng ký, đăng nhập, thêm / sửa / xoá công việc.
+
+Kỹ năng
+Node.js, Express, MongoDB, Docker, Redis, Kubernetes, Microservices, GraphQL, Kafka, AWS, Git
+
+Học vấn
+Cao đẳng Kinh tế Đối ngoại, ngành Quản trị kinh doanh, tốt nghiệp 2022.
 ```
 
 Điểm: ____ / 100    Ghi chú: ______________________
@@ -368,6 +505,50 @@ Học viện Công nghệ Bưu chính Viễn thông, ngành Công nghệ thông 
 
 Điểm: ____ / 100    Ghi chú: ______________________
 
+### Cặp FC25 (JD JD-BE-S) · mới thêm
+
+```text
+Lý Hoàng Phúc - Senior Backend Engineer
+
+Kinh nghiệm làm việc
+Senior Backend Engineer - Công ty Logistics Sóng Thần (2021 - nay)
+- Thiết kế hệ thống microservices điều phối đơn vận chuyển bằng Kotlin và Spring Boot.
+- Xử lý sự kiện bất đồng bộ qua Kafka, bảo đảm xử lý đúng một lần cho cập nhật trạng thái đơn.
+- Tối ưu truy vấn PostgreSQL, thiết kế index cho bảng 200 triệu dòng.
+- Tham gia thiết kế hệ thống, viết tài liệu kiến trúc, hướng dẫn 2 kỹ sư mới.
+Backend Engineer - Công ty Phần mềm Đất Việt (2019 - 2021)
+- Phát triển API bằng Kotlin, Spring Boot, triển khai trên Kubernetes.
+
+Kỹ năng
+Kotlin, Spring Boot, Kafka, PostgreSQL, Microservices, Kubernetes, Docker, System design
+
+Học vấn
+Đại học Bách khoa, ngành Kỹ thuật phần mềm, tốt nghiệp 2019.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC26 (JD JD-BE-S) · mới thêm
+
+```text
+Đặng Thuỳ Linh - Backend Developer
+
+Kinh nghiệm làm việc
+Backend Developer - Công ty Bảo hiểm Số An Phát (2022 - nay)
+- Phát triển các microservice quản lý hợp đồng bảo hiểm bằng Java 17 và Spring Boot.
+- Gửi và nhận thông điệp giữa các dịch vụ qua RabbitMQ.
+- Viết truy vấn và migration cho MySQL.
+- Đóng gói dịch vụ bằng Docker.
+
+Kỹ năng
+Java, Spring Boot, Microservices, RabbitMQ, MySQL, Docker, Git
+
+Học vấn
+Học viện Bưu chính Viễn thông, ngành Công nghệ thông tin, tốt nghiệp 2022.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
 ## JD-QA-J: QA / Tester (Junior)
 
 ```text
@@ -454,6 +635,46 @@ ReactJS, JavaScript, Cypress, Postman, Git
 
 Học vấn
 Đại học Cần Thơ, ngành Kỹ thuật phần mềm, tốt nghiệp 2023.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC27 (JD JD-QA-J) · mới thêm
+
+```text
+Tạ Phương Thảo - Game Tester
+
+Kinh nghiệm làm việc
+Game Tester - Studio Trò chơi Mặt Trời Đỏ (05/2023 - nay)
+- Viết test case cho tính năng mới của game nhập vai trên điện thoại, áp dụng giá trị biên cho chỉ số nhân vật.
+- Kiểm thử chức năng và kiểm thử hồi quy trước mỗi bản cập nhật.
+- Ghi nhận lỗi kèm video, theo dõi trạng thái lỗi trên Trello.
+
+Kỹ năng
+Manual testing, Test case design, Regression testing, Trello, Android, iOS
+
+Học vấn
+Đại học Văn Lang, ngành Công nghệ thông tin, tốt nghiệp 2023.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC28 (JD JD-QA-J) · mới thêm
+
+```text
+Kiều Anh Tuấn - Data Analyst
+
+Kinh nghiệm làm việc
+Data Analyst - Công ty Bán lẻ Phúc Lộc (2023 - nay)
+- Viết truy vấn SQL trên PostgreSQL để tổng hợp doanh số, dựng báo cáo Power BI.
+- Kiểm tra số liệu báo cáo mới cùng đội phát triển trong giai đoạn UAT, ghi lỗi số liệu lên Jira.
+- Làm việc theo Scrum, tham gia sprint planning.
+
+Kỹ năng
+SQL, PostgreSQL, Power BI, Excel, Jira, Scrum
+
+Học vấn
+Đại học Kinh tế, ngành Thống kê kinh tế, tốt nghiệp 2022.
 ```
 
 Điểm: ____ / 100    Ghi chú: ______________________
@@ -547,6 +768,49 @@ Cypress, JavaScript, API testing, GitHub Actions, Git
 
 Học vấn
 Đại học Tôn Đức Thắng, ngành Kỹ thuật phần mềm, tốt nghiệp 2022.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC29 (JD JD-QA-S) · mới thêm
+
+```text
+Phan Nhật Minh - Automation QA Lead
+
+Kinh nghiệm làm việc
+Automation QA Lead - Công ty Giao vận Nhanh Bắc Nam (2022 - nay)
+- Xây dựng framework kiểm thử tự động web và API bằng Playwright và TypeScript.
+- Chạy bộ test trong pipeline GitLab CI cho mỗi merge request, báo cáo kết quả tự động.
+- Kiểm thử hiệu năng API đặt đơn bằng k6 trước mỗi đợt khuyến mãi lớn.
+- Dẫn dắt nhóm QA 3 người, phân công và review kịch bản test.
+QA Engineer - Công ty Phần mềm Trường Sơn (2020 - 2022)
+- Viết kịch bản kiểm thử tự động bằng Playwright, kiểm thử thủ công khi cần.
+
+Kỹ năng
+Playwright, TypeScript, JavaScript, API testing, GitLab CI, k6, Docker, Git
+
+Học vấn
+Đại học Công nghệ, ngành Công nghệ thông tin, tốt nghiệp 2020.
+```
+
+Điểm: ____ / 100    Ghi chú: ______________________
+
+### Cặp FC30 (JD JD-QA-S) · mới thêm
+
+```text
+Ông Thị Mỹ Duyên - QA Engineer
+
+Kinh nghiệm làm việc
+QA Engineer - Công ty Phần mềm Quản lý Trường học Tri Thức (2021 - nay)
+- Kiểm thử thủ công các màn hình điểm danh, học phí; viết test case trên Excel.
+- Ghi lại vài kịch bản đăng nhập bằng Selenium IDE để chạy lại khi kiểm thử hồi quy.
+- Ghi lỗi trên Jira.
+
+Kỹ năng
+Manual testing, Selenium, Cypress, Appium, JMeter, Jenkins, Docker, Java, Python, Jira
+
+Học vấn
+Đại học Mở, ngành Công nghệ thông tin, tốt nghiệp 2020.
 ```
 
 Điểm: ____ / 100    Ghi chú: ______________________

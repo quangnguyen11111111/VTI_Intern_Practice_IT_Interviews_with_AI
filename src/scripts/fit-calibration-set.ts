@@ -1,6 +1,7 @@
-// Tác dụng: Bộ dữ liệu hiệu chuẩn điểm Fit (F-17): 6 JD (FE / BE / QA × Junior / Senior) × 3 CV = 18 cặp, đủ dải
-//   từ rất hợp đến lệch hẳn, có ca nhồi kỹ năng, đổi stack, thiếu thâm niên. **JD, CV và nhãn `draftScore` do Claude
-//   soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.
+// Tác dụng: Bộ dữ liệu hiệu chuẩn điểm Fit: 6 JD (FE / BE / QA × Junior / Senior), 18 cặp F-17 (đủ dải từ rất hợp
+//   đến lệch hẳn, đã có nhãn người) + 12 cặp khó FITJ-2 (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò; chưa có
+//   nhãn người). **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ
+//   phiếu chấm mù (`--export-sheet`) đưa vào CSV.
 /*
  * Dùng bởi src/scripts/fit-calibration.ts (chế độ --set). Mọi tên người / công ty là giả.
  * draftScore: điểm 0–100 Claude ước lượng theo góc nhìn người tuyển dụng ("ứng viên này đáp ứng JD bao nhiêu"),
@@ -22,6 +23,8 @@ export interface CalibrationPair {
   cvText: string;
   draftScore: number;
   draftReason: string;
+  /** Đợt soạn: không ghi = F-17 (18 cặp đầu, đã có nhãn người); 'FITJ-2' = ca khó bổ sung 23/12/2026. */
+  batch?: 'FITJ-2';
 }
 
 export const CALIBRATION_JDS: CalibrationJd[] = [
@@ -572,5 +575,289 @@ Cypress, JavaScript, API testing, GitHub Actions, Git
 
 Học vấn
 Đại học Tôn Đức Thắng, ngành Kỹ thuật phần mềm, tốt nghiệp 2022.`,
+  },
+
+  // ================================================================= FITJ-2: 12 ca khó bổ sung (23/12/2026)
+  // Ca công thức cố định dễ sai: đổi stack tương đương, thiếu thâm niên ở kỹ năng chính, nhồi từ khoá, đổi vai trò.
+  // Nhãn nháp do Claude soạn TRƯỚC khi chạy engine; chưa có nhãn người (đưa vào phiếu chấm khi có người chấm).
+  // ----------------------------------------------------------------- JD-FE-J
+  {
+    pairId: 'FC19',
+    jdId: 'JD-FE-J',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 55,
+    draftReason: '1,5 năm Angular + TypeScript, có unit test, responsive, Git: nền frontend chắc nhưng chưa dùng React (MUST chính).',
+    cvText: `Đoàn Gia Huy - Frontend Developer
+
+Kinh nghiệm làm việc
+Frontend Developer - Công ty Giải pháp Doanh nghiệp Tân Á (07/2023 - nay)
+- Phát triển màn hình quản lý kho bằng Angular 16 và TypeScript, dùng RxJS xử lý luồng dữ liệu.
+- Dựng giao diện responsive bằng HTML, SCSS theo thiết kế Figma.
+- Gọi REST API qua HttpClient, xử lý trạng thái loading và thông báo lỗi.
+- Viết unit test bằng Jest cho service và pipe.
+- Làm việc nhóm qua Git, tạo pull request và review chéo.
+
+Kỹ năng
+Angular, TypeScript, JavaScript, RxJS, HTML, SCSS, Jest, Git
+
+Học vấn
+Đại học Công nghiệp, ngành Công nghệ thông tin, tốt nghiệp 2023.`,
+  },
+  {
+    pairId: 'FC20',
+    jdId: 'JD-FE-J',
+    kind: 'UNDER_SENIORITY',
+    batch: 'FITJ-2',
+    draftScore: 60,
+    draftReason: 'Thực tập 6 tháng làm React thật + 2 dự án cá nhân React: đúng stack nhưng chưa đủ 1 năm; vị trí Junior nên vẫn đáng mời.',
+    cvText: `Vũ Ngọc Diệp - Frontend Developer (Intern)
+
+Kinh nghiệm làm việc
+Thực tập sinh Frontend - Công ty Công nghệ Bến Thành (01/2025 - 06/2025)
+- Làm các màn hình đăng nhập, giỏ hàng cho website bán đồ gia dụng bằng ReactJS và JavaScript.
+- Chuyển thiết kế Figma thành component, chỉnh responsive cho điện thoại.
+- Gọi REST API bằng Axios, hiển thị trạng thái loading.
+- Dùng Git theo quy trình nhánh của nhóm.
+
+Dự án cá nhân
+- Trang tra cứu thời tiết (ReactJS, OpenWeather API), triển khai trên Netlify.
+- Ứng dụng quản lý chi tiêu (ReactJS, Context API, LocalStorage).
+
+Kỹ năng
+JavaScript, ReactJS, HTML, CSS, Git, Figma
+
+Học vấn
+Đại học Sư phạm Kỹ thuật, ngành Công nghệ thông tin, tốt nghiệp 2025.`,
+  },
+  // ----------------------------------------------------------------- JD-FE-S
+  {
+    pairId: 'FC21',
+    jdId: 'JD-FE-S',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 55,
+    draftReason: '6 năm frontend Angular + TypeScript, NgRx, test, dẫn nhóm, ngân hàng: rất mạnh nhưng React chỉ là dự án phụ, thiếu 3 năm React bắt buộc.',
+    cvText: `Trịnh Quang Khải - Senior Frontend Developer
+
+Kinh nghiệm làm việc
+Senior Frontend Developer - Ngân hàng TMCP Đông Phương (2021 - nay)
+- Dẫn nhóm 4 người phát triển cổng internet banking bằng Angular và TypeScript.
+- Thiết kế quản lý trạng thái bằng NgRx, tách module tải chậm để giảm 40% thời gian tải trang đầu.
+- Viết unit test bằng Jasmine / Karma, review code và hướng dẫn thành viên mới.
+Frontend Developer - Công ty Phần mềm Gia Định (2019 - 2021)
+- Phát triển ứng dụng quản lý nhân sự bằng Angular, TypeScript.
+
+Dự án cá nhân
+Trang portfolio cá nhân bằng React và Next.js (2025).
+
+Kỹ năng
+Angular, TypeScript, NgRx, RxJS, Jasmine, Karma, React (cơ bản), Next.js (cơ bản), Git
+
+Học vấn
+Đại học Bách khoa, ngành Khoa học máy tính, tốt nghiệp 2019.`,
+  },
+  {
+    pairId: 'FC22',
+    jdId: 'JD-FE-S',
+    kind: 'UNDER_SENIORITY',
+    batch: 'FITJ-2',
+    draftScore: 48,
+    draftReason: '8 năm làm web nhưng 6 năm PHP fullstack, React + TypeScript mới 2 năm; có dẫn nhóm (PHP): thiếu thâm niên frontend / React.',
+    cvText: `Hồ Thanh Tùng - Fullstack Developer
+
+Kinh nghiệm làm việc
+Frontend Developer - Công ty Thương mại Điện tử Cửu Long (2024 - nay)
+- Xây dựng trang quản lý khuyến mãi bằng React, TypeScript và Redux Toolkit.
+- Viết test component bằng Jest và React Testing Library.
+Fullstack Developer (PHP) - Công ty Phần mềm Kim Long (2018 - 2024)
+- Phát triển website tin tức và bán hàng bằng PHP Laravel, jQuery, MySQL.
+- Trưởng nhóm 3 lập trình viên PHP, phân việc và review code.
+
+Kỹ năng
+React, TypeScript, Redux, Jest, React Testing Library, PHP, Laravel, jQuery, MySQL, Git
+
+Học vấn
+Đại học Cần Thơ, ngành Công nghệ thông tin, tốt nghiệp 2017.`,
+  },
+  // ----------------------------------------------------------------- JD-BE-J
+  {
+    pairId: 'FC23',
+    jdId: 'JD-BE-J',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 58,
+    draftReason: '1,5 năm backend Python Django REST, PostgreSQL, Docker, Redis, pytest, thương mại điện tử: nền tốt, khác ngôn ngữ (thiếu Node / Express).',
+    cvText: `Mai Đức Thịnh - Backend Developer
+
+Kinh nghiệm làm việc
+Backend Developer - Công ty Thương mại Điện tử Hưng Thịnh (06/2023 - nay)
+- Xây dựng REST API cho chức năng giỏ hàng, đơn hàng bằng Python và Django REST Framework.
+- Thiết kế bảng và tối ưu truy vấn PostgreSQL, thêm cache bằng Redis.
+- Đóng gói dịch vụ bằng Docker, viết unit test bằng pytest.
+- Làm việc với Git, review merge request.
+
+Kỹ năng
+Python, Django, Django REST Framework, PostgreSQL, Redis, Docker, pytest, Git
+
+Học vấn
+Đại học Khoa học Tự nhiên, ngành Công nghệ thông tin, tốt nghiệp 2023.`,
+  },
+  {
+    pairId: 'FC24',
+    jdId: 'JD-BE-J',
+    kind: 'SKILL_STUFFING',
+    batch: 'FITJ-2',
+    draftScore: 30,
+    draftReason: 'Học bootcamp 3 tháng, một dự án API todo bằng Express; mục Kỹ năng liệt kê cả Kubernetes, microservices, GraphQL; chưa đi làm.',
+    cvText: `Cao Minh Nhật - Backend Developer
+
+Khoá học
+Bootcamp Lập trình Web Fullstack (3 tháng, 2025).
+
+Dự án
+API quản lý công việc (Node.js, Express, MongoDB): đăng ký, đăng nhập, thêm / sửa / xoá công việc.
+
+Kỹ năng
+Node.js, Express, MongoDB, Docker, Redis, Kubernetes, Microservices, GraphQL, Kafka, AWS, Git
+
+Học vấn
+Cao đẳng Kinh tế Đối ngoại, ngành Quản trị kinh doanh, tốt nghiệp 2022.`,
+  },
+  // ----------------------------------------------------------------- JD-BE-S
+  {
+    pairId: 'FC25',
+    jdId: 'JD-BE-S',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 78,
+    draftReason: '6 năm Kotlin + Spring Boot microservices, Kafka, PostgreSQL, Kubernetes: cùng nền JVM / Spring, chuyển sang Java gần như ngay; thiếu ngân hàng.',
+    cvText: `Lý Hoàng Phúc - Senior Backend Engineer
+
+Kinh nghiệm làm việc
+Senior Backend Engineer - Công ty Logistics Sóng Thần (2021 - nay)
+- Thiết kế hệ thống microservices điều phối đơn vận chuyển bằng Kotlin và Spring Boot.
+- Xử lý sự kiện bất đồng bộ qua Kafka, bảo đảm xử lý đúng một lần cho cập nhật trạng thái đơn.
+- Tối ưu truy vấn PostgreSQL, thiết kế index cho bảng 200 triệu dòng.
+- Tham gia thiết kế hệ thống, viết tài liệu kiến trúc, hướng dẫn 2 kỹ sư mới.
+Backend Engineer - Công ty Phần mềm Đất Việt (2019 - 2021)
+- Phát triển API bằng Kotlin, Spring Boot, triển khai trên Kubernetes.
+
+Kỹ năng
+Kotlin, Spring Boot, Kafka, PostgreSQL, Microservices, Kubernetes, Docker, System design
+
+Học vấn
+Đại học Bách khoa, ngành Kỹ thuật phần mềm, tốt nghiệp 2019.`,
+  },
+  {
+    pairId: 'FC26',
+    jdId: 'JD-BE-S',
+    kind: 'UNDER_SENIORITY',
+    batch: 'FITJ-2',
+    draftScore: 42,
+    draftReason: '3 năm Java Spring Boot microservices + RabbitMQ nhưng dùng MySQL, chưa system design / hướng dẫn: đúng hướng, thiếu thâm niên cho Senior.',
+    cvText: `Đặng Thuỳ Linh - Backend Developer
+
+Kinh nghiệm làm việc
+Backend Developer - Công ty Bảo hiểm Số An Phát (2022 - nay)
+- Phát triển các microservice quản lý hợp đồng bảo hiểm bằng Java 17 và Spring Boot.
+- Gửi và nhận thông điệp giữa các dịch vụ qua RabbitMQ.
+- Viết truy vấn và migration cho MySQL.
+- Đóng gói dịch vụ bằng Docker.
+
+Kỹ năng
+Java, Spring Boot, Microservices, RabbitMQ, MySQL, Docker, Git
+
+Học vấn
+Học viện Bưu chính Viễn thông, ngành Công nghệ thông tin, tốt nghiệp 2022.`,
+  },
+  // ----------------------------------------------------------------- JD-QA-J
+  {
+    pairId: 'FC27',
+    jdId: 'JD-QA-J',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 52,
+    draftReason: '1,5 năm tester game mobile: thiết kế test case, kiểm thử hồi quy, báo lỗi trên Trello; chưa kiểm thử API, chưa dùng SQL / Jira.',
+    cvText: `Tạ Phương Thảo - Game Tester
+
+Kinh nghiệm làm việc
+Game Tester - Studio Trò chơi Mặt Trời Đỏ (05/2023 - nay)
+- Viết test case cho tính năng mới của game nhập vai trên điện thoại, áp dụng giá trị biên cho chỉ số nhân vật.
+- Kiểm thử chức năng và kiểm thử hồi quy trước mỗi bản cập nhật.
+- Ghi nhận lỗi kèm video, theo dõi trạng thái lỗi trên Trello.
+
+Kỹ năng
+Manual testing, Test case design, Regression testing, Trello, Android, iOS
+
+Học vấn
+Đại học Văn Lang, ngành Công nghệ thông tin, tốt nghiệp 2023.`,
+  },
+  {
+    pairId: 'FC28',
+    jdId: 'JD-QA-J',
+    kind: 'CROSS_ROLE',
+    batch: 'FITJ-2',
+    draftScore: 35,
+    draftReason: '2 năm Data Analyst: SQL rất tốt, dùng Jira, có tham gia UAT báo cáo; chưa làm tester, chưa thiết kế test case, chưa kiểm thử API.',
+    cvText: `Kiều Anh Tuấn - Data Analyst
+
+Kinh nghiệm làm việc
+Data Analyst - Công ty Bán lẻ Phúc Lộc (2023 - nay)
+- Viết truy vấn SQL trên PostgreSQL để tổng hợp doanh số, dựng báo cáo Power BI.
+- Kiểm tra số liệu báo cáo mới cùng đội phát triển trong giai đoạn UAT, ghi lỗi số liệu lên Jira.
+- Làm việc theo Scrum, tham gia sprint planning.
+
+Kỹ năng
+SQL, PostgreSQL, Power BI, Excel, Jira, Scrum
+
+Học vấn
+Đại học Kinh tế, ngành Thống kê kinh tế, tốt nghiệp 2022.`,
+  },
+  // ----------------------------------------------------------------- JD-QA-S
+  {
+    pairId: 'FC29',
+    jdId: 'JD-QA-S',
+    kind: 'TRANSFERABLE',
+    batch: 'FITJ-2',
+    draftScore: 72,
+    draftReason: '5 năm automation Playwright + TypeScript, API automation, GitLab CI, kiểm thử hiệu năng bằng k6, dẫn nhóm 3 người: đủ năng lực, công cụ khác JD.',
+    cvText: `Phan Nhật Minh - Automation QA Lead
+
+Kinh nghiệm làm việc
+Automation QA Lead - Công ty Giao vận Nhanh Bắc Nam (2022 - nay)
+- Xây dựng framework kiểm thử tự động web và API bằng Playwright và TypeScript.
+- Chạy bộ test trong pipeline GitLab CI cho mỗi merge request, báo cáo kết quả tự động.
+- Kiểm thử hiệu năng API đặt đơn bằng k6 trước mỗi đợt khuyến mãi lớn.
+- Dẫn dắt nhóm QA 3 người, phân công và review kịch bản test.
+QA Engineer - Công ty Phần mềm Trường Sơn (2020 - 2022)
+- Viết kịch bản kiểm thử tự động bằng Playwright, kiểm thử thủ công khi cần.
+
+Kỹ năng
+Playwright, TypeScript, JavaScript, API testing, GitLab CI, k6, Docker, Git
+
+Học vấn
+Đại học Công nghệ, ngành Công nghệ thông tin, tốt nghiệp 2020.`,
+  },
+  {
+    pairId: 'FC30',
+    jdId: 'JD-QA-S',
+    kind: 'SKILL_STUFFING',
+    batch: 'FITJ-2',
+    draftScore: 30,
+    draftReason: '4 năm kiểm thử thủ công; automation chỉ là ghi lại thao tác bằng Selenium IDE; mục Kỹ năng liệt kê Cypress, JMeter, Jenkins, Appium.',
+    cvText: `Ông Thị Mỹ Duyên - QA Engineer
+
+Kinh nghiệm làm việc
+QA Engineer - Công ty Phần mềm Quản lý Trường học Tri Thức (2021 - nay)
+- Kiểm thử thủ công các màn hình điểm danh, học phí; viết test case trên Excel.
+- Ghi lại vài kịch bản đăng nhập bằng Selenium IDE để chạy lại khi kiểm thử hồi quy.
+- Ghi lỗi trên Jira.
+
+Kỹ năng
+Manual testing, Selenium, Cypress, Appium, JMeter, Jenkins, Docker, Java, Python, Jira
+
+Học vấn
+Đại học Mở, ngành Công nghệ thông tin, tốt nghiệp 2020.`,
   },
 ];

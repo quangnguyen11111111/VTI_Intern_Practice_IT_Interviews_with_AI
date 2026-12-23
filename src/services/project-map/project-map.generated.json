@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 680,
-    "files": 390
+    "nodes": 681,
+    "files": 391
   },
   "features": [
     {
@@ -9243,7 +9243,7 @@
       "title": "Script bảo trì & đo lường",
       "group": "SYSTEM",
       "summary": "Các lệnh chạy tay trong thư mục `backend/` (không chạy trong lúc app phục vụ người dùng): tạo dữ liệu mẫu, đo token AI, đo độ chính xác của điểm Fit, sửa dữ liệu seed, gỡ lỗi lần gọi AI thất bại. Kèm phần dọn dữ liệu cũ đã viết nhưng chưa bật.",
-      "nodeCount": 15,
+      "nodeCount": 16,
       "children": [
         {
           "id": "maintenance-scripts.0",
@@ -9286,7 +9286,7 @@
           "children": [
             {
               "id": "maintenance-scripts.2.0",
-              "title": "Bộ 18 cặp JD – CV mẫu",
+              "title": "Bộ 30 cặp JD – CV mẫu",
               "layer": "script",
               "children": [],
               "file": "src/scripts/fit-calibration-set.ts",
@@ -9294,10 +9294,22 @@
                 "CALIBRATION_JDS",
                 "CALIBRATION_PAIRS"
               ],
-              "does": "6 JD (Frontend / Backend / Tester × Junior / Senior), mỗi JD 3 CV từ rất hợp đến lệch hẳn, kèm nhãn nháp và lý do."
+              "does": "6 JD (Frontend / Backend / Tester × Junior / Senior): 18 cặp từ rất hợp đến lệch hẳn + 12 ca khó (đổi stack, thiếu thâm niên, nhồi từ khoá), kèm nhãn nháp."
             },
             {
               "id": "maintenance-scripts.2.1",
+              "title": "Đóng băng bản bóc tách",
+              "layer": "script",
+              "children": [],
+              "file": "src/scripts/fit-calibration-frozen.ts",
+              "symbols": [
+                "freezeProfile",
+                "thawProfile"
+              ],
+              "does": "Lưu hồ sơ JD / CV đã bóc tách ra file (id kỹ năng đổi thành mã) và nạp lại vào DB tạm, để so các cách chấm trên cùng đầu vào."
+            },
+            {
+              "id": "maintenance-scripts.2.2",
               "title": "Tính sai số engine vs người chấm",
               "layer": "service",
               "children": [],
@@ -9306,19 +9318,21 @@
                 "calibrationReport",
                 "spearman",
                 "parseHumanRatings",
-                "withinJdOrderAgreement"
+                "withinJdOrderAgreement",
+                "requirementAgreement"
               ],
-              "does": "Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.",
+              "does": "Sai số điểm máy so với điểm người, tương quan Spearman, tỉ lệ trùng band, xếp đúng thứ tự hai CV cùng JD, độ đồng ý theo từng yêu cầu.",
               "note": "Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`."
             }
           ],
           "file": "src/scripts/fit-calibration.ts",
-          "does": "Đo độ chính xác điểm Fit: chấm 18 cặp CV – JD mẫu trên DB tạm (AI thật hoặc LEXICAL) rồi so với nhãn, xuất báo cáo và phiếu chấm mù.",
+          "does": "Đo độ chính xác điểm Fit: chấm 30 cặp CV – JD mẫu trên DB tạm (AI thật, LEXICAL, hoặc bản bóc tách đóng băng) rồi so với nhãn, xuất báo cáo và phiếu chấm.",
           "how": [
-            "`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD.",
-            "`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù cho người tuyển dụng."
+            "`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD. `--model` / `--temperature` (FITJ-1) thử cấu hình bóc tách khác `.env`.",
+            "`--save-frozen` (FITJ-2) lưu hồ sơ vừa bóc tách; `-- --frozen` nạp lại để chấm trên cùng đầu vào, 0 token bóc tách.",
+            "`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù tổng điểm, `-- --export-requirement-sheet` phiếu chấm từng yêu cầu."
           ],
-          "note": "Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv`."
+          "note": "Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv` (tổng điểm) và `fit-calibration-requirement-ratings.csv` (từng yêu cầu)."
         },
         {
           "id": "maintenance-scripts.3",
@@ -9675,8 +9689,9 @@
     "src/routes/role.route.ts": "Khai báo API danh mục vị trí công việc (/api/v1/roles). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/routes/technology.route.ts": "Khai báo API danh mục công nghệ (/api/v1/technologies). Các endpoint: GET / · GET /:id · POST / · PUT /:id · DELETE /:id",
     "src/scripts/check-failed-ai-attempts.ts": "Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất.",
-    "src/scripts/fit-calibration-set.ts": "Bộ dữ liệu hiệu chuẩn điểm Fit (F-17): 6 JD (FE / BE / QA × Junior / Senior) × 3 CV = 18 cặp, đủ dải từ rất hợp đến lệch hẳn, có ca nhồi kỹ năng, đổi stack, thiếu thâm niên. **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.",
-    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. Chế độ `--set` (F-17) tự dựng MongoDB tạm, bóc tách 18 cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được, xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm mù cho người tuyển dụng.",
+    "src/scripts/fit-calibration-frozen.ts": "Đóng băng bản bóc tách JD/CV của bộ hiệu chuẩn Fit (FITJ-2): lưu hồ sơ đã bóc tách ra file JSON (id kỹ năng / role đổi thành mã), nạp lại vào MongoDB tạm để chấm Fit nhiều lần trên CÙNG đầu vào, 0 token bóc tách.",
+    "src/scripts/fit-calibration-set.ts": "Bộ dữ liệu hiệu chuẩn điểm Fit: 6 JD (FE / BE / QA × Junior / Senior), 18 cặp F-17 (đủ dải từ rất hợp đến lệch hẳn, đã có nhãn người) + 12 cặp khó FITJ-2 (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò; chưa có nhãn người). **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.",
+    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` tự dựng MongoDB tạm, bóc tách các cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được; `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng; xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.",
     "src/scripts/fix-question-bank-wording.ts": "`npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).",
     "src/scripts/generate-project-map.ts": "`npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng \"Tác dụng\" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi).",
     "src/scripts/selection-experiment.ts": "`npm run metrics:selection-experiment`: chạy thực nghiệm P6-B so sánh RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, ghi báo cáo `docs/metrics/selection-strategy-experiment.md` và số liệu thô `.json`. 0 token, không DB.",
@@ -9747,7 +9762,7 @@
     "src/services/fit/CvQualityLinter.ts": "Chạy 11 luật `rules/cv-r01..r11` trên CV.",
     "src/services/fit/CvTailoringService.ts": "Vòng \"tailor CV\": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau.",
     "src/services/fit/FitAssessmentService.ts": "Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.",
-    "src/services/fit/FitCalibration.ts": "Tính sai số giữa điểm engine và điểm người chấm (dùng bởi script calibration).",
+    "src/services/fit/FitCalibration.ts": "Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration.",
     "src/services/fit/FitComparison.ts": "So sánh 2 FitAssessment (trước/sau).",
     "src/services/fit/FitEngine.ts": "Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED.",
     "src/services/fit/GapClassifier.ts": "Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực.",

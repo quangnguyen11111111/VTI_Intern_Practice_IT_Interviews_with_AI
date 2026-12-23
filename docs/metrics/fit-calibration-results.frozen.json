@@ -1,0 +1,1809 @@
+{
+  "mode": "FROZEN",
+  "model": "gemini-3.1-pro-preview",
+  "temperature": 0,
+  "engineVersion": "FIT-v2.8",
+  "policyVersion": 1,
+  "pairs": {
+    "FC01": {
+      "score": 86,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9108333333333333,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "HIERARCHY",
+          "m": 0.833
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.56
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.835
+        }
+      ],
+      "at": "2026-12-23T07:02:07.240Z"
+    },
+    "FC02": {
+      "score": 79,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8099305555555555,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "RELATED",
+          "m": 0.646
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.537
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.312
+        }
+      ],
+      "at": "2026-12-23T07:02:07.350Z"
+    },
+    "FC03": {
+      "score": 27,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.24125833333333335,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.167
+        },
+        {
+          "id": "REQ-02",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.097
+        }
+      ],
+      "at": "2026-12-23T07:02:07.456Z"
+    },
+    "FC19": {
+      "score": 77,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8154166666666667,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "RELATED",
+          "m": 0.546
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.475
+        },
+        {
+          "id": "REQ-05",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.56
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.835
+        }
+      ],
+      "at": "2026-12-23T07:02:07.587Z"
+    },
+    "FC20": {
+      "score": 62,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.6637638888888888,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.858
+        },
+        {
+          "id": "REQ-02",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.833
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.309
+        },
+        {
+          "id": "REQ-05",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.513
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.292
+        }
+      ],
+      "at": "2026-12-23T07:02:07.709Z"
+    },
+    "FC04": {
+      "score": 93,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8958333333333334,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.633
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.835
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.475
+        },
+        {
+          "id": "REQ-08",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.712
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:07.826Z"
+    },
+    "FC05": {
+      "score": 65,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6654166666666665,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.357
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.522
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.312
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:07.928Z"
+    },
+    "FC06": {
+      "score": 10,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.033Z"
+    },
+    "FC21": {
+      "score": 62,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.5683333333333334,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.45
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "HIERARCHY",
+          "m": 0.583
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.24
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.417
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.144Z"
+    },
+    "FC22": {
+      "score": 62,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6836111111111111,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.357
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.594
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.312
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.275Z"
+    },
+    "FC07": {
+      "score": 99,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.95,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-07",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.835
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.428Z"
+    },
+    "FC08": {
+      "score": 61,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.66875,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.337
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.564Z"
+    },
+    "FC09": {
+      "score": 48,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.47763124999999995,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.346
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.673
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.892
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.097
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.672Z"
+    },
+    "FC23": {
+      "score": 50,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.4175,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.72
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.36
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.759Z"
+    },
+    "FC24": {
+      "score": 36,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.33309374999999997,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.395
+        },
+        {
+          "id": "REQ-02",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.659
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.869Z"
+    },
+    "FC10": {
+      "score": 90,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.86775,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.78
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.659
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.38
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:08.978Z"
+    },
+    "FC11": {
+      "score": 52,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5474499999999999,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.755
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.659
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.374
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.475
+        },
+        {
+          "id": "REQ-07",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.101Z"
+    },
+    "FC12": {
+      "score": 15,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.10869374999999999,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.395
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.148
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.221Z"
+    },
+    "FC25": {
+      "score": 76,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8327499999999999,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "HIERARCHY",
+          "m": 0.85
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.755
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.659
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.474
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.390Z"
+    },
+    "FC26": {
+      "score": 47,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5165,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.76
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.214
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.659
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.475
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.567Z"
+    },
+    "FC13": {
+      "score": 94,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.898,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.755
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.835
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        }
+      ],
+      "at": "2026-12-23T07:02:09.723Z"
+    },
+    "FC14": {
+      "score": 12,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.055674999999999995,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.847Z"
+    },
+    "FC15": {
+      "score": 29,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.29500000000000004,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.475
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.428
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:09.934Z"
+    },
+    "FC27": {
+      "score": 33,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.351,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.755
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:10.008Z"
+    },
+    "FC28": {
+      "score": 55,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.58,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        }
+      ],
+      "at": "2026-12-23T07:02:10.075Z"
+    },
+    "FC16": {
+      "score": 97,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9425,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.755
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.58
+        }
+      ],
+      "at": "2026-12-23T07:02:10.153Z"
+    },
+    "FC17": {
+      "score": 31,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.34541666666666665,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.353
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.72
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:10.217Z"
+    },
+    "FC18": {
+      "score": 73,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.8083333333333335,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:10.322Z"
+    },
+    "FC29": {
+      "score": 48,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.41806249999999995,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.28
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:10.420Z"
+    },
+    "FC30": {
+      "score": 40,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.44098958333333327,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 0.95
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.139
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.278
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0
+        }
+      ],
+      "at": "2026-12-23T07:02:10.542Z"
+    }
+  }
+}
