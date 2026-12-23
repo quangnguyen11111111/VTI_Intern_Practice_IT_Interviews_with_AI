@@ -183,6 +183,10 @@ erDiagram
         Object seniorityFactor "atOrAbove, below1, below2OrMore"
         Object bands "STRONG, MODERATE, STRETCH thresholds"
         Number blockerWeightThreshold
+        Number plusBonusMax "Default 5"
+        Number mustWeakestWeight "0..1, default 0 (FITJ-5)"
+        String blockerMode "Enum: DOWNGRADE_BAND, NONE (FITJ-5)"
+        Object judgeLevelMatch "DU, MOT_PHAN, CHUYEN_DOI (FITJ-5)"
         Array enabledCvRules "String[] of CV-R01..R11"
         ObjectId createdBy FK "Ref: Users, optional"
         Date publishedAt "Optional"

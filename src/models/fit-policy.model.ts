@@ -1,4 +1,5 @@
-// Tác dụng: Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).
+// Tác dụng: Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản). FITJ-5: thêm trọng số yêu cầu MUST yếu
+//   nhất, cách xử lý blocker, m của từng mức người phán (mặc định giữ đúng cách chấm cũ).
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IFitPolicy extends Document {
@@ -14,6 +15,12 @@ export interface IFitPolicy extends Document {
   blockerWeightThreshold: number;
   /** Max bonus points from PLUS requirements (FitEngine); a missing PLUS never lowers the score. */
   plusBonusMax: number;
+  /** FITJ-5: trộn m của yêu cầu MUST yếu nhất vào độ phủ MUST (0 = trung bình như cũ). */
+  mustWeakestWeight: number;
+  /** FITJ-5: DOWNGRADE_BAND (cũ) = blocker hạ band một bậc; NONE = band chỉ theo điểm. */
+  blockerMode: 'DOWNGRADE_BAND' | 'NONE';
+  /** FITJ-5: m của từng mức người phán (FITJ-3); KHONG_CO luôn 0. */
+  judgeLevelMatch: { DU: number; MOT_PHAN: number; CHUYEN_DOI: number };
   enabledCvRules: string[];
   createdBy: Types.ObjectId | null;
   publishedAt: Date | null;
@@ -62,6 +69,13 @@ const fitPolicySchema = new Schema<IFitPolicy>(
     },
     blockerWeightThreshold: { type: Number, required: true },
     plusBonusMax: { type: Number, default: 5, min: 0, max: 20 },
+    mustWeakestWeight: { type: Number, default: 0, min: 0, max: 1 },
+    blockerMode: { type: String, enum: ['DOWNGRADE_BAND', 'NONE'], default: 'DOWNGRADE_BAND' },
+    judgeLevelMatch: {
+      DU: { type: Number, default: 1, min: 0, max: 1 },
+      MOT_PHAN: { type: Number, default: 0.6, min: 0, max: 1 },
+      CHUYEN_DOI: { type: Number, default: 0.45, min: 0, max: 1 },
+    },
     enabledCvRules: { type: [String], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     publishedAt: { type: Date, default: null },

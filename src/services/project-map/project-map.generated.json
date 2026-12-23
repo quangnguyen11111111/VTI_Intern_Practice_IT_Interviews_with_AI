@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 684,
-    "files": 394
+    "nodes": 687,
+    "files": 396
   },
   "features": [
     {
@@ -2368,9 +2368,10 @@
                                 "FITAND-1: yêu cầu nhiều kỹ năng kiểu \"và\" (`skillMatch: ALL`, \"JavaScript và ReactJS\") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu \"hoặc\" (\"Redux hoặc Zustand\") lấy kỹ năng khớp tốt nhất như cũ.",
                                 "Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.",
                                 "F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.",
-                                "FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên.",
+                                "FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên. FITJ-5: ba số đầu lấy từ `FitPolicy.judgeLevelMatch` nếu có.",
                                 "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.",
-                                "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.",
+                                "FITJ-5: độ phủ MUST = (1 − w) × trung bình + w × m nhỏ nhất, w = `mustWeakestWeight` (mặc định 0 là như cũ).",
+                                "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc, trừ khi `blockerMode` = NONE (chỉ cảnh báo).",
                                 "Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET."
                               ]
                             },
@@ -7274,7 +7275,7 @@
       "title": "Admin: bộ trọng số Fit",
       "group": "ADMIN",
       "summary": "Trang /admin/fit-policy cho admin chỉnh \"luật chơi\" của báo cáo độ phù hợp mà không cần sửa code: trọng số nhóm MUST / NICE / lĩnh vực, ngưỡng điểm của từng band, ngưỡng \"yêu cầu chặn\", và bật / tắt từng luật lint CV. Mỗi lần chỉnh là một phiên bản mới (bản nháp chép từ bản mới nhất); công bố thì bản cũ được lưu trữ. Báo cáo cũ không bị tính lại tự động, nhưng lần chấm sau sẽ dùng bản mới (cache Fit có chứa số phiên bản policy).",
-      "nodeCount": 13,
+      "nodeCount": 14,
       "children": [
         {
           "id": "admin-fit-policy.0",
@@ -7291,7 +7292,7 @@
                 "FitPolicyEditor"
               ],
               "does": "Form sửa trọng số nhóm, ngưỡng band (STRONG / MODERATE / STRETCH), ngưỡng yêu cầu chặn và danh sách luật lint CV đang bật; nút Lưu và Công bố.",
-              "note": "Chỉ bản DRAFT sửa được; bản đã công bố hiển thị để xem."
+              "note": "Chỉ bản DRAFT sửa được; bản đã công bố hiển thị để xem. FITJ-5: khối \"Tham số nâng cao\" (MUST yếu nhất, xử lý blocker, điểm mức phán) chỉ xem, sửa qua PATCH."
             },
             {
               "id": "admin-fit-policy.0.1",
@@ -7329,6 +7330,9 @@
                             "createDraft"
                           ],
                           "does": "Lấy phiên bản số lớn nhất, chép toàn bộ trọng số sang một bản DRAFT mới với số phiên bản + 1.",
+                          "how": [
+                            "FITJ-5: chép cả `plusBonusMax` (trước đây bị bỏ sót, bản nháp mới quay về mặc định 5) và `mustWeakestWeight`, `blockerMode`, `judgeLevelMatch`."
+                          ],
                           "note": "Chưa có policy nào (DB chưa seed) → 409 `FIT_POLICY_EMPTY`."
                         }
                       ],
@@ -7347,6 +7351,18 @@
                       "children": [
                         {
                           "id": "admin-fit-policy.0.1.0.1.0",
+                          "title": "Kiểm tra trường sửa",
+                          "layer": "validator",
+                          "children": [],
+                          "file": "src/validators/fit-policy.validator.ts",
+                          "symbols": [
+                            "updateFitPolicySchema",
+                            "updateFitPolicyBodySchema"
+                          ],
+                          "does": "Chỉ nhận các trường đã biết, trong khoảng hợp lệ; FITJ-5 thêm `mustWeakestWeight` 0–1, `blockerMode`, `judgeLevelMatch` (ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI)."
+                        },
+                        {
+                          "id": "admin-fit-policy.0.1.0.1.1",
                           "title": "Sửa",
                           "layer": "controller",
                           "children": [],
@@ -7422,7 +7438,8 @@
               "layer": "model",
               "children": [],
               "file": "src/models/fit-policy.model.ts",
-              "does": "Collection Fit policy: số phiên bản, trạng thái, trọng số nhóm, hệ số khớp / bằng chứng / độ mới / cấp độ, ngưỡng band, ngưỡng chặn, luật lint CV đang bật."
+              "does": "Collection Fit policy: số phiên bản, trạng thái, trọng số nhóm, hệ số khớp / bằng chứng / độ mới / cấp độ, ngưỡng band, ngưỡng chặn, luật lint CV đang bật.",
+              "note": "FITJ-5 thêm `mustWeakestWeight` (mặc định 0), `blockerMode` (mặc định DOWNGRADE_BAND), `judgeLevelMatch` (1 / 0.6 / 0.45): mặc định cho kết quả y như trước."
             }
           ],
           "file": "src/repositories/fit-policy.repository.ts",
@@ -9303,7 +9320,7 @@
       "title": "Script bảo trì & đo lường",
       "group": "SYSTEM",
       "summary": "Các lệnh chạy tay trong thư mục `backend/` (không chạy trong lúc app phục vụ người dùng): tạo dữ liệu mẫu, đo token AI, đo độ chính xác của điểm Fit, sửa dữ liệu seed, gỡ lỗi lần gọi AI thất bại. Kèm phần dọn dữ liệu cũ đã viết nhưng chưa bật.",
-      "nodeCount": 16,
+      "nodeCount": 18,
       "children": [
         {
           "id": "maintenance-scripts.0",
@@ -9391,17 +9408,48 @@
             "`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD. `--model` / `--temperature` (FITJ-1) thử cấu hình bóc tách khác `.env`.",
             "`--save-frozen` (FITJ-2) lưu hồ sơ vừa bóc tách; `-- --frozen` nạp lại để chấm trên cùng đầu vào, 0 token bóc tách.",
             "FITJ-3: `--frozen --no-judge` (chỉ công thức) hoặc `--judge-model` / `--judge-temperature` (thử người phán), mỗi cấu hình một file; báo cáo có bảng \"So sánh cách chấm trên bản đóng băng\".",
+            "FITJ-5: `--frozen ... --save-inputs` lưu đầu vào `FitEngine` của từng cặp (kèm phán quyết) vào `docs/metrics/fit-calibration-engine-inputs.json` cho script học trọng số.",
             "`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù tổng điểm, `-- --export-requirement-sheet` phiếu chấm từng yêu cầu."
           ],
           "note": "Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv` (tổng điểm) và `fit-calibration-requirement-ratings.csv` (từng yêu cầu)."
         },
         {
           "id": "maintenance-scripts.3",
-          "title": "npm run metrics:selection-experiment",
+          "title": "npm run metrics:fit-learn-weights",
           "layer": "script",
           "children": [
             {
               "id": "maintenance-scripts.3.0",
+              "title": "Lõi học trọng số",
+              "layer": "service",
+              "children": [],
+              "file": "src/services/fit/fit-weight-learning.ts",
+              "symbols": [
+                "learnPolicy",
+                "crossValidateByJd",
+                "policyFromTheta",
+                "feasible",
+                "metricsOf"
+              ],
+              "does": "Hàm thuần: đổi tham số ↔ policy, kiểm ràng buộc, chấm lại bằng `FitEngine.compute` thật, dò lưới từng tham số và kiểm chéo bỏ-một-JD."
+            }
+          ],
+          "file": "src/scripts/fit-learn-weights.ts",
+          "does": "Học trọng số Fit policy từ nhãn của bộ 30 cặp, 0 token, không cần DB: so 6 cách chấm, kiểm chéo bỏ-một-JD, xuất báo cáo và bản đề xuất.",
+          "how": [
+            "Đọc `fit-calibration-engine-inputs.json` (cần chạy `metrics:fit-calibration -- --frozen --save-inputs` trước) và nhãn người / nhãn nháp.",
+            "Mỗi cách: dò từng tham số trên lưới có ràng buộc (MUST > NICE, khớp đúng ≥ cha/con ≥ liên quan…), mục tiêu MAE + phạt đi xa policy hiện tại, nhiều điểm xuất phát với hạt giống cố định.",
+            "Ghi `docs/metrics/fit-weights.md` và `docs/metrics/fit-policy-proposal.json` (bản vá dùng cho PATCH /admin/fit-policy/:id). Chỉ đề xuất khi tốt hơn policy hiện tại ≥ 1 điểm MAE kiểm chéo."
+          ],
+          "note": "Không ghi DB, không publish. Dữ liệu hiện là nhân tạo và 12 ca khó chỉ có nhãn nháp do Claude soạn, nên đề xuất chỉ để chạy thử quy trình."
+        },
+        {
+          "id": "maintenance-scripts.4",
+          "title": "npm run metrics:selection-experiment",
+          "layer": "script",
+          "children": [
+            {
+              "id": "maintenance-scripts.4.0",
               "title": "Ứng viên mô phỏng + hàm sinh điểm",
               "layer": "script",
               "children": [],
@@ -9414,7 +9462,7 @@
               "does": "Sinh ứng viên có năng lực θ theo từng kỹ năng, và điểm câu trả lời = 10·σ(8·(θ − độ khó)) + nhiễu; mọi số ngẫu nhiên lấy từ seed."
             },
             {
-              "id": "maintenance-scripts.3.1",
+              "id": "maintenance-scripts.4.1",
               "title": "Ba chiến lược chọn câu",
               "layer": "script",
               "children": [],
@@ -9426,7 +9474,7 @@
               "does": "RANDOM xáo trộn kho; FIXED một bộ cố định theo ô độ khó; ADAPTIVE dùng engine chọn câu thật với điểm yếu, phạt câu gần đây, ngữ cảnh JD/CV."
             },
             {
-              "id": "maintenance-scripts.3.2",
+              "id": "maintenance-scripts.4.2",
               "title": "Năm chỉ số",
               "layer": "script",
               "children": [],
@@ -9438,7 +9486,7 @@
               "does": "Độ phủ kỹ năng, tỉ lệ lặp câu, lệch độ khó so với năng lực, phát hiện lỗ hổng, sai số ước lượng năng lực của một ứng viên."
             },
             {
-              "id": "maintenance-scripts.3.3",
+              "id": "maintenance-scripts.4.3",
               "title": "Chạy và dựng báo cáo",
               "layer": "script",
               "children": [],
@@ -9461,7 +9509,7 @@
           "note": "Ứng viên là mô phỏng (hàm sinh điểm kiểu IRT), chỉ so thuật toán chọn câu khi biết năng lực thật."
         },
         {
-          "id": "maintenance-scripts.4",
+          "id": "maintenance-scripts.5",
           "title": "npm run db:fix-question-wording",
           "layer": "script",
           "children": [],
@@ -9469,7 +9517,7 @@
           "does": "Sửa các câu hỏi seed bị lặp tên công nghệ trong nội dung, sửa tại chỗ, không xoá dữ liệu."
         },
         {
-          "id": "maintenance-scripts.5",
+          "id": "maintenance-scripts.6",
           "title": "Gỡ lỗi lần gọi AI thất bại",
           "layer": "script",
           "children": [],
@@ -9478,12 +9526,12 @@
           "note": "Không có lệnh npm riêng; chạy bằng `npx tsx src/scripts/check-failed-ai-attempts.ts`."
         },
         {
-          "id": "maintenance-scripts.6",
+          "id": "maintenance-scripts.7",
           "title": "Dọn dữ liệu cũ (RETENTION_MUTATION_ENABLED)",
           "layer": "service",
           "children": [
             {
-              "id": "maintenance-scripts.6.0",
+              "id": "maintenance-scripts.7.0",
               "title": "Chính sách lưu trữ",
               "layer": "service",
               "children": [],
@@ -9699,7 +9747,7 @@
     "src/models/candidate-profile.model.ts": "Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache theo sourceHash.",
     "src/models/evaluation-cache.model.ts": "Bộ đệm kết quả AI chấm điểm (SCORE-1, ADR 006): cùng người dùng nộp lại đúng bài đó (cùng câu hỏi, ý chính, câu trả lời, prompt, model) thì dùng lại kết quả cũ, không gọi AI → cùng điểm, 0 token. Tự hết hạn sau 30 ngày.",
     "src/models/fit-assessment.model.ts": "Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD, và (FITJ-3) phán quyết của người phán AI từng yêu cầu (mức, câu trích, lý do).",
-    "src/models/fit-policy.model.ts": "Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).",
+    "src/models/fit-policy.model.ts": "Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản). FITJ-5: thêm trọng số yêu cầu MUST yếu nhất, cách xử lý blocker, m của từng mức người phán (mặc định giữ đúng cách chấm cũ).",
     "src/models/interview-blueprint.model.ts": "Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ.",
     "src/models/interview-evaluation-result.model.ts": "Bảng kết quả chấm điểm cuối buổi phỏng vấn do AI trả về.",
     "src/models/interview-question.model.ts": "Bảng câu hỏi của một phiên phỏng vấn (nội dung, giai đoạn, nguồn gốc: ngân hàng / CV / AI).",
@@ -9753,6 +9801,7 @@
     "src/scripts/fit-calibration-frozen.ts": "Đóng băng bản bóc tách JD/CV của bộ hiệu chuẩn Fit (FITJ-2): lưu hồ sơ đã bóc tách ra file JSON (id kỹ năng / role đổi thành mã), nạp lại vào MongoDB tạm để chấm Fit nhiều lần trên CÙNG đầu vào, 0 token bóc tách.",
     "src/scripts/fit-calibration-set.ts": "Bộ dữ liệu hiệu chuẩn điểm Fit: 6 JD (FE / BE / QA × Junior / Senior), 18 cặp F-17 (đủ dải từ rất hợp đến lệch hẳn, đã có nhãn người) + 12 cặp khó FITJ-2 (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò; chưa có nhãn người). **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.",
     "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` tự dựng MongoDB tạm, bóc tách các cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được; `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng, có / không có người phán từng yêu cầu (FITJ-3); xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.",
+    "src/scripts/fit-learn-weights.ts": "`npm run metrics:fit-learn-weights` (FITJ-5): học trọng số FitPolicy từ nhãn của bộ hiệu chuẩn Fit, 0 token, không cần DB. So 6 cách (công thức / người phán × policy hiện tại / học trọng số có sẵn / thêm \"MUST yếu nhất\"), kiểm chéo bỏ-một-JD, xuất báo cáo docs/metrics/fit-weights.md và đề xuất bản nháp docs/metrics/fit-policy-proposal.json.",
     "src/scripts/fix-question-bank-wording.ts": "`npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).",
     "src/scripts/generate-project-map.ts": "`npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng \"Tác dụng\" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi).",
     "src/scripts/selection-experiment.ts": "`npm run metrics:selection-experiment`: chạy thực nghiệm P6-B so sánh RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, ghi báo cáo `docs/metrics/selection-strategy-experiment.md` và số liệu thô `.json`. 0 token, không DB.",
@@ -9823,6 +9872,7 @@
     "src/services/email/EmailService.ts": "Gửi email (nodemailer, provider thay được), gửi OTP đặt lại mật khẩu.",
     "src/services/fit/CvQualityLinter.ts": "Chạy 11 luật `rules/cv-r01..r11` trên CV.",
     "src/services/fit/CvTailoringService.ts": "Vòng \"tailor CV\": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau.",
+    "src/services/fit/fit-weight-learning.ts": "Học trọng số FitPolicy từ nhãn (FITJ-5), hàm thuần: tham số có ràng buộc (trọng số dương, MUST nặng hơn NICE, khớp đúng ≥ cha/con ≥ liên quan...), hàm mục tiêu MAE + phạt đi xa policy hiện tại, tìm theo lưới từng tham số (nhiều điểm xuất phát, có hạt giống cố định), kiểm chéo bỏ-một-JD. Chạy FitEngine.compute thật nên kết quả dùng được ngay.",
     "src/services/fit/FitAssessmentService.ts": "Điều phối Fit: load input, dựng context, gọi người phán từng yêu cầu (FITJ-3) rồi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.",
     "src/services/fit/FitCalibration.ts": "Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration.",
     "src/services/fit/FitComparison.ts": "So sánh 2 FitAssessment (trước/sau).",

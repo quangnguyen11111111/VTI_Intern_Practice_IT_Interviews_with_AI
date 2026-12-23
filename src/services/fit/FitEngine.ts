@@ -52,7 +52,8 @@ export const JUDGE_LEVELS: readonly JudgeLevel[] = ['DU', 'MOT_PHAN', 'CHUYEN_DO
 export const JUDGE_LEVEL_RANK: Record<JudgeLevel, number> = { KHONG_CO: 0, CHUYEN_DOI: 1, MOT_PHAN: 2, DU: 3 };
 /**
  * Độ khớp m của từng mức. DU = MET, MOT_PHAN = PARTIAL, CHUYEN_DOI bằng hệ số "kỹ năng liên quan" mặc định của policy
- * (0,45, WEAK_EVIDENCE: không phải blocker nhưng chưa tính là đạt). FITJ-5 sẽ học lại các số này từ nhãn người.
+ * (0,45, WEAK_EVIDENCE: không phải blocker nhưng chưa tính là đạt). FITJ-5: policy ghi đè được (`judgeLevelMatch`), học
+ * lại từ nhãn bằng script metrics:fit-learn-weights.
  */
 export const JUDGE_LEVEL_MATCH: Record<JudgeLevel, number> = { DU: 1, MOT_PHAN: 0.6, CHUYEN_DOI: 0.45, KHONG_CO: 0 };
 
@@ -112,6 +113,24 @@ export interface FitPolicyInput {
   blockerWeightThreshold: number;
   /** Max points PLUS requirements can add on top of the score; a missing PLUS never lowers it. */
   plusBonusMax?: number;
+  /**
+   * FITJ-5: độ phủ MUST = (1 − w) × trung bình + w × m của yêu cầu MUST YẾU NHẤT. 0 (mặc định) = trung bình như cũ.
+   * Người tuyển dụng coi thiếu stack chính / thiếu năm là điểm chặn; trung bình để 3 yêu cầu dễ bù cho 1 yêu cầu cốt lõi.
+   */
+  mustWeakestWeight?: number;
+  /** FITJ-5: 'DOWNGRADE_BAND' (mặc định) = có blocker thì hạ band một bậc; 'NONE' = band chỉ theo điểm. */
+  blockerMode?: BlockerMode;
+  /** FITJ-5: m của từng mức người phán; không có = JUDGE_LEVEL_MATCH. KHONG_CO luôn 0. */
+  judgeLevelMatch?: { DU: number; MOT_PHAN: number; CHUYEN_DOI: number };
+}
+
+export type BlockerMode = 'DOWNGRADE_BAND' | 'NONE';
+export const BLOCKER_MODES: readonly BlockerMode[] = ['DOWNGRADE_BAND', 'NONE'];
+
+/** m của một mức người phán theo policy (FITJ-5), mặc định JUDGE_LEVEL_MATCH. */
+export function judgeLevelMatchFor(level: JudgeLevel, policy: FitPolicyInput): number {
+  if (level === 'KHONG_CO') return 0;
+  return policy.judgeLevelMatch?.[level] ?? JUDGE_LEVEL_MATCH[level];
 }
 
 export const DEFAULT_PLUS_BONUS_MAX = 5;
@@ -277,7 +296,7 @@ export function compute(input: FitEngineInput): FitEngineResult {
   //         phán quyết của người phán thì m / trạng thái / lý do lấy theo phán quyết (applyJudgment).
   for (const requirement of input.requirements) {
     const formula = formulaItem(requirement, input, asOfYear);
-    const item = requirement.judged ? applyJudgment(formula, requirement, requirement.judged) : formula;
+    const item = requirement.judged ? applyJudgment(formula, requirement, requirement.judged, input.policy) : formula;
     breakdown.push(item);
     // UNVERIFIABLE không vào độ phủ (cũng không là blocker): báo cáo hỏi người dùng thay vì tính 0 điểm.
     if (item.status !== 'UNVERIFIABLE') itemsFor[requirement.necessity].push({ weight: requirement.weight, m: item.matchStrength });
@@ -299,8 +318,13 @@ function judgedReasonCode(judged: FitEngineJudgment, formulaCode: string): strin
  * FITJ-3: thay m của công thức bằng mức của người phán. Kỹ năng khớp, matchVia, kỹ năng yếu nhất giữ của công thức (để
  * GapClassifier biết nên hỏi / gợi ý câu cho kỹ năng nào). Câu trích chỉ ở mục Kỹ năng → luật F-05 như công thức.
  */
-function applyJudgment(item: FitBreakdownItem, requirement: FitEngineRequirement, judged: FitEngineJudgment): FitBreakdownItem {
-  const base = JUDGE_LEVEL_MATCH[judged.level];
+function applyJudgment(
+  item: FitBreakdownItem,
+  requirement: FitEngineRequirement,
+  judged: FitEngineJudgment,
+  policy: FitPolicyInput
+): FitBreakdownItem {
+  const base = judgeLevelMatchFor(judged.level, policy);
   const m = judged.listedOnly && base > 0 ? Math.min(base * LISTED_ONLY_FACTOR, LISTED_ONLY_MAX_MATCH) : base;
   return {
     ...item,
@@ -399,7 +423,14 @@ function aggregate(
   //         FITNICE-1: chiều ngược lại cũng vậy: NICE rỗng mà MUST có yêu cầu thì NICE lấy theo độ phủ MUST. Trước đây
   //         JD chỉ có "bắt buộc" + "ưu tiên" (AI xếp hết mục "Ưu tiên" vào PLUS) cho mọi CV không 20 điểm: CV không
   //         đạt MUST nào vẫn 31 điểm, CV dùng Vue cho JD React vẫn STRONG.
-  const mustRaw = weightedCoverage(mustItems);
+  //         FITJ-5: mustWeakestWeight > 0 thì trộn thêm m của yêu cầu MUST yếu nhất (một yêu cầu cốt lõi thiếu kéo điểm
+  //         xuống, không bị các yêu cầu dễ bù lại).
+  const mustMean = weightedCoverage(mustItems);
+  const weakestWeight = policy.mustWeakestWeight ?? 0;
+  const mustRaw =
+    weakestWeight > 0 && mustItems.length > 0
+      ? (1 - weakestWeight) * mustMean + weakestWeight * Math.min(...mustItems.map((i) => i.m))
+      : mustMean;
   const niceRaw = weightedCoverage(niceItems);
   const mustCoverage = mustItems.length === 0 && niceItems.length > 0 ? niceRaw : mustRaw;
   const niceCoverage = niceItems.length === 0 && mustItems.length > 0 ? mustRaw : niceRaw;
@@ -432,7 +463,8 @@ function aggregate(
   else if (score >= policy.bands.STRETCH) band = 'STRETCH';
   else band = 'MISMATCH';
 
-  if (hasBlocker) band = downgradeBand(band);
+  // FITJ-5: blockerMode 'NONE' giữ band theo điểm (hasBlocker vẫn báo cho giao diện / GapClassifier).
+  if (hasBlocker && (policy.blockerMode ?? 'DOWNGRADE_BAND') === 'DOWNGRADE_BAND') band = downgradeBand(band);
 
   // Bước 5: chế độ luyện tập gợi ý. MISMATCH → CALIBRATED (luyện đúng trình độ hiện tại); STRETCH hoặc dưới 50% MUST
   //         đạt MET → GAP_FOCUSED (xoáy vào chỗ thiếu); còn lại → TARGET (bám sát JD).

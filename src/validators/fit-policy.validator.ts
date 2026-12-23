@@ -70,7 +70,19 @@ const bandsSchema = z
     message: 'Ngưỡng band phải giảm dần: STRONG > MODERATE > STRETCH',
   });
 
-const updateFitPolicyBodySchema = z
+// FITJ-5: m của từng mức người phán, phải giảm dần theo thứ bậc DU ≥ MOT_PHAN ≥ CHUYEN_DOI.
+const judgeLevelMatchSchema = z
+  .object({
+    DU: z.number().min(0).max(1),
+    MOT_PHAN: z.number().min(0).max(1),
+    CHUYEN_DOI: z.number().min(0).max(1),
+  })
+  .strict()
+  .refine((value) => value.DU >= value.MOT_PHAN && value.MOT_PHAN >= value.CHUYEN_DOI, {
+    message: 'judgeLevelMatch phải giảm dần: DU ≥ MOT_PHAN ≥ CHUYEN_DOI',
+  });
+
+export const updateFitPolicyBodySchema = z
   .object({
     groupWeights: groupWeightsSchema.optional(),
     necessityDefaultWeight: necessityDefaultWeightSchema.optional(),
@@ -81,6 +93,9 @@ const updateFitPolicyBodySchema = z
     bands: bandsSchema.optional(),
     blockerWeightThreshold: z.number().min(0).max(1).optional(),
     plusBonusMax: z.number().min(0).max(20).optional(),
+    mustWeakestWeight: z.number().min(0).max(1).optional(),
+    blockerMode: z.enum(['DOWNGRADE_BAND', 'NONE']).optional(),
+    judgeLevelMatch: judgeLevelMatchSchema.optional(),
     enabledCvRules: z.array(z.enum(CV_RULE_IDS)).optional(),
   })
   .strict()

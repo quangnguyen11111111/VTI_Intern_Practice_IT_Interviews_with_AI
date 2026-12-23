@@ -26,6 +26,9 @@
  *   npm run metrics:fit-calibration -- --frozen --no-judge   (FITJ-3: chỉ công thức, ghi ...frozen.nojudge.json)
  *   npm run metrics:fit-calibration -- --frozen --judge-model gemini-3.1-pro-preview --judge-temperature 0 [--tag lan2]
  *       (FITJ-3: thử một cấu hình người phán, ghi ...frozen.judge-<model>-t<t>[-<tag>].json; chạy 2 lần để đo nhiễu)
+ *   npm run metrics:fit-calibration -- --frozen --judge-model gemini-3.8-flash --judge-temperature 0 --save-inputs
+ *       (FITJ-5: lưu thêm đầu vào FitEngine (chưa gắn phán quyết) + phán quyết của từng cặp vào
+ *        fit-calibration-engine-inputs.json, để metrics:fit-learn-weights học trọng số offline, 0 token)
  *   npm run metrics:fit-calibration -- --report              (chỉ dựng lại báo cáo, không gọi AI)
  *   npm run metrics:fit-calibration -- --export-sheet        (xuất phiếu chấm mù tổng điểm + mẫu CSV, không gọi AI)
  *   npm run metrics:fit-calibration -- --export-requirement-sheet   (FITJ-2: phiếu chấm từng yêu cầu, cần bản đóng băng)
@@ -61,6 +64,7 @@ import { CALIBRATION_JDS, CALIBRATION_PAIRS } from './fit-calibration-set';
 import { FROZEN_PROFILES_PATH, FrozenProfilesFile, freezeProfile, textHash, thawProfile } from './fit-calibration-frozen';
 import { IFitAssessment, IFitJudgeMeta } from '../models/fit-assessment.model';
 import { FIT_JUDGE_PROMPT_VERSION } from '../services/ai/fit-judge-prompt';
+import { ENGINE_INPUTS_PATH, EngineInputsFile } from '../services/fit/fit-weight-learning';
 
 dotenv.config();
 
@@ -377,7 +381,7 @@ async function runSet(mode: ExtractMode, fresh: boolean, variant: string | null 
  * CV đã đổi so với lúc đóng băng, hoặc chưa được đóng băng, thì bỏ qua và báo. FITJ-3: người phán chạy theo AppEnv của
  * container (đã ghi đè bằng --no-judge / --judge-model / --judge-temperature nếu có); `variant` null = theo .env.
  */
-async function runFrozen(variant: string | null = null) {
+async function runFrozen(variant: string | null = null, saveInputs = false) {
   const frozen = loadFrozen();
   if (!frozen) throw new Error(`Chưa có ${FROZEN_PROFILES_PATH}: chạy --set --fresh --save-frozen trước`);
   const { default: CandidateProfile } = await import('../models/candidate-profile.model');
@@ -392,11 +396,20 @@ async function runFrozen(variant: string | null = null) {
     judge: judgeConfig(container.resolve<AppEnv>('AppEnv')),
     pairs: {},
   };
+  const inputs: EngineInputsFile = {
+    engineVersion: ENGINE_VERSION,
+    judge: results.judge ?? null,
+    asOfYear: new Date().getFullYear(),
+    savedAt: new Date().toISOString(),
+    pairs: {},
+  };
   const judgeLabel = results.judge?.enabled ? `người phán ${results.judge.model} t${results.judge.temperature}` : 'không người phán';
   console.log(`Chấm trên bản đóng băng, ${judgeLabel}.`);
   await withSeededDb(async ({ policyVersion, refToId }) => {
     results.policyVersion = policyVersion;
     const fit = container.resolve(FitAssessmentService);
+    const { default: FitPolicy } = await import('../models/fit-policy.model');
+    const policy = await FitPolicy.findOne({ status: 'PUBLISHED' }).sort({ version: -1 });
     const userId = new mongoose.Types.ObjectId();
     for (const jd of CALIBRATION_JDS) {
       const entry = frozen.jds[jd.id];
@@ -414,12 +427,27 @@ async function runFrozen(variant: string | null = null) {
         const cv = await CandidateProfile.create({ ...(thawProfile(cvEntry.profile, refToId) as object), userId });
         const assessment = await fit.assess(userId.toString(), cv._id.toString(), jdProfile._id.toString());
         results.pairs[pair.pairId] = pairResult(assessment, cv.extractionMode, jdProfile.extractionMode);
+        if (saveInputs && policy) {
+          // Đầu vào công thức (chưa gắn phán quyết, bỏ policy: bộ học thay policy) + phán quyết đã lưu của báo cáo.
+          const { engineInput } = await fit.buildContext(cv, jdProfile, policy);
+          const { policy: _omit, ...rest } = engineInput;
+          void _omit;
+          inputs.pairs[pair.pairId] = {
+            jdId: jd.id,
+            input: { ...rest, asOfYear: inputs.asOfYear },
+            judgments: assessment.requirementJudgments.map((j) => ({ requirementId: j.requirementId, level: j.level, listedOnly: j.listedOnly })),
+          };
+        }
         const judged = assessment.judge?.mode === 'AI' ? `, phán ${assessment.requirementJudgments.length} yêu cầu` : `, người phán ${assessment.judge?.mode ?? 'OFF'}${assessment.judge?.reasonCode ? ` ${assessment.judge.reasonCode}` : ''}`;
         console.log(`  ${pair.pairId}: ${assessment.score} ${assessment.band}${judged}`);
       }
     }
   });
   writeFileSync(resultsPath('FROZEN', variant), `${JSON.stringify(results, null, 2)}\n`);
+  if (saveInputs) {
+    writeFileSync(ENGINE_INPUTS_PATH, `${JSON.stringify(inputs)}\n`);
+    console.log(`Đã lưu đầu vào FitEngine của ${Object.keys(inputs.pairs).length} cặp vào ${ENGINE_INPUTS_PATH}`);
+  }
   console.log(`Chấm trên bản đóng băng: ${Object.keys(results.pairs).length}/${CALIBRATION_PAIRS.length} cặp (0 token bóc tách).`);
 }
 
@@ -1021,7 +1049,7 @@ async function main() {
   if (args.includes('--export-requirement-sheet')) return exportRequirementSheet();
   if (args.includes('--report')) return buildReport();
   if (args.includes('--frozen')) {
-    await runFrozen(applyJudgeOverride(args));
+    await runFrozen(applyJudgeOverride(args), args.includes('--save-inputs'));
     return buildReport();
   }
   if (args.includes('--set')) {

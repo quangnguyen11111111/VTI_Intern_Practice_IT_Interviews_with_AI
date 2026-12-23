@@ -38,6 +38,12 @@ export class FitPolicyAdminController {
       seniorityFactor: base.seniorityFactor,
       bands: base.bands,
       blockerWeightThreshold: base.blockerWeightThreshold,
+      // FITJ-5: trước đây plusBonusMax không được chép (bản nháp luôn về mặc định 5). Policy cũ chưa có các trường
+      // FITJ-5 thì để trống, schema điền mặc định = cách chấm cũ.
+      plusBonusMax: base.plusBonusMax,
+      ...(base.mustWeakestWeight !== undefined ? { mustWeakestWeight: base.mustWeakestWeight } : {}),
+      ...(base.blockerMode ? { blockerMode: base.blockerMode } : {}),
+      ...(base.judgeLevelMatch?.DU !== undefined ? { judgeLevelMatch: { ...base.judgeLevelMatch } } : {}),
       enabledCvRules: [...base.enabledCvRules],
       createdBy: req.user!._id,
       publishedAt: null,

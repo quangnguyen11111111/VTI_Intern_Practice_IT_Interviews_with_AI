@@ -74,6 +74,7 @@
 | [metrics/fit-calibration-phieu-cham.md](metrics/fit-calibration-phieu-cham.md) | Phiếu chấm mù tổng điểm 30 cặp gửi người tuyển dụng (sinh bằng `--export-sheet`, 12 cặp FITJ-2 ghi "mới thêm"), kèm mẫu CSV `fit-calibration-human-ratings.template.csv` (F-17). |
 | [metrics/fit-calibration-frozen-profiles.json](metrics/fit-calibration-frozen-profiles.json) | FITJ-2: hồ sơ JD / CV của bộ hiệu chuẩn đã bóc tách một lần (`--set --fresh --save-frozen`), nạp lại bằng `--frozen` để so cách chấm trên cùng đầu vào; kết quả ở `fit-calibration-results.frozen.json` (theo `.env`), FITJ-3 thử người phán ở `fit-calibration-results.frozen.judge-<model>-t<t>[-lan2].json`. |
 | [metrics/fit-calibration-phieu-cham-yeu-cau.md](metrics/fit-calibration-phieu-cham-yeu-cau.md) | FITJ-2: phiếu chấm từng yêu cầu JD (`--export-requirement-sheet`), kèm mẫu CSV `fit-calibration-requirement-ratings.template.csv`; nhãn điền xong lưu thành `fit-calibration-requirement-ratings.csv`. |
+| [metrics/fit-weights.md](metrics/fit-weights.md) | FITJ-5: học trọng số FitPolicy (`npm run metrics:fit-learn-weights`): so 6 cách chấm, kiểm chéo bỏ-một-JD, trọng số học được, luật blocker. Đầu vào `fit-calibration-engine-inputs.json` (sinh bằng `metrics:fit-calibration -- --frozen ... --save-inputs`); đề xuất bản vá ở `fit-policy-proposal.json` (dữ liệu nhân tạo, không publish). |
 | [metrics/fit-calibration-pairs.example.json](metrics/fit-calibration-pairs.example.json) | Mẫu file cặp CV-JD cho chế độ cũ của script (cặp đã tải vào DB thật). |
 
 ### Lưu trữ (`archive/`)

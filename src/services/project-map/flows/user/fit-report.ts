@@ -161,9 +161,10 @@ export const flow: FeatureFlowSpec = {
                             'FITAND-1: yêu cầu nhiều kỹ năng kiểu "và" (`skillMatch: ALL`, "JavaScript và ReactJS") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu "hoặc" ("Redux hoặc Zustand") lấy kỹ năng khớp tốt nhất như cũ.',
                             'Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.',
                             'F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.',
-                            'FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên.',
+                            'FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên. FITJ-5: ba số đầu lấy từ `FitPolicy.judgeLevelMatch` nếu có.',
                             'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.',
-                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.',
+                            'FITJ-5: độ phủ MUST = (1 − w) × trung bình + w × m nhỏ nhất, w = `mustWeakestWeight` (mặc định 0 là như cũ).',
+                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc, trừ khi `blockerMode` = NONE (chỉ cảnh báo).',
                             'Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET.'
                           ],
                           children: [

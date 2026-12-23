@@ -4279,7 +4279,7 @@ Kế hoạch cả 6 bước: `.cvm/plans/2026-12-23-cham-fit-lai-llm-tung-yeu-ca
 - *Nhiệt độ 0 sao Flash vẫn ra kết quả khác nhau?* Model có bước "suy nghĩ" nội bộ nên nhiệt độ 0 không bảo đảm kết quả y hệt; đo thực tế Flash ở nhiệt độ 0 vẫn lệch 4,5 điểm / cặp. Vì vậy phải chạy lặp để đo, không giả định.
 - *Sao không bóc tách lại tài liệu cũ khi đổi model?* Bóc tách lại sẽ đè hồ sơ người dùng đã sửa tay; tài liệu mới tải lên mới dùng model mới.
 
-## Chấm Fit kiểu lai, bước 2: bộ dữ liệu đo, bản bóc tách đóng băng, phiếu chấm từng yêu cầu (FITJ-2, 23/12/2026, chờ duyệt)
+## Chấm Fit kiểu lai, bước 2: bộ dữ liệu đo, bản bóc tách đóng băng, phiếu chấm từng yêu cầu (FITJ-2, 23/12/2026, đã duyệt)
 
 Cùng nhánh, cùng worktree với FITJ-1. **Không đổi code production**: `FitEngine`, `ENGINE_VERSION` (`FIT-v2.8`), prompt, API giữ nguyên; chỉ đổi script đo và hàm tính chỉ số.
 
@@ -4340,7 +4340,7 @@ Cùng nhánh, cùng worktree với FITJ-1. **Không đổi code production**: `F
 - *Kappa có trọng số bậc hai là gì?* Độ đồng ý trên thang có thứ bậc, đã trừ phần trùng do may rủi; lệch hai bậc bị phạt nặng hơn lệch một bậc. 1 là trùng hoàn toàn, 0 là như đoán bừa.
 - *30 cặp nhân tạo đủ chưa?* Chưa. Đủ để thấy lỗi có hệ thống (công cụ tương đương, đổi vai trò), chưa đủ để kết luận độ chính xác trên CV thật.
 
-## Chấm Fit kiểu lai, bước 3: người phán từng yêu cầu bằng LLM, có sẵn nhưng để tắt vì số đo chưa tốt hơn (FITJ-3, 23/12/2026, chờ duyệt)
+## Chấm Fit kiểu lai, bước 3: người phán từng yêu cầu bằng LLM, có sẵn nhưng để tắt vì số đo chưa tốt hơn (FITJ-3, 23/12/2026, đã duyệt)
 
 Cùng nhánh, cùng worktree với FITJ-1, FITJ-2. `ENGINE_VERSION` `FIT-v2.8` → **`FIT-v3.0`**, prompt mới `FITJUDGE-v1`. **Mặc định tắt** (`FIT_JUDGE_ENABLED=false`): khi tắt, điểm và kết quả từng yêu cầu **trùng hệt** `FIT-v2.8` (đã so 30/30 cặp trên bản đóng băng), 0 token thêm.
 
@@ -4400,5 +4400,68 @@ Cùng nhánh, cùng worktree với FITJ-1, FITJ-2. `ENGINE_VERSION` `FIT-v2.8` �
 - *Làm xong mà lại tắt, vậy làm để làm gì?* Kết quả đo âm cũng là kết quả. Nó cho thấy chỉ thay "cách khớp từng yêu cầu" chưa đủ: bước cộng điểm (trọng số, điểm chặn) mới là chỗ lệch với người tuyển dụng. Code để lại là nền cho FITJ-5. Khi tắt thì hệ thống chấm y như trước (đã so 30/30 cặp).
 - *Sao biết lỗi ở bước cộng điểm chứ không ở AI?* Đọc tay phán quyết: ở FC02 người phán phán React đúng hơn công thức (CHUYEN_DOI so với 0,646), nhưng tổng điểm vẫn lệch, vì React chỉ nặng bằng HTML/CSS hay Git. Thêm nữa, hai model khác nhau cho gần như cùng điểm.
 - *Câu trích có thể bịa không?* Code kiểm: câu trích không có trong hồ sơ CV thì bỏ phán quyết đó; yêu cầu không còn phán quyết thì dùng công thức. Chỉ cần đúng câu trích, AI không thể "nói có" mà không chỉ ra chỗ trong CV.
-- *Gọi 3 lần để làm gì?* AI không tất định. Lấy trung vị của 3 lần (cần ít nhất 2 lần hợp lệ) để một lần phán lệch không quyết định kết quả. Số đo: hai lần chạy lệch nhau 0–0,2 điểm / cặp.
+- *Gọi 3 lần để làm gì?* AI không tất định. Lấy trung vị của 3 lần (cần ít nhất 2 lần hợp lệ) để một lần phán lệch không quyết định kết quả. Số đo: hai lần chạy lệch nhau 0–0,2 điểm / cặp. (Đính chính ở FITJ-5: lần chạy thứ ba của Flash t0 lệch 9 điểm ở 2/30 cặp, FC03 và FC09, nên "gần tất định" chỉ đúng phần lớn.)
 - *CV có bị gửi thêm ra ngoài không?* Khi bật: hồ sơ CV đã bóc tách (đã che liên hệ, không có bản gốc) được gửi tới Gemini thêm 3 lần. Vì vậy phải sửa trang `/privacy` trước khi bật; hiện đang tắt.
+
+## Chấm Fit kiểu lai, bước 5: học trọng số FitPolicy và thử sửa luật blocker, kết luận giữ policy hiện tại (FITJ-5, 23/12/2026, chờ duyệt)
+
+Cùng nhánh, cùng worktree với FITJ-1..3. `ENGINE_VERSION` **giữ `FIT-v3.0`** (chưa phát hành, chỉ ở nhánh này; ba tham số mới có mặc định cho kết quả trùng hệt: chạy lại `--frozen` 30/30 cặp chỉ khác dấu thời gian). Không prompt mới, không gọi AI lúc học (0 token).
+
+**Vì sao:** FITJ-3 kết luận lỗi lớn nằm ở **bước cộng điểm**: mọi MUST nặng bằng nhau (bóc tách JD cho mọi MUST trọng số 1), nên thiếu React ở JD Frontend chỉ trừ như thiếu Git (FC02 máy 79, người 49); thiếu thâm niên chỉ nhân 0,9 / 0,75 (FC05 máy 65, người 47). Kế hoạch FITJ-5: học trọng số bằng hồi quy có ràng buộc trên nhãn, thêm tham số cho "một MUST hổng kéo điểm xuống", thử bỏ luật hạ band của blocker, xuất bản nháp FitPolicy cho admin duyệt; dữ liệu nhân tạo thì **chỉ chạy thử, không publish**.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`FitEngine.ts`](../src/services/fit/FitEngine.ts) | `FitPolicyInput` thêm 3 trường tuỳ chọn (dòng 120–131). `mustWeakestWeight` w: `phủMust = (1 − w) × trung bình + w × m nhỏ nhất` (dòng 426–429), một dạng "blocker liên tục". `blockerMode`: `NONE` thì blocker chỉ cảnh báo (`hasBlocker` vẫn bật), không hạ band (dòng 466–467). `judgeLevelMatch` + `judgeLevelMatchFor` (dòng 131, 327): điểm m của từng mức người phán lấy từ policy. Thiếu trường nào thì dùng giá trị cũ. |
+| [`fit-policy.model.ts`](../src/models/fit-policy.model.ts) | Thêm `mustWeakestWeight` (mặc định 0), `blockerMode` (mặc định `DOWNGRADE_BAND`), `judgeLevelMatch` (1 / 0,6 / 0,45), dòng 19–23, 72–74. |
+| [`fit-policy.validator.ts`](../src/validators/fit-policy.validator.ts) | PATCH nhận 3 trường mới (dòng 96–98); `judgeLevelMatch` phải ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI (dòng 74–82). `updateFitPolicyBodySchema` export để script kiểm bản đề xuất. |
+| [`admin-fit-policy.controller.ts`](../src/controllers/admin-fit-policy.controller.ts) | Tạo nháp chép cả `plusBonusMax` (**lỗi cũ**: trước đây không chép, bản nháp mới luôn về 5) và 3 trường mới nếu bản gốc có (dòng 40–46). |
+| [`FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `buildContext` truyền 3 trường từ policy sang engine (dòng 284–287). |
+| [`fit-policy.seed.ts`](../src/seeds/fit-policy.seed.ts) | Trọng số v1 tách thành hằng `FIT_POLICY_V1` (dòng 11) để script học dùng làm điểm xuất phát; giá trị seed không đổi. |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) | `--save-inputs` (cùng `--frozen`, dòng 384–447): lưu đầu vào `FitEngine` từng cặp (yêu cầu, kỹ năng CV, đồ thị kỹ năng, năm tham chiếu) + phán quyết người phán vào [`fit-calibration-engine-inputs.json`](metrics/fit-calibration-engine-inputs.json), để học lại bao nhiêu lần cũng 0 token, không cần DB. |
+| [`fit-weight-learning.ts`](../src/services/fit/fit-weight-learning.ts) (mới) | Hàm thuần. Tham số θ ↔ policy (`policyFromTheta`, NICE = 1 − MUST − lĩnh vực nên tổng nhóm luôn 1). Ràng buộc `feasible`: trọng số ≥ 0, MUST > NICE, khớp đúng ≥ cha/con ≥ liên quan, thấp 2 bậc ≤ thấp 1 bậc ≤ 1, ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI. Mục tiêu = MAE + λ × khoảng cách tới policy hiện tại (λ = 1: đổi hết khoảng một tham số tốn 1 điểm MAE), để không đổi trọng số khi dữ liệu không đủ lý do. Tìm: dò lưới từng tham số (bước 0,05), 1 + 6 điểm xuất phát ngẫu nhiên có hạt giống cố định (`learnPolicy`); chọn `blockerMode` theo tỉ lệ trùng band, hoà thì giữ cách cũ. Kiểm chéo bỏ-một-JD (`crossValidateByJd`): học trên 5 JD, chấm JD thứ 6. Chấm bằng `FitEngine.compute` thật, không mô phỏng lại công thức. |
+| [`fit-learn-weights.ts`](../src/scripts/fit-learn-weights.ts) (mới, `npm run metrics:fit-learn-weights`) | So 6 cách: F0 công thức + policy hiện tại; F1 học 7 trọng số có sẵn; F2 = F1 + `mustWeakestWeight`; J0–J2 tương tự nhưng có phán quyết (học cả m từng mức). Mỗi cách học trên 18 cặp nhãn người (HUMAN) và trên cả 30 cặp (ALL: 12 ca khó dùng nhãn nháp). Ghi [`fit-weights.md`](metrics/fit-weights.md) + [`fit-policy-proposal.json`](metrics/fit-policy-proposal.json) (đúng khuôn body PATCH, đã qua `updateFitPolicyBodySchema`). Chỉ `recommended: true` khi tốt hơn F0 ≥ 1 điểm MAE kiểm chéo (`MIN_GAIN`, dòng 44). Không ghi DB, không publish. Chạy khoảng 1 phút. |
+| Client: [`FitPolicyEditor.tsx`](../client/src/features/AdminFitPolicy/FitPolicyEditor.tsx), [`intake.ts`](../client/src/types/intake.ts), [`admin.ts`](../client/src/i18n/messages/admin.ts) | Khối "Tham số nâng cao (chỉ xem)": điểm cộng PLUS, MUST yếu nhất, khi có blocker, điểm mức phán. Sửa qua PATCH (chưa có ô sửa trên giao diện). |
+| Tài liệu | `huong-dan-doc-code-theo-luong.md` mục 3.5 (công thức), `data_model.md` (FIT_POLICIES), sơ đồ luồng (`maintenance-scripts.ts` thêm ô script học, `admin-fit-policy.ts` thêm ô validator PATCH, `fit-report.ts` công thức), README các thư mục. |
+
+**Luồng mới (đo và học, không phải luồng người dùng):** `metrics:fit-calibration -- --frozen --judge-model gemini-3.8-flash --judge-temperature 0 --save-inputs` (một lần, có gọi người phán) → `fit-calibration-engine-inputs.json` → `metrics:fit-learn-weights` → `caseInput` (có / không phán quyết) → `learnPolicy` / `crossValidateByJd` → `scoreCases` (`FitEngine.compute`) → báo cáo + đề xuất. Admin muốn áp: `POST /admin/fit-policy` (nháp) → `PATCH /admin/fit-policy/:id` với `patch` → xem lại → `POST /:id/publish`. Luồng chấm Fit của người dùng chỉ thêm việc đọc 3 trường mới từ policy.
+
+**Số đo** (30 cặp, [`fit-weights.md`](metrics/fit-weights.md); số "kiểm chéo" là dự đoán JD chưa thấy):
+
+| Cách | Học trên | Người (18) MAE | Ca khó (12, nhãn nháp) MAE | Spearman ca khó | Cả 30 MAE | Trùng band |
+|---|---|--:|--:|--:|--:|--:|
+| F0 công thức, policy hiện tại | — | 8,4 | 11,6 | 0,54 | 9,7 | 57% |
+| F1 học trọng số có sẵn | ALL | 8,4 | 10,3 | 0,56 | **9,2** | 60% |
+| F2 + MUST yếu nhất | ALL | 9,2 | 10,9 | 0,57 | 9,9 | 60% |
+| J0 người phán, policy hiện tại | — | 11,8 | 17,4 | 0,69 | 14,1 | 57% |
+| J1 người phán + học m từng mức | ALL | 11,9 | 11,7 | **0,75** | 11,8 | **67%** |
+| J2 + MUST yếu nhất | ALL | 13,0 | 16,5 | 0,57 | 14,4 | 50% |
+
+Đọc số:
+- **Không cách nào vượt ngưỡng 1 điểm.** Tốt nhất F1: 9,2 so với 9,7 (0,5 điểm), chủ yếu nhờ ca khó; trên 18 cặp nhãn người thì bằng F0. Trọng số học được gần như giữ nguyên, chỉ đổi lĩnh vực 0,10 → 0,15 (NICE 0,20 → 0,15) và khớp "liên quan" 0,45 → 0,15; qua 6 lần kiểm chéo "liên quan" dao động 0,15–0,45, tức dữ liệu chưa xác định được nó. Kết luận: **giữ policy hiện tại**, `recommended: false`.
+- **"MUST yếu nhất" không giúp.** Ở công thức, bộ học chọn w = 0 (không dùng); ép học trên ALL thì kiểm chéo còn tệ hơn F0. Lý do (đã đo m yếu nhất từng cặp): 18/30 cặp có một MUST m = 0, gồm cả cặp người chấm khá cao (FC11 người 60, FC18 người 71), nên kéo theo MUST yếu nhất làm các cặp này bị trừ oan; còn hai lỗi lớn FC02 / FC05 lại không có MUST nào bằng 0 (m yếu nhất 0,65 / 0,36), nên tham số này không chạm tới chúng. "Yếu nhất" không phân biệt được thiếu kỹ năng cốt lõi với thiếu một yêu cầu phụ.
+- **Hai lỗi lớn nhất vẫn còn:** FC02 (+29,5) và FC05 (+18,5) gần như không đổi ở mọi cách. Trọng số **nhóm** không sửa được việc mọi MUST nặng bằng nhau; cần trọng số **từng yêu cầu** (React là cốt lõi của JD Frontend), tức phải sửa bóc tách JD hoặc cho admin / nhà tuyển dụng đánh dấu yêu cầu cốt lõi. Đây là việc riêng, không nằm trong FITJ-5.
+- **Người phán:** học lại điểm từng mức (ĐỦ 0,9, MỘT PHẦN 0,35, CHUYỂN ĐỔI 0,3) xoá được phần lớn độ "chấm rộng" (ca khó lệch +16,1 → +4,8, MAE 17,4 → 11,7, xếp thứ tự tốt nhất 0,75), nhưng trên 18 cặp nhãn người vẫn kém công thức (11,9 so với 8,4). Phần thắng ở ca khó lại đo bằng nhãn nháp của Claude, nên chưa đủ để bật người phán.
+- **Luật blocker:** 18/30 cặp bị gắn cờ blocker. Bỏ hạ band (`NONE`) trùng band nhãn người 72% so với 67% khi hạ band (F0, 18 cặp); trên cả 30 cặp bằng nhau (57%). 6/6 lần kiểm chéo đều chọn `NONE`. Cùng hướng với FITJ-2 (78% so với 72%, khi đó tính khác một chút). Chênh lệch là 1 cặp trên 18, nên **chưa đổi mặc định**; đã có sẵn công tắc `blockerMode` để admin bật khi có nhãn thật.
+- Đầu vào học là lần chạy người phán thứ ba (`...flash-t0-lan3.json`); lần này khác lần 1–2 ở FC03 (33 → 42) và FC09 (55 → 64), nên MAE J0 là 11,8 thay vì 10,8. Flash nhiệt độ 0 không hoàn toàn tất định.
+
+**Test thêm:** [`fit-weight-learning.unit.test.ts`](../tests/fit/fit-weight-learning.unit.test.ts), 11 test: mặc định cho kết quả y hệt khi chưa có trường mới; `mustWeakestWeight` hạ điểm khi một MUST hổng; `blockerMode: NONE` giữ band nhưng vẫn `hasBlocker`; `judgeLevelMatch` đổi m; schema PATCH nhận trường mới, từ chối thứ tự sai; `feasible`; bộ học tìm lại được w = 0,5 đã dùng để sinh nhãn; cùng hạt giống cùng kết quả, kiểm chéo không nhìn JD bị bỏ; `caseInput`; tạo nháp chép `plusBonusMax` + trường mới, policy cũ thì để schema điền mặc định.
+
+**Kiểm tra:** `tsc` sạch; backend 122/122 file, 1365/1365 test; client `tsc -b` + `eslint` sạch, 45/45 file, 288/288 test; `project-map:check` khớp (30 chức năng, 687 ô); chạy lại `--frozen` mặc định: 30/30 cặp điểm và band không đổi.
+
+**Còn hạn chế:**
+- 30 cặp nhân tạo do Claude soạn; 12 ca khó chỉ có nhãn nháp. Học trên ALL là học theo ý Claude một phần. Có nhãn người cho ca khó và CV thật thì chạy lại 2 lệnh trên.
+- 30 cặp, 6 JD là quá ít để học 7–9 tham số: bộ học có phạt đi xa policy hiện tại chính vì vậy, và kết quả đúng như kỳ vọng là "chưa đủ bằng chứng để đổi".
+- Ba tham số mới chưa có ô sửa trên giao diện admin, chỉ xem; sửa qua PATCH.
+- Nhãn 2 người chấm lệch nhau trung bình 6,9 điểm, nên MAE dưới khoảng 7 khó còn ý nghĩa; F0 đang 8,4 trên nhãn người.
+
+**Đề xuất bước tiếp (chờ chủ dự án chọn):** (1) trọng số từng yêu cầu: cho bóc tách JD đánh dấu yêu cầu cốt lõi, hoặc cho admin / người dùng đánh dấu, để sửa FC02 / FC05; (2) FITJ-4 ("CV theo JD" dùng phán quyết) chỉ có ý nghĩa khi bật người phán, nên nên hoãn; (3) FITJ-6 (kiểm chéo bằng Claude) cần khoá Anthropic và sửa `/privacy` + lời đồng ý trước; (4) thu nhãn người cho 12 ca khó (phiếu `fit-calibration-phieu-cham.md` đã có).
+
+**Hội đồng có thể hỏi:**
+- *"Học trọng số" có phải là train AI không?* Không. Đây là tìm vài con số của một công thức (hồi quy có ràng buộc): thử nhiều bộ số, giữ bộ có sai số nhỏ nhất so với nhãn người. Không có mạng nơ-ron, không gửi dữ liệu đi đâu, chạy khoảng 1 phút trên máy.
+- *Sao không dùng bộ trọng số học được, dù nó tốt hơn 0,5 điểm?* 0,5 điểm nhỏ hơn nhiều so với độ lệch giữa hai người chấm (6,9). Một tham số còn dao động 0,15–0,45 giữa các lần kiểm chéo. Đổi trọng số trên bằng chứng yếu như vậy là "học tủ" bộ dữ liệu.
+- *Kiểm chéo bỏ-một-JD là gì, sao không chia ngẫu nhiên?* Các CV của cùng một JD giống nhau về yêu cầu. Chia ngẫu nhiên thì JD đã lọt vào tập học, số đo đẹp giả. Bỏ hẳn một JD giống tình huống thật: JD mới chưa từng thấy.
+- *Sao có ràng buộc MUST > NICE, khớp đúng ≥ liên quan…?* Để kết quả học luôn hợp lý với người dùng: không bao giờ có chuyện khớp đúng kỹ năng lại được ít điểm hơn khớp kỹ năng liên quan, dù dữ liệu nhỏ gợi ý thế.
+- *Sửa luật blocker là sửa gì?* Trước đây một MUST nặng bị thiếu hẳn thì hạ band một bậc. Số đo cho thấy hạ band làm band kém khớp nhãn người hơn một chút (67% so với 72%), nên thêm công tắc `blockerMode`; mặc định vẫn hạ band cho tới khi có nhãn thật. Cảnh báo blocker vẫn hiện trên báo cáo ở cả hai chế độ.
+- *Đổi trọng số có làm báo cáo cũ sai không?* Không tự tính lại: cache Fit có số phiên bản policy, nên chỉ lần chấm sau dùng bản mới.

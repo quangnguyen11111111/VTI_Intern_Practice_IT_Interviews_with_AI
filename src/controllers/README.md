@@ -11,7 +11,7 @@
 | File | Tác dụng |
 |---|---|
 | [`admin-avatar-server.controller.ts`](admin-avatar-server.controller.ts) | Nhận request API admin bật/tắt máy GPU L4 người phỏng vấn ảo (/admin/avatar-server) và trả JSON. Logic ở services/avatar/vm/AvatarVmService.ts. |
-| [`admin-fit-policy.controller.ts`](admin-fit-policy.controller.ts) | Nhận request API admin bộ trọng số Fit: xem, tạo, sửa, công bố (publish) phiên bản mới. |
+| [`admin-fit-policy.controller.ts`](admin-fit-policy.controller.ts) | Nhận request API admin bộ trọng số Fit: xem, tạo, sửa, công bố (publish) phiên bản mới. Tạo nháp chép mọi trọng số của bản mới nhất (FITJ-5: cả `plusBonusMax` và các trường mới). |
 | [`admin-interview-blueprint.controller.ts`](admin-interview-blueprint.controller.ts) | Nhận request API admin quản lý blueprint phỏng vấn (xem, tạo, sửa) và gọi InterviewBlueprintService. |
 | [`admin-metrics.controller.ts`](admin-metrics.controller.ts) | Nhận request API admin xem số liệu thống kê (người dùng, phiên phỏng vấn, AI) và trả JSON. |
 | [`admin-project-map.controller.ts`](admin-project-map.controller.ts) | Nhận request API admin xem sơ đồ luồng chức năng của dự án và trả JSON. |

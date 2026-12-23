@@ -1,0 +1,2120 @@
+{
+  "mode": "FROZEN",
+  "model": "gemini-3.1-pro-preview",
+  "temperature": 0,
+  "engineVersion": "FIT-v3.0",
+  "policyVersion": 1,
+  "judge": {
+    "enabled": true,
+    "model": "gemini-3.8-flash",
+    "temperature": 0,
+    "promptVersion": "FITJUDGE-v1"
+  },
+  "pairs": {
+    "FC01": {
+      "score": 95,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "HIERARCHY",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:33:43.505Z"
+    },
+    "FC02": {
+      "score": 80,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8166666666666668,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:33:58.642Z"
+    },
+    "FC03": {
+      "score": 42,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.39999999999999997,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:07.221Z"
+    },
+    "FC19": {
+      "score": 78,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8166666666666668,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:13.366Z"
+    },
+    "FC20": {
+      "score": 80,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8666666666666667,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:20.423Z"
+    },
+    "FC04": {
+      "score": 100,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-09",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:27.131Z"
+    },
+    "FC05": {
+      "score": 86,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:34.540Z"
+    },
+    "FC06": {
+      "score": 11,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:40.806Z"
+    },
+    "FC21": {
+      "score": 65,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.5875,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "HIERARCHY",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-06",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:48.437Z"
+    },
+    "FC22": {
+      "score": 81,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:34:54.620Z"
+    },
+    "FC07": {
+      "score": 100,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:05.541Z"
+    },
+    "FC08": {
+      "score": 78,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8625,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:16.877Z"
+    },
+    "FC09": {
+      "score": 64,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.65,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:25.858Z"
+    },
+    "FC23": {
+      "score": 92,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8625,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:35.404Z"
+    },
+    "FC24": {
+      "score": 71,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.725,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:42.426Z"
+    },
+    "FC10": {
+      "score": 100,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:35:48.304Z"
+    },
+    "FC11": {
+      "score": 75,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.8,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:10.025Z"
+    },
+    "FC12": {
+      "score": 24,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.21000000000000002,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:17.607Z"
+    },
+    "FC25": {
+      "score": 82,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.89,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "HIERARCHY",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:22.419Z"
+    },
+    "FC26": {
+      "score": 56,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.6100000000000001,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-09",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:29.708Z"
+    },
+    "FC13": {
+      "score": 100,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:35.026Z"
+    },
+    "FC14": {
+      "score": 10,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.06,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:38.729Z"
+    },
+    "FC15": {
+      "score": 30,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.32,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "RELATED",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:46.142Z"
+    },
+    "FC27": {
+      "score": 44,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.49000000000000005,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-04",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:51.799Z"
+    },
+    "FC28": {
+      "score": 48,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.52,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:36:57.548Z"
+    },
+    "FC16": {
+      "score": 100,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 1,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-09",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:37:03.921Z"
+    },
+    "FC17": {
+      "score": 27,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.3,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-04",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:37:08.424Z"
+    },
+    "FC18": {
+      "score": 69,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.7666666666666666,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-06",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-07",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:37:13.860Z"
+    },
+    "FC29": {
+      "score": 79,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.7250000000000001,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-02",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-03",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MET",
+          "matchVia": "EXACT",
+          "m": 1,
+          "judgeLevel": "DU"
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.45,
+          "judgeLevel": "CHUYEN_DOI"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-09",
+          "status": "MET",
+          "matchVia": "NONE",
+          "m": 1,
+          "judgeLevel": "DU"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:37:20.432Z"
+    },
+    "FC30": {
+      "score": 32,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.35000000000000003,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "status": "PARTIAL",
+          "matchVia": "NONE",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-02",
+          "status": "PARTIAL",
+          "matchVia": "EXACT",
+          "m": 0.6,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-03",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-04",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        },
+        {
+          "id": "REQ-05",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-06",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "NONE",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-07",
+          "status": "WEAK_EVIDENCE",
+          "matchVia": "EXACT",
+          "m": 0.3,
+          "judgeLevel": "MOT_PHAN"
+        },
+        {
+          "id": "REQ-08",
+          "status": "UNVERIFIABLE",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": null
+        },
+        {
+          "id": "REQ-09",
+          "status": "MISSING",
+          "matchVia": "NONE",
+          "m": 0,
+          "judgeLevel": "KHONG_CO"
+        }
+      ],
+      "judgeMode": "AI",
+      "judgeReason": null,
+      "at": "2026-12-23T08:37:28.231Z"
+    }
+  }
+}

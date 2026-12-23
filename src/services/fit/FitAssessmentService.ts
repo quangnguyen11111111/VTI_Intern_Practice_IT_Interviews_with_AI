@@ -280,6 +280,12 @@ export class FitAssessmentService {
         bands: policy.bands,
         blockerWeightThreshold: policy.blockerWeightThreshold,
         plusBonusMax: policy.plusBonusMax,
+        // FITJ-5 (policy cũ không có → FitEngine dùng mặc định = cách chấm cũ).
+        mustWeakestWeight: policy.mustWeakestWeight,
+        blockerMode: policy.blockerMode,
+        judgeLevelMatch: policy.judgeLevelMatch?.DU !== undefined
+          ? { DU: policy.judgeLevelMatch.DU, MOT_PHAN: policy.judgeLevelMatch.MOT_PHAN, CHUYEN_DOI: policy.judgeLevelMatch.CHUYEN_DOI }
+          : undefined,
       },
       seniorityDelta,
       domainMatch,

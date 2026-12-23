@@ -388,6 +388,11 @@ export interface FitPolicy {
   bands: { STRONG: number; MODERATE: number; STRETCH: number };
   blockerWeightThreshold: number;
   enabledCvRules: string[];
+  /** Các trường dưới chỉ sửa qua API (FITJ-5); bản ghi cũ có thể chưa có. */
+  plusBonusMax?: number;
+  mustWeakestWeight?: number;
+  blockerMode?: 'DOWNGRADE_BAND' | 'NONE';
+  judgeLevelMatch?: { DU: number; MOT_PHAN: number; CHUYEN_DOI: number };
   createdBy: string | null;
   publishedAt: string | null;
   createdAt: string;

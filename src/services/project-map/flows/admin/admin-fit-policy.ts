@@ -16,7 +16,7 @@ export const flow: FeatureFlowSpec = {
         component('Trình sửa trọng số', 'features/AdminFitPolicy/FitPolicyEditor.tsx', {
           symbols: ['FitPolicyEditor'],
           does: 'Form sửa trọng số nhóm, ngưỡng band (STRONG / MODERATE / STRETCH), ngưỡng yêu cầu chặn và danh sách luật lint CV đang bật; nút Lưu và Công bố.',
-          note: 'Chỉ bản DRAFT sửa được; bản đã công bố hiển thị để xem.'
+          note: 'Chỉ bản DRAFT sửa được; bản đã công bố hiển thị để xem. FITJ-5: khối "Tham số nâng cao" (MUST yếu nhất, xử lý blocker, điểm mức phán) chỉ xem, sửa qua PATCH.'
         }),
         hook('Tải / lưu', 'features/AdminFitPolicy/useAdminFitPolicy.ts', {
           symbols: ['useAdminFitPolicy'],
@@ -36,6 +36,7 @@ export const flow: FeatureFlowSpec = {
                     controller('Tạo nháp', 'controllers/admin-fit-policy.controller.ts', {
                       symbols: ['createDraft'],
                       does: 'Lấy phiên bản số lớn nhất, chép toàn bộ trọng số sang một bản DRAFT mới với số phiên bản + 1.',
+                      how: ['FITJ-5: chép cả `plusBonusMax` (trước đây bị bỏ sót, bản nháp mới quay về mặc định 5) và `mustWeakestWeight`, `blockerMode`, `judgeLevelMatch`.'],
                       note: 'Chưa có policy nào (DB chưa seed) → 409 `FIT_POLICY_EMPTY`.'
                     })
                   ]
@@ -43,6 +44,10 @@ export const flow: FeatureFlowSpec = {
                 route('admin-fit-policy.route.ts', '/admin/fit-policy', 'PATCH', '/:id', {
                   does: 'Cửa vào lưu chỉnh sửa một bản nháp.',
                   children: [
+                    validator('Kiểm tra trường sửa', 'validators/fit-policy.validator.ts', {
+                      symbols: ['updateFitPolicySchema', 'updateFitPolicyBodySchema'],
+                      does: 'Chỉ nhận các trường đã biết, trong khoảng hợp lệ; FITJ-5 thêm `mustWeakestWeight` 0–1, `blockerMode`, `judgeLevelMatch` (ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI).'
+                    }),
                     controller('Sửa', 'controllers/admin-fit-policy.controller.ts', {
                       symbols: ['update'],
                       does: 'Chỉ cho sửa bản DRAFT (khác → 409 `FIT_POLICY_NOT_DRAFT`, phải tạo bản nháp mới), rồi ghi các trường gửi lên.'
@@ -70,7 +75,8 @@ export const flow: FeatureFlowSpec = {
       note: '`findPublished` được `FitAssessmentService.loadInputs` gọi mỗi lần chấm Fit; không có bản PUBLISHED thì chấm Fit báo lỗi 500.',
       children: [
         model('Bộ trọng số', 'models/fit-policy.model.ts', {
-          does: 'Collection Fit policy: số phiên bản, trạng thái, trọng số nhóm, hệ số khớp / bằng chứng / độ mới / cấp độ, ngưỡng band, ngưỡng chặn, luật lint CV đang bật.'
+          does: 'Collection Fit policy: số phiên bản, trạng thái, trọng số nhóm, hệ số khớp / bằng chứng / độ mới / cấp độ, ngưỡng band, ngưỡng chặn, luật lint CV đang bật.',
+          note: 'FITJ-5 thêm `mustWeakestWeight` (mặc định 0), `blockerMode` (mặc định DOWNGRADE_BAND), `judgeLevelMatch` (1 / 0.6 / 0.45): mặc định cho kết quả y như trước.'
         })
       ]
     })
