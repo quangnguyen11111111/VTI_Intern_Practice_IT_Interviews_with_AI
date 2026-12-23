@@ -4226,3 +4226,55 @@ Công thức Fit không đổi nên giữ `FIT-v2.8`; lời prompt không đổi
 **Hội đồng có thể hỏi:**
 - *Sao không để client tự trừ điểm câu chưa Giữ?* Điểm chỉ tính ở một nơi (server). Nếu client tự trừ, buổi phỏng vấn và lần mở trên máy khác vẫn sai.
 - *Sao vẫn để câu nằm trong CV khi chưa duyệt?* Người dùng cần thấy câu đúng chỗ, đọc cùng các câu xung quanh rồi mới quyết.
+
+## Chấm Fit kiểu lai, bước 1: model và nhiệt độ riêng cho bóc tách JD/CV, chọn bằng số đo (FITJ-1, 23/12/2026, đã duyệt)
+
+Kế hoạch cả 6 bước: `.cvm/plans/2026-12-23-cham-fit-lai-llm-tung-yeu-cau.md` (workspace root). Nhánh `feature/FITJ-1-cham-fit-bang-llm-tung-yeu-cau`, làm trong worktree `.worktrees/fitj-backend` tách từ `main` (`603a316`), không đụng các file DATA-1 đang sửa dở trong `backend/`.
+
+**Vì sao:** điểm Fit phụ thuộc trước hết vào bước bóc tách: cùng công thức, bóc tách bằng AI lệch người chấm 6,9 điểm, bằng LEXICAL lệch 17,7 điểm. Trước bước này mọi loại gọi AI (bóc tách, chấm điểm, sinh câu hỏi...) dùng chung một model và một nhiệt độ (0,5), nên không thể dùng model mạnh hơn chỉ cho bóc tách.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`env.ts`](../src/config/env.ts) (dòng 181–196), [`.env.example`](../.env.example) | Thêm `GEMINI_EXTRACTION_MODEL`, `GEMINI_EXTRACTION_TEMPERATURE`. Để trống = dùng `GEMINI_MODEL` / `GEMINI_TEMPERATURE`, tức là hành vi cũ. |
+| [`GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts) (`request` dòng 69, `extractDocument` dòng 142, `documentExtractionOverride` dòng 171) | Chỉ bóc tách **CV và JD** dùng 2 biến trên; viết lại CV, soạn / duyệt câu hỏi, cá nhân hoá vẫn dùng cấu hình chung. Model bóc tách riêng bị từ chối hẳn (`AI_PROVIDER_REJECTED`: 404 model preview bị gỡ, 400 không hỗ trợ tham số) thì thử lại **một lần** bằng model chung, ghi log `ai.extraction_model_fallback`. Lỗi tạm thời (hết giờ, 5xx) không thử thêm vì `providerRetry` đã thử. |
+| [`logger.ts`](../src/infrastructure/logging/logger.ts) | Khai báo sự kiện `ai.extraction_model_fallback` (chỉ loại tài liệu + mã lý do). |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) (`applyExtractionOverride` dòng 531, `comparisonSection` dòng 300) | `--model`, `--temperature`, `--tag`: chạy 18 cặp với cấu hình khác `.env`, mỗi cấu hình một file `fit-calibration-results.ai.<model>-t<nhiệt độ>[-<tag>].json`. Báo cáo thêm mục "So sánh cấu hình bóc tách": bảng từng lần chạy + bảng gộp theo cấu hình (MAE trung bình, mức lệch giữa các lần chạy, số lần rơi LEXICAL, thời gian mỗi cặp). |
+
+**Luồng mới:** `POST /intake/cv` → `DocumentExtractionService.extractCandidateProfile` → `GeminiAiProvider.extractDocument('CV', ...)` → `request(..., 'EXTRACTION', { model: GEMINI_EXTRACTION_MODEL, temperature: GEMINI_EXTRACTION_TEMPERATURE })` → (bị từ chối hẳn) `request(...)` bằng model chung → (vẫn lỗi) LEXICAL như trước. Không đổi khoá cache bóc tách: đổi model không bóc tách lại tài liệu cũ, để không đè hồ sơ người dùng đã sửa.
+
+**Kết quả đo** (18 cặp, nhãn của 2 người chấm, hai người lệch nhau 6,9 điểm; báo cáo [`fit-calibration.md`](metrics/fit-calibration.md)):
+
+| Model | Nhiệt độ | Số lần chạy | MAE TB (thấp – cao) | Rơi LEXICAL | Lệch giữa các lần chạy | Khác band giữa các lần | Thời gian / cặp |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| gemini-3.8-flash (đang dùng) | 0,5 | 3 | 8,2 (7,2 – 9,6) | 1/54 | 3,4 điểm | 6/54 | 11 s |
+| gemini-3.8-flash | 0 | 3 | 8,9 (7,6 – 10,4) | 1/54 | 4,5 điểm | 6/54 | 11 s |
+| gemini-3.8-flash | 1 | 2 | 8,8 (7,0 – 10,5) | 1/36 | 6,1 điểm | 4/18 | 11 s |
+| **gemini-3.1-pro-preview** | **0** | 2 | **7,4 (7,4 – 7,4)** | **0/36** | **0,1 điểm** | **0/18** | 31 s |
+| gemini-3.1-pro-preview | 1 | 1 | 8,2 | 0/18 | chưa đo | — | 32 s |
+
+- `gemini-4-argon`, `-carbon`, `-hydrogen`, `-neon`, `gemini-helium` (có trong danh mục Vertex của project, trả lời được câu thử ngắn) bị từ chối **HTTP 400 ở mọi request bóc tách thật**, 18/18 cặp rơi LEXICAL. Đã bỏ file kết quả của chúng.
+- `gemini-2.5-pro`: 404, project không gọi được.
+
+**Đọc kết quả:**
+1. **Ổn định:** Pro ở nhiệt độ 0 cho gần như cùng điểm ở mọi lần chạy (lệch 0,1 điểm, không cặp nào đổi band). Flash ở **mọi** nhiệt độ, kể cả 0, lệch 3–6 điểm một cặp giữa hai lần chạy và đổi band khoảng 1/9 số cặp: cùng một CV tải lên hai lần có thể ra hai band khác nhau.
+2. **Độ tin cậy:** Flash cứ khoảng 50 CV thì 1 lần trả JSON hỏng, CV đó rơi về LEXICAL (lần đo ngày 15/12 cũng có 1 lần, FC03). Pro chưa lần nào.
+3. **Độ chính xác:** MAE trung bình của Pro (7,4) tốt hơn trung bình của Flash (8,2–8,9) nhưng **chưa chứng minh được** là tốt hơn: lần chạy tốt nhất của Flash (7,0) còn thấp hơn, và chênh lệch nhỏ hơn mức nhiễu giữa các lần chạy Flash. Cả hai vẫn gần mức hai người chấm lệch nhau (6,9).
+4. **Giá:** Pro chậm khoảng 3 lần (khoảng 30 s mỗi CV thay vì khoảng 10 s). Proxy production cho phép 300 s (`docs/runbooks.md`) nên không bị ngắt.
+
+**Quyết định (chủ dự án duyệt 23/12/2026):** đã thêm vào `backend/.env` máy dev `GEMINI_EXTRACTION_MODEL=gemini-3.1-pro-preview`, `GEMINI_EXTRACTION_TEMPERATURE=0`; `.env` trên VPS cần thêm tay khi triển khai. Khuyến nghị lúc đề xuất: đặt trong `.env` (cả máy dev lẫn VPS) `GEMINI_EXTRACTION_MODEL=gemini-3.1-pro-preview` và `GEMINI_EXTRACTION_TEMPERATURE=0`. Lý do chính là **điểm ổn định và không rơi LEXICAL**, chưa phải điểm chính xác hơn. Code không tự đổi: `.env` để trống thì chạy như cũ. `.env.example` ghi khuyến nghị dưới dạng chú thích.
+
+**Test thêm:** `ai-provider.contract` +2 (CV/JD dùng cấu hình riêng, loại khác giữ cấu hình chung, để trống giữ hành vi cũ; bị từ chối thì lùi về model chung đúng một lần, lỗi output hay thiếu model riêng thì không lùi).
+
+**Kiểm tra:** `tsc` sạch; cả bộ backend 117/118 file, 1320 pass / 6 skip; file còn lại (`intake-quota-rate-limit`) lỗi "MongoDB tạm không khởi động kịp trong 10 s" khi chạy song song, chạy riêng 6/6 pass; `project-map:check` khớp.
+
+**Còn hạn chế:**
+1. 18 cặp do Claude soạn, chưa phải CV thật; mỗi cấu hình chỉ chạy 1–3 lần.
+2. `gemini-3.1-pro-preview` là bản **preview**: Google có thể gỡ. Khi đó bóc tách tự lùi về model chung (đã có test), nhưng nên theo dõi log `ai.extraction_model_fallback`.
+3. Bóc tách lâu hơn: trang tải CV chờ khoảng 30 s; chưa đổi chữ báo chờ trên giao diện.
+
+**Hội đồng có thể hỏi:**
+- *Sao không chọn model "mạnh nhất" theo tên?* Tên không nói được chất lượng trên việc của mình: 5 model tên mã trả lời được câu thử nhưng hỏng hết khi bóc tách thật. Chỉ chọn bằng số đo trên bộ có nhãn người.
+- *Nhiệt độ 0 sao Flash vẫn ra kết quả khác nhau?* Model có bước "suy nghĩ" nội bộ nên nhiệt độ 0 không bảo đảm kết quả y hệt; đo thực tế Flash ở nhiệt độ 0 vẫn lệch 4,5 điểm / cặp. Vì vậy phải chạy lặp để đo, không giả định.
+- *Sao không bóc tách lại tài liệu cũ khi đổi model?* Bóc tách lại sẽ đè hồ sơ người dùng đã sửa tay; tài liệu mới tải lên mới dùng model mới.

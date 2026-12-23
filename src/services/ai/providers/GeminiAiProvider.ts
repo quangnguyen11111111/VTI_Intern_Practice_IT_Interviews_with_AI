@@ -61,7 +61,13 @@ export class GeminiAiProvider implements IAiProvider {
   }
 
   // protected (F-09): scripts/scoring-eval.ts tao lop con de thu prompt cham diem nhap tren cung duong goi Gemini.
-  protected async request(systemInstruction: string, userContent: string, kind: RequestKind) {
+  // override (FITJ-1): model / nhiet do rieng cho mot loai goi; khong truyen = cau hinh chung.
+  protected async request(
+    systemInstruction: string,
+    userContent: string,
+    kind: RequestKind,
+    override: { model?: string; temperature?: number } = {}
+  ) {
     // Dev-only visibility into prompt size without ever writing prompt content to a log sink.
     if (this.env.NODE_ENV === 'development') {
       logger.debug('ai.prompt_debug', {
@@ -72,12 +78,12 @@ export class GeminiAiProvider implements IAiProvider {
     const thinkingBudget = kind === 'PROBE' || kind === 'CLOSING' ? PROBE_THINKING_BUDGET : (this.env.GEMINI_THINKING_BUDGET ?? 0);
     const sendThinking = kind === 'PROBE' || kind === 'CLOSING' || thinkingBudget > 0;
     const model = this.client.getModel({
-      model: this.env.GEMINI_MODEL,
+      model: override.model ?? this.env.GEMINI_MODEL,
       systemInstruction,
       // maxOutputTokens tinh ca token suy nghi, nen cong them ngan sach suy nghi de phan JSON giu du ngan sach
       // cau hinh (C3).
       generationConfig: {
-        temperature: this.env.GEMINI_TEMPERATURE,
+        temperature: override.temperature ?? this.env.GEMINI_TEMPERATURE,
         responseMimeType: 'application/json',
         maxOutputTokens: this.maxOutputTokensFor(kind) + thinkingBudget,
         ...(sendThinking
@@ -134,18 +140,40 @@ export class GeminiAiProvider implements IAiProvider {
   }
 
   async extractDocument(kind: AiDocumentKind, systemInstruction: string, userContent: string) {
-    const { value, audit } = await this.request(
-      systemInstruction,
-      userContent,
-      // REDIRECT-1: kiem tra lac de chi tra mot nhan -> cung cau hinh voi cau noi tiep (khong suy nghi, 256 token).
+    // REDIRECT-1: kiem tra lac de chi tra mot nhan -> cung cau hinh voi cau noi tiep (khong suy nghi, 256 token).
+    const requestKind: RequestKind =
       kind === 'INTERVIEW_PROBE' || kind === 'INTERVIEW_RELEVANCE'
         ? 'PROBE'
         : kind === 'INTERVIEW_CLARIFY'
           ? 'CLARIFY'
           : kind === 'INTERVIEW_CLOSING'
             ? 'CLOSING'
-            : 'EXTRACTION'
-    );
-    return { data: value, audit };
+            : 'EXTRACTION';
+    const override = kind === 'CV' || kind === 'JD' ? this.documentExtractionOverride() : {};
+    try {
+      const { value, audit } = await this.request(systemInstruction, userContent, requestKind, override);
+      return { data: value, audit };
+    } catch (error) {
+      // FITJ-1: model boc tach rieng bi tu choi han (AI_PROVIDER_REJECTED: 404 model preview bi go, 400 khong ho tro
+      // tham so) -> thu MOT lan voi model chung truoc khi DocumentExtractionService roi ve LEXICAL. Loi tam thoi
+      // (het gio, 5xx) khong thu lai o day: providerRetry da thu, them mot vong nua chi keo dai thoi gian cho.
+      if (!override.model || (error as { code?: string })?.code !== 'AI_PROVIDER_REJECTED') throw error;
+      logger.warn('ai.extraction_model_fallback', { extractionKind: kind as 'CV' | 'JD', reasonCode: 'AI_PROVIDER_REJECTED' });
+      const { value, audit } = await this.request(systemInstruction, userContent, requestKind, {
+        ...(override.temperature !== undefined ? { temperature: override.temperature } : {}),
+      });
+      return { data: value, audit };
+    }
+  }
+
+  // FITJ-1: chi boc tach CV/JD dung GEMINI_EXTRACTION_MODEL / _TEMPERATURE (de trong = cau hinh chung). Cac loai khac
+  // cung kieu 'EXTRACTION' (viet lai CV, soan / duyet cau hoi, ca nhan hoa) giu cau hinh chung.
+  private documentExtractionOverride(): { model?: string; temperature?: number } {
+    return {
+      ...(this.env.GEMINI_EXTRACTION_MODEL ? { model: this.env.GEMINI_EXTRACTION_MODEL } : {}),
+      ...(this.env.GEMINI_EXTRACTION_TEMPERATURE !== null && this.env.GEMINI_EXTRACTION_TEMPERATURE !== undefined
+        ? { temperature: this.env.GEMINI_EXTRACTION_TEMPERATURE }
+        : {}),
+    };
   }
 }

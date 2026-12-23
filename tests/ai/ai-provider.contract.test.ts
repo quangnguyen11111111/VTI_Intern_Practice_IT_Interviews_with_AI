@@ -151,6 +151,45 @@ describe('SEC-03 actual Gemini adapter contract without network',()=>{
     await provider({ GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION:1024 }).extractDocument('CV','system','user');
     expect(sdk.model.mock.calls[0][0].generationConfig.maxOutputTokens).toBe(1024);
   });
+  it('FITJ-1: CV/JD extraction uses its own model and temperature; other EXTRACTION kinds keep the shared ones',async()=>{
+    const env={ GEMINI_MODEL:'shared-model', GEMINI_TEMPERATURE:0.5, GEMINI_EXTRACTION_MODEL:'extract-model', GEMINI_EXTRACTION_TEMPERATURE:0 } as never;
+    sdk.generate.mockResolvedValue(response({ok:true}));
+    for (const kind of ['CV','JD'] as const) {
+      vi.clearAllMocks(); sdk.generate.mockResolvedValue(response({ok:true}));
+      await provider(env).extractDocument(kind,'system','user');
+      expect(sdk.model.mock.calls[0][0].model).toBe('extract-model');
+      expect(sdk.model.mock.calls[0][0].generationConfig.temperature).toBe(0);
+    }
+    vi.clearAllMocks(); sdk.generate.mockResolvedValue(response({ok:true}));
+    await provider(env).extractDocument('CV_REWRITE','system','user');
+    expect(sdk.model.mock.calls[0][0].model).toBe('shared-model');
+    expect(sdk.model.mock.calls[0][0].generationConfig.temperature).toBe(0.5);
+    // De trong (mac dinh cua env.ts) = hanh vi cu: CV cung dung model / nhiet do chung.
+    vi.clearAllMocks(); sdk.generate.mockResolvedValue(response({ok:true}));
+    await provider({ GEMINI_MODEL:'shared-model', GEMINI_EXTRACTION_MODEL:'', GEMINI_EXTRACTION_TEMPERATURE:null } as never).extractDocument('CV','system','user');
+    expect(sdk.model.mock.calls[0][0].model).toBe('shared-model');
+    expect(sdk.model.mock.calls[0][0].generationConfig.temperature).toBe(0.5);
+  });
+  it('FITJ-1: a rejected extraction model (404/400) falls back once to the shared model; transient errors do not',async()=>{
+    const env={ GEMINI_MODEL:'shared-model', GEMINI_EXTRACTION_MODEL:'gone-preview', GEMINI_EXTRACTION_TEMPERATURE:0 } as never;
+    sdk.generate.mockRejectedValueOnce(Object.assign(new Error('not found'),{status:404})).mockResolvedValueOnce(response({ok:true}));
+    const result=await provider(env).extractDocument('CV','system','user');
+    expect(result.data).toEqual({ok:true});
+    expect(sdk.model.mock.calls.map(c=>c[0].model)).toEqual(['gone-preview','shared-model']);
+    expect(sdk.model.mock.calls[1][0].generationConfig.temperature).toBe(0);
+    expect(JSON.stringify(loggerMock.warn.mock.calls)).toContain('ai.extraction_model_fallback');
+    // Khong co model rieng -> khong co gi de lui ve: loi giu nguyen.
+    vi.clearAllMocks();
+    sdk.generate.mockRejectedValueOnce(Object.assign(new Error('bad'),{status:400}));
+    await expect(provider({ GEMINI_EXTRACTION_MODEL:'', GEMINI_EXTRACTION_TEMPERATURE:null } as never).extractDocument('CV','system','user'))
+      .rejects.toMatchObject({ code:'AI_PROVIDER_REJECTED' });
+    expect(sdk.model).toHaveBeenCalledOnce();
+    // Output hong (khong phai loi provider) cung khong lui: model rieng van chay, chi tra loi sai.
+    vi.clearAllMocks();
+    sdk.generate.mockResolvedValueOnce({response:{candidates:[{finishReason:'MAX_TOKENS'}],text:()=>'{',usageMetadata:{}}});
+    await expect(provider(env).extractDocument('JD','system','user')).rejects.toMatchObject({ code:'AI_OUTPUT_INVALID' });
+    expect(sdk.model).toHaveBeenCalledOnce();
+  });
   it('PROBE-1: follow-up probe always sends thinkingBudget 0; clarify keeps the shared thinking budget',async()=>{
     sdk.generate.mockResolvedValue(response({ok:true}));
     await provider({ GEMINI_THINKING_BUDGET:1024 } as never).extractDocument('INTERVIEW_PROBE','system','user');

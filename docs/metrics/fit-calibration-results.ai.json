@@ -1,7 +1,7 @@
 {
   "mode": "AI",
   "model": "gemini-3.8-flash",
-  "engineVersion": "FIT-v2.7",
+  "engineVersion": "FIT-v2.8",
   "policyVersion": 1,
   "pairs": {
     "FC01": {
@@ -10,8 +10,8 @@
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": false,
-      "mustCoverage": 0.9180555555555555,
-      "at": "2026-12-15T09:09:57.379Z"
+      "mustCoverage": 0.9251388888888888,
+      "at": "2026-12-23T03:29:45.653Z"
     },
     "FC02": {
       "score": 79,
@@ -20,43 +20,43 @@
       "jdMode": "AI",
       "hasBlocker": false,
       "mustCoverage": 0.8099305555555555,
-      "at": "2026-12-15T09:10:12.969Z"
+      "at": "2026-12-23T03:29:53.277Z"
     },
     "FC03": {
-      "score": 28,
+      "score": 22,
       "band": "MISMATCH",
-      "cvMode": "LEXICAL",
+      "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": true,
-      "mustCoverage": 0.24834166666666668,
-      "at": "2026-12-15T09:10:28.744Z"
+      "mustCoverage": 0.24125833333333335,
+      "at": "2026-12-23T03:30:01.032Z"
     },
     "FC04": {
-      "score": 87,
+      "score": 91,
       "band": "STRONG",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": false,
-      "mustCoverage": 0.8958333333333334,
-      "at": "2026-12-15T09:10:58.874Z"
+      "mustCoverage": 0.8630000000000001,
+      "at": "2026-12-23T03:30:21.143Z"
     },
     "FC05": {
-      "score": 48,
+      "score": 55,
       "band": "STRETCH",
       "cvMode": "AI",
       "jdMode": "AI",
-      "hasBlocker": false,
-      "mustCoverage": 0.6654166666666665,
-      "at": "2026-12-15T09:11:09.289Z"
+      "hasBlocker": true,
+      "mustCoverage": 0.5508333333333333,
+      "at": "2026-12-23T03:30:30.766Z"
     },
     "FC06": {
-      "score": 13,
+      "score": 11,
       "band": "MISMATCH",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0,
-      "at": "2026-12-15T09:11:16.400Z"
+      "at": "2026-12-23T03:30:39.146Z"
     },
     "FC07": {
       "score": 100,
@@ -65,7 +65,7 @@
       "jdMode": "AI",
       "hasBlocker": false,
       "mustCoverage": 0.95,
-      "at": "2026-12-15T09:11:30.171Z"
+      "at": "2026-12-23T03:30:54.204Z"
     },
     "FC08": {
       "score": 61,
@@ -74,34 +74,34 @@
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0.66875,
-      "at": "2026-12-15T09:11:39.246Z"
+      "at": "2026-12-23T03:31:01.708Z"
     },
     "FC09": {
-      "score": 49,
+      "score": 50,
       "band": "MISMATCH",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": true,
-      "mustCoverage": 0.5417708333333333,
-      "at": "2026-12-15T09:11:45.662Z"
+      "mustCoverage": 0.5515833333333333,
+      "at": "2026-12-23T03:31:07.742Z"
     },
     "FC10": {
-      "score": 91,
+      "score": 92,
       "band": "STRONG",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": false,
-      "mustCoverage": 0.86775,
-      "at": "2026-12-15T09:12:08.220Z"
+      "mustCoverage": 0.8800000000000001,
+      "at": "2026-12-23T03:31:27.116Z"
     },
     "FC11": {
-      "score": 53,
+      "score": 51,
       "band": "MISMATCH",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": true,
-      "mustCoverage": 0.5598,
-      "at": "2026-12-15T09:12:19.590Z"
+      "mustCoverage": 0.5432999999999999,
+      "at": "2026-12-23T03:31:36.969Z"
     },
     "FC12": {
       "score": 12,
@@ -110,16 +110,16 @@
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0.127875,
-      "at": "2026-12-15T09:12:29.903Z"
+      "at": "2026-12-23T03:31:52.524Z"
     },
     "FC13": {
-      "score": 94,
+      "score": 90,
       "band": "STRONG",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": false,
-      "mustCoverage": 0.898,
-      "at": "2026-12-15T09:12:50.692Z"
+      "mustCoverage": 0.8476666666666667,
+      "at": "2026-12-23T03:32:08.699Z"
     },
     "FC14": {
       "score": 12,
@@ -128,25 +128,25 @@
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0.055674999999999995,
-      "at": "2026-12-15T09:12:58.138Z"
+      "at": "2026-12-23T03:32:13.835Z"
     },
     "FC15": {
-      "score": 34,
+      "score": 39,
       "band": "MISMATCH",
       "cvMode": "AI",
       "jdMode": "AI",
       "hasBlocker": true,
-      "mustCoverage": 0.29500000000000004,
-      "at": "2026-12-15T09:13:06.261Z"
+      "mustCoverage": 0.351,
+      "at": "2026-12-23T03:32:23.548Z"
     },
     "FC16": {
-      "score": 96,
-      "band": "STRONG",
-      "cvMode": "AI",
+      "score": 60,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
       "jdMode": "AI",
       "hasBlocker": false,
-      "mustCoverage": 0.9341666666666667,
-      "at": "2026-12-15T09:13:55.032Z"
+      "mustCoverage": 0.601375,
+      "at": "2026-12-23T03:32:41.267Z"
     },
     "FC17": {
       "score": 32,
@@ -155,7 +155,7 @@
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0.35027777777777774,
-      "at": "2026-12-15T09:14:05.359Z"
+      "at": "2026-12-23T03:32:51.338Z"
     },
     "FC18": {
       "score": 73,
@@ -164,7 +164,8 @@
       "jdMode": "AI",
       "hasBlocker": true,
       "mustCoverage": 0.8083333333333335,
-      "at": "2026-12-15T09:14:12.230Z"
+      "at": "2026-12-23T03:32:58.832Z"
     }
-  }
+  },
+  "temperature": 0.5
 }

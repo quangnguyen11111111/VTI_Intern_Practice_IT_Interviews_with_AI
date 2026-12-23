@@ -36,6 +36,8 @@ export const events = [
   'ai.probe_failed',
   // REDIRECT-1: AI kiem tra lac de loi / qua gio -> khong keo lai (luot di tiep). Chi ma ly do + thoi gian cho.
   'ai.redirect_check_failed',
+  // FITJ-1: model boc tach CV/JD rieng bi tu choi han -> thu lai bang model chung. Chi loai tai lieu + ma ly do.
+  'ai.extraction_model_fallback',
   'ai.closing_reply_failed',
   // SCORE-1 (ADR 006): dem co lech giua diem AI va do phu y chinh luc cham xong. Chi so dem + id phien.
   'evaluation.score_check',

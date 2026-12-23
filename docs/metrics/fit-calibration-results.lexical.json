@@ -1,7 +1,7 @@
 {
   "mode": "LEXICAL",
   "model": null,
-  "engineVersion": "FIT-v2.7",
+  "engineVersion": "FIT-v2.8",
   "policyVersion": 1,
   "pairs": {
     "FC01": {
@@ -11,7 +11,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.68,
-      "at": "2026-12-15T09:14:38.181Z"
+      "at": "2026-12-23T03:29:41.683Z"
     },
     "FC02": {
       "score": 59,
@@ -20,7 +20,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.61253125,
-      "at": "2026-12-15T09:14:38.305Z"
+      "at": "2026-12-23T03:29:42.697Z"
     },
     "FC03": {
       "score": 32,
@@ -29,7 +29,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.2854583333333333,
-      "at": "2026-12-15T09:14:38.450Z"
+      "at": "2026-12-23T03:29:43.314Z"
     },
     "FC04": {
       "score": 61,
@@ -38,7 +38,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.6084583333333333,
-      "at": "2026-12-15T09:14:38.630Z"
+      "at": "2026-12-23T03:29:44.421Z"
     },
     "FC05": {
       "score": 50,
@@ -47,7 +47,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.5355,
-      "at": "2026-12-15T09:14:38.719Z"
+      "at": "2026-12-23T03:29:44.963Z"
     },
     "FC06": {
       "score": 10,
@@ -56,7 +56,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0,
-      "at": "2026-12-15T09:14:38.810Z"
+      "at": "2026-12-23T03:29:45.571Z"
     },
     "FC07": {
       "score": 67,
@@ -65,7 +65,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.6340468749999999,
-      "at": "2026-12-15T09:14:38.975Z"
+      "at": "2026-12-23T03:29:46.217Z"
     },
     "FC08": {
       "score": 48,
@@ -74,7 +74,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.49406249999999996,
-      "at": "2026-12-15T09:14:39.082Z"
+      "at": "2026-12-23T03:29:46.515Z"
     },
     "FC09": {
       "score": 46,
@@ -83,7 +83,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.47812499999999997,
-      "at": "2026-12-15T09:14:39.189Z"
+      "at": "2026-12-23T03:29:46.815Z"
     },
     "FC10": {
       "score": 67,
@@ -92,7 +92,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.67575,
-      "at": "2026-12-15T09:14:39.360Z"
+      "at": "2026-12-23T03:29:47.237Z"
     },
     "FC11": {
       "score": 48,
@@ -101,7 +101,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.45092499999999996,
-      "at": "2026-12-15T09:14:39.502Z"
+      "at": "2026-12-23T03:29:47.496Z"
     },
     "FC12": {
       "score": 17,
@@ -110,7 +110,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.08285374999999999,
-      "at": "2026-12-15T09:14:39.680Z"
+      "at": "2026-12-23T03:29:47.937Z"
     },
     "FC13": {
       "score": 65,
@@ -119,7 +119,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.6544999999999999,
-      "at": "2026-12-15T09:14:39.841Z"
+      "at": "2026-12-23T03:29:48.321Z"
     },
     "FC14": {
       "score": 15,
@@ -128,7 +128,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.055674999999999995,
-      "at": "2026-12-15T09:14:39.951Z"
+      "at": "2026-12-23T03:29:48.524Z"
     },
     "FC15": {
       "score": 17,
@@ -137,7 +137,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.06587499999999999,
-      "at": "2026-12-15T09:14:40.054Z"
+      "at": "2026-12-23T03:29:48.699Z"
     },
     "FC16": {
       "score": 58,
@@ -146,7 +146,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": false,
       "mustCoverage": 0.6672499999999999,
-      "at": "2026-12-15T09:14:40.280Z"
+      "at": "2026-12-23T03:29:49.100Z"
     },
     "FC17": {
       "score": 28,
@@ -155,7 +155,7 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.255,
-      "at": "2026-12-15T09:14:40.341Z"
+      "at": "2026-12-23T03:29:49.327Z"
     },
     "FC18": {
       "score": 47,
@@ -164,7 +164,8 @@
       "jdMode": "LEXICAL",
       "hasBlocker": true,
       "mustCoverage": 0.5355,
-      "at": "2026-12-15T09:14:40.416Z"
+      "at": "2026-12-23T03:29:49.659Z"
     }
-  }
+  },
+  "temperature": null
 }

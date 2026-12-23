@@ -15,14 +15,17 @@
  *   npm run metrics:fit-calibration -- --set --fresh         (bỏ kết quả cũ của chế độ đó, chạy lại từ đầu)
  *   npm run metrics:fit-calibration -- --report              (chỉ dựng lại báo cáo, không gọi AI)
  *   npm run metrics:fit-calibration -- --export-sheet        (xuất phiếu chấm mù + mẫu CSV, không gọi AI)
+ *   npm run metrics:fit-calibration -- --set --model gemini-3.1-pro-preview --temperature 1
+ *       (FITJ-1: thử một cấu hình bóc tách khác .env; kết quả ghi file riêng fit-calibration-results.ai.<model>-t<t>.json,
+ *        báo cáo có bảng "So sánh cấu hình bóc tách". Chạy 2 lần cùng cấu hình để biết mức lệch giữa hai lần chạy.)
  *   npm run metrics:fit-calibration -- <pairs.json>          (chế độ cũ: cặp đã tải vào DB thật, xem *.example.json)
  */
 // Must load before any tsyringe-decorated module.
 import 'reflect-metadata';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { getEnv } from '../config/env';
+import { AppEnv, getEnv } from '../config/env';
 import { container } from '../config/di';
 import { FitAssessmentService, ENGINE_VERSION } from '../services/fit/FitAssessmentService';
 import { compute } from '../services/fit/FitEngine';
@@ -44,7 +47,10 @@ const REPORT_PATH = `${METRICS_DIR}/fit-calibration.md`;
 export const FIT_HUMAN_RATINGS_PATH = `${METRICS_DIR}/fit-calibration-human-ratings.csv`;
 const SHEET_PATH = `${METRICS_DIR}/fit-calibration-phieu-cham.md`;
 const TEMPLATE_PATH = `${METRICS_DIR}/fit-calibration-human-ratings.template.csv`;
-const resultsPath = (mode: ExtractMode) => `${METRICS_DIR}/fit-calibration-results.${mode.toLowerCase()}.json`;
+// variant (FITJ-1): cấu hình bóc tách thử bằng --model / --temperature, ghi file riêng để không đè kết quả theo .env.
+const resultsPath = (mode: ExtractMode, variant: string | null = null) =>
+  `${METRICS_DIR}/fit-calibration-results.${mode.toLowerCase()}${variant ? `.${variant}` : ''}.json`;
+const VARIANT_FILE = /^fit-calibration-results\.ai\.(.+)\.json$/;
 // Hai CV cùng JD chỉ tính vào "đúng thứ tự" khi nhãn chênh nhau từ ngưỡng này (nhãn sát nhau thì thứ tự không có nghĩa).
 const ORDER_MIN_GAP = 10;
 
@@ -62,7 +68,10 @@ interface PairResult {
 
 interface ResultsFile {
   mode: ExtractMode;
+  /** Model bóc tách CV/JD thật sự dùng (GEMINI_EXTRACTION_MODEL, trống thì GEMINI_MODEL). */
   model: string | null;
+  /** FITJ-1: nhiệt độ bóc tách thật sự dùng; file cũ không có trường này. */
+  temperature?: number | null;
   engineVersion: string;
   policyVersion: number | null;
   pairs: Record<string, PairResult>;
@@ -116,20 +125,28 @@ async function runPairFile(path: string) {
 }
 
 // ------------------------------------------------------------------ chế độ --set: bộ 18 cặp, DB tạm
-function loadResults(mode: ExtractMode): ResultsFile | null {
-  const path = resultsPath(mode);
+function loadResults(mode: ExtractMode, variant: string | null = null): ResultsFile | null {
+  const path = resultsPath(mode, variant);
   if (!existsSync(path)) return null;
   return JSON.parse(readFileSync(path, 'utf8')) as ResultsFile;
 }
 
-async function runSet(mode: ExtractMode, fresh: boolean) {
-  const previous = fresh ? null : loadResults(mode);
+/** Cấu hình bóc tách CV/JD thật sự dùng, đúng quy tắc của GeminiAiProvider (trống = cấu hình chung). */
+function extractionConfig(env: AppEnv): { model: string; temperature: number } {
+  return {
+    model: env.GEMINI_EXTRACTION_MODEL || env.GEMINI_MODEL,
+    temperature: env.GEMINI_EXTRACTION_TEMPERATURE ?? env.GEMINI_TEMPERATURE,
+  };
+}
+
+async function runSet(mode: ExtractMode, fresh: boolean, variant: string | null = null) {
+  const previous = fresh ? null : loadResults(mode, variant);
   // Kết quả của engine / policy cũ không dùng tiếp: đổi ENGINE_VERSION là đổi điểm.
   const results: ResultsFile =
     previous && previous.engineVersion === ENGINE_VERSION
       ? previous
       : { mode, model: null, engineVersion: ENGINE_VERSION, policyVersion: null, pairs: {} };
-  const save = () => writeFileSync(resultsPath(mode), `${JSON.stringify(results, null, 2)}\n`);
+  const save = () => writeFileSync(resultsPath(mode, variant), `${JSON.stringify(results, null, 2)}\n`);
 
   const todo = CALIBRATION_JDS.filter((jd) =>
     CALIBRATION_PAIRS.some((p) => p.jdId === jd.id && !results.pairs[p.pairId])
@@ -173,7 +190,10 @@ async function runSet(mode: ExtractMode, fresh: boolean) {
     }
     const policy = await FitPolicy.findOne({ status: 'PUBLISHED' }).lean();
     results.policyVersion = policy?.version ?? null;
-    results.model = mode === 'AI' ? getEnv().GEMINI_MODEL : null;
+    // AppEnv đã đăng ký trong container (đã ghi đè --model / --temperature nếu có): đúng cấu hình provider sẽ gọi.
+    const used = extractionConfig(container.resolve<AppEnv>('AppEnv'));
+    results.model = mode === 'AI' ? used.model : null;
+    results.temperature = mode === 'AI' ? used.temperature : null;
 
     const extraction = container.resolve(DocumentExtractionService);
     const fit = container.resolve(FitAssessmentService);
@@ -262,6 +282,113 @@ function metricsBlock(title: string, results: ResultsFile, labelOf: (pairId: str
   ];
 }
 
+/** Các file kết quả của cấu hình bóc tách thử (--model / --temperature), xếp theo tên. */
+function loadVariants(): { variant: string; results: ResultsFile }[] {
+  if (!existsSync(METRICS_DIR)) return [];
+  return readdirSync(METRICS_DIR)
+    .map((name) => VARIANT_FILE.exec(name)?.[1])
+    .filter((v): v is string => Boolean(v))
+    .sort()
+    .map((variant) => ({ variant, results: loadResults('AI', variant)! }));
+}
+
+/**
+ * FITJ-1: một dòng mỗi cấu hình bóc tách (theo .env + các biến thể), cùng chỉ số với bảng chính; thêm mức lệch giữa
+ * hai lần chạy CÙNG cấu hình (nhiệt độ > 0 nên mỗi lần bóc tách hơi khác): chênh lệch giữa hai cấu hình nhỏ hơn mức
+ * này là nhiễu, không phải cấu hình tốt hơn.
+ */
+function comparisonSection(
+  entries: { label: string; results: ResultsFile }[],
+  labelOf: (pairId: string) => number[] | undefined,
+  labelName: string
+): string[] {
+  const lines = [
+    '## So sánh cấu hình bóc tách (FITJ-1)',
+    '',
+    `So với ${labelName}. Cột "Rơi LEXICAL": số cặp có CV hoặc JD bóc tách lỗi, phải dùng bản dự phòng (thường do hết giờ chờ hoặc JSON bị cắt).`,
+    '',
+    '| Cấu hình | Model | Nhiệt độ | Cặp | Rơi LEXICAL | MAE | Lệch có dấu | Spearman | Trùng band hiển thị |',
+    '|---|---|--:|--:|--:|--:|--:|--:|--:|',
+  ];
+  const metricsOf = new Map<ResultsFile, ReturnType<typeof runMetrics>>();
+  for (const { label, results } of entries) {
+    const m = runMetrics(results, labelOf);
+    metricsOf.set(results, m);
+    const outdated = results.engineVersion !== ENGINE_VERSION ? ` ⚠️ ${results.engineVersion}` : '';
+    const head = `| ${label}${outdated} | ${results.model ?? '?'} | ${results.temperature ?? '?'} | ${Object.keys(results.pairs).length}/${CALIBRATION_PAIRS.length} | ${m.fallback}`;
+    lines.push(
+      m.mae === null
+        ? `${head} | — | — | — | — |`
+        : `${head} | ${m.mae.toFixed(1)} | ${m.bias! >= 0 ? '+' : ''}${m.bias!.toFixed(1)} | ${m.spearman === null ? 'n/a' : m.spearman.toFixed(2)} | ${pct(m.shownBand!)} |`
+    );
+  }
+
+  // Gộp các lần chạy cùng (model, nhiệt độ): trung bình, mức lệch giữa các lần, số lần rơi LEXICAL, thời gian.
+  const groups = new Map<string, ResultsFile[]>();
+  for (const { results } of entries) {
+    if (results.temperature === undefined || results.temperature === null) continue;
+    const key = `${results.model}|${results.temperature}`;
+    groups.set(key, [...(groups.get(key) ?? []), results]);
+  }
+  lines.push(
+    '',
+    '**Gộp theo cấu hình.** "Lệch giữa các lần chạy": trung bình |điểm lần A − điểm lần B| của cùng một cặp, mọi cặp lần chạy cùng cấu hình; là mức nhiễu của chính việc bóc tách. Hai cấu hình chênh MAE ít hơn mức này thì chưa nói được cấu hình nào tốt hơn. "Thời gian / cặp": khoảng cách trung bình giữa hai cặp liên tiếp (gồm bóc tách CV và chấm Fit), các lần chạy song song nên chỉ để so tương đối.',
+    '',
+    '| Model | Nhiệt độ | Số lần chạy | MAE TB (thấp – cao) | Rơi LEXICAL | Lệch giữa các lần chạy (điểm / cặp) | Khác band giữa các lần | Thời gian / cặp |',
+    '|---|--:|--:|--:|--:|--:|--:|--:|'
+  );
+  for (const runs of groups.values()) {
+    const maes = runs.map((r) => metricsOf.get(r)!.mae).filter((v): v is number => v !== null);
+    const fallback = runs.reduce((sum, r) => sum + metricsOf.get(r)!.fallback, 0);
+    const done = runs.reduce((sum, r) => sum + Object.keys(r.pairs).length, 0);
+    const diffs: number[] = [];
+    let bandChanged = 0;
+    let compared = 0;
+    for (let i = 0; i < runs.length; i++) {
+      for (let j = i + 1; j < runs.length; j++) {
+        for (const p of CALIBRATION_PAIRS) {
+          const [a, b] = [runs[i].pairs[p.pairId], runs[j].pairs[p.pairId]];
+          if (!a || !b) continue;
+          diffs.push(Math.abs(a.score - b.score));
+          compared++;
+          if (a.band !== b.band) bandChanged++;
+        }
+      }
+    }
+    const seconds = runs.map(secondsPerPair).filter((v): v is number => v !== null);
+    lines.push(
+      `| ${runs[0].model} | ${runs[0].temperature} | ${runs.length} | ${maes.length ? `${mean(maes).toFixed(1)} (${Math.min(...maes).toFixed(1)} – ${Math.max(...maes).toFixed(1)})` : '—'} | ${fallback}/${done} | ${diffs.length ? mean(diffs).toFixed(1) : '— (cần ≥ 2 lần)'} | ${compared ? `${bandChanged}/${compared}` : '—'} | ${seconds.length ? `${Math.round(mean(seconds))} s` : '—'} |`
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
+/** Chỉ số của một lần chạy so với nhãn; mae null khi không cặp nào có nhãn. */
+function runMetrics(results: ResultsFile, labelOf: (pairId: string) => number[] | undefined) {
+  const fallback = Object.values(results.pairs).filter((r) => r.cvMode !== 'AI' || r.jdMode !== 'AI').length;
+  const rows: CalibrationRow[] = CALIBRATION_PAIRS.filter((p) => results.pairs[p.pairId] && labelOf(p.pairId)?.length).map(
+    (p) => ({ pairId: p.pairId, engineScore: results.pairs[p.pairId].score, humanScores: labelOf(p.pairId)! })
+  );
+  if (rows.length === 0) return { fallback, mae: null, bias: null, spearman: null, shownBand: null };
+  const report = calibrationReport(rows, BANDS);
+  return {
+    fallback,
+    mae: report.mae,
+    bias: mean(rows.map((r) => r.engineScore - mean(r.humanScores))),
+    spearman: report.spearman,
+    shownBand: mean(rows.map((r) => (results.pairs[r.pairId].band === bandOf(mean(r.humanScores), BANDS) ? 1 : 0))),
+  };
+}
+
+/** Khoảng cách trung bình (giây) giữa hai cặp liên tiếp được chấm xong; null khi < 2 cặp. */
+function secondsPerPair(results: ResultsFile): number | null {
+  const times = Object.values(results.pairs)
+    .map((p) => Date.parse(p.at))
+    .sort((a, b) => a - b);
+  return times.length < 2 ? null : (times[times.length - 1] - times[0]) / 1000 / (times.length - 1);
+}
+
 function buildReport() {
   const ai = loadResults('AI');
   const lexical = loadResults('LEXICAL');
@@ -295,7 +422,7 @@ function buildReport() {
     if (!results) continue;
     const done = Object.keys(results.pairs).length;
     lines.push(
-      `## Bóc tách ${results.mode === 'AI' ? `bằng AI (${results.model ?? '?'})` : 'LEXICAL (dự phòng, 0 token)'}: ${done}/${CALIBRATION_PAIRS.length} cặp, FitPolicy v${results.policyVersion ?? '?'}`,
+      `## Bóc tách ${results.mode === 'AI' ? `bằng AI (${results.model ?? '?'}${results.temperature !== undefined && results.temperature !== null ? `, nhiệt độ ${results.temperature}` : ''})` : 'LEXICAL (dự phòng, 0 token)'}: ${done}/${CALIBRATION_PAIRS.length} cặp, FitPolicy v${results.policyVersion ?? '?'}`,
       ''
     );
     if (results.engineVersion !== ENGINE_VERSION) {
@@ -307,6 +434,19 @@ function buildReport() {
     }
     lines.push(...metricsBlock('So với nhãn nháp (Claude)', results, draftOf));
     if (human.length) lines.push(...metricsBlock('So với nhãn người', results, humanOf));
+  }
+
+  const variants = loadVariants();
+  if (variants.length) {
+    const entries = [
+      ...(ai ? [{ label: 'theo .env', results: ai }] : []),
+      ...variants.map((v) => ({ label: v.variant, results: v.results })),
+    ];
+    lines.push(
+      ...(human.length
+        ? comparisonSection(entries, humanOf, 'nhãn người')
+        : comparisonSection(entries, draftOf, 'nhãn nháp (Claude), chưa có nhãn người'))
+    );
   }
 
   lines.push('## Từng cặp', '');
@@ -375,12 +515,47 @@ function exportSheet() {
   console.log(`Đã ghi ${SHEET_PATH} và ${TEMPLATE_PATH}`);
 }
 
+const argValue = (args: string[], name: string): string | null => {
+  const index = args.indexOf(name);
+  if (index < 0) return null;
+  const value = args[index + 1];
+  if (!value || value.startsWith('--')) throw new Error(`${name} cần một giá trị`);
+  return value;
+};
+
+/**
+ * FITJ-1: --model / --temperature ghi đè cấu hình bóc tách CV/JD cho LẦN CHẠY NÀY (sửa AppEnv đã đăng ký trong
+ * container, provider đọc lúc gọi; .env không đổi). Trả tên biến thể để ghi file kết quả riêng, null = theo .env.
+ * --tag lan2: chạy lại CÙNG cấu hình vào file khác, để đo mức lệch giữa các lần chạy.
+ */
+export function applyExtractionOverride(args: string[], env: AppEnv = container.resolve<AppEnv>('AppEnv')): string | null {
+  const model = argValue(args, '--model');
+  const temperatureArg = argValue(args, '--temperature');
+  const tag = argValue(args, '--tag');
+  if (model === null && temperatureArg === null) {
+    if (tag !== null) throw new Error('--tag chỉ dùng cùng --model / --temperature');
+    return null;
+  }
+  if (model !== null && !/^[a-z0-9.-]+$/i.test(model)) throw new Error('--model chỉ gồm chữ, số, dấu chấm, gạch ngang');
+  if (tag !== null && !/^[a-z0-9-]+$/.test(tag)) throw new Error('--tag chỉ gồm chữ thường, số, gạch ngang');
+  if (temperatureArg !== null) {
+    const temperature = Number(temperatureArg);
+    if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) throw new Error('--temperature phải trong 0..2');
+    env.GEMINI_EXTRACTION_TEMPERATURE = temperature;
+  }
+  if (model !== null) env.GEMINI_EXTRACTION_MODEL = model;
+  const used = extractionConfig(env);
+  return `${used.model}-t${used.temperature}${tag ? `-${tag}` : ''}`;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--export-sheet')) return exportSheet();
   if (args.includes('--report')) return buildReport();
   if (args.includes('--set')) {
-    await runSet(args.includes('--lexical') ? 'LEXICAL' : 'AI', args.includes('--fresh'));
+    const variant = applyExtractionOverride(args);
+    if (variant && args.includes('--lexical')) throw new Error('--model / --temperature chỉ dùng với chế độ AI');
+    await runSet(args.includes('--lexical') ? 'LEXICAL' : 'AI', args.includes('--fresh'), variant);
     return buildReport();
   }
   const path = args.find((a) => !a.startsWith('--'));

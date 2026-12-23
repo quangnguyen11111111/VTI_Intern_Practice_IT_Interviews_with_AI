@@ -175,6 +175,25 @@ const envSchema = z
         }
         return temperature;
       }),
+    // FITJ-1 (23/12/2026): model + nhiet do RIENG cho boc tach CV/JD (diem Fit phu thuoc truoc het vao buoc nay).
+    // De trong = dung GEMINI_MODEL / GEMINI_TEMPERATURE nhu cac loai goi khac. Ten model phai goi duoc tren
+    // GEMINI_BACKEND dang dung (khong co ban rieng cho vertex nhu VERTEX_GEMINI_MODEL).
+    GEMINI_EXTRACTION_MODEL: z.string().trim().optional().default(""),
+    GEMINI_EXTRACTION_TEMPERATURE: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .transform((val) => {
+        if (val === "") return null;
+        const temperature = Number(val);
+        if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) {
+          throw new Error(
+            "GEMINI_EXTRACTION_TEMPERATURE must be empty or a number between 0 and 2",
+          );
+        }
+        return temperature;
+      }),
     GEMINI_MAX_OUTPUT_TOKENS_GENERATION: z
       .string()
       .optional()
@@ -823,6 +842,10 @@ export interface AppEnv {
   /** Model THỰC SỰ được gọi: = VERTEX_GEMINI_MODEL khi GEMINI_BACKEND=vertex (getEnv tự thay), ngược lại giá trị trong .env. */
   GEMINI_MODEL: string;
   GEMINI_TEMPERATURE: number;
+  /** FITJ-1: model cho bóc tách CV/JD; chuỗi rỗng = dùng GEMINI_MODEL. */
+  GEMINI_EXTRACTION_MODEL: string;
+  /** FITJ-1: nhiệt độ cho bóc tách CV/JD; null = dùng GEMINI_TEMPERATURE. */
+  GEMINI_EXTRACTION_TEMPERATURE: number | null;
   GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;
