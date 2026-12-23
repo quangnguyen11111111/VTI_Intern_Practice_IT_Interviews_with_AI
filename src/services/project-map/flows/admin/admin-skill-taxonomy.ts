@@ -75,7 +75,7 @@ export const flow: FeatureFlowSpec = {
       does: 'Tìm kiếm kỹ năng, sửa (chuẩn hoá bí danh) và duyệt kỹ năng; mọi thao tác ghi có audit log và xoá cache của bộ chuẩn hoá để có hiệu lực ngay.',
       how: [
         '`getAllSkillNodes`: tìm gần đúng trong mã, tên en / vi, bí danh; sắp xếp theo số lần được đề xuất rồi ngày tạo; mặc định 20 dòng / trang.',
-        '`updateSkillNode`: chuẩn hoá và bỏ trùng bí danh (rỗng hết → 400), cập nhật trong `runAuditedMutation`.',
+        '`updateSkillNode`: kiểm kỹ năng cha (`assertValidParent`: phải tồn tại, khác chính nó, không phải con cháu của nó → 400 `TAXONOMY_PARENT_NOT_FOUND` / `TAXONOMY_PARENT_CYCLE`), chuẩn hoá và bỏ trùng bí danh (rỗng hết → 400), cập nhật trong `runAuditedMutation`.',
         '`approveSkillNode`: chỉ duyệt kỹ năng đang `PENDING_REVIEW` (khác → 400), chuyển ACTIVE và ghi người duyệt, thời điểm duyệt.',
         'Sau khi ghi: `skillNormalizer.invalidateCache()`.'
       ],

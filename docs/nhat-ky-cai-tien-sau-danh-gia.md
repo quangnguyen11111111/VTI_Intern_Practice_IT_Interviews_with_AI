@@ -4226,3 +4226,33 @@ Công thức Fit không đổi nên giữ `FIT-v2.8`; lời prompt không đổi
 **Hội đồng có thể hỏi:**
 - *Sao không để client tự trừ điểm câu chưa Giữ?* Điểm chỉ tính ở một nơi (server). Nếu client tự trừ, buổi phỏng vấn và lần mở trên máy khác vẫn sai.
 - *Sao vẫn để câu nằm trong CV khi chưa duyệt?* Người dùng cần thấy câu đúng chỗ, đọc cùng các câu xung quanh rồi mới quyết.
+
+## Chặn vòng trong cây kỹ năng (SKILL-1, 23/12/2026, chờ duyệt)
+
+Mã S7 trong `docs/so-do-bao-cao/review-logic-nghiep-vu-2026-12-23.md`, tìm ra khi làm video thuyết minh ERD H3.43. Nhánh `bugfix/SKILL-1-chan-vong-cay-ky-nang`.
+
+**Vì sao:** API sửa kỹ năng (`PUT /admin/skill-nodes/:id`) nhận `parentId` bất kỳ, không kiểm. Khi chấm độ phù hợp, `FitAssessmentService.buildContext` đi ngược lên cha bằng `while (cursor)` không giới hạn. Chỉ cần quản trị viên đặt một kỹ năng làm cha của chính nó (hoặc A → B → A) là vòng lặp chạy mãi. Node.js chạy một luồng nên **cả máy chủ treo**, mọi người dùng đều bị ảnh hưởng, không chỉ người đang chấm.
+
+**Cách sửa (hai lớp):**
+
+| Lớp | File | Đổi gì |
+|---|---|---|
+| Chặn từ đầu | [`SkillNodeService.ts`](../src/services/taxonomy/SkillNodeService.ts) | Hàm mới `assertValidParent`: cha phải tồn tại (`400 TAXONOMY_PARENT_NOT_FOUND`), khác chính nó, và không phải con cháu của nó (`400 TAXONOMY_PARENT_CYCLE`). Đi ngược lên từ cha mới, có tập `seen` để chính bước kiểm không treo nếu nhánh khác đã có vòng sẵn. Bỏ cha (`parentId: null`) vẫn được. |
+| Phòng dữ liệu cũ | [`FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `buildContext` nhớ các nút đã đi qua; gặp lại thì dừng. Dữ liệu đúng cho kết quả y như cũ. |
+| Giao diện | [`errorMessages.ts`](../client/src/i18n/errorMessages.ts) | Bản tiếng Anh cho hai mã lỗi mới (tiếng Việt dùng lời server). |
+| Sơ đồ luồng | `project-map/flows/admin/admin-skill-taxonomy.ts`, `flows/user/fit-report.ts` | Ghi thêm bước kiểm cha và chặn vòng; đã chạy `project-map:generate`. |
+
+Kết quả với dữ liệu đúng không đổi nên giữ `FIT-v2.8`.
+
+**Test thêm:**
+- `tests/taxonomy/admin-skill-node.integration.test.ts`: tự trỏ → 400; root → leaf khi leaf → mid → root → 400; cha không tồn tại → 400; cha cũ giữ nguyên sau ba lần bị từ chối; đổi cha hợp lệ và bỏ cha → 200.
+- `tests/fit/fit-assessment-service.unit.test.ts`: dữ liệu có nút tự trỏ và vòng A ↔ B, `buildContext` trả về ngay với tổ tiên đúng (với code cũ, dữ liệu này làm vòng lặp chạy mãi).
+
+**Kiểm tra:** `tsc` backend và client sạch; `tests/taxonomy` + `fit-assessment-service.unit` + `tests/project-map` đạt, trừ một test có sẵn `taxonomy-and-setup-contracts` (so `userId` của buổi với chuỗi), thuộc thay đổi DATA-1 đang dở trong thư mục làm việc, không liên quan.
+
+**Còn hạn chế:**
+1. Hai quản trị viên sửa cùng lúc (A nhận cha B và B nhận cha A trong cùng một khoảnh khắc) vẫn có thể lọt vòng, vì bước kiểm không khoá. Lớp thứ hai trong `buildContext` vẫn chặn treo; chỉ là cây có vòng thì quan hệ cha–con của hai nút đó vô nghĩa cho tới khi sửa lại.
+2. Chưa có công cụ dò vòng trong dữ liệu đang có. Dữ liệu seed không có vòng.
+
+**Hội đồng có thể hỏi:**
+- *Đã chặn ở API sao còn chặn trong `buildContext`?* Dữ liệu có thể vào DB bằng đường khác (seed, script, sửa tay, hai lần sửa đồng thời). Một chỗ đọc dữ liệu không được phép làm treo cả máy chủ vì dữ liệu sai.

@@ -131,6 +131,36 @@ describe('Admin SkillNode taxonomy API (P0-12)', () => {
     expect(second.body.code).toBe('TAXONOMY_NOT_PENDING');
   });
 
+  it('SKILL-1: từ chối kỹ năng cha tạo vòng (tự trỏ, trỏ xuống con cháu) hoặc không tồn tại; cha hợp lệ thì lưu', async () => {
+    const [root, mid, leaf] = await SkillNode.create([
+      { code: 'ROOTX', name: { en: 'Root', vi: 'Root' }, kind: 'LANGUAGE', aliases: ['rootx'], status: 'ACTIVE' },
+      { code: 'MIDX', name: { en: 'Mid', vi: 'Mid' }, kind: 'FRAMEWORK', aliases: ['midx'], status: 'ACTIVE' },
+      { code: 'LEAFX', name: { en: 'Leaf', vi: 'Leaf' }, kind: 'LIBRARY', aliases: ['leafx'], status: 'ACTIVE' },
+    ]);
+    await SkillNode.updateOne({ _id: mid._id }, { parentId: root._id });
+    await SkillNode.updateOne({ _id: leaf._id }, { parentId: mid._id });
+    const put = (id: unknown, body: object) =>
+      request(app).put(`/api/v1/admin/skill-nodes/${id}`).set(bearer(admin)).send(body);
+
+    const self = await put(root._id, { parentId: String(root._id) }).expect(400);
+    expect(self.body.code).toBe('TAXONOMY_PARENT_CYCLE');
+
+    // root → leaf trong khi leaf → mid → root: tạo vòng ba nút.
+    const loop = await put(root._id, { parentId: String(leaf._id) }).expect(400);
+    expect(loop.body.code).toBe('TAXONOMY_PARENT_CYCLE');
+
+    const missing = await put(root._id, { parentId: new mongoose.Types.ObjectId().toString() }).expect(400);
+    expect(missing.body.code).toBe('TAXONOMY_PARENT_NOT_FOUND');
+
+    expect((await SkillNode.findById(root._id).lean())?.parentId ?? null).toBeNull();
+
+    // Đổi cha hợp lệ (leaf lên thẳng root) và bỏ cha (null) vẫn được.
+    await put(leaf._id, { parentId: String(root._id) }).expect(200);
+    expect(String((await SkillNode.findById(leaf._id).lean())?.parentId)).toBe(String(root._id));
+    await put(leaf._id, { parentId: null }).expect(200);
+    expect((await SkillNode.findById(leaf._id).lean())?.parentId ?? null).toBeNull();
+  });
+
   it('rejects malformed ids and unknown skill nodes with canonical errors', async () => {
     const malformed = await request(app)
       .get('/api/v1/admin/skill-nodes/not-an-object-id')

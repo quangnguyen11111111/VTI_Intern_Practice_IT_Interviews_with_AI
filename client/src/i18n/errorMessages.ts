@@ -230,6 +230,8 @@ export const ERROR_MESSAGES: Record<string, ErrorText> = {
   TAXONOMY_NOT_FOUND: { en: 'Item not found.' },
   TAXONOMY_CODE_EXISTS: { en: 'This code already exists.' },
   TAXONOMY_NOT_PENDING: { en: 'Only a SkillNode in PENDING_REVIEW can be approved.' },
+  TAXONOMY_PARENT_CYCLE: { en: 'This parent would create a loop in the skill tree.' },
+  TAXONOMY_PARENT_NOT_FOUND: { en: 'The parent skill does not exist.' },
   AI_DRAFT_UNSUPPORTED: { en: 'The AI provider cannot draft questions.', vi: 'AI hiện tại không hỗ trợ soạn câu hỏi.' },
   AI_EXTRACTION_UNSUPPORTED: { en: 'The AI provider cannot extract documents.', vi: 'AI hiện tại không hỗ trợ trích xuất tài liệu.' },
   AI_PERSONALIZE_UNSUPPORTED: {

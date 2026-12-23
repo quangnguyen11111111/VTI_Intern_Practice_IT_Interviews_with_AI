@@ -56,8 +56,34 @@ export class SkillNodeService implements ISkillNodeService {
     return skillNode;
   }
 
+  // SKILL-1: cây kỹ năng không được có vòng. Kỹ năng cha phải tồn tại, khác chính nó, và không phải con cháu
+  // của nó (nếu không, FitAssessmentService.buildContext đi ngược lên cha sẽ lặp mãi trước khi có chặn).
+  private async assertValidParent(id: string, parentId: string): Promise<void> {
+    if (parentId === id) {
+      throw new AppError('Kỹ năng không thể là cha của chính nó', 400, 'TAXONOMY_PARENT_CYCLE');
+    }
+    let cursor = await this.skillNodeRepository.findById(parentId);
+    if (!cursor) throw new AppError('Kỹ năng cha không tồn tại', 400, 'TAXONOMY_PARENT_NOT_FOUND');
+
+    // Đi ngược lên từ kỹ năng cha mới: gặp lại `id` nghĩa là `id` đang là tổ tiên của cha mới → tạo vòng.
+    // `seen` chặn trường hợp dữ liệu cũ đã có vòng ở nhánh khác, để chính bước kiểm tra này không treo.
+    const seen = new Set<string>();
+    while (cursor) {
+      const cursorId = String(cursor._id);
+      if (seen.has(cursorId)) break;
+      seen.add(cursorId);
+      const nextId = cursor.parentId ? String(cursor.parentId) : null;
+      if (!nextId) break;
+      if (nextId === id) {
+        throw new AppError('Kỹ năng cha đang là con cháu của kỹ năng này, sẽ tạo vòng', 400, 'TAXONOMY_PARENT_CYCLE');
+      }
+      cursor = await this.skillNodeRepository.findById(nextId);
+    }
+  }
+
   async updateSkillNode(id: string, data: any, actorId: string, requestId: string) {
     const payload = { ...data };
+    if (payload.parentId) await this.assertValidParent(id, String(payload.parentId));
     if (Array.isArray(payload.aliases)) {
       payload.aliases = Array.from(new Set(payload.aliases.map((alias: string) => normalize(alias)).filter(Boolean)));
       if (payload.aliases.length === 0) {

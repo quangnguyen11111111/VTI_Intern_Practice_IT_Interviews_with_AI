@@ -2385,7 +2385,7 @@
                           "how": [
                             "`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.",
                             "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; đã có đánh giá cùng hash → trả luôn.",
-                            "`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.",
+                            "`buildContext`: dựng đồ thị kỹ năng (cha / liên quan; đi ngược lên cha có chặn vòng, dữ liệu lỗi không làm treo) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.",
                             "`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.",
                             "Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh."
                           ],
@@ -6874,7 +6874,7 @@
           "does": "Tìm kiếm kỹ năng, sửa (chuẩn hoá bí danh) và duyệt kỹ năng; mọi thao tác ghi có audit log và xoá cache của bộ chuẩn hoá để có hiệu lực ngay.",
           "how": [
             "`getAllSkillNodes`: tìm gần đúng trong mã, tên en / vi, bí danh; sắp xếp theo số lần được đề xuất rồi ngày tạo; mặc định 20 dòng / trang.",
-            "`updateSkillNode`: chuẩn hoá và bỏ trùng bí danh (rỗng hết → 400), cập nhật trong `runAuditedMutation`.",
+            "`updateSkillNode`: kiểm kỹ năng cha (`assertValidParent`: phải tồn tại, khác chính nó, không phải con cháu của nó → 400 `TAXONOMY_PARENT_NOT_FOUND` / `TAXONOMY_PARENT_CYCLE`), chuẩn hoá và bỏ trùng bí danh (rỗng hết → 400), cập nhật trong `runAuditedMutation`.",
             "`approveSkillNode`: chỉ duyệt kỹ năng đang `PENDING_REVIEW` (khác → 400), chuyển ACTIVE và ghi người duyệt, thời điểm duyệt.",
             "Sau khi ghi: `skillNormalizer.invalidateCache()`."
           ]

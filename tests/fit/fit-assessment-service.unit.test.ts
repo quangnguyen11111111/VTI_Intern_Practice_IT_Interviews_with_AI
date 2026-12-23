@@ -394,6 +394,26 @@ describe('FitAssessmentService — hồ sơ thiếu trường và lộ trình h�
     expect(saved.learningPlan.filter((i: any) => i.skillId === docker)).toHaveLength(1);
   });
 
+  it('SKILL-1: dữ liệu cha-con có vòng (tự trỏ, A→B→A) không làm buildContext lặp mãi', async () => {
+    const [self, a, b, c] = Array.from({ length: 4 }, () => new mongoose.Types.ObjectId());
+    const { service } = makeService({
+      skillNodes: [
+        { _id: self, code: 'SELF', name: { vi: 'S', en: 'S' }, parentId: self, aliases: [] },
+        { _id: a, code: 'A', name: { vi: 'A', en: 'A' }, parentId: b, aliases: [] },
+        { _id: b, code: 'B', name: { vi: 'B', en: 'B' }, parentId: a, aliases: [] },
+        { _id: c, code: 'C', name: { vi: 'C', en: 'C' }, parentId: a, aliases: [] },
+      ],
+    });
+    const cv = { skills: [], extractionMode: 'AI', interviewInsights: null } as any;
+    const jd = { requirements: [], interviewInsights: null } as any;
+    const ctx: any = await service.buildContext(cv, jd, FAKE_POLICY as any);
+    const graph = ctx.engineInput.skillGraph;
+    expect(graph[self.toString()].ancestors).toEqual([]);
+    expect(graph[a.toString()].ancestors).toEqual([b.toString()]);
+    expect(graph[b.toString()].ancestors).toEqual([a.toString()]);
+    expect(graph[c.toString()].ancestors).toEqual([a.toString(), b.toString()]);
+  });
+
   it('buildContext chịu được hồ sơ thiếu kinh nghiệm / dự án / học vấn, techStack có giá trị không phải mảng, node cha không còn', async () => {
     const [child, parent, orphan] = Array.from({ length: 3 }, () => new mongoose.Types.ObjectId());
     const { service } = makeService({

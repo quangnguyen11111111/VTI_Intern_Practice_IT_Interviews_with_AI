@@ -155,8 +155,13 @@ export class FitAssessmentService {
     for (const node of skillNodes) {
       const ancestors: string[] = [];
       let cursor = node.parentId ? idToNode.get(node.parentId.toString()) : null;
+      // SKILL-1: dữ liệu cha-con lỗi (tự trỏ, A→B→A) không được làm vòng lặp chạy mãi và treo máy chủ.
+      const seen = new Set<string>([(node._id as any).toString()]);
       while (cursor) {
-        ancestors.push((cursor._id as any).toString());
+        const cursorId = (cursor._id as any).toString();
+        if (seen.has(cursorId)) break;
+        seen.add(cursorId);
+        ancestors.push(cursorId);
         cursor = cursor.parentId ? idToNode.get(cursor.parentId.toString()) ?? null : null;
       }
       skillGraph[(node._id as any).toString()] = {
