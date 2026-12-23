@@ -1,7 +1,7 @@
 // Tác dụng: Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang
 //   DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration.
 // Calibration metrics for FitEngine against human-rated CV–JD pairs (design doc §13.1). Pure.
-import { FitBand, MatchVia, RequirementStatus } from './FitEngine';
+import { FitBand, JUDGE_LEVEL_RANK, JudgeLevel, MatchVia, RequirementStatus } from './FitEngine';
 
 export interface CalibrationRow {
   pairId: string;
@@ -154,20 +154,24 @@ export function withinJdOrderAgreement(
  * CHUYEN_DOI = chưa có, nhưng có kỹ năng tương đương chuyển sang được (Vue cho React); KHONG_CO; KHONG_XET = CV không
  * thể chứng minh (kỹ năng mềm), không đưa vào phép so.
  */
-export type RequirementLevel = 'DU' | 'MOT_PHAN' | 'CHUYEN_DOI' | 'KHONG_CO' | 'KHONG_XET';
+export type RequirementLevel = JudgeLevel | 'KHONG_XET';
 export const REQUIREMENT_LEVELS: RequirementLevel[] = ['DU', 'MOT_PHAN', 'CHUYEN_DOI', 'KHONG_CO', 'KHONG_XET'];
 
 /** Thứ bậc để tính kappa có trọng số: có đúng kỹ năng (dù một phần) xếp trên có kỹ năng tương đương. */
-export const REQUIREMENT_LEVEL_RANK: Record<Exclude<RequirementLevel, 'KHONG_XET'>, number> = {
-  KHONG_CO: 0,
-  CHUYEN_DOI: 1,
-  MOT_PHAN: 2,
-  DU: 3,
-};
+export const REQUIREMENT_LEVEL_RANK: Record<JudgeLevel, number> = JUDGE_LEVEL_RANK;
 
-/** Đổi kết quả FitEngine của một yêu cầu sang cùng thang với người chấm. */
-export function engineRequirementLevel(item: { status: RequirementStatus; matchVia: MatchVia }): RequirementLevel {
+/**
+ * Đổi kết quả FitEngine của một yêu cầu sang cùng thang với người chấm. FITJ-3: yêu cầu có phán quyết thì lấy mức của
+ * người phán; DU mà trạng thái không phải MET là kỹ năng chỉ có ở mục Kỹ năng (m bị chặn 0,49), đúng nghĩa MOT_PHAN của
+ * phiếu chấm ("chỉ liệt kê ở mục Kỹ năng").
+ */
+export function engineRequirementLevel(item: {
+  status: RequirementStatus;
+  matchVia: MatchVia;
+  judgeLevel?: JudgeLevel | null;
+}): RequirementLevel {
   if (item.status === 'UNVERIFIABLE') return 'KHONG_XET';
+  if (item.judgeLevel) return item.judgeLevel === 'DU' && item.status !== 'MET' ? 'MOT_PHAN' : item.judgeLevel;
   if (item.status === 'MET') return 'DU';
   if (item.status === 'MISSING') return 'KHONG_CO';
   // PARTIAL / WEAK_EVIDENCE: chỉ khớp qua kỹ năng "liên quan" (RELATED) là chuyển đổi, còn lại là có kỹ năng nhưng chưa đủ.

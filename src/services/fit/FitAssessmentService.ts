@@ -1,11 +1,13 @@
-// Tác dụng: Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter,
-//   cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.
+// Tác dụng: Điều phối Fit: load input, dựng context, gọi người phán từng yêu cầu (FITJ-3) rồi FitEngine + GapClassifier +
+//   CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * ← Được gọi từ: controllers/fit.controller.ts (POST /fit-assessments, acknowledge).
- * assess(): loadInputs (CV, JD, FitPolicy PUBLISHED) → buildContext (cây kỹ năng, chênh cấp bậc, khớp lĩnh vực)
- * → inputsHash (có ENGINE_VERSION) tra cache → FitEngine.compute (chấm điểm thuần) → GapClassifier (lỗ hổng → hành động)
- * → CvQualityLinter (11 luật) → lưu FitAssessment.
+ * assess(): loadInputs (CV, JD, FitPolicy PUBLISHED) → inputsHash (có ENGINE_VERSION + phiên bản prompt người phán) tra cache
+ * → buildContext (cây kỹ năng, chênh cấp bậc, khớp lĩnh vực) → FitRequirementJudge.judge (FITJ-3: AI phán từng yêu cầu,
+ * câu trích có thật, trung vị 3 lần; lỗi → không phán quyết) → applyJudgments → FitEngine.compute (chấm điểm thuần)
+ * → GapClassifier (lỗ hổng → hành động) → CvQualityLinter (11 luật) → lưu FitAssessment (kèm requirementJudgments).
+ * Tính lại 0 token sau này (xác nhận, CV theo JD) gọi buildContext(..., assessment.requirementJudgments) để điểm khớp báo cáo.
  * QUY TẮC: đổi logic chấm ở đây hoặc FitEngine/GapClassifier thì PHẢI tăng ENGINE_VERSION (nếu không, cache trả kết quả cũ).
  * → Đọc tiếp: FitEngine.ts (công thức), GapClassifier.ts. Mục 3.5 trong tài liệu.
  */
@@ -45,6 +47,9 @@ import { ISkillNode } from '../../models/skill-node.model';
 import Level from '../../models/level.model';
 import Role from '../../models/role.model';
 import { requirementSkillMatch } from './requirement-skill-match';
+import { FitRequirementJudge, FitJudgeOutcome } from './FitRequirementJudge';
+import { applyJudgments } from './requirement-judgment';
+import { IRequirementJudgment } from '../../models/fit-assessment.model';
 
 // v2: non-skill requirements (language/education/experience/unmapped tech) are matched or marked
 // UNVERIFIABLE instead of scored 0, domain is computed from extracted insights, PLUS is a bonus.
@@ -63,7 +68,9 @@ import { requirementSkillMatch } from './requirement-skill-match';
 // points for every CV when the JD has only MUST + PLUS), mirroring v2.4 for an empty MUST group.
 // v2.8 (MATCH-2 bước 5): no score change; a parent-skill match (CV says React, JD needs Next.js) is now CONFIRM instead
 // of RENAME, so the CV draft never claims a skill the candidate did not state.
-export const ENGINE_VERSION = 'FIT-v2.8';
+// v3.0 (FITJ-3): an LLM judge rates each non-soft requirement (DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO) from the extracted CV
+// with verified quotes, median of 3 calls; its level sets m (FitEngine JUDGE_LEVEL_MATCH). Formula only where it abstains.
+export const ENGINE_VERSION = 'FIT-v3.0';
 
 type SkillPresenceCv = Pick<ICandidateProfile, 'skills' | 'experiences' | 'projects'>;
 
@@ -132,8 +139,15 @@ export class FitAssessmentService {
     @inject('IFitPolicyRepository') private readonly fitPolicyRepository: IFitPolicyRepository,
     @inject('IFitAssessmentRepository') private readonly fitAssessmentRepository: IFitAssessmentRepository,
     @inject('ISkillNodeRepository') private readonly skillNodeRepository: ISkillNodeRepository,
-    @inject(CvQualityLinter) private readonly cvQualityLinter: CvQualityLinter
+    @inject(CvQualityLinter) private readonly cvQualityLinter: CvQualityLinter,
+    // FITJ-3: tuỳ chọn để test cũ tạo service bằng `new` với 6 tham số vẫn chạy (không có = chỉ công thức).
+    @inject(FitRequirementJudge) private readonly requirementJudge?: FitRequirementJudge
   ) {}
+
+  /** Phần khoá bộ đệm theo người phán: bật / tắt, đổi prompt, model hay nhiệt độ thì báo cáo phải tính lại. */
+  private judgeCacheKey(): string {
+    return this.requirementJudge?.cacheKey() ?? 'NOJUDGE';
+  }
 
   async loadInputs(userId: string, candidateProfileId: string, jobProfileId: string) {
     const [cv, jd, policy] = await Promise.all([
@@ -148,7 +162,16 @@ export class FitAssessmentService {
     return { cv, jd, policy };
   }
 
-  async buildContext(cv: ICandidateProfile, jd: IJobRequirementProfile, policy: IFitPolicy): Promise<FitComputationContext> {
+  /**
+   * `judgments` (FITJ-3): phán quyết đã lưu trên báo cáo; truyền khi tính lại 0 token (xác nhận, CV theo JD) để điểm khớp
+   * với báo cáo. Không truyền = chỉ công thức.
+   */
+  async buildContext(
+    cv: ICandidateProfile,
+    jd: IJobRequirementProfile,
+    policy: IFitPolicy,
+    judgments?: ReadonlyArray<Pick<IRequirementJudgment, 'requirementId' | 'level' | 'listedOnly'>> | null
+  ): Promise<FitComputationContext> {
     const skillNodes = await this.skillNodeRepository.findAllActive();
     const idToNode = new Map(skillNodes.map((n) => [(n._id as any).toString(), n]));
     const skillGraph: SkillGraph = {};
@@ -244,7 +267,7 @@ export class FitAssessmentService {
       cvInsights?.businessDomains ?? []
     );
 
-    const engineInput: FitEngineInput = {
+    const engineInput: FitEngineInput = applyJudgments({
       cvSkills,
       requirements,
       skillGraph,
@@ -260,7 +283,7 @@ export class FitAssessmentService {
       },
       seniorityDelta,
       domainMatch,
-    };
+    }, judgments);
 
     return {
       cv,
@@ -310,22 +333,33 @@ export class FitAssessmentService {
     // editHash: hồ sơ đã sửa ở bước xác nhận (intake.controller) → khoá mới; chưa sửa → giữ khoá cũ theo sourceHash.
     const cvKey = cv.editHash ?? cv.sourceHash;
     const jdKey = jd.editHash ?? jd.sourceHash;
-    const inputsHash = sha256(`${cvKey}:${jdKey}:${policy.version}:${ENGINE_VERSION}`);
+    const inputsHash = sha256(`${cvKey}:${jdKey}:${policy.version}:${ENGINE_VERSION}:${this.judgeCacheKey()}`);
     const cached = await this.fitAssessmentRepository.findByUserAndInputsHash(userId, inputsHash);
     if (cached) return cached;
-
-    const ctx = await this.buildContext(cv, jd, policy);
-    const { idToNode, engineInput } = ctx;
-    const result = compute(engineInput);
-
-    const jdRole = jd.roleId ? await Role.findById(jd.roleId).lean() : null;
 
     // P1-7: surface to the report when the underlying CV/JD text had to fall back to
     // the LEXICAL extractor (e.g. GEMINI_API_KEY unset or the provider errored), so
     // the FE can show a degraded-accuracy banner instead of presenting it as a normal run.
     const degradedInputs = cv.extractionMode === 'LEXICAL' || jd.extractionMode === 'LEXICAL';
 
+    const formulaCtx = await this.buildContext(cv, jd, policy);
+    const { idToNode } = formulaCtx;
     const nameFor = (skillId: string) => idToNode.get(skillId)?.name.vi ?? skillId;
+
+    // FITJ-3: người phán từng yêu cầu. Không có phán quyết (tắt, LEXICAL, AI lỗi) → công thức như FIT-v2.8.
+    const judging: FitJudgeOutcome = this.requirementJudge
+      ? await this.requirementJudge.judge({
+          cv,
+          jd,
+          nameOf: (skillId) => idToNode.get(skillId)?.name.vi ?? idToNode.get(skillId)?.name.en ?? null,
+          degraded: degradedInputs,
+        })
+      : { meta: { mode: 'OFF', reasonCode: 'DISABLED', runs: 0, validRuns: 0, promptVersion: null }, judgments: [] };
+    const ctx: FitComputationContext = { ...formulaCtx, engineInput: applyJudgments(formulaCtx.engineInput, judging.judgments) };
+    const { engineInput } = ctx;
+    const result = compute(engineInput);
+
+    const jdRole = jd.roleId ? await Role.findById(jd.roleId).lean() : null;
 
     const skillPresence = buildSkillPresence(cv);
 
@@ -414,7 +448,10 @@ export class FitAssessmentService {
         matchStrength: b.matchStrength,
         contribution: b.contribution,
         reasonCode: b.reasonCode,
+        judgeLevel: b.judgeLevel ?? null,
       })) as any,
+      requirementJudgments: judging.judgments,
+      judge: judging.meta,
       extraStrengths: extraStrengths as any,
       cvFindings: lintResult.findings.map((f) => ({
         ruleId: f.ruleId,

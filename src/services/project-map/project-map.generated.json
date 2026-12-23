@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "stats": {
     "features": 30,
-    "nodes": 681,
-    "files": 391
+    "nodes": 684,
+    "files": 394
   },
   "features": [
     {
@@ -2062,8 +2062,8 @@
       "id": "fit-report",
       "title": "Đối chiếu CV ↔ JD (màn hình /fit/:id)",
       "group": "USER",
-      "summary": "Màn hình /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).",
-      "nodeCount": 38,
+      "summary": "Màn hình /fit/:id (bước cuối của \"Đối chiếu CV & JD\"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Mặc định toàn bộ phép chấm là code thuần, không gọi AI (0 token); người phán AI từng yêu cầu (FITJ-3) có sẵn nhưng đang tắt (FIT_JUDGE_ENABLED).",
+      "nodeCount": 41,
       "children": [
         {
           "id": "fit-report.0",
@@ -2155,7 +2155,8 @@
                   "how": [
                     "Chỉ mở một dòng một lúc (trang giữ id dòng mở); mặc định mở dòng `?req=` hoặc dòng đầu tiên còn việc.",
                     "Hỏi \"bạn có kỹ năng này chưa?\" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.",
-                    "Dòng có câu gợi ý: \"Áp dụng vào CV\", \"AI viết lại\", \"Viết lại từ câu của tôi\"; dòng còn [..] nhắc điền thông tin thật."
+                    "Dòng có câu gợi ý: \"Áp dụng vào CV\", \"AI viết lại\", \"Viết lại từ câu của tôi\"; dòng còn [..] nhắc điền thông tin thật.",
+                    "FITJ-3: yêu cầu có phán quyết của người phán AI thì dòng mở ra hiện mức, câu trích \"Bằng chứng trong CV\" và lý do (lý do chỉ có tiếng Việt)."
                   ]
                 },
                 {
@@ -2262,11 +2263,67 @@
                             },
                             {
                               "id": "fit-report.1.0.0.1.0.2",
-                              "title": "Chấm điểm thuần (0 token)",
+                              "title": "Người phán từng yêu cầu (FITJ-3)",
                               "layer": "service",
                               "children": [
                                 {
                                   "id": "fit-report.1.0.0.1.0.2.0",
+                                  "title": "Dựng CV, kiểm câu trích, lấy trung vị",
+                                  "layer": "service",
+                                  "children": [],
+                                  "file": "src/services/fit/requirement-judgment.ts",
+                                  "symbols": [
+                                    "renderCvForJudge",
+                                    "locateQuote",
+                                    "combineJudgeRuns",
+                                    "applyJudgments"
+                                  ],
+                                  "does": "Hàm thuần: đổi hồ sơ CV thành các mục có nhãn, kiểm câu trích AI đưa có thật trong CV, gộp 3 lần gọi thành một phán quyết mỗi yêu cầu.",
+                                  "how": [
+                                    "Mục CV: tổng quan, kỹ năng, từng kinh nghiệm (chức danh, thời gian, gạch đầu dòng), dự án, học vấn, chứng chỉ, ngoại ngữ; không gửi bản tóm tắt của AI.",
+                                    "Phán quyết DU / MOT_PHAN / CHUYEN_DOI mà câu trích không tìm thấy trong CV thì bỏ; cần ít nhất 2 phiếu hợp lệ, lấy trung vị (chẵn thì lấy mức thấp hơn).",
+                                    "Mọi câu trích ở mức đó đều thuộc mục Kỹ năng → `listedOnly`: chỉ tính một phần như F-05."
+                                  ]
+                                },
+                                {
+                                  "id": "fit-report.1.0.0.1.0.2.1",
+                                  "title": "Prompt người phán",
+                                  "layer": "ai",
+                                  "children": [],
+                                  "file": "src/services/ai/fit-judge-prompt.ts",
+                                  "symbols": [
+                                    "fitJudgePrompt",
+                                    "validateFitJudge",
+                                    "judgeFitOnce",
+                                    "FIT_JUDGE_PROMPT_VERSION"
+                                  ],
+                                  "does": "Prompt `FITJUDGE-v1`: thang mức giống phiếu chấm của người, luật \"và / hoặc\", số năm tính từ ngày tháng kinh nghiệm, câu trích chép nguyên văn.",
+                                  "how": [
+                                    "CV và yêu cầu nằm trong khối dữ liệu không tin cậy; phán quyết sai khuôn bị bỏ riêng lẻ, không hỏng cả lần gọi."
+                                  ]
+                                }
+                              ],
+                              "file": "src/services/fit/FitRequirementJudge.ts",
+                              "symbols": [
+                                "judge",
+                                "cacheKey",
+                                "FIT_JUDGE_RUNS"
+                              ],
+                              "does": "AI đọc hồ sơ CV đã bóc tách và cho mỗi yêu cầu JD một mức (đủ / một phần / tương đương / không có) kèm câu trích từ CV. Mặc định tắt.",
+                              "how": [
+                                "Không phán (mode OFF) khi `FIT_JUDGE_ENABLED=false`, CV hoặc JD bóc tách LEXICAL, hoặc JD chỉ còn kỹ năng mềm (kỹ năng mềm không gửi).",
+                                "Gọi AI 3 lần song song cùng một prompt; dưới 2 lần đạt hoặc cầu dao `fitJudge` mở → FALLBACK, mọi yêu cầu dùng công thức.",
+                                "Log chỉ có số lần gọi, số yêu cầu được phán, thời gian, mã lỗi; không log câu trích hay lý do."
+                              ],
+                              "note": "Tắt vì đo 23/12/2026: với trọng số Fit policy hiện tại, bật người phán làm điểm lệch người chấm nhiều hơn (MAE 8,4 → 10,8–11,0). Bật lại sau khi học trọng số (FITJ-5)."
+                            },
+                            {
+                              "id": "fit-report.1.0.0.1.0.3",
+                              "title": "Chấm điểm thuần (0 token)",
+                              "layer": "service",
+                              "children": [
+                                {
+                                  "id": "fit-report.1.0.0.1.0.3.0",
                                   "title": "Bằng chứng cho yêu cầu không phải kỹ năng",
                                   "layer": "service",
                                   "children": [],
@@ -2284,7 +2341,7 @@
                                   "note": "Nguyên tắc: không đoán. Không có đường đi tới bằng chứng thì không chấm 0 mà ghi UNVERIFIABLE."
                                 },
                                 {
-                                  "id": "fit-report.1.0.0.1.0.2.1",
+                                  "id": "fit-report.1.0.0.1.0.3.1",
                                   "title": "Yêu cầu \"và\" hay \"hoặc\"",
                                   "layer": "service",
                                   "children": [],
@@ -2311,13 +2368,14 @@
                                 "FITAND-1: yêu cầu nhiều kỹ năng kiểu \"và\" (`skillMatch: ALL`, \"JavaScript và ReactJS\") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu \"hoặc\" (\"Redux hoặc Zustand\") lấy kỹ năng khớp tốt nhất như cũ.",
                                 "Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.",
                                 "F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.",
+                                "FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên.",
                                 "Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.",
                                 "Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.",
                                 "Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET."
                               ]
                             },
                             {
-                              "id": "fit-report.1.0.0.1.0.3",
+                              "id": "fit-report.1.0.0.1.0.4",
                               "title": "Phân loại lỗ hổng → hành động",
                               "layer": "service",
                               "children": [],
@@ -2336,12 +2394,12 @@
                               "note": "Nguyên tắc trung thực: thiếu số năm hay chỉ có kỹ năng liên quan là sự thật, sửa câu chữ không xoá được, nên phải hỏi xác nhận chứ không gợi ý \"viết thêm\"."
                             },
                             {
-                              "id": "fit-report.1.0.0.1.0.4",
+                              "id": "fit-report.1.0.0.1.0.5",
                               "title": "Lint chất lượng CV",
                               "layer": "service",
                               "children": [
                                 {
-                                  "id": "fit-report.1.0.0.1.0.4.0",
+                                  "id": "fit-report.1.0.0.1.0.5.0",
                                   "title": "Danh sách 11 luật cv-r01..r11",
                                   "layer": "service",
                                   "children": [],
@@ -2365,7 +2423,7 @@
                               "does": "Chạy các luật kiểm tra chất lượng CV đang bật; mỗi lỗi trừ điểm theo mức nghiêm trọng, ra điểm chất lượng CV (100 − tổng phạt)."
                             },
                             {
-                              "id": "fit-report.1.0.0.1.0.5",
+                              "id": "fit-report.1.0.0.1.0.6",
                               "title": "Kết quả đánh giá",
                               "layer": "model",
                               "children": [],
@@ -2379,17 +2437,19 @@
                             "loadInputs",
                             "buildContext",
                             "ENGINE_VERSION",
-                            "listedOnlySkillIds"
+                            "listedOnlySkillIds",
+                            "judgeCacheKey"
                           ],
                           "does": "Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.",
                           "how": [
                             "`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.",
-                            "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; đã có đánh giá cùng hash → trả luôn.",
+                            "Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION` + khoá người phán), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; khoá người phán là `NOJUDGE` hoặc phiên bản prompt + model + nhiệt độ; đã có đánh giá cùng hash → trả luôn.",
                             "`buildContext`: dựng đồ thị kỹ năng (cha / liên quan) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.",
                             "`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.",
-                            "Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh."
+                            "Người phán (nếu bật) chạy sau `buildContext`; phán quyết gắn vào yêu cầu bằng `applyJudgments` rồi mới `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.",
+                            "Lưu kèm `requirementJudgments` (mức, câu trích, lý do) và `judge` (AI / FALLBACK / OFF + mã lý do)."
                           ],
-                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.8`), nếu không người dùng vẫn thấy kết quả cũ."
+                          "note": "Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v3.0`), nếu không người dùng vẫn thấy kết quả cũ."
                         }
                       ],
                       "file": "src/controllers/fit.controller.ts",
@@ -9330,6 +9390,7 @@
           "how": [
             "`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD. `--model` / `--temperature` (FITJ-1) thử cấu hình bóc tách khác `.env`.",
             "`--save-frozen` (FITJ-2) lưu hồ sơ vừa bóc tách; `-- --frozen` nạp lại để chấm trên cùng đầu vào, 0 token bóc tách.",
+            "FITJ-3: `--frozen --no-judge` (chỉ công thức) hoặc `--judge-model` / `--judge-temperature` (thử người phán), mỗi cấu hình một file; báo cáo có bảng \"So sánh cách chấm trên bản đóng băng\".",
             "`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù tổng điểm, `-- --export-requirement-sheet` phiếu chấm từng yêu cầu."
           ],
           "note": "Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv` (tổng điểm) và `fit-calibration-requirement-ratings.csv` (từng yêu cầu)."
@@ -9494,8 +9555,8 @@
     "client/src/features/CvJdMatch/TailoredCvList.tsx": "Danh sách các bản \"CV theo JD\" đã soạn (GET /fit-assessments/tailored-cvs) ở cuối trang /fit, để mở lại màn hình đối chiếu (/fit/:id) của bản CV đó. Lỗi tải thì ẩn đi, trang vẫn dùng được.",
     "client/src/features/CvJdWorkspace/FitComparisonPanel.tsx": "Khối so sánh điểm phù hợp giữa hai lần đánh giá.",
     "client/src/features/CvJdWorkspace/MatchHeader.tsx": "Thanh trên cùng màn hình đối chiếu (MATCH-2): tên vị trí, MỘT con số độ khớp (cập nhật sau mỗi lần tự lưu) trên thanh có vạch mục tiêu (ngưỡng mức \"Rất phù hợp\" của FitPolicy), phần tăng nhờ sửa CV, số yêu cầu đã có, trạng thái lưu, nút tải CV (DOCX / PDF) và \"Luyện phỏng vấn\".",
-    "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.",
-    "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).",
+    "client/src/features/CvJdWorkspace/RequirementList.tsx": "Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan. FITJ-3: dòng có phán quyết của AI hiện thêm mức, câu trích \"Bằng chứng trong CV\" và lý do (lý do chỉ có tiếng Việt nên chỉ hiện khi giao diện tiếng Việt).",
+    "client/src/features/CvJdWorkspace/requirementRows.ts": "Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu, điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`). FITJ-3: kèm phán quyết của người phán AI (câu trích trong CV + lý do) nếu có.",
     "client/src/features/CvJdWorkspace/SuggestAllBar.tsx": "Thanh \"✨ Gợi ý sửa tất cả\" trên danh sách yêu cầu (MATCH-2 bước 4): một nút gọi AI một lần cho mọi dòng \"Có gợi ý sửa\", kèm lời giải thích (chỉ dùng thông tin có trong CV, tốn 1 lượt hạn mức) và thông báo kết quả.",
     "client/src/features/CvJdWorkspace/WorkspaceExtras.tsx": "Các mục phụ, thu gọn sẵn, ở cuối cột trái màn hình đối chiếu (MATCH-2): trình bày CV (lỗi không phụ thuộc JD), buổi phỏng vấn sẽ hỏi gì + chế độ gợi ý, công việc trong JD, so sánh với lần đánh giá trước.",
     "client/src/features/Intake/DocumentDropzone.tsx": "Ô kéo-thả để tải file JD/CV (PDF/DOCX), dán văn bản (chặn sớm nếu quá ngắn theo đúng ngưỡng của server) hoặc chọn file đã lưu.",
@@ -9637,7 +9698,7 @@
     "src/models/audit-log.model.ts": "Bảng nhật ký kiểm toán: ai làm hành động gì, lên tài nguyên nào, kết quả ra sao.",
     "src/models/candidate-profile.model.ts": "Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache theo sourceHash.",
     "src/models/evaluation-cache.model.ts": "Bộ đệm kết quả AI chấm điểm (SCORE-1, ADR 006): cùng người dùng nộp lại đúng bài đó (cùng câu hỏi, ý chính, câu trả lời, prompt, model) thì dùng lại kết quả cũ, không gọi AI → cùng điểm, 0 token. Tự hết hạn sau 30 ngày.",
-    "src/models/fit-assessment.model.ts": "Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD.",
+    "src/models/fit-assessment.model.ts": "Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD, và (FITJ-3) phán quyết của người phán AI từng yêu cầu (mức, câu trích, lý do).",
     "src/models/fit-policy.model.ts": "Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản).",
     "src/models/interview-blueprint.model.ts": "Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ.",
     "src/models/interview-evaluation-result.model.ts": "Bảng kết quả chấm điểm cuối buổi phỏng vấn do AI trả về.",
@@ -9691,7 +9752,7 @@
     "src/scripts/check-failed-ai-attempts.ts": "Script gỡ lỗi: in ra lần gọi AI và thao tác nền bị FAILED gần nhất.",
     "src/scripts/fit-calibration-frozen.ts": "Đóng băng bản bóc tách JD/CV của bộ hiệu chuẩn Fit (FITJ-2): lưu hồ sơ đã bóc tách ra file JSON (id kỹ năng / role đổi thành mã), nạp lại vào MongoDB tạm để chấm Fit nhiều lần trên CÙNG đầu vào, 0 token bóc tách.",
     "src/scripts/fit-calibration-set.ts": "Bộ dữ liệu hiệu chuẩn điểm Fit: 6 JD (FE / BE / QA × Junior / Senior), 18 cặp F-17 (đủ dải từ rất hợp đến lệch hẳn, đã có nhãn người) + 12 cặp khó FITJ-2 (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò; chưa có nhãn người). **JD, CV và nhãn `draftScore` do Claude soạn (nhãn nháp), CHƯA phải nhãn người**: nhãn người lấy từ phiếu chấm mù (`--export-sheet`) đưa vào CSV.",
-    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` tự dựng MongoDB tạm, bóc tách các cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được; `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng; xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.",
+    "src/scripts/fit-calibration.ts": "`npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` tự dựng MongoDB tạm, bóc tách các cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được; `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng, có / không có người phán từng yêu cầu (FITJ-3); xuất báo cáo docs/metrics/fit-calibration.md và phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.",
     "src/scripts/fix-question-bank-wording.ts": "`npm run db:fix-question-wording`: sửa câu seed bị lặp tên công nghệ (không xoá dữ liệu).",
     "src/scripts/generate-project-map.ts": "`npm run project-map:generate`: dựng sơ đồ luồng chức năng từ khai báo trong services/project-map/flows/ + dòng \"Tác dụng\" của từng file, kiểm tra file / hàm còn tồn tại rồi ghi project-map.generated.json. Thêm `--check` để chỉ kiểm tra file JSON có khớp code không (không ghi).",
     "src/scripts/selection-experiment.ts": "`npm run metrics:selection-experiment`: chạy thực nghiệm P6-B so sánh RANDOM / FIXED / ADAPTIVE trên ứng viên mô phỏng, ghi báo cáo `docs/metrics/selection-strategy-experiment.md` và số liệu thô `.json`. 0 token, không DB.",
@@ -9709,6 +9770,7 @@
     "src/services/ai/cv-rewrite-batch-prompt.ts": "Prompt \"Gợi ý sửa tất cả\" (MATCH-2 bước 4): MỘT lần gọi AI viết lại câu CV cho nhiều yêu cầu JD, mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder].",
     "src/services/ai/cv-rewrite-prompt.ts": "Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder].",
     "src/services/ai/extraction-prompt.ts": "Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms).",
+    "src/services/ai/fit-judge-prompt.ts": "Prompt người phán từng yêu cầu JD (FITJ-3): AI đọc hồ sơ CV đã bóc tách + danh sách yêu cầu, trả mức đáp ứng (DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO / KHONG_XET), câu trích nguyên văn từ CV và lý do cho từng yêu cầu.",
     "src/services/ai/interview-clarify-prompt.ts": "Prompt trả lời khi ứng viên HỎI LẠI về câu hỏi phỏng vấn (CLARIFY-1): AI vừa phân loại tin nhắn (hỏi lại / xin đáp án / thật ra là câu trả lời) vừa viết lời làm rõ ngắn, không đưa đáp án.",
     "src/services/ai/interview-closing-prompt.ts": "Prompt cho người phỏng vấn trả lời câu hỏi của ứng viên ở câu kết (CLOSE-1): chỉ dựa vào thông tin có trong JD, không bịa thông tin công ty, không nhận xét kết quả buổi phỏng vấn.",
     "src/services/ai/interview-personalize-prompt.ts": "Prompt cá nhân hoá câu hỏi theo JD+CV.",
@@ -9761,11 +9823,13 @@
     "src/services/email/EmailService.ts": "Gửi email (nodemailer, provider thay được), gửi OTP đặt lại mật khẩu.",
     "src/services/fit/CvQualityLinter.ts": "Chạy 11 luật `rules/cv-r01..r11` trên CV.",
     "src/services/fit/CvTailoringService.ts": "Vòng \"tailor CV\": xác nhận CONFIRM, gợi ý viết lại bằng AI, so sánh trước/sau.",
-    "src/services/fit/FitAssessmentService.ts": "Điều phối Fit: load input, dựng context, gọi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.",
+    "src/services/fit/FitAssessmentService.ts": "Điều phối Fit: load input, dựng context, gọi người phán từng yêu cầu (FITJ-3) rồi FitEngine + GapClassifier + CvQualityLinter, cache theo `inputsHash`, `ENGINE_VERSION`; acknowledge.",
     "src/services/fit/FitCalibration.ts": "Tính sai số giữa điểm engine và điểm người chấm, và (FITJ-2) độ đồng ý theo từng yêu cầu JD (thang DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO, kappa có trọng số); dùng bởi script calibration.",
     "src/services/fit/FitComparison.ts": "So sánh 2 FitAssessment (trước/sau).",
     "src/services/fit/FitEngine.ts": "Chấm độ phù hợp CV↔JD thuần (không I/O, không random): điểm, band, gợi ý mode TARGET/CALIBRATED/GAP_FOCUSED.",
+    "src/services/fit/FitRequirementJudge.ts": "Người phán từng yêu cầu JD (FITJ-3): gọi AI FIT_JUDGE_RUNS lần song song trên hồ sơ CV đã bóc tách, kiểm câu trích, lấy trung vị; AI lỗi / cầu dao mở / đầu vào LEXICAL thì trả \"không có phán quyết\" để FitEngine dùng công thức.",
     "src/services/fit/GapClassifier.ts": "Biến kết quả FitEngine thành hành động sửa CV (SURFACE/RENAME/CONFIRM/LEARN…), nguyên tắc trung thực.",
+    "src/services/fit/requirement-judgment.ts": "Hàm thuần của người phán từng yêu cầu (FITJ-3): dựng hồ sơ CV đã bóc tách thành các mục chữ gửi AI, kiểm câu trích có thật trong các mục đó, gộp các lần gọi bằng trung vị, và gắn phán quyết vào đầu vào FitEngine (0 token).",
     "src/services/fit/requirement-skill-match.ts": "FITAND-1 (0 token): từ câu gốc của một yêu cầu JD, quyết định các kỹ năng của nó là \"hoặc\" (ANY: \"Redux hoặc Zustand\", \"Java/Kotlin\", \"một trong các framework\") hay \"và\" (ALL: \"JavaScript và ReactJS\", \"Jest, RTL\").",
     "src/services/fit/RequirementEvidenceMatcher.ts": "Đối chiếu bằng chứng cho yêu cầu không ánh xạ được SkillNode (ngôn ngữ, học vấn, kinh nghiệm, domain).",
     "src/services/fit/RewriteAllService.ts": "\"✨ Gợi ý sửa tất cả\" (MATCH-2 bước 4): một lần gọi AI viết lại câu CV cho mọi yêu cầu còn sửa được, dựa trên gạch đầu dòng thật của bản nháp; RewriteGuard kiểm từng câu, câu không đạt giữ câu mẫu 0 token.",

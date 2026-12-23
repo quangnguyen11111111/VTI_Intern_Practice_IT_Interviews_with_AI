@@ -1,10 +1,12 @@
 // Tác dụng: Hàm thuần dựng danh sách yêu cầu JD cho màn hình đối chiếu một trang (MATCH-2): mỗi yêu cầu một dòng, 3 màu
 //   (xanh có / cam chưa thể hiện rõ / đỏ thiếu, + xám kỹ năng mềm) và đúng MỘT bước tiếp theo (hỏi có/chưa, gợi ý câu,
-//   điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`).
+//   điền chỗ trống, chờ Giữ, đang lưu, nên học, xong). Điểm vẫn chỉ lấy từ server (`appliedRequirementIds`). FITJ-3: kèm
+//   phán quyết của người phán AI (câu trích trong CV + lý do) nếu có.
 import type {
   FitAssessment,
   FitBreakdownStatus,
   IGapAction,
+  IRequirementJudgment,
   JobRequirementProfile,
   NecessityLevel,
   TailoredCvDraft,
@@ -44,6 +46,8 @@ export interface RequirementRow {
   gain: number;
   /** Server đã tính yêu cầu này là "đã sửa" trong bản CV đang soạn. */
   fixedHere: boolean;
+  /** FITJ-3: người phán AI đánh giá yêu cầu này thế nào (câu trích trong CV gốc + lý do); null = tính bằng công thức. */
+  judgment: IRequirementJudgment | null;
 }
 
 export interface RowInput {
@@ -83,6 +87,7 @@ const keyOf = (i: { requirementId: string; actionType: string }) => `${i.require
 export function buildRequirementRows(input: RowInput): RowSummary {
   const { assessment, jobProfile, inserts, appliedIds, draft, saving, insertedIds } = input;
   const reqById = new Map((jobProfile?.requirements ?? []).map((r) => [r.id, r]));
+  const judgmentById = new Map((assessment.requirementJudgments ?? []).map((j) => [j.requirementId, j]));
   const statusOf = (i: TailoredCvInsert) => taskStatus(i, { draft, appliedIds, saving, inserted: insertedIds.has(keyOf(i)) });
   // Câu của gợi ý này đang chờ duyệt trong CV (đừng mời áp dụng lần nữa).
   const pendingOf = (i: TailoredCvInsert) => draft.pending?.find((p) => keyOf(p) === keyOf(i)) ?? null;
@@ -126,6 +131,7 @@ export function buildRequirementRows(input: RowInput): RowSummary {
       extra,
       gain: step === 'ASK' || step === 'SUGGEST' || step === 'REVIEW' ? (insert?.estimatedGain ?? 0) : 0,
       fixedHere,
+      judgment: judgmentById.get(id) ?? null,
     };
   });
 

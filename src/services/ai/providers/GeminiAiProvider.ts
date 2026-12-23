@@ -149,16 +149,16 @@ export class GeminiAiProvider implements IAiProvider {
           : kind === 'INTERVIEW_CLOSING'
             ? 'CLOSING'
             : 'EXTRACTION';
-    const override = kind === 'CV' || kind === 'JD' ? this.documentExtractionOverride() : {};
+    const override = this.overrideFor(kind);
     try {
       const { value, audit } = await this.request(systemInstruction, userContent, requestKind, override);
       return { data: value, audit };
     } catch (error) {
-      // FITJ-1: model boc tach rieng bi tu choi han (AI_PROVIDER_REJECTED: 404 model preview bi go, 400 khong ho tro
-      // tham so) -> thu MOT lan voi model chung truoc khi DocumentExtractionService roi ve LEXICAL. Loi tam thoi
+      // FITJ-1: model rieng (boc tach CV/JD, FITJ-3 nguoi phan Fit) bi tu choi han (AI_PROVIDER_REJECTED: 404 model preview
+      // bi go, 400 khong ho tro tham so) -> thu MOT lan voi model chung truoc khi ben goi dung ban du phong. Loi tam thoi
       // (het gio, 5xx) khong thu lai o day: providerRetry da thu, them mot vong nua chi keo dai thoi gian cho.
       if (!override.model || (error as { code?: string })?.code !== 'AI_PROVIDER_REJECTED') throw error;
-      logger.warn('ai.extraction_model_fallback', { extractionKind: kind as 'CV' | 'JD', reasonCode: 'AI_PROVIDER_REJECTED' });
+      logger.warn('ai.extraction_model_fallback', { extractionKind: kind as 'CV' | 'JD' | 'FIT_JUDGE', reasonCode: 'AI_PROVIDER_REJECTED' });
       const { value, audit } = await this.request(systemInstruction, userContent, requestKind, {
         ...(override.temperature !== undefined ? { temperature: override.temperature } : {}),
       });
@@ -166,14 +166,16 @@ export class GeminiAiProvider implements IAiProvider {
     }
   }
 
-  // FITJ-1: chi boc tach CV/JD dung GEMINI_EXTRACTION_MODEL / _TEMPERATURE (de trong = cau hinh chung). Cac loai khac
-  // cung kieu 'EXTRACTION' (viet lai CV, soan / duyet cau hoi, ca nhan hoa) giu cau hinh chung.
-  private documentExtractionOverride(): { model?: string; temperature?: number } {
-    return {
-      ...(this.env.GEMINI_EXTRACTION_MODEL ? { model: this.env.GEMINI_EXTRACTION_MODEL } : {}),
-      ...(this.env.GEMINI_EXTRACTION_TEMPERATURE !== null && this.env.GEMINI_EXTRACTION_TEMPERATURE !== undefined
-        ? { temperature: this.env.GEMINI_EXTRACTION_TEMPERATURE }
-        : {}),
-    };
+  // FITJ-1: chi boc tach CV/JD dung GEMINI_EXTRACTION_MODEL / _TEMPERATURE; FITJ-3: nguoi phan Fit dung
+  // GEMINI_FIT_JUDGE_MODEL / _TEMPERATURE (de trong = cau hinh chung). Cac loai khac cung kieu 'EXTRACTION' (viet lai CV,
+  // soan / duyet cau hoi, ca nhan hoa) giu cau hinh chung.
+  private overrideFor(kind: AiDocumentKind): { model?: string; temperature?: number } {
+    const pick = (model: string, temperature: number | null | undefined) => ({
+      ...(model ? { model } : {}),
+      ...(temperature !== null && temperature !== undefined ? { temperature } : {}),
+    });
+    if (kind === 'CV' || kind === 'JD') return pick(this.env.GEMINI_EXTRACTION_MODEL, this.env.GEMINI_EXTRACTION_TEMPERATURE);
+    if (kind === 'FIT_JUDGE') return pick(this.env.GEMINI_FIT_JUDGE_MODEL, this.env.GEMINI_FIT_JUDGE_TEMPERATURE);
+    return {};
   }
 }

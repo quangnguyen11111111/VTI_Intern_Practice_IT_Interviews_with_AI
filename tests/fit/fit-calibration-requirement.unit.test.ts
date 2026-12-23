@@ -21,6 +21,14 @@ describe('FITJ-2 mức đáp ứng từng yêu cầu', () => {
     expect(engineRequirementLevel({ status: 'UNVERIFIABLE', matchVia: 'NONE' })).toBe('KHONG_XET');
   });
 
+  it('FITJ-3: có phán quyết thì lấy mức của người phán; DU chỉ ở mục Kỹ năng (không MET) là MOT_PHAN', () => {
+    expect(engineRequirementLevel({ status: 'PARTIAL', matchVia: 'RELATED', judgeLevel: 'MOT_PHAN' })).toBe('MOT_PHAN');
+    expect(engineRequirementLevel({ status: 'MET', matchVia: 'NONE', judgeLevel: 'DU' })).toBe('DU');
+    expect(engineRequirementLevel({ status: 'WEAK_EVIDENCE', matchVia: 'EXACT', judgeLevel: 'DU' })).toBe('MOT_PHAN');
+    expect(engineRequirementLevel({ status: 'MISSING', matchVia: 'EXACT', judgeLevel: 'KHONG_CO' })).toBe('KHONG_CO');
+    expect(engineRequirementLevel({ status: 'MISSING', matchVia: 'NONE', judgeLevel: null })).toBe('KHONG_CO');
+  });
+
   it('tách dòng CSV có dấu phẩy và ngoặc kép trong ô', () => {
     expect(splitCsvLine('FC01,r1,an,DU,"JavaScript, ReactJS","nói ""rõ"""')).toEqual([
       'FC01',

@@ -232,6 +232,31 @@ export interface IFitBreakdownItem {
   matchStrength: number;
   contribution: number;
   reasonCode: string;
+  /** FITJ-3: mức người phán AI cho yêu cầu này; null / không có = điểm tính bằng công thức. */
+  judgeLevel?: FitJudgeLevel | null;
+}
+
+// FITJ-3 (backend: services/fit/FitRequirementJudge.ts, requirement-judgment.ts).
+export type FitJudgeLevel = 'DU' | 'MOT_PHAN' | 'CHUYEN_DOI' | 'KHONG_CO';
+
+export interface IRequirementJudgment {
+  requirementId: string;
+  level: FitJudgeLevel;
+  /** Mọi câu trích ở mức này đều nằm ở mục Kỹ năng: chỉ tính một phần. */
+  listedOnly: boolean;
+  /** Câu trích nguyên văn từ CV (đã kiểm có trong CV); null khi KHONG_CO. */
+  quote: string | null;
+  /** Lý do ngắn, tiếng Việt. */
+  reason: string;
+  votes: FitJudgeLevel[];
+}
+
+export interface IFitJudgeMeta {
+  mode: 'AI' | 'FALLBACK' | 'OFF';
+  reasonCode: string | null;
+  runs: number;
+  validRuns: number;
+  promptVersion: string | null;
 }
 
 export interface ICvFinding {
@@ -336,6 +361,9 @@ export interface FitAssessment {
   confirmations?: Array<{ requirementId: string; answer: ConfirmationAnswer; answeredAt: string }>;
   rewriteSuggestions?: IRewriteSuggestion[];
   previousAssessmentId?: string | null;
+  // FITJ-3: không có trên báo cáo tính trước FIT-v3.0.
+  requirementJudgments?: IRequirementJudgment[];
+  judge?: IFitJudgeMeta | null;
   recommendedMode: InterviewPracticeMode;
   degradedInputs: boolean;
   acknowledgedAt: string | null;

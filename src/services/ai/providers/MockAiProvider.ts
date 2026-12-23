@@ -137,6 +137,11 @@ export class MockAiProvider implements IAiProvider {
         audit: { promptTokenCount: 20, candidatesTokenCount: 40, totalTokenCount: 60 },
       };
     }
+    if (kind === 'FIT_JUDGE') {
+      // FITJ-3: mock khong doc CV -> khong phan quyet nao, moi yeu cau dung cong thuc (test cu giu nguyen diem). Test can
+      // phan quyet cu the thi tu tao provider (tests/fit/fit-requirement-judge.unit.test.ts).
+      return { data: { verdicts: [] }, audit: { promptTokenCount: 30, candidatesTokenCount: 5, totalTokenCount: 35 } };
+    }
     if (kind === 'INTERVIEW_PERSONALIZE') {
       return {
         data: mockPersonalizedQuestions(userContent),

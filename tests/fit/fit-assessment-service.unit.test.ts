@@ -169,7 +169,8 @@ describe('FitAssessmentService.assess — khoá bộ đệm theo editHash (P6-14
   }
 
   it('hồ sơ chưa sửa giữ đúng khoá cũ theo sourceHash (bản Fit đã lưu vẫn dùng lại được)', async () => {
-    const expected = createHash('sha256').update(`cv-hash:jd-hash:${FAKE_POLICY.version}:${ENGINE_VERSION}`).digest('hex');
+    // FITJ-3: khoá có thêm phần người phán; service tạo bằng `new` không có người phán → 'NOJUDGE'.
+    const expected = createHash('sha256').update(`cv-hash:jd-hash:${FAKE_POLICY.version}:${ENGINE_VERSION}:NOJUDGE`).digest('hex');
     expect(await inputsHashFor(baseCv(), baseJd())).toBe(expected);
     expect(await inputsHashFor(baseCv({ editHash: null }), baseJd({ editHash: null }))).toBe(expected);
   });

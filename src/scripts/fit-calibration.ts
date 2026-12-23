@@ -1,15 +1,16 @@
 // Tác dụng: `npm run metrics:fit-calibration`: so điểm Fit với cặp CV–JD đã gán nhãn. `--set` tự dựng MongoDB tạm,
 //   bóc tách các cặp của fit-calibration-set.ts (AI thật hoặc `--lexical`), chấm Fit, ghi kết quả chạy tiếp được;
-//   `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng; xuất báo cáo docs/metrics/fit-calibration.md và
-//   phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.
+//   `--frozen` (FITJ-2) chấm lại trên bản bóc tách đã đóng băng, có / không có người phán từng yêu cầu (FITJ-3); xuất
+//   báo cáo docs/metrics/fit-calibration.md và phiếu chấm (tổng điểm, hoặc từng yêu cầu) cho người tuyển dụng.
 /*
  * ĐỌC THEO LUỒNG (tổng quan: docs/huong-dan-doc-code-theo-luong.md)
  * --set → withSeededDb (MongoMemoryReplSet + seed skill-node, fit-policy, role) → DocumentExtractionService
  *   .extractJobRequirementProfile / extractCandidateProfile (đúng đường đi khi người dùng dán chữ) → FitAssessmentService
  *   .assess (đúng công thức production) → ghi docs/metrics/fit-calibration-results.<ai|lexical>.json sau MỖI JD → báo cáo.
  *   --save-frozen thì ghi thêm hồ sơ đã bóc tách vào fit-calibration-frozen-profiles.json (fit-calibration-frozen.ts).
- * --frozen → withSeededDb → nạp hồ sơ đóng băng (đổi mã kỹ năng → id của lần seed này) → FitAssessmentService.assess →
- *   fit-calibration-results.frozen.json. 0 token bóc tách, cùng đầu vào mọi lần: so cách chấm (FITJ-3, FITJ-5) ở đây.
+ * --frozen → withSeededDb → nạp hồ sơ đóng băng (đổi mã kỹ năng → id của lần seed này) → FitAssessmentService.assess
+ *   (kể cả người phán FitRequirementJudge nếu bật) → fit-calibration-results.frozen[.<cấu hình>].json. 0 token bóc tách,
+ *   cùng đầu vào mọi lần: so cách chấm (FITJ-3, FITJ-5) ở đây, báo cáo có bảng "So sánh cách chấm trên bản đóng băng".
  * Báo cáo (FitCalibration.calibrationReport): so với nhãn NHÁP của Claude (draftScore, tách 18 cặp F-17 / 12 ca khó
  *   FITJ-2) và, nếu có docs/metrics/fit-calibration-human-ratings.csv (pairId,rater,score,note), so với nhãn NGƯỜI. Hai
  *   loại nhãn không trộn. Nhãn theo từng yêu cầu: fit-calibration-requirement-ratings.csv (FitCalibration
@@ -20,7 +21,11 @@
  *   npm run metrics:fit-calibration -- --set --lexical       (0 token: ép bản dự phòng LEXICAL)
  *   npm run metrics:fit-calibration -- --set --fresh         (bỏ kết quả cũ của chế độ đó, chạy lại từ đầu)
  *   npm run metrics:fit-calibration -- --set --fresh --save-frozen   (FITJ-2: như trên + đóng băng hồ sơ đã bóc tách)
- *   npm run metrics:fit-calibration -- --frozen              (FITJ-2: chấm trên bản đóng băng, 0 token bóc tách)
+ *   npm run metrics:fit-calibration -- --frozen              (FITJ-2: chấm trên bản đóng băng, 0 token bóc tách; người
+ *                                                             phán theo .env, ghi fit-calibration-results.frozen.json)
+ *   npm run metrics:fit-calibration -- --frozen --no-judge   (FITJ-3: chỉ công thức, ghi ...frozen.nojudge.json)
+ *   npm run metrics:fit-calibration -- --frozen --judge-model gemini-3.1-pro-preview --judge-temperature 0 [--tag lan2]
+ *       (FITJ-3: thử một cấu hình người phán, ghi ...frozen.judge-<model>-t<t>[-<tag>].json; chạy 2 lần để đo nhiễu)
  *   npm run metrics:fit-calibration -- --report              (chỉ dựng lại báo cáo, không gọi AI)
  *   npm run metrics:fit-calibration -- --export-sheet        (xuất phiếu chấm mù tổng điểm + mẫu CSV, không gọi AI)
  *   npm run metrics:fit-calibration -- --export-requirement-sheet   (FITJ-2: phiếu chấm từng yêu cầu, cần bản đóng băng)
@@ -37,7 +42,7 @@ import dotenv from 'dotenv';
 import { AppEnv, getEnv } from '../config/env';
 import { container } from '../config/di';
 import { FitAssessmentService, ENGINE_VERSION } from '../services/fit/FitAssessmentService';
-import { compute, MatchVia, RequirementStatus } from '../services/fit/FitEngine';
+import { compute, JudgeLevel, MatchVia, RequirementStatus } from '../services/fit/FitEngine';
 import {
   bandOf,
   calibrationReport,
@@ -54,7 +59,8 @@ import {
 } from '../services/fit/FitCalibration';
 import { CALIBRATION_JDS, CALIBRATION_PAIRS } from './fit-calibration-set';
 import { FROZEN_PROFILES_PATH, FrozenProfilesFile, freezeProfile, textHash, thawProfile } from './fit-calibration-frozen';
-import { IFitAssessment } from '../models/fit-assessment.model';
+import { IFitAssessment, IFitJudgeMeta } from '../models/fit-assessment.model';
+import { FIT_JUDGE_PROMPT_VERSION } from '../services/ai/fit-judge-prompt';
 
 dotenv.config();
 
@@ -67,6 +73,8 @@ const TEMPLATE_PATH = `${METRICS_DIR}/fit-calibration-human-ratings.template.csv
 const resultsPath = (mode: ResultsMode, variant: string | null = null) =>
   `${METRICS_DIR}/fit-calibration-results.${mode.toLowerCase()}${variant ? `.${variant}` : ''}.json`;
 const VARIANT_FILE = /^fit-calibration-results\.ai\.(.+)\.json$/;
+// FITJ-3: cấu hình chấm thử trên bản đóng băng (--no-judge / --judge-model / --judge-temperature), mỗi cấu hình một file.
+const FROZEN_VARIANT_FILE = /^fit-calibration-results\.frozen\.(.+)\.json$/;
 // FITJ-2: phiếu chấm theo TỪNG yêu cầu JD + CSV nhãn của người chấm.
 const REQUIREMENT_SHEET_PATH = `${METRICS_DIR}/fit-calibration-phieu-cham-yeu-cau.md`;
 const REQUIREMENT_TEMPLATE_PATH = `${METRICS_DIR}/fit-calibration-requirement-ratings.template.csv`;
@@ -86,8 +94,19 @@ interface PairResult {
   hasBlocker: boolean;
   mustCoverage: number;
   /** FITJ-2: kết quả từng yêu cầu (m = độ khớp 0..1), để so với nhãn theo yêu cầu. File cũ không có. */
-  requirements?: { id: string; status: RequirementStatus; matchVia: MatchVia; m: number }[];
+  requirements?: { id: string; status: RequirementStatus; matchVia: MatchVia; m: number; judgeLevel?: JudgeLevel | null }[];
+  /** FITJ-3: người phán đã chạy thế nào cho cặp này (AI / FALLBACK / OFF); file cũ không có. */
+  judgeMode?: IFitJudgeMeta['mode'];
+  judgeReason?: string | null;
   at: string;
+}
+
+/** FITJ-3: cấu hình người phán thật sự dùng lúc chấm (đúng quy tắc của GeminiAiProvider.overrideFor). */
+interface JudgeConfig {
+  enabled: boolean;
+  model: string | null;
+  temperature: number | null;
+  promptVersion: string | null;
 }
 
 interface ResultsFile {
@@ -98,6 +117,8 @@ interface ResultsFile {
   temperature?: number | null;
   engineVersion: string;
   policyVersion: number | null;
+  /** FITJ-3: chỉ file chấm trên bản đóng băng; file cũ không có (= chưa có người phán). */
+  judge?: JudgeConfig;
   pairs: Record<string, PairResult>;
 }
 
@@ -163,6 +184,17 @@ function extractionConfig(env: AppEnv): { model: string; temperature: number } {
   };
 }
 
+/** Cấu hình người phán thật sự dùng (trống = cấu hình chung), FITJ-3. */
+function judgeConfig(env: AppEnv): JudgeConfig {
+  if (!env.FIT_JUDGE_ENABLED) return { enabled: false, model: null, temperature: null, promptVersion: null };
+  return {
+    enabled: true,
+    model: env.GEMINI_FIT_JUDGE_MODEL || env.GEMINI_MODEL,
+    temperature: env.GEMINI_FIT_JUDGE_TEMPERATURE ?? env.GEMINI_TEMPERATURE,
+    promptVersion: FIT_JUDGE_PROMPT_VERSION,
+  };
+}
+
 /** Kết quả một cặp từ FitAssessment vừa chấm (kèm từng yêu cầu, FITJ-2, để so với nhãn theo yêu cầu). */
 function pairResult(assessment: IFitAssessment, cvMode: string, jdMode: string): PairResult {
   return {
@@ -177,7 +209,10 @@ function pairResult(assessment: IFitAssessment, cvMode: string, jdMode: string):
       status: b.status,
       matchVia: b.matchVia,
       m: Math.round(b.matchStrength * 1000) / 1000,
+      judgeLevel: b.judgeLevel ?? null,
     })),
+    judgeMode: assessment.judge?.mode ?? 'OFF',
+    judgeReason: assessment.judge?.reasonCode ?? null,
     at: new Date().toISOString(),
   };
 }
@@ -339,9 +374,10 @@ async function runSet(mode: ExtractMode, fresh: boolean, variant: string | null 
 
 /**
  * FITJ-2 `--frozen`: chấm Fit trên bản bóc tách đã đóng băng (0 token bóc tách, cùng đầu vào mọi lần). Cặp có chữ JD /
- * CV đã đổi so với lúc đóng băng, hoặc chưa được đóng băng, thì bỏ qua và báo.
+ * CV đã đổi so với lúc đóng băng, hoặc chưa được đóng băng, thì bỏ qua và báo. FITJ-3: người phán chạy theo AppEnv của
+ * container (đã ghi đè bằng --no-judge / --judge-model / --judge-temperature nếu có); `variant` null = theo .env.
  */
-async function runFrozen() {
+async function runFrozen(variant: string | null = null) {
   const frozen = loadFrozen();
   if (!frozen) throw new Error(`Chưa có ${FROZEN_PROFILES_PATH}: chạy --set --fresh --save-frozen trước`);
   const { default: CandidateProfile } = await import('../models/candidate-profile.model');
@@ -353,8 +389,11 @@ async function runFrozen() {
     temperature: frozen.extraction.temperature,
     engineVersion: ENGINE_VERSION,
     policyVersion: null,
+    judge: judgeConfig(container.resolve<AppEnv>('AppEnv')),
     pairs: {},
   };
+  const judgeLabel = results.judge?.enabled ? `người phán ${results.judge.model} t${results.judge.temperature}` : 'không người phán';
+  console.log(`Chấm trên bản đóng băng, ${judgeLabel}.`);
   await withSeededDb(async ({ policyVersion, refToId }) => {
     results.policyVersion = policyVersion;
     const fit = container.resolve(FitAssessmentService);
@@ -375,10 +414,12 @@ async function runFrozen() {
         const cv = await CandidateProfile.create({ ...(thawProfile(cvEntry.profile, refToId) as object), userId });
         const assessment = await fit.assess(userId.toString(), cv._id.toString(), jdProfile._id.toString());
         results.pairs[pair.pairId] = pairResult(assessment, cv.extractionMode, jdProfile.extractionMode);
+        const judged = assessment.judge?.mode === 'AI' ? `, phán ${assessment.requirementJudgments.length} yêu cầu` : `, người phán ${assessment.judge?.mode ?? 'OFF'}${assessment.judge?.reasonCode ? ` ${assessment.judge.reasonCode}` : ''}`;
+        console.log(`  ${pair.pairId}: ${assessment.score} ${assessment.band}${judged}`);
       }
     }
   });
-  writeFileSync(resultsPath('FROZEN'), `${JSON.stringify(results, null, 2)}\n`);
+  writeFileSync(resultsPath('FROZEN', variant), `${JSON.stringify(results, null, 2)}\n`);
   console.log(`Chấm trên bản đóng băng: ${Object.keys(results.pairs).length}/${CALIBRATION_PAIRS.length} cặp (0 token bóc tách).`);
 }
 
@@ -434,6 +475,36 @@ function loadVariants(): { variant: string; results: ResultsFile }[] {
     .map((variant) => ({ variant, results: loadResults('AI', variant)! }));
 }
 
+/** FITJ-3: các file chấm thử trên bản đóng băng (--no-judge / --judge-model ...), xếp theo tên. */
+function loadFrozenVariants(): { variant: string; results: ResultsFile }[] {
+  if (!existsSync(METRICS_DIR)) return [];
+  return readdirSync(METRICS_DIR)
+    .map((name) => FROZEN_VARIANT_FILE.exec(name)?.[1])
+    .filter((v): v is string => Boolean(v))
+    .sort()
+    .map((variant) => ({ variant, results: loadResults('FROZEN', variant)! }));
+}
+
+/**
+ * Mức lệch giữa các lần chạy CÙNG cấu hình: trung bình |điểm lần A − điểm lần B| của cùng một cặp, và số cặp đổi band.
+ * Hai cấu hình chênh nhau ít hơn mức này là nhiễu.
+ */
+function runToRun(runs: ResultsFile[]): { meanDiff: number | null; bandChanged: number; compared: number } {
+  const diffs: number[] = [];
+  let bandChanged = 0;
+  for (let i = 0; i < runs.length; i++) {
+    for (let j = i + 1; j < runs.length; j++) {
+      for (const p of CALIBRATION_PAIRS) {
+        const [a, b] = [runs[i].pairs[p.pairId], runs[j].pairs[p.pairId]];
+        if (!a || !b) continue;
+        diffs.push(Math.abs(a.score - b.score));
+        if (a.band !== b.band) bandChanged++;
+      }
+    }
+  }
+  return { meanDiff: diffs.length ? mean(diffs) : null, bandChanged, compared: diffs.length };
+}
+
 /**
  * FITJ-1: một dòng mỗi cấu hình bóc tách (theo .env + các biến thể), cùng chỉ số với bảng chính; thêm mức lệch giữa
  * hai lần chạy CÙNG cấu hình (nhiệt độ > 0 nên mỗi lần bóc tách hơi khác): chênh lệch giữa hai cấu hình nhỏ hơn mức
@@ -483,23 +554,90 @@ function comparisonSection(
     const maes = runs.map((r) => metricsOf.get(r)!.mae).filter((v): v is number => v !== null);
     const fallback = runs.reduce((sum, r) => sum + metricsOf.get(r)!.fallback, 0);
     const done = runs.reduce((sum, r) => sum + Object.keys(r.pairs).length, 0);
-    const diffs: number[] = [];
-    let bandChanged = 0;
-    let compared = 0;
-    for (let i = 0; i < runs.length; i++) {
-      for (let j = i + 1; j < runs.length; j++) {
-        for (const p of CALIBRATION_PAIRS) {
-          const [a, b] = [runs[i].pairs[p.pairId], runs[j].pairs[p.pairId]];
-          if (!a || !b) continue;
-          diffs.push(Math.abs(a.score - b.score));
-          compared++;
-          if (a.band !== b.band) bandChanged++;
-        }
-      }
-    }
+    const noise = runToRun(runs);
     const seconds = runs.map(secondsPerPair).filter((v): v is number => v !== null);
     lines.push(
-      `| ${runs[0].model} | ${runs[0].temperature} | ${runs.length} | ${maes.length ? `${mean(maes).toFixed(1)} (${Math.min(...maes).toFixed(1)} – ${Math.max(...maes).toFixed(1)})` : '—'} | ${fallback}/${done} | ${diffs.length ? mean(diffs).toFixed(1) : '— (cần ≥ 2 lần)'} | ${compared ? `${bandChanged}/${compared}` : '—'} | ${seconds.length ? `${Math.round(mean(seconds))} s` : '—'} |`
+      `| ${runs[0].model} | ${runs[0].temperature} | ${runs.length} | ${maes.length ? `${mean(maes).toFixed(1)} (${Math.min(...maes).toFixed(1)} – ${Math.max(...maes).toFixed(1)})` : '—'} | ${fallback}/${done} | ${noise.meanDiff === null ? '— (cần ≥ 2 lần)' : noise.meanDiff.toFixed(1)} | ${noise.compared ? `${noise.bandChanged}/${noise.compared}` : '—'} | ${seconds.length ? `${Math.round(mean(seconds))} s` : '—'} |`
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
+const judgeName = (j: JudgeConfig | undefined) => (j?.enabled ? `${j.model} t${j.temperature}` : 'không (chỉ công thức)');
+
+/**
+ * FITJ-3: các cách chấm trên CÙNG bản đóng băng (không người phán, người phán các model / nhiệt độ). Mỗi lần chạy một
+ * dòng; gộp các lần cùng cấu hình để có mức lệch giữa các lần (người phán nhiệt độ > 0 mỗi lần hơi khác). "Đổi mức so
+ * với công thức": số yêu cầu mà mức đáp ứng (thang phiếu chấm) khác bản không người phán.
+ */
+function frozenComparisonSection(
+  entries: { label: string; results: ResultsFile }[],
+  labels: { name: string; of: (pairId: string) => number[] | undefined }[]
+): string[] {
+  const formula = entries.find((e) => e.results.judge && !e.results.judge.enabled)?.results ?? null;
+  const changedLevels = (results: ResultsFile) => {
+    if (!formula || results === formula) return '—';
+    let changed = 0;
+    let total = 0;
+    for (const [pairId, pair] of Object.entries(results.pairs)) {
+      for (const item of pair.requirements ?? []) {
+        const base = formula.pairs[pairId]?.requirements?.find((x) => x.id === item.id);
+        if (!base) continue;
+        const [a, b] = [engineRequirementLevel(item), engineRequirementLevel(base)];
+        if (a === 'KHONG_XET' || b === 'KHONG_XET') continue;
+        total++;
+        if (a !== b) changed++;
+      }
+    }
+    return total ? `${changed}/${total}` : '—';
+  };
+  const judgeFallback = (results: ResultsFile) =>
+    Object.values(results.pairs).filter((r) => r.judgeMode === 'FALLBACK').length;
+  const metricCells = (results: ResultsFile) =>
+    labels.map(({ of }) => {
+      const m = runMetrics(results, of);
+      if (m.mae === null) return '— | — | —';
+      return `${m.mae.toFixed(1)} | ${m.bias! >= 0 ? '+' : ''}${m.bias!.toFixed(1)} | ${m.spearman === null ? 'n/a' : m.spearman.toFixed(2)}`;
+    });
+
+  const lines = [
+    '## So sánh cách chấm trên bản đóng băng (FITJ-3)',
+    '',
+    `Cùng một bản bóc tách (0 nhiễu bóc tách), chỉ khác cách chấm từng yêu cầu: công thức (\`--no-judge\`) hay người phán AI (\`--judge-model\` / \`--judge-temperature\`, prompt \`${FIT_JUDGE_PROMPT_VERSION}\`, mỗi cặp gọi 3 lần lấy trung vị). Mỗi nhóm nhãn ghi "MAE | lệch có dấu (engine − nhãn, dương = chấm cao hơn) | Spearman". "Phán lỗi": số cặp người phán không chạy được, phải dùng công thức.`,
+    '',
+    `| Cấu hình | Người phán | Cặp | Phán lỗi | ${labels.map((l) => `${l.name}: MAE | Lệch | Spearman`).join(' | ')} | Đổi mức so với công thức | Thời gian / cặp |`,
+    `|---|---|--:|--:|${labels.map(() => '--:|--:|--:|').join('')}--:|--:|`,
+  ];
+  for (const { label, results } of entries) {
+    const outdated = results.engineVersion !== ENGINE_VERSION ? ` ⚠️ ${results.engineVersion}` : '';
+    const seconds = secondsPerPair(results);
+    lines.push(
+      `| ${label}${outdated} | ${results.judge ? judgeName(results.judge) : '? (file cũ)'} | ${Object.keys(results.pairs).length}/${CALIBRATION_PAIRS.length} | ${judgeFallback(results)} | ${metricCells(results).join(' | ')} | ${changedLevels(results)} | ${seconds === null ? '—' : `${Math.round(seconds)} s`} |`
+    );
+  }
+
+  const groups = new Map<string, ResultsFile[]>();
+  for (const { results } of entries) {
+    if (!results.judge || results.engineVersion !== ENGINE_VERSION) continue;
+    const key = judgeName(results.judge);
+    groups.set(key, [...(groups.get(key) ?? []), results]);
+  }
+  lines.push(
+    '',
+    '**Gộp theo cấu hình người phán** (chỉ các lần chạy bằng engine hiện tại). MAE là trung bình các lần chạy (thấp – cao).',
+    '',
+    `| Người phán | Số lần chạy | ${labels.map((l) => `${l.name}: MAE TB (thấp – cao)`).join(' | ')} | Lệch giữa các lần chạy (điểm / cặp) | Khác band giữa các lần |`,
+    `|---|--:|${labels.map(() => '--:|').join('')}--:|--:|`
+  );
+  for (const [name, runs] of groups) {
+    const noise = runToRun(runs);
+    const cells = labels.map(({ of }) => {
+      const maes = runs.map((r) => runMetrics(r, of).mae).filter((v): v is number => v !== null);
+      return maes.length ? `${mean(maes).toFixed(1)} (${Math.min(...maes).toFixed(1)} – ${Math.max(...maes).toFixed(1)})` : '—';
+    });
+    lines.push(
+      `| ${name} | ${runs.length} | ${cells.join(' | ')} | ${noise.meanDiff === null ? '— (cần ≥ 2 lần)' : noise.meanDiff.toFixed(1)} | ${noise.compared ? `${noise.bandChanged}/${noise.compared}` : '—'} |`
     );
   }
   lines.push('');
@@ -603,7 +741,22 @@ function buildReport() {
     lines.push(...labelBlocks(frozenResults));
   }
 
-  lines.push(...requirementRatingsSection(frozenResults));
+  const frozenVariants = loadFrozenVariants();
+  const frozenEntries = [
+    ...(frozenResults ? [{ label: 'theo .env', results: frozenResults }] : []),
+    ...frozenVariants.map((v) => ({ label: v.variant, results: v.results })),
+  ];
+  if (frozenVariants.length) {
+    lines.push(
+      ...frozenComparisonSection(frozenEntries, [
+        ...(human.length ? [{ name: `Người (${CALIBRATION_PAIRS.filter((p) => humanOf(p.pairId)).length} cặp)`, of: humanOf }] : []),
+        { name: `Nháp F-17 (${f17Count})`, of: draftOfBatch('F-17') },
+        ...(hardCount ? [{ name: `Nháp ca khó (${hardCount})`, of: draftOfBatch('FITJ-2') }] : []),
+      ])
+    );
+  }
+
+  lines.push(...requirementRatingsSection(frozenEntries));
 
   const variants = loadVariants();
   if (variants.length) {
@@ -624,6 +777,7 @@ function buildReport() {
   if (ai) header.push('AI: điểm / band', 'Bóc tách');
   if (lexical) header.push('LEXICAL: điểm / band');
   if (frozenResults) header.push('Đóng băng: điểm / band');
+  for (const v of frozenVariants) header.push(`Đóng băng ${v.variant}`);
   lines.push(`| ${header.join(' | ')} |`, `|${header.map(() => '---').join('|')}|`);
   for (const p of CALIBRATION_PAIRS) {
     const cells = [p.pairId, p.jdId, p.kind, `${p.draftScore} ${bandOf(p.draftScore, BANDS)}`];
@@ -642,6 +796,10 @@ function buildReport() {
     if (frozenResults) {
       const r = frozenResults.pairs[p.pairId];
       cells.push(r ? `${r.score} ${r.band}${r.hasBlocker ? ' (blocker)' : ''}` : '—');
+    }
+    for (const v of frozenVariants) {
+      const r = v.results.pairs[p.pairId];
+      cells.push(r ? `${r.score} ${r.band}${r.judgeMode === 'FALLBACK' ? ' (phán lỗi)' : ''}` : '—');
     }
     lines.push(`| ${cells.join(' | ')} |`);
   }
@@ -743,7 +901,7 @@ function exportRequirementSheet() {
  * Mục báo cáo: engine (trên bản đóng băng) đồng ý với người chấm theo từng yêu cầu tới đâu, và người chấm đồng ý với
  * nhau tới đâu (mức trần engine khó vượt). Chưa có CSV nhãn theo yêu cầu thì chỉ nhắc cách tạo.
  */
-function requirementRatingsSection(frozenResults: ResultsFile | null): string[] {
+function requirementRatingsSection(frozenEntries: { label: string; results: ResultsFile }[]): string[] {
   const ratings: RequirementRating[] = existsSync(FIT_REQUIREMENT_RATINGS_PATH)
     ? parseRequirementRatings(readFileSync(FIT_REQUIREMENT_RATINGS_PATH, 'utf8'))
     : [];
@@ -767,14 +925,15 @@ function requirementRatingsSection(frozenResults: ResultsFile | null): string[] 
   const raters = Array.from(new Set(ratings.map((r) => r.rater)));
   const levelOf = (rater: string, pairId: string, requirementId: string) =>
     ratings.find((r) => r.rater === rater && r.pairId === pairId && r.requirementId === requirementId)?.level;
-  if (frozenResults) {
+  // FITJ-3: một dòng mỗi cách chấm trên bản đóng băng (công thức / người phán), để biết người phán có sát người hơn không.
+  for (const { label, results } of frozenEntries) {
     for (const rater of raters) {
       const pairs: { a: RequirementLevel; b: RequirementLevel }[] = [];
       for (const r of ratings.filter((x) => x.rater === rater)) {
-        const item = frozenResults.pairs[r.pairId]?.requirements?.find((x) => x.id === r.requirementId);
+        const item = results.pairs[r.pairId]?.requirements?.find((x) => x.id === r.requirementId);
         if (item) pairs.push({ a: engineRequirementLevel(item), b: r.level });
       }
-      lines.push(`| Engine (đóng băng) ↔ ${rater} | ${fmt(requirementAgreement(pairs))} |`);
+      lines.push(`| Engine (đóng băng, ${label}) ↔ ${rater} | ${fmt(requirementAgreement(pairs))} |`);
     }
   }
   for (let i = 0; i < raters.length; i++) {
@@ -823,13 +982,46 @@ export function applyExtractionOverride(args: string[], env: AppEnv = container.
   return `${used.model}-t${used.temperature}${tag ? `-${tag}` : ''}`;
 }
 
+/**
+ * FITJ-3: --no-judge / --judge-model / --judge-temperature ghi đè người phán cho LẦN CHẤM ĐÓNG BĂNG NÀY (sửa AppEnv đã
+ * đăng ký trong container; FitRequirementJudge và provider đọc lúc gọi; .env không đổi). Trả tên biến thể để ghi file
+ * kết quả riêng, null = theo .env. --tag lan2: chạy lại cùng cấu hình vào file khác, để đo mức lệch giữa các lần.
+ */
+export function applyJudgeOverride(args: string[], env: AppEnv = container.resolve<AppEnv>('AppEnv')): string | null {
+  const noJudge = args.includes('--no-judge');
+  const model = argValue(args, '--judge-model');
+  const temperatureArg = argValue(args, '--judge-temperature');
+  const tag = argValue(args, '--tag');
+  if (tag !== null && !/^[a-z0-9-]+$/.test(tag)) throw new Error('--tag chỉ gồm chữ thường, số, gạch ngang');
+  const suffix = tag ? `-${tag}` : '';
+  if (noJudge) {
+    if (model !== null || temperatureArg !== null) throw new Error('--no-judge không dùng cùng --judge-model / --judge-temperature');
+    env.FIT_JUDGE_ENABLED = false;
+    return `nojudge${suffix}`;
+  }
+  if (model === null && temperatureArg === null) {
+    if (tag !== null) throw new Error('--tag chỉ dùng cùng --no-judge / --judge-model / --judge-temperature');
+    return null;
+  }
+  if (model !== null && !/^[a-z0-9.-]+$/i.test(model)) throw new Error('--judge-model chỉ gồm chữ, số, dấu chấm, gạch ngang');
+  if (temperatureArg !== null) {
+    const temperature = Number(temperatureArg);
+    if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) throw new Error('--judge-temperature phải trong 0..2');
+    env.GEMINI_FIT_JUDGE_TEMPERATURE = temperature;
+  }
+  if (model !== null) env.GEMINI_FIT_JUDGE_MODEL = model;
+  env.FIT_JUDGE_ENABLED = true;
+  const used = judgeConfig(env);
+  return `judge-${used.model}-t${used.temperature}${suffix}`;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--export-sheet')) return exportSheet();
   if (args.includes('--export-requirement-sheet')) return exportRequirementSheet();
   if (args.includes('--report')) return buildReport();
   if (args.includes('--frozen')) {
-    await runFrozen();
+    await runFrozen(applyJudgeOverride(args));
     return buildReport();
   }
   if (args.includes('--set')) {

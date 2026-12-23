@@ -21,6 +21,7 @@
 | [`cv-rewrite-batch-prompt.ts`](cv-rewrite-batch-prompt.ts) | Prompt "Gợi ý sửa tất cả" (MATCH-2 bước 4, `CVREWRITE-BATCH-v2`): MỘT lần gọi AI viết lại câu CV cho nhiều yêu cầu JD, mỗi mục được chọn viết lại một gạch đầu dòng có sẵn (`basedOn`) hoặc viết câu mới; số liệu không có thì [placeholder]. |
 | [`cv-rewrite-prompt.ts`](cv-rewrite-prompt.ts) | Prompt viết lại bullet CV: chỉ đổi câu chữ, số liệu không có thì để [placeholder]. |
 | [`extraction-prompt.ts`](extraction-prompt.ts) | Prompt + schema bóc tách JD/CV có cấu trúc (`EXTRACTION_PROMPT_VERSION`); taxonomy rỗng vẫn cho phép (đẩy vào unmappedTerms). |
+| [`fit-judge-prompt.ts`](fit-judge-prompt.ts) | Prompt người phán từng yêu cầu JD (FITJ-3, `FITJUDGE-v1`): thang DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO / KHONG_XET giống phiếu chấm người, luật "và / hoặc", số năm từ ngày tháng kinh nghiệm, câu trích chép nguyên văn; zod bỏ riêng từng phán quyết sai khuôn; `judgeFitOnce` gọi `extractDocument('FIT_JUDGE')`. |
 | [`interview-personalize-prompt.ts`](interview-personalize-prompt.ts) | Prompt cá nhân hoá câu hỏi theo JD+CV. |
 | [`interview-clarify-prompt.ts`](interview-clarify-prompt.ts) | Prompt trả lời khi ứng viên hỏi lại về câu hỏi (CLARIFY-1): phân loại tin nhắn + lời làm rõ ngắn, không đưa đáp án (`ICLARIFY-v1`). |
 | [`interview-closing-prompt.ts`](interview-closing-prompt.ts) | Prompt trả lời câu hỏi ứng viên đặt ở câu kết (CLOSE-1): chỉ dùng thông tin JD, không bịa thông tin công ty, không nhận xét kết quả; `INTERVIEW_CLOSING_PROMPT_VERSION`. |

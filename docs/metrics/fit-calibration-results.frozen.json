@@ -2,8 +2,14 @@
   "mode": "FROZEN",
   "model": "gemini-3.1-pro-preview",
   "temperature": 0,
-  "engineVersion": "FIT-v2.8",
+  "engineVersion": "FIT-v3.0",
   "policyVersion": 1,
+  "judge": {
+    "enabled": false,
+    "model": null,
+    "temperature": null,
+    "promptVersion": null
+  },
   "pairs": {
     "FC01": {
       "score": 86,
@@ -17,40 +23,48 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "HIERARCHY",
-          "m": 0.833
+          "m": 0.833,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.56
+          "m": 0.56,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.835
+          "m": 0.835,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.240Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.329Z"
     },
     "FC02": {
       "score": 79,
@@ -64,40 +78,48 @@
           "id": "REQ-01",
           "status": "PARTIAL",
           "matchVia": "RELATED",
-          "m": 0.646
+          "m": 0.646,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.537
+          "m": 0.537,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.312
+          "m": 0.312,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.350Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.502Z"
     },
     "FC03": {
       "score": 27,
@@ -111,40 +133,48 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.167
+          "m": 0.167,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.097
+          "m": 0.097,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.456Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.569Z"
     },
     "FC19": {
       "score": 77,
@@ -158,40 +188,48 @@
           "id": "REQ-01",
           "status": "PARTIAL",
           "matchVia": "RELATED",
-          "m": 0.546
+          "m": 0.546,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.475
+          "m": 0.475,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.56
+          "m": 0.56,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.835
+          "m": 0.835,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.587Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.629Z"
     },
     "FC20": {
       "score": 62,
@@ -205,40 +243,48 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.858
+          "m": 0.858,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.3
+          "m": 0.3,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.833
+          "m": 0.833,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.309
+          "m": 0.309,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.513
+          "m": 0.513,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.292
+          "m": 0.292,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.709Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.688Z"
     },
     "FC04": {
       "score": 93,
@@ -252,58 +298,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "NONE",
-          "m": 0.633
+          "m": 0.633,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.835
+          "m": 0.835,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.475
+          "m": 0.475,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.712
+          "m": 0.712,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.826Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.746Z"
     },
     "FC05": {
       "score": 65,
@@ -317,58 +374,69 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.357
+          "m": 0.357,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "NONE",
-          "m": 0.522
+          "m": 0.522,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.312
+          "m": 0.312,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:07.928Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.813Z"
     },
     "FC06": {
       "score": 10,
@@ -382,58 +450,69 @@
           "id": "REQ-01",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.033Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.884Z"
     },
     "FC21": {
       "score": 62,
@@ -447,58 +526,69 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "RELATED",
-          "m": 0.45
+          "m": 0.45,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "HIERARCHY",
-          "m": 0.583
+          "m": 0.583,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.24
+          "m": 0.24,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.417
+          "m": 0.417,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.144Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:10.994Z"
     },
     "FC22": {
       "score": 62,
@@ -512,58 +602,69 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.357
+          "m": 0.357,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "NONE",
-          "m": 0.594
+          "m": 0.594,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.312
+          "m": 0.312,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.275Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.070Z"
     },
     "FC07": {
       "score": 99,
@@ -577,52 +678,62 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.835
+          "m": 0.835,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.428Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.134Z"
     },
     "FC08": {
       "score": 61,
@@ -636,52 +747,62 @@
           "id": "REQ-01",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.337
+          "m": 0.337,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.564Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.192Z"
     },
     "FC09": {
       "score": 48,
@@ -695,52 +816,62 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.346
+          "m": 0.346,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.673
+          "m": 0.673,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.892
+          "m": 0.892,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.097
+          "m": 0.097,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.672Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.242Z"
     },
     "FC23": {
       "score": 50,
@@ -754,52 +885,62 @@
           "id": "REQ-01",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.72
+          "m": 0.72,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.36
+          "m": 0.36,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.759Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.290Z"
     },
     "FC24": {
       "score": 36,
@@ -813,52 +954,62 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.395
+          "m": 0.395,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.659
+          "m": 0.659,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.869Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.344Z"
     },
     "FC10": {
       "score": 90,
@@ -872,58 +1023,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.78
+          "m": 0.78,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.659
+          "m": 0.659,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.38
+          "m": 0.38,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:08.978Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.397Z"
     },
     "FC11": {
       "score": 52,
@@ -937,58 +1099,69 @@
           "id": "REQ-01",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.755
+          "m": 0.755,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.659
+          "m": 0.659,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.374
+          "m": 0.374,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.475
+          "m": 0.475,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.101Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.444Z"
     },
     "FC12": {
       "score": 15,
@@ -1002,58 +1175,69 @@
           "id": "REQ-01",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.395
+          "m": 0.395,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.148
+          "m": 0.148,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.221Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.502Z"
     },
     "FC25": {
       "score": 76,
@@ -1067,58 +1251,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "HIERARCHY",
-          "m": 0.85
+          "m": 0.85,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.755
+          "m": 0.755,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.659
+          "m": 0.659,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.474
+          "m": 0.474,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.390Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.553Z"
     },
     "FC26": {
       "score": 47,
@@ -1132,58 +1327,69 @@
           "id": "REQ-01",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.76
+          "m": 0.76,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.214
+          "m": 0.214,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.659
+          "m": 0.659,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.475
+          "m": 0.475,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.567Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.602Z"
     },
     "FC13": {
       "score": 94,
@@ -1197,52 +1403,62 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.755
+          "m": 0.755,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.835
+          "m": 0.835,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.723Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.660Z"
     },
     "FC14": {
       "score": 12,
@@ -1256,52 +1472,62 @@
           "id": "REQ-01",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.847Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.738Z"
     },
     "FC15": {
       "score": 29,
@@ -1315,52 +1541,62 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.475
+          "m": 0.475,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "RELATED",
-          "m": 0.428
+          "m": 0.428,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:09.934Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.796Z"
     },
     "FC27": {
       "score": 33,
@@ -1374,52 +1610,62 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.755
+          "m": 0.755,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.008Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.839Z"
     },
     "FC28": {
       "score": 55,
@@ -1433,52 +1679,62 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.075Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.880Z"
     },
     "FC16": {
       "score": 97,
@@ -1492,58 +1748,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.755
+          "m": 0.755,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.58
+          "m": 0.58,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.153Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.940Z"
     },
     "FC17": {
       "score": 31,
@@ -1557,58 +1824,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.353
+          "m": 0.353,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "PARTIAL",
           "matchVia": "EXACT",
-          "m": 0.72
+          "m": 0.72,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.217Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:11.982Z"
     },
     "FC18": {
       "score": 73,
@@ -1622,58 +1900,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.322Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:12.033Z"
     },
     "FC29": {
       "score": 48,
@@ -1687,58 +1976,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.28
+          "m": 0.28,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.420Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:12.103Z"
     },
     "FC30": {
       "score": 40,
@@ -1752,58 +2052,69 @@
           "id": "REQ-01",
           "status": "MET",
           "matchVia": "NONE",
-          "m": 1
+          "m": 1,
+          "judgeLevel": null
         },
         {
           "id": "REQ-02",
           "status": "MET",
           "matchVia": "EXACT",
-          "m": 0.95
+          "m": 0.95,
+          "judgeLevel": null
         },
         {
           "id": "REQ-03",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-04",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-05",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-06",
           "status": "WEAK_EVIDENCE",
           "matchVia": "NONE",
-          "m": 0.139
+          "m": 0.139,
+          "judgeLevel": null
         },
         {
           "id": "REQ-07",
           "status": "WEAK_EVIDENCE",
           "matchVia": "EXACT",
-          "m": 0.278
+          "m": 0.278,
+          "judgeLevel": null
         },
         {
           "id": "REQ-08",
           "status": "UNVERIFIABLE",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         },
         {
           "id": "REQ-09",
           "status": "MISSING",
           "matchVia": "NONE",
-          "m": 0
+          "m": 0,
+          "judgeLevel": null
         }
       ],
-      "at": "2026-12-23T07:02:10.542Z"
+      "judgeMode": "OFF",
+      "judgeReason": "DISABLED",
+      "at": "2026-12-23T08:11:12.190Z"
     }
   }
 }

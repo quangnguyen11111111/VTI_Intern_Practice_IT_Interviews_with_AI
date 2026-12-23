@@ -149,14 +149,16 @@ erDiagram
         ObjectId candidateProfileId FK "Ref: CandidateProfiles"
         ObjectId jobProfileId FK "Ref: JobRequirementProfiles"
         Number fitPolicyVersion "Ref: FitPolicies.version"
-        String inputsHash "SHA-256(cv.editHash??sourceHash:jd.editHash??sourceHash:policyVersion:engineVersion), unique per (userId, inputsHash) — recompute cache"
+        String inputsHash "SHA-256(cv.editHash??sourceHash:jd.editHash??sourceHash:policyVersion:engineVersion:judgeKey), unique per (userId, inputsHash) — recompute cache; judgeKey = NOJUDGE or FITJUDGE-v1:model:tTemperature (FITJ-3)"
         Number score "0-100"
         String band "Enum: STRONG, MODERATE, STRETCH, MISMATCH"
         Number mustCoverage "0-1"
         Number niceCoverage "0-1"
         Number seniorityDelta
         Boolean hasBlocker
-        Array breakdown "Sub-document: requirementId, status(MET/PARTIAL/WEAK_EVIDENCE/MISSING), matchedSkillId, matchVia, matchStrength, contribution, reasonCode — one row per JD requirement (P1 traceability)"
+        Array breakdown "Sub-document: requirementId, status(MET/PARTIAL/WEAK_EVIDENCE/MISSING), matchedSkillId, matchVia, matchStrength, contribution, reasonCode, judgeLevel(DU/MOT_PHAN/CHUYEN_DOI/KHONG_CO/null, FITJ-3) — one row per JD requirement (P1 traceability)"
+        Array requirementJudgments "FITJ-3 sub-document: requirementId, level, listedOnly, quote (verbatim from the extracted CV profile, ≤ 200 chars, null for KHONG_CO), reason (≤ 240 chars, Vietnamese), votes — LLM judge, median of 3 calls"
+        Object judge "FITJ-3, nullable: mode(AI/FALLBACK/OFF), reasonCode, runs, validRuns, promptVersion"
         Array extraStrengths "SkillNode[] ids — CV skills beyond what the JD asked for"
         Array cvFindings "Sub-document: ruleId(CV-R01..R11), severity, message, suggestion"
         Array learningPlan "Sub-document: skillId, priority(High/Medium/Low), gapScore, resourceIds"
@@ -205,7 +207,7 @@ erDiagram
 
 ### Lưu ý thiết kế riêng cho JD_CV
 
-- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản _sau sanitize_, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.editHash ?? cv.sourceHash, jd.editHash ?? jd.sourceHash, fitPolicyVersion, engineVersion)`. Sửa hồ sơ (PATCH) chỉ ghi `editHash`, không đổi `sourceHash` (P6-14: trước đây đổi `sourceHash` làm cache bóc tách không bao giờ trúng sau bước xác nhận).
+- **Cache theo nội dung, không theo nhãn (P1-8):** `sourceHash` là SHA-256 của văn bản _sau sanitize_, không phải theo `label` — tải lại đúng cùng nội dung CV/JD sẽ trúng cache (`findByUserAndHash`) và không gọi lại AI provider. `FitAssessment.inputsHash` áp dụng cùng nguyên tắc ở tầng chấm điểm, khóa theo `(cv.editHash ?? cv.sourceHash, jd.editHash ?? jd.sourceHash, fitPolicyVersion, engineVersion, judgeKey)` (judgeKey FITJ-3: tắt người phán = `NOJUDGE`, bật = phiên bản prompt + model + nhiệt độ; lượt người phán lỗi (`judge.mode = FALLBACK`) vẫn được lưu dưới khoá này, tính lại khi đầu vào đổi). Sửa hồ sơ (PATCH) chỉ ghi `editHash`, không đổi `sourceHash` (P6-14: trước đây đổi `sourceHash` làm cache bóc tách không bao giờ trúng sau bước xác nhận).
 - **Không lưu văn bản CV/JD gốc:** chỉ `rawTextTtlAt` (hiện luôn `null` — chưa bật TTL retention) được giữ lại làm placeholder; nội dung thô không được persist (xem `docs/data-retention.md`).
 - **Cascade delete (P1-3):** xóa `CandidateProfile` hoặc `JobRequirementProfile` phải xóa theo mọi `FitAssessment` tham chiếu tới nó — xem `IntakeController.deleteCandidateProfile/deleteJobProfile` và `tests/intake/intake-cascade-delete.integration.test.ts`.
 - **Cổng acknowledge (P1-20/P1-24):** `InterviewSession` với `setupData.fitAssessmentId` chỉ được tạo khi `FitAssessment.acknowledgedAt != null` — thực thi tại `InterviewService.assertFitAssessmentAcknowledged`, trả 409 `FIT_NOT_ACKNOWLEDGED`.

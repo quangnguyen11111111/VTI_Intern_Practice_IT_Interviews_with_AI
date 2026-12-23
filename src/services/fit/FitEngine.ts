@@ -42,6 +42,26 @@ export interface FitEngineSkill {
 export const LISTED_ONLY_FACTOR = 0.5;
 export const LISTED_ONLY_MAX_MATCH = 0.49;
 
+/**
+ * FITJ-3: mức đáp ứng một yêu cầu do người phán (LLM, FitRequirementJudge) cho, cùng thang với phiếu chấm của người
+ * (FITJ-2). "Không xét được" không phải mức: khi đó không có phán quyết và yêu cầu dùng công thức.
+ */
+export type JudgeLevel = 'DU' | 'MOT_PHAN' | 'CHUYEN_DOI' | 'KHONG_CO';
+export const JUDGE_LEVELS: readonly JudgeLevel[] = ['DU', 'MOT_PHAN', 'CHUYEN_DOI', 'KHONG_CO'];
+/** Thứ bậc để lấy trung vị và so độ đồng ý: KHONG_CO < CHUYEN_DOI < MOT_PHAN < DU. */
+export const JUDGE_LEVEL_RANK: Record<JudgeLevel, number> = { KHONG_CO: 0, CHUYEN_DOI: 1, MOT_PHAN: 2, DU: 3 };
+/**
+ * Độ khớp m của từng mức. DU = MET, MOT_PHAN = PARTIAL, CHUYEN_DOI bằng hệ số "kỹ năng liên quan" mặc định của policy
+ * (0,45, WEAK_EVIDENCE: không phải blocker nhưng chưa tính là đạt). FITJ-5 sẽ học lại các số này từ nhãn người.
+ */
+export const JUDGE_LEVEL_MATCH: Record<JudgeLevel, number> = { DU: 1, MOT_PHAN: 0.6, CHUYEN_DOI: 0.45, KHONG_CO: 0 };
+
+export interface FitEngineJudgment {
+  level: JudgeLevel;
+  /** Câu trích hợp lệ chỉ nằm ở mục Kỹ năng / phần tổng quan: tính như kỹ năng "chỉ liệt kê" (F-05). */
+  listedOnly: boolean;
+}
+
 export interface FitEngineRequirement {
   id: string;
   skillIds: string[];
@@ -66,6 +86,11 @@ export interface FitEngineRequirement {
    * chứng minh được việc THIẾU kỹ năng mềm (cùng nguyên tắc UNVERIFIABLE).
    */
   optionalSkillIds?: string[];
+  /**
+   * FITJ-3: phán quyết của người phán cho yêu cầu này. Có thì m lấy theo mức (JUDGE_LEVEL_MATCH) thay cho công thức;
+   * công thức vẫn chạy để có kỹ năng khớp / matchVia cho GapClassifier và kế hoạch học. Không có = công thức như cũ.
+   */
+  judged?: FitEngineJudgment | null;
 }
 
 // ancestors: every skillId reachable by walking parentId upward (not including self).
@@ -119,6 +144,8 @@ export interface FitBreakdownItem {
    * học dùng trường này thay cho "kỹ năng khớp, hoặc kỹ năng đầu danh sách".
    */
   targetSkillId?: string;
+  /** FITJ-3: mức người phán cho, khi m của yêu cầu lấy từ phán quyết. */
+  judgeLevel?: JudgeLevel;
 }
 
 export interface FitEngineResult {
@@ -239,7 +266,6 @@ function downgradeBand(band: FitBand): FitBand {
 
 export function compute(input: FitEngineInput): FitEngineResult {
   const asOfYear = input.asOfYear ?? new Date().getFullYear();
-  const { policy } = input;
 
   const breakdown: FitBreakdownItem[] = [];
   const mustItems: { weight: number; m: number }[] = [];
@@ -247,86 +273,125 @@ export function compute(input: FitEngineInput): FitEngineResult {
   const plusItems: { weight: number; m: number }[] = [];
   const itemsFor = { MUST: mustItems, NICE: niceItems, PLUS: plusItems };
 
-  // Bước 1: chấm TỪNG yêu cầu của JD, ra độ khớp m ∈ [0, 1].
+  // Bước 1: chấm TỪNG yêu cầu của JD, ra độ khớp m ∈ [0, 1]. Công thức (formulaItem) luôn chạy; FITJ-3: yêu cầu có
+  //         phán quyết của người phán thì m / trạng thái / lý do lấy theo phán quyết (applyJudgment).
   for (const requirement of input.requirements) {
-    // 1a. Yêu cầu không gắn kỹ năng (số năm, ngoại ngữ, bằng cấp, công nghệ ngoài cây kỹ năng): dùng presetMatch do
-    //     RequirementEvidenceMatcher tính sẵn. Không có presetMatch → UNVERIFIABLE: bỏ khỏi điểm, báo cáo hỏi người dùng.
-    if (requirement.skillIds.length === 0) {
-      const preset = requirement.presetMatch;
-      if (preset === null || preset === undefined) {
-        breakdown.push({
-          requirementId: requirement.id,
-          status: 'UNVERIFIABLE',
-          matchedSkillId: null,
-          matchVia: 'NONE',
-          matchStrength: 0,
-          contribution: 0,
-          reasonCode: requirement.presetReasonCode ?? 'UNVERIFIABLE',
-        });
-        continue;
-      }
-      const m = Math.min(1, Math.max(0, preset));
-      breakdown.push({
-        requirementId: requirement.id,
-        status: statusFor(m),
-        matchedSkillId: null,
-        matchVia: 'NONE',
-        matchStrength: m,
-        contribution: requirement.weight * m,
-        reasonCode: requirement.presetReasonCode ?? (m > 0 ? 'MATCHED' : 'NOT_FOUND'),
-      });
-      itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
-      continue;
-    }
-
-    // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất (bestMatch).
-    //     m = độ khớp (EXACT > HIERARCHY > RELATED) × bằng chứng (EXPLICIT/INFERRED) × độ gần đây (năm dùng cuối)
-    //         × đủ số năm (yearsUsed / minYears, tối đa 1) × (0,5 + 0,5 × strength).
-    //     F-05: kỹ năng chỉ được liệt kê → m × 0,5, trần 0,49 (tối đa WEAK_EVIDENCE).
-    //     FITAND-1: yêu cầu 'ALL' nhiều kỹ năng ("JavaScript và ReactJS") → chấm TỪNG kỹ năng, m = trung bình;
-    //     matchVia / kỹ năng khớp / lý do lấy theo kỹ năng yếu nhất. Trước đây mọi yêu cầu là 'ANY': CV chỉ có
-    //     JavaScript vẫn MET yêu cầu "JavaScript và ReactJS".
-    const optional = requirement.optionalSkillIds ?? [];
-    const isAll = requirement.skillMatch === 'ALL' && requirement.skillIds.length + optional.length > 1;
-    let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null;
-    let m: number;
-    let targetSkillId: string | undefined;
-    if (isAll) {
-      type Part = { skillId: string; match: ReturnType<typeof bestMatch> };
-      const partFor = (skillId: string): Part => ({ skillId, match: bestMatch([skillId], requirement.minYears, input, asOfYear) });
-      const mean = (list: Part[]) => list.reduce((sum, p) => sum + (p.match?.m ?? 0), 0) / list.length;
-      // Kỹ năng mềm tuỳ chọn chỉ được làm TĂNG điểm: lấy cách tính (có / không có chúng) cho m lớn hơn.
-      const required = requirement.skillIds.map(partFor);
-      const withOptional = [...required, ...optional.map(partFor).filter((p) => (p.match?.m ?? 0) > 0)];
-      const parts = required.length === 0 || mean(withOptional) > mean(required) ? withOptional : required;
-      m = mean(parts);
-      const weakest = parts.reduce((low, p) => ((p.match?.m ?? 0) < (low.match?.m ?? 0) ? p : low));
-      best = weakest.match;
-      targetSkillId = weakest.skillId;
-    } else {
-      best = bestMatch(requirement.skillIds, requirement.minYears, input, asOfYear);
-      m = best?.m ?? 0;
-    }
-
-    const matchVia = best?.matchVia ?? 'NONE';
-    const status = statusFor(m);
-    const reasonCode = reasonCodeFor(matchVia, best?.skill ?? null, requirement, asOfYear);
-    const contribution = requirement.weight * m;
-
-    breakdown.push({
-      requirementId: requirement.id,
-      status,
-      matchedSkillId: best?.skill.skillId ?? null,
-      matchVia,
-      matchStrength: m,
-      contribution,
-      reasonCode,
-      ...(targetSkillId ? { targetSkillId } : {}),
-    });
-
-    itemsFor[requirement.necessity].push({ weight: requirement.weight, m });
+    const formula = formulaItem(requirement, input, asOfYear);
+    const item = requirement.judged ? applyJudgment(formula, requirement, requirement.judged) : formula;
+    breakdown.push(item);
+    // UNVERIFIABLE không vào độ phủ (cũng không là blocker): báo cáo hỏi người dùng thay vì tính 0 điểm.
+    if (item.status !== 'UNVERIFIABLE') itemsFor[requirement.necessity].push({ weight: requirement.weight, m: item.matchStrength });
   }
 
+  return aggregate(input, breakdown, mustItems, niceItems, plusItems);
+}
+
+/** Lý do hiển thị khi m lấy từ phán quyết; MOT_PHAN giữ lý do cụ thể của công thức nếu có (thiếu số năm, lâu không dùng). */
+function judgedReasonCode(judged: FitEngineJudgment, formulaCode: string): string {
+  if (judged.level === 'KHONG_CO') return 'NOT_FOUND';
+  if (judged.listedOnly) return 'LISTED_ONLY';
+  if (judged.level === 'DU') return 'MATCHED';
+  if (judged.level === 'CHUYEN_DOI') return 'RELATED_ONLY';
+  return ['YEARS_SHORT', 'STALE_SKILL', 'YEARS_UNKNOWN'].includes(formulaCode) ? formulaCode : 'JUDGED_PARTIAL';
+}
+
+/**
+ * FITJ-3: thay m của công thức bằng mức của người phán. Kỹ năng khớp, matchVia, kỹ năng yếu nhất giữ của công thức (để
+ * GapClassifier biết nên hỏi / gợi ý câu cho kỹ năng nào). Câu trích chỉ ở mục Kỹ năng → luật F-05 như công thức.
+ */
+function applyJudgment(item: FitBreakdownItem, requirement: FitEngineRequirement, judged: FitEngineJudgment): FitBreakdownItem {
+  const base = JUDGE_LEVEL_MATCH[judged.level];
+  const m = judged.listedOnly && base > 0 ? Math.min(base * LISTED_ONLY_FACTOR, LISTED_ONLY_MAX_MATCH) : base;
+  return {
+    ...item,
+    status: statusFor(m),
+    matchStrength: m,
+    contribution: requirement.weight * m,
+    reasonCode: judgedReasonCode(judged, item.reasonCode),
+    judgeLevel: judged.level,
+  };
+}
+
+/** Kết quả của CÔNG THỨC cho một yêu cầu (trước FITJ-3 đây là kết quả duy nhất). */
+function formulaItem(requirement: FitEngineRequirement, input: FitEngineInput, asOfYear: number): FitBreakdownItem {
+  // 1a. Yêu cầu không gắn kỹ năng (số năm, ngoại ngữ, bằng cấp, công nghệ ngoài cây kỹ năng): dùng presetMatch do
+  //     RequirementEvidenceMatcher tính sẵn. Không có presetMatch → UNVERIFIABLE: bỏ khỏi điểm, báo cáo hỏi người dùng.
+  if (requirement.skillIds.length === 0) {
+    const preset = requirement.presetMatch;
+    if (preset === null || preset === undefined) {
+      return {
+        requirementId: requirement.id,
+        status: 'UNVERIFIABLE',
+        matchedSkillId: null,
+        matchVia: 'NONE',
+        matchStrength: 0,
+        contribution: 0,
+        reasonCode: requirement.presetReasonCode ?? 'UNVERIFIABLE',
+      };
+    }
+    const m = Math.min(1, Math.max(0, preset));
+    return {
+      requirementId: requirement.id,
+      status: statusFor(m),
+      matchedSkillId: null,
+      matchVia: 'NONE',
+      matchStrength: m,
+      contribution: requirement.weight * m,
+      reasonCode: requirement.presetReasonCode ?? (m > 0 ? 'MATCHED' : 'NOT_FOUND'),
+    };
+  }
+
+  // 1b. Yêu cầu kỹ năng: thử mọi kỹ năng trong CV, giữ kỹ năng cho m lớn nhất (bestMatch).
+  //     m = độ khớp (EXACT > HIERARCHY > RELATED) × bằng chứng (EXPLICIT/INFERRED) × độ gần đây (năm dùng cuối)
+  //         × đủ số năm (yearsUsed / minYears, tối đa 1) × (0,5 + 0,5 × strength).
+  //     F-05: kỹ năng chỉ được liệt kê → m × 0,5, trần 0,49 (tối đa WEAK_EVIDENCE).
+  //     FITAND-1: yêu cầu 'ALL' nhiều kỹ năng ("JavaScript và ReactJS") → chấm TỪNG kỹ năng, m = trung bình;
+  //     matchVia / kỹ năng khớp / lý do lấy theo kỹ năng yếu nhất. Trước đây mọi yêu cầu là 'ANY': CV chỉ có
+  //     JavaScript vẫn MET yêu cầu "JavaScript và ReactJS".
+  const optional = requirement.optionalSkillIds ?? [];
+  const isAll = requirement.skillMatch === 'ALL' && requirement.skillIds.length + optional.length > 1;
+  let best: { skill: FitEngineSkill; matchVia: MatchVia; m: number } | null;
+  let m: number;
+  let targetSkillId: string | undefined;
+  if (isAll) {
+    type Part = { skillId: string; match: ReturnType<typeof bestMatch> };
+    const partFor = (skillId: string): Part => ({ skillId, match: bestMatch([skillId], requirement.minYears, input, asOfYear) });
+    const mean = (list: Part[]) => list.reduce((sum, p) => sum + (p.match?.m ?? 0), 0) / list.length;
+    // Kỹ năng mềm tuỳ chọn chỉ được làm TĂNG điểm: lấy cách tính (có / không có chúng) cho m lớn hơn.
+    const required = requirement.skillIds.map(partFor);
+    const withOptional = [...required, ...optional.map(partFor).filter((p) => (p.match?.m ?? 0) > 0)];
+    const parts = required.length === 0 || mean(withOptional) > mean(required) ? withOptional : required;
+    m = mean(parts);
+    const weakest = parts.reduce((low, p) => ((p.match?.m ?? 0) < (low.match?.m ?? 0) ? p : low));
+    best = weakest.match;
+    targetSkillId = weakest.skillId;
+  } else {
+    best = bestMatch(requirement.skillIds, requirement.minYears, input, asOfYear);
+    m = best?.m ?? 0;
+  }
+
+  const matchVia = best?.matchVia ?? 'NONE';
+  return {
+    requirementId: requirement.id,
+    status: statusFor(m),
+    matchedSkillId: best?.skill.skillId ?? null,
+    matchVia,
+    matchStrength: m,
+    contribution: requirement.weight * m,
+    reasonCode: reasonCodeFor(matchVia, best?.skill ?? null, requirement, asOfYear),
+    ...(targetSkillId ? { targetSkillId } : {}),
+  };
+}
+
+/** Bước 2 → 5 trên kết quả từng yêu cầu. */
+function aggregate(
+  input: FitEngineInput,
+  breakdown: FitBreakdownItem[],
+  mustItems: { weight: number; m: number }[],
+  niceItems: { weight: number; m: number }[],
+  plusItems: { weight: number; m: number }[]
+): FitEngineResult {
+  const { policy } = input;
   // Bước 2: độ phủ từng nhóm = trung bình có trọng số của m (nhóm rỗng tính là phủ đủ = 1).
   //         F-17.1: riêng nhóm MUST rỗng mà NICE có yêu cầu thì MUST lấy theo độ phủ NICE (trọng số MUST dồn sang
   //         NICE). Trước đây JD không có MUST tính được (thường do bóc tách không nhận ra mục "bắt buộc") cho MỌI CV

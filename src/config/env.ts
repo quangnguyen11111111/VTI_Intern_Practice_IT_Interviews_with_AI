@@ -194,6 +194,30 @@ const envSchema = z
         }
         return temperature;
       }),
+    // FITJ-3 (23/12/2026): nguoi phan tung yeu cau JD (FitRequirementJudge) khi tao bao cao Fit. false = chi dung cong
+    // thuc nhu FIT-v2.8 (0 token). Model / nhiet do rieng cung kieu FITJ-1; de trong = dung GEMINI_MODEL / GEMINI_TEMPERATURE.
+    // Mac dinh TAT: do tren bo hieu chuan, bat nguoi phan voi trong so FitPolicy hien tai lam diem lech nguoi cham nhieu
+    // hon (docs/metrics/fit-calibration.md, "So sanh cach cham tren ban dong bang"); chi bat sau FITJ-5 (hoc trong so).
+    FIT_JUDGE_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+    GEMINI_FIT_JUDGE_MODEL: z.string().trim().optional().default(""),
+    GEMINI_FIT_JUDGE_TEMPERATURE: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .transform((val) => {
+        if (val === "") return null;
+        const temperature = Number(val);
+        if (Number.isNaN(temperature) || temperature < 0 || temperature > 2) {
+          throw new Error(
+            "GEMINI_FIT_JUDGE_TEMPERATURE must be empty or a number between 0 and 2",
+          );
+        }
+        return temperature;
+      }),
     GEMINI_MAX_OUTPUT_TOKENS_GENERATION: z
       .string()
       .optional()
@@ -846,6 +870,12 @@ export interface AppEnv {
   GEMINI_EXTRACTION_MODEL: string;
   /** FITJ-1: nhiệt độ cho bóc tách CV/JD; null = dùng GEMINI_TEMPERATURE. */
   GEMINI_EXTRACTION_TEMPERATURE: number | null;
+  /** FITJ-3: bật người phán từng yêu cầu khi tạo báo cáo Fit (false = chỉ công thức). */
+  FIT_JUDGE_ENABLED: boolean;
+  /** FITJ-3: model cho người phán; chuỗi rỗng = dùng GEMINI_MODEL. */
+  GEMINI_FIT_JUDGE_MODEL: string;
+  /** FITJ-3: nhiệt độ cho người phán; null = dùng GEMINI_TEMPERATURE. */
+  GEMINI_FIT_JUDGE_TEMPERATURE: number | null;
   GEMINI_MAX_OUTPUT_TOKENS_GENERATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EVALUATION: number;
   GEMINI_MAX_OUTPUT_TOKENS_EXTRACTION: number;

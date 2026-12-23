@@ -420,7 +420,9 @@ export class TailoredCvService {
       assessment.candidateProfileId.toString(),
       assessment.jobProfileId.toString()
     );
-    const ctx = await this.fitAssessmentService.buildContext(cv, jd, policy);
+    // FITJ-3: phán quyết đã lưu → điểm gốc của bản nháp bằng điểm báo cáo; yêu cầu được sửa thì công thức tính lại
+    // (withRequirementFixed bỏ phán quyết của yêu cầu đó). Phán lại sau khi Giữ là việc của FITJ-4.
+    const ctx = await this.fitAssessmentService.buildContext(cv, jd, policy, assessment.requirementJudgments);
     const node = (skillId: string): ISkillNode | undefined => ctx.idToNode.get(skillId);
     const skillName = (skillId: string) => node(skillId)?.name.vi ?? node(skillId)?.name.en ?? null;
     const skillTerms = (skillId: string) => {
