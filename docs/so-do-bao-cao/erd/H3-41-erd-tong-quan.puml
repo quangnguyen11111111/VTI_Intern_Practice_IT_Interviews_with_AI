@@ -1,0 +1,69 @@
+' Tac dung: H3.41 - ERD tong quan: 24 collection nghiep vu chia 6 nhom, chi ve quan he chinh giua cac nhom.
+'   View: Design (kiem 22/12/2026). Thuoc tinh va quan he trong nhom: xem H3.42 - H3.47b.
+'   6 collection ky thuat (cau hinh AI, gioi han tan suat, nhat ky goi AI, bo dem cham, lan don du lieu) khong ve, liet ke trong README.
+@startuml H3-41-erd-tong-quan
+!include ../_style.iuml
+hide circle
+hide empty members
+hide members
+skinparam linetype ortho
+set separator none
+
+package "Người dùng và bảo mật (H3.42)" {
+  entity "User" as User
+  entity "RefreshToken" as RT
+  entity "PasswordResetOtp" as OTP
+  entity "AuditLog" as AUD
+}
+package "Danh mục và kỹ năng (H3.43)" {
+  entity "Role" as Role
+  entity "Level" as Level
+  entity "Technology" as Tech
+  entity "SkillNode" as Skill
+}
+package "Hồ sơ JD, CV và đối chiếu (H3.44a, H3.44b)" {
+  entity "JobRequirementProfile" as JD
+  entity "CandidateProfile" as CV
+  entity "FitAssessment" as FA #FFFFFF;line:111111;line.bold
+  entity "FitPolicy" as FP
+}
+package "Ngân hàng câu hỏi (H3.45)" {
+  entity "QuestionBankItem" as QB
+  entity "InterviewBlueprint" as BP
+}
+package "Buổi phỏng vấn (H3.46)" {
+  entity "InterviewSession" as S #FFFFFF;line:111111;line.bold
+  entity "InterviewQuestion" as IQ
+  entity "InterviewSubmission" as SUB
+  entity "InterviewEvaluationResult" as RES
+}
+package "Xử lý tin cậy và hạn mức (H3.47a, H3.47b)" {
+  entity "OperationRecord" as OP
+  entity "OutboxEvent" as OB
+  entity "UserQuotaLedger" as LED
+  entity "InterviewQuota" as QI
+  entity "IntakeQuota" as QK
+  entity "SttQuota" as QS
+}
+
+User ||--o{ JD
+User ||--o{ CV
+User ||--o{ S
+JD ||--o{ FA
+CV ||--o{ FA
+FA |o--o{ S
+S ||--o{ IQ
+QB |o--o{ IQ
+Skill }o--o{ QB
+Skill }o--o{ JD
+Role ||--o{ BP
+S -[hidden]- OP
+OP -[hidden]- QI
+
+legend right
+  Chỉ vẽ quan hệ chính giữa các nhóm; chi tiết trong từng hình nhóm.
+  Nhóm xử lý tin cậy và hạn mức gắn với User và InterviewSession (H3.47a, H3.47b).
+  Ô viền đậm: hai thực thể trung tâm của nghiệp vụ.
+  Mọi đường nối là tham chiếu ObjectId, kiểm tra ở tầng ứng dụng.
+endlegend
+@enduml

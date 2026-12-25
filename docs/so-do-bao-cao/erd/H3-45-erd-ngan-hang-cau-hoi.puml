@@ -1,0 +1,85 @@
+' Tac dung: H3.45 - ERD nhom Ngan hang cau hoi va khung buoi phong van.
+'   View: Design, doi chieu models/question-bank-item, interview-blueprint (kiem 22/12/2026).
+'   IN_REVIEW co trong luoc do nhung chua co thao tac chuyen vao (GAP-01, xem Hinh H3.14).
+@startuml H3-45-erd-ngan-hang-cau-hoi
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "QuestionBankItem\n<size:12><i>Câu hỏi trong ngân hàng</i></size>" as Q {
+  * _id : ObjectId
+  --
+  * code : String <<unique>>
+  * content : { en, vi }
+  * roleIds, levelIds : ObjectId[]
+  * technologyIds, skillIds : ObjectId[]
+  * difficulty : 1..5
+  * type : THEORY | PRACTICAL | … | SCENARIO
+  * modelAnswer : { en, vi }
+  * source : CURATED | AI_DRAFT
+  * status : DRAFT | IN_REVIEW | PUBLISHED | RETIRED
+  reviewedBy : ObjectId
+  aiReview : { score, recommendation, criteria }
+  * version : Number
+}
+
+entity "ExpectedKeyPoint\n<size:12><i>Ý chính cần nêu</i></size>" as KP <<nhúng>> #line.dashed {
+  * id : String
+  * label : { en, vi }
+  * weight : Number
+  * required : Boolean
+  * aliases : String[]
+  misconceptions : String[]
+  skillId : ObjectId
+}
+
+entity "QuestionFollowUp\n<size:12><i>Câu hỏi nối tiếp</i></size>" as FU <<nhúng>> #line.dashed {
+  * whenCoverageBelow : Number
+  * text : { en, vi }
+  questionRef : ObjectId
+  purpose : GAP | DEEPEN
+  targetKeyPointId : String
+}
+
+entity "InterviewBlueprint\n<size:12><i>Khung buổi phỏng vấn</i></size>" as BP {
+  * _id : ObjectId
+  --
+  * name : String
+  * roleId : ObjectId
+  * levelId : ObjectId
+  * status : DRAFT | PUBLISHED | ARCHIVED
+  * questionCount : Number
+  * difficultyMatrix : { 1..5 → tỉ lệ }
+  * typeQuota : { loại câu → số câu }
+  * minTechCoverage : Number
+  * probeBudget : Number
+}
+
+entity "Role\n<size:12><i>Vị trí công việc</i></size>" as Role <<nhóm khác>> {
+}
+entity "Level\n<size:12><i>Cấp độ</i></size>" as Level <<nhóm khác>> {
+}
+entity "SkillNode\n<size:12><i>Kỹ năng</i></size>" as Skill <<nhóm khác>> {
+}
+entity "Technology\n<size:12><i>Công nghệ</i></size>" as Tech <<nhóm khác>> {
+}
+
+Q ||..|{ KP : expectedKeyPoints
+Q ||..o{ FU : followUps
+FU }o--o| Q : questionRef
+KP }o--o| Skill : skillId
+Q }o--o{ Role : roleIds
+Q }o--o{ Level : levelIds
+Q }o--o{ Tech : technologyIds
+Q }o--o{ Skill : skillIds
+Role ||--o{ BP : roleId
+Level ||--o{ BP : levelId
+
+legend right
+  <b>●</b> trường bắt buộc · <b>||..|{</b> một – một hoặc nhiều
+  Ô viền đứt «nhúng» + đường nét đứt: tài liệu nhúng, lưu trong tài liệu cha
+  Đường nét liền: tham chiếu giữa các collection, kiểm tra ở tầng ứng dụng
+  Ô nền xám: thực thể thuộc nhóm khác · reviewedBy trỏ tới User (Hình H3.42)
+  Ràng buộc: tổng trọng số ý chính = 1 mới được xuất bản
+endlegend
+@enduml

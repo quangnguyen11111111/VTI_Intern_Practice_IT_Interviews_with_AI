@@ -1,0 +1,24 @@
+' Tac dung: H3.16b - Bieu do trang thai Khung de phong van (InterviewBlueprint). View: Business.
+'   Tach tu H3.16 cu (S2, 23/12/2026). Moi cap vi tri + cap do co toi da mot khung dang ap dung
+'   (bo chon cau: interviewBlueprintRepository.findPublishedForRoleLevel); khong co khung thi dung cau truc
+'   mac dinh (QuestionSelectionService, canh bao SELECTION_BLUEPRINT_FALLBACK), nen duoc luu tru tay.
+'   Code hien chua chan trang thai nao (InterviewBlueprintService): GAP-08 trong danh sach so do.
+@startuml H3-16b-trang-thai-khung-de-phong-van
+!include ../_style.iuml
+hide empty description
+
+state "<b>Bản nháp</b>" as DRAFT
+DRAFT : <font:Consolas>DRAFT</font>
+DRAFT : sửa các giai đoạn
+state "<b>Đang áp dụng</b>" as PUBLISHED #FFFFFF;line:111111;line.bold
+PUBLISHED : <font:Consolas>PUBLISHED</font>
+PUBLISHED : tối đa một khung cho mỗi vị trí + cấp độ
+state "<b>Lưu trữ</b>" as ARCHIVED
+ARCHIVED : <font:Consolas>ARCHIVED</font>
+
+[*] --> DRAFT : quản trị viên tạo khung đề\ncho một vị trí + cấp độ
+DRAFT --> PUBLISHED : phát hành\n/ lưu trữ khung đang áp dụng\ncùng vị trí và cấp độ
+DRAFT --> ARCHIVED : huỷ bản nháp
+PUBLISHED --> ARCHIVED : lưu trữ tay, hoặc khung khác\ncùng vị trí và cấp độ được phát hành
+ARCHIVED --> [*]
+@enduml

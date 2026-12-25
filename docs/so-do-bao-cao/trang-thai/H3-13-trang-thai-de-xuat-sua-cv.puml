@@ -1,0 +1,23 @@
+' Tac dung: H3.13 - Bieu do trang thai cua mot De xuat sua CV theo JD.
+'   View: Business. Code luu de xuat cho duyet o tailoredCv.pending (khong co truong trang thai tung de xuat, GAP-02);
+'   diem va cau hoi phong van chi dung confirmedDraft. Nguon: services/fit/TailoredCvService.ts, RewriteAllService.ts,
+'   RewriteGuard.ts, client/src/features/TailoredCv/pendingSuggestions.ts (kiem 22/12/2026).
+@startuml H3-13-trang-thai-de-xuat-sua-cv
+!include ../_style.iuml
+hide empty description
+
+state guard <<choice>>
+state "<b>Chờ duyệt</b>" as PENDING #FFFFFF;line:111111;line.bold
+PENDING : sửa nội dung câu
+state "<b>Đã giữ</b>" as KEPT
+KEPT : entry / tính vào điểm ước tính
+state "<b>Đã bỏ</b>" as DROPPED
+
+[*] --> guard : AI đề xuất câu
+guard --> PENDING : [đạt kiểm tra\nchống bịa đặt]
+guard --> PENDING : [không đạt]\n/ thay bằng câu mẫu
+PENDING --> KEPT : ứng viên bấm Giữ
+PENDING --> DROPPED : ứng viên bấm Bỏ\n/ trả lại câu gốc
+KEPT --> [*]
+DROPPED --> [*]
+@enduml

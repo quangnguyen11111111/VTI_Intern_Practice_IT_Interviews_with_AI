@@ -1,0 +1,26 @@
+' Tac dung: H3.16a - Bieu do trang thai Chinh sach cham do phu hop (FitPolicy). View: Business.
+'   Tach tu H3.16 cu (S2, 23/12/2026): chinh sach co vong doi rieng, khac khung de phong van (H3.16b).
+'   Quy tac: toan he thong luon co dung mot phien ban dang ap dung (cham do phu hop bat buoc can,
+'   FitAssessmentService bao FIT_POLICY_NOT_FOUND neu thieu), nen khong co luu tru tay; ban luu tru giu lai vi
+'   moi ket qua doi chieu ghi fitPolicyVersion. Chi sua ban nhap (admin-fit-policy.controller, FIT_POLICY_NOT_DRAFT).
+'   Chenh lech voi code (huy ban nhap chua co, phat hanh khong chan ban luu tru...): GAP-09 trong danh sach so do.
+@startuml H3-16a-trang-thai-chinh-sach-cham-do-phu-hop
+!include ../_style.iuml
+hide empty description
+
+state "<b>Bản nháp</b>" as DRAFT
+DRAFT : <font:Consolas>DRAFT</font>
+DRAFT : sửa trọng số [dữ liệu hợp lệ]
+state "<b>Đang áp dụng</b>" as PUBLISHED #FFFFFF;line:111111;line.bold
+PUBLISHED : <font:Consolas>PUBLISHED</font>
+PUBLISHED : đúng một phiên bản trong hệ thống
+state "<b>Lưu trữ</b>" as ARCHIVED
+ARCHIVED : <font:Consolas>ARCHIVED</font>
+ARCHIVED : giữ để giải thích kết quả đã chấm
+
+[*] --> DRAFT : quản trị viên tạo phiên bản\n/ sao chép phiên bản đang áp dụng,\nsố phiên bản + 1
+DRAFT --> PUBLISHED : phát hành\n/ lưu trữ phiên bản đang áp dụng
+DRAFT --> [*] : huỷ bản nháp\n/ xoá
+PUBLISHED --> ARCHIVED : phiên bản khác\nđược phát hành
+ARCHIVED --> [*]
+@enduml

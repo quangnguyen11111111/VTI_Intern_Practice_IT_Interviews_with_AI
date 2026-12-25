@@ -1,0 +1,44 @@
+' Tac dung: H3.10 - Bieu do trang thai cua Buoi phong van (InterviewSession.status).
+'   View: Business, khop 1-1 voi enum InterviewStatus. Nguon: domain/interview/types.ts (bang buoc chuyen),
+'   InterviewWorkflowService, InterviewOperationProcessor, InterviewAbandonmentService, constants.ts (kiem 22/12/2026).
+'   FAILED tach 2 trang thai theo failedStage vi hanh vi khac nhau (GENERATION: ket thuc; EVALUATION: cham lai duoc).
+'   S3 (23/12/2026): soan cau lay tu ngan hang truoc, AI chi la tang du phong cuoi -> nhan loi la 'soan cau that bai',
+'   khong phai 'AI loi'. Worker thu toi da 3 lan, chi thu lai loi tam thoi (handleProviderFailure, maxAttempts = 3).
+@startuml H3-10-trang-thai-buoi-phong-van
+!include ../_style.iuml
+hide empty description
+
+state "<b>Chờ chuẩn bị</b>" as PENDING
+PENDING : <font:Consolas>PENDING</font>
+state "<b>Đang soạn câu hỏi</b>" as GENERATING
+GENERATING : <font:Consolas>GENERATING</font>
+GENERATING : lỗi tạm thời [chưa đủ 3 lần thử]\n/ thử lại sau
+state "<b>Đang phỏng vấn</b>" as IN_PROGRESS #FFFFFF;line:111111;line.bold
+IN_PROGRESS : <font:Consolas>IN_PROGRESS</font>
+state "<b>Đang chấm điểm</b>" as EVALUATING
+EVALUATING : <font:Consolas>EVALUATING</font>
+EVALUATING : lỗi tạm thời [chưa đủ 3 lần thử]\n/ thử lại sau
+state "<b>Hoàn thành</b>" as COMPLETED
+COMPLETED : <font:Consolas>COMPLETED</font>
+state "<b>Lỗi soạn câu hỏi</b>" as FAILED_GEN
+FAILED_GEN : <font:Consolas>FAILED (GENERATION)</font>
+state "<b>Lỗi chấm điểm</b>" as FAILED_EVAL
+FAILED_EVAL : <font:Consolas>FAILED (EVALUATION)</font>
+state "<b>Bỏ dở</b>" as ABANDONED
+ABANDONED : <font:Consolas>ABANDONED</font>
+
+[*] --> PENDING : ứng viên tạo buổi
+PENDING --> GENERATING : yêu cầu soạn câu\n[còn hạn mức] / trừ hạn mức
+GENERATING --> IN_PROGRESS : soạn xong
+GENERATING --> FAILED_GEN : soạn câu thất bại\n[lỗi không thử lại được\nhoặc đã thử 3 lần]\n/ hoàn hạn mức
+IN_PROGRESS --> EVALUATING : trả lời lượt cuối
+IN_PROGRESS --> EVALUATING : kết thúc sớm\n[≥ 2 câu chính]
+PENDING --> ABANDONED : bỏ buổi hoặc\nafter(24 giờ)
+IN_PROGRESS --> ABANDONED : bỏ buổi hoặc\nafter(24 giờ)
+EVALUATING --> COMPLETED : chấm xong
+EVALUATING --> FAILED_EVAL : chấm thất bại\n[lỗi không thử lại được\nhoặc đã thử 3 lần]\n/ lưu điểm tạm
+FAILED_EVAL --> EVALUATING : yêu cầu chấm lại\n[< 3 lần/ngày]
+COMPLETED --> [*]
+FAILED_GEN --> [*]
+ABANDONED --> [*]
+@enduml

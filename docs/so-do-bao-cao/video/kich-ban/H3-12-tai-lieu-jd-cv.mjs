@@ -1,0 +1,100 @@
+// Tác dụng: Kịch bản video H3.12 (trạng thái tài liệu JD / CV). Đối chiếu code 23/12/2026.
+const I = 'backend/src/services/intake/';
+
+export default {
+  ma: 'H3.12',
+  ten: 'Tài liệu JD / CV',
+  loai: 'Biểu đồ trạng thái',
+  svg: 'trang-thai/out/H3-12-trang-thai-tai-lieu-jd-cv.svg',
+  buoc: [
+    {
+      phan: 'Mở đầu',
+      noi: 'Biểu đồ H3.12 mô tả vòng đời của một tài liệu: bản mô tả công việc JD hoặc CV của ứng viên. Trong cơ sở dữ liệu chỉ có một trạng thái được lưu là đang sử dụng. Tài liệu bị từ chối thì không được lưu, còn mã lưu trữ ARCHIVED có trong model nhưng không luồng nào dùng tới.',
+    },
+    {
+      phan: 'Tải lên',
+      noi: 'Ứng viên tải tài liệu lên. Hình ghi hai điều kiện canh gác: còn hạn mức, và với CV thì phải đã đồng ý xử lý dữ liệu. Code kiểm đủ cả hai. Route giữ một lượt hạn mức trước khi nhận tệp, rồi kiểm chữ ký tệp và dữ liệu gửi kèm.',
+      nut: ['PROCESSING'], duong: ['*>PROCESSING'], chay: '*>PROCESSING',
+      ket: 'khop',
+      code: { file: 'backend/src/routes/intake.route.ts', tu: 39, den: 48 },
+    },
+    {
+      phan: 'Đồng ý xử lý CV',
+      noi: 'Điều kiện thứ hai: CV chỉ được nhận khi người dùng đã đồng ý xử lý dữ liệu CV. Chưa đồng ý thì trả lỗi 403, và lượt hạn mức vừa giữ được trả lại vì phản hồi không thành công.',
+      nut: ['PROCESSING'], duong: ['*>PROCESSING'],
+      ket: 'khop',
+      code: { file: 'backend/src/controllers/intake.controller.ts', tu: 81, den: 85 },
+    },
+    {
+      phan: 'Kiểm tra chất lượng',
+      noi: 'Trong trạng thái đang xử lý, hoạt động đầu tiên là kiểm tra tệp và chất lượng, chưa tốn token nào. Tệp không có lớp chữ, chữ không đọc được, hoặc CV bố cục nhiều cột lẫn lộn thì bị từ chối ngay. Sau đó là phân loại xem tài liệu giống CV hay giống JD.',
+      nut: ['PROCESSING', 'Không xử lý được'], duong: ['PROCESSING>REJECTED'], chay: 'PROCESSING>REJECTED',
+      ket: 'khop',
+      code: { file: I + 'ParseQualityGuard.ts', tu: 133, den: 142 },
+    },
+    {
+      phan: 'AI lỗi',
+      noi: 'Đây là chỗ hình vẽ sai. Mũi tên sang không xử lý được ghi: hoặc AI lỗi. Code không từ chối khi AI lỗi. Nếu đã có bản bóc tách cũ của cùng tệp thì dùng lại bản đó; nếu chưa có thì bóc tách bằng luật từ điển, không cần AI, và tài liệu vẫn được lưu ở trạng thái đang sử dụng. Cần bỏ chữ AI lỗi khỏi mũi tên này, và ghi đường dự phòng vào hoạt động bóc tách.',
+      nut: ['PROCESSING', 'Không xử lý được', 'ACTIVE'], duong: ['PROCESSING>REJECTED'],
+      ket: 'sai', loi: 'S5',
+      code: { file: I + 'DocumentExtractionService.ts', tu: 205, den: 220 },
+    },
+    {
+      phan: 'Sai loại, rỗng',
+      noi: 'Những gì thực sự đưa tài liệu sang không xử lý được, sau bước bóc tách: AI khai đây không phải loại tài liệu mong đợi, chẳng hạn tải JD vào ô CV; CV không có nội dung nào; hoặc JD không có yêu cầu nào. Các kiểm tra này đặt ngoài khối bắt lỗi, nên không rơi xuống đường dự phòng.',
+      nut: ['PROCESSING', 'Không xử lý được'], duong: ['PROCESSING>REJECTED'], chay: 'PROCESSING>REJECTED',
+      ket: 'khop',
+      code: { file: I + 'DocumentExtractionService.ts', tu: 221, den: 223 },
+    },
+    {
+      phan: 'Hoàn hạn mức',
+      noi: 'Hành động hoàn hạn mức trên mũi tên từ chối khớp với code. Bộ giữ hạn mức theo dõi phản hồi: mã thành công thì chốt lượt, còn lại thì trả lượt. Người dùng ngắt kết nối giữa chừng cũng được trả lượt.',
+      nut: ['Không xử lý được'], duong: ['PROCESSING>REJECTED', 'REJECTED>$'], chay: 'REJECTED>$',
+      ket: 'khop',
+      code: { file: 'backend/src/middlewares/intake-quota.middleware.ts', tu: 157, den: 183 },
+    },
+    {
+      phan: 'Bóc tách thành công',
+      noi: 'Bóc tách thành công: tài liệu được lưu với trạng thái đang sử dụng, và lượt hạn mức được chốt. Cùng một nội dung tải lại lần nữa thì hệ thống trả bản đã lưu theo mã băm, không gọi AI lần nữa.',
+      nut: ['PROCESSING', 'ACTIVE'], duong: ['PROCESSING>ACTIVE'], chay: 'PROCESSING>ACTIVE',
+      ket: 'khop',
+      code: { file: I + 'DocumentExtractionService.ts', tu: 192, den: 196 },
+    },
+    {
+      phan: 'Hiệu chỉnh',
+      noi: 'Trong trạng thái đang sử dụng, người dùng sửa được kết quả bóc tách. Tài liệu ở nguyên trạng thái, chỉ ghi thêm mã băm của lần sửa để các bước sau biết hồ sơ đã được người dùng chỉnh tay. Khớp với chuyển nội bộ trong hình.',
+      nut: ['ACTIVE'],
+      ket: 'khop',
+      code: { file: 'backend/src/controllers/intake.controller.ts', tu: 128, den: 138 },
+    },
+    {
+      phan: 'Xoá tài liệu',
+      noi: 'Xoá tài liệu: hồ sơ bị xoá hẳn khỏi cơ sở dữ liệu, kèm mọi đánh giá độ phù hợp đang dùng hồ sơ đó. Khớp với hình. Một điểm nhỏ của code: hai lệnh xoá chạy song song, không nằm trong giao dịch, nên nếu lệnh thứ hai lỗi thì còn sót đánh giá mồ côi.',
+      nut: ['ACTIVE', 'Đã xoá'], duong: ['ACTIVE>DELETED'], chay: 'ACTIVE>DELETED',
+      ket: 'khop',
+      code: { file: 'backend/src/controllers/intake.controller.ts', tu: 143, den: 152 },
+    },
+    {
+      phan: 'Xoá tài khoản',
+      noi: 'Trường hợp thứ hai của mũi tên xoá: người dùng xoá tài khoản. Toàn bộ đánh giá độ phù hợp, hồ sơ CV và JD của người đó bị xoá trong cùng một giao dịch. Khớp với hình.',
+      nut: ['ACTIVE', 'Đã xoá'], duong: ['ACTIVE>DELETED', 'DELETED>$'], chay: 'DELETED>$',
+      ket: 'khop',
+      code: { file: 'backend/src/services/auth/account-deletion.ts', tu: 93, den: 95 },
+    },
+    {
+      phan: 'Kết luận',
+      noi: 'Tổng kết H3.12. Có một lỗi cần sửa: AI lỗi không làm tài liệu bị từ chối, vì code có đường dự phòng. Ngoài ra, phần lớn hình mô tả các bước kiểm tra nối tiếp nhau chứ không phải trạng thái sống lâu, nên nếu muốn diễn tả quy trình tải lên thì biểu đồ hoạt động hợp hơn; biểu đồ trạng thái chỉ cần giữ đang sử dụng và đã xoá.',
+      bang: [
+        ['Tải lên [còn hạn mức; CV đã đồng ý]', 'khop'],
+        ['Kiểm tra tệp, chất lượng → từ chối', 'khop'],
+        ['"AI lỗi" → từ chối (thực tế: dự phòng, vẫn lưu)', 'sai', 'S5'],
+        ['Sai loại / rỗng → từ chối', 'khop'],
+        ['Từ chối thì hoàn hạn mức', 'khop'],
+        ['Bóc tách thành công → Đang sử dụng', 'khop'],
+        ['Hiệu chỉnh (chuyển nội bộ)', 'khop'],
+        ['Xoá tài liệu / tài khoản, xoá đánh giá', 'khop'],
+        ['Nên là biểu đồ hoạt động', 'mot-phan', 'M8'],
+      ],
+    },
+  ],
+};

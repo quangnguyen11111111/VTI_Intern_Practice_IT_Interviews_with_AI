@@ -1,0 +1,24 @@
+' Tac dung: H3.12 - Bieu do trang thai cua Tai lieu JD / CV (JobRequirementProfile, CandidateProfile).
+'   View: Business. Chi trang thai "Dang su dung" duoc luu (status ACTIVE); tai lieu bi tu choi khong duoc luu,
+'   ma ARCHIVED trong model khong co luong nao dung (GAP-04). Nguon: routes/intake.route.ts, services/intake/*,
+'   middlewares/intake-quota.middleware.ts, auth/account-deletion.ts (kiem 22/12/2026).
+@startuml H3-12-trang-thai-tai-lieu-jd-cv
+!include ../_style.iuml
+hide empty description
+
+state "<b>Đang xử lý</b>" as PROCESSING
+PROCESSING : do / kiểm tra tệp và chất lượng
+PROCESSING : do / bóc tách bằng AI
+state "<b>Không xử lý được</b>" as REJECTED
+state "<b>Đang sử dụng</b>" as ACTIVE #FFFFFF;line:111111;line.bold
+ACTIVE : <font:Consolas>ACTIVE</font>
+ACTIVE : hiệu chỉnh kết quả bóc tách
+state "<b>Đã xoá</b>" as DELETED
+
+[*] --> PROCESSING : ứng viên tải lên\n[còn hạn mức; CV: đã đồng ý]
+PROCESSING --> REJECTED : không đạt kiểm tra\nhoặc AI lỗi / hoàn hạn mức
+PROCESSING --> ACTIVE : bóc tách thành công
+ACTIVE --> DELETED : xoá tài liệu hoặc xoá tài khoản\n/ xoá đánh giá độ phù hợp liên quan
+REJECTED --> [*]
+DELETED --> [*]
+@enduml

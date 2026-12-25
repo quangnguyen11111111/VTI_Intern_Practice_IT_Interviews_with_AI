@@ -1,0 +1,26 @@
+' Tac dung: H3.15 - Bieu do trang thai cua Ky nang trong cay ky nang (SkillNode.status).
+'   View: Business. Nguon: services/taxonomy/SkillNodeService.ts (approve chi tu PENDING_REVIEW, update cho doi status),
+'   domain/jobs/handlers/TaxonomyProposalJobHandler.ts (tao PENDING_REVIEW, tang proposedCount), seeds (kiem 22/12/2026).
+'   Khong co trang thai ket thuc: ky nang ngung dung van bat lai duoc, ban ghi khong bi xoa vi cau hoi / CV cu con tham chieu.
+@startuml H3-15-trang-thai-ky-nang
+!include ../_style.iuml
+hide empty description
+
+state origin <<choice>>
+state "<b>Chờ duyệt</b>" as PENDING
+PENDING : <font:Consolas>PENDING_REVIEW</font>
+PENDING : thuật ngữ gặp lại / tăng số lần đề xuất
+state "<b>Đang dùng</b>" as ACTIVE #FFFFFF;line:111111;line.bold
+ACTIVE : <font:Consolas>ACTIVE</font>
+ACTIVE : sửa tên, bí danh, quan hệ
+state "<b>Ngừng dùng</b>" as INACTIVE
+INACTIVE : <font:Consolas>INACTIVE</font>
+
+[*] --> origin
+origin --> ACTIVE : [nạp từ danh\nmục chuẩn]
+origin --> PENDING : [hệ thống đề xuất từ\nthuật ngữ chưa khớp]
+PENDING --> ACTIVE : quản trị viên duyệt
+PENDING --> INACTIVE : quản trị viên từ chối
+ACTIVE --> INACTIVE : ngừng dùng
+INACTIVE --> ACTIVE : dùng lại
+@enduml

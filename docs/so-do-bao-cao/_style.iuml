@@ -1,0 +1,115 @@
+' Tac dung: dinh dang chung cho moi so do PlantUML cua bao cao DATN.
+'   Dich tu profile diagram-design "do-an-tot-nghiep" (~/.diagram-design/profiles/do-an-tot-nghiep.md):
+'   nen trang (paper #ffffff), muc den xam (ink #2b2b2b, muted #4a4a4a, soft #5c5c5c, rule-solid #b0b0b0),
+'   nhan manh = net dam #111111 (accent), Times New Roman cho chu tieng Viet, Consolas cho ma ky thuat.
+'   Khong dat tieu de trong hinh: chu thich "Hinh 3.x" nam trong bao cao.
+'   Bieu do use case khong dung file nay: ve bang use-case/_ve-use-case.mjs (duong noi thang), cung bang mau.
+'   Tu 23/12/2026 khong danh dau <<planned>> trong hinh (xem bang chenh lech cua danh sach so do).
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam defaultFontColor #2B2B2B
+skinparam roundCorner 8
+skinparam padding 4
+skinparam nodesep 32
+skinparam ranksep 40
+
+skinparam ArrowColor #4A4A4A
+skinparam ArrowThickness 1
+skinparam ArrowFontName "Times New Roman"
+skinparam ArrowFontSize 12
+skinparam ArrowFontColor #4A4A4A
+
+skinparam actor {
+  BorderColor #2B2B2B
+  BackgroundColor #FFFFFF
+  FontSize 14
+  FontStyle bold
+  StereotypeFontName Consolas
+  StereotypeFontSize 11
+  StereotypeFontColor #5C5C5C
+}
+
+skinparam usecase {
+  BorderColor #2B2B2B
+  BackgroundColor #FFFFFF
+  BorderThickness 1
+  FontSize 14
+  StereotypeFontName Consolas
+  StereotypeFontSize 11
+  StereotypeFontColor #5C5C5C
+}
+
+' Bien he thong (subject)
+skinparam rectangle {
+  BorderColor #B0B0B0
+  BackgroundColor #FFFFFF
+  FontColor #5C5C5C
+  FontSize 13
+  FontStyle normal
+}
+
+skinparam note {
+  BorderColor #B0B0B0
+  BackgroundColor #FFFFFF
+  FontName "Times New Roman"
+  FontSize 12
+  FontStyle italic
+  FontColor #4A4A4A
+}
+
+skinparam legend {
+  BorderColor #B0B0B0
+  BackgroundColor #FFFFFF
+  FontName "Times New Roman"
+  FontSize 12
+  FontColor #4A4A4A
+}
+
+' So do trang thai: hop bo goc, ten nghiep vu dam + ma luu CSDL (Consolas) o dong duoi
+skinparam state {
+  BorderColor #2B2B2B
+  BackgroundColor #FFFFFF
+  FontSize 14
+  FontStyle normal
+  AttributeFontName "Times New Roman"
+  AttributeFontSize 12
+  AttributeFontColor #4A4A4A
+  AttributeFontStyle normal
+  StartColor #2B2B2B
+  EndColor #2B2B2B
+}
+
+' ERD (MongoDB, muc logic): thuc the = collection; <<nhung>> = tai lieu nhung (vien dut);
+' <<nhom khac>> = thuc the thuoc nhom khac, chi hien ten (nen xam)
+skinparam class {
+  BorderColor #2B2B2B
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #FFFFFF
+  FontSize 14
+  FontStyle bold
+  AttributeFontName "Times New Roman"
+  AttributeFontSize 12
+  AttributeFontColor #2B2B2B
+  StereotypeFontName Consolas
+  StereotypeFontSize 11
+  StereotypeFontColor #5C5C5C
+}
+' Tai lieu nhung: BorderStyle khong tac dung voi entity, moi ERD tu ghi `<<nhúng>> #line.dashed`.
+skinparam class<<nhúng>> {
+  BorderColor #5C5C5C
+}
+skinparam class<<nhóm khác>> {
+  BackgroundColor #ECECE8
+  BorderColor #5C5C5C
+}
+skinparam package {
+  BorderColor #B0B0B0
+  BackgroundColor #FFFFFF
+  FontColor #5C5C5C
+  FontSize 13
+  FontStyle normal
+}
