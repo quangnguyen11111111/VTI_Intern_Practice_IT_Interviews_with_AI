@@ -27,7 +27,8 @@ export async function runRetentionBatch(options: { dryRun?: boolean; limit?: num
   if (!dryRun && (!env.RETENTION_MUTATION_ENABLED || !env.RETENTION_APPROVAL_ID)) {
     throw new AppError('Retention mutation disabled', 503, 'RETENTION_DISABLED');
   }
-  const due = { status: { $in: [...TERMINAL_STATUSES] }, userId: { $regex: /^[a-f0-9]{24}$/i }, terminalAt: { $type: 'date' as const } };
+  // DATA-1: userId la ObjectId (truoc la chuoi hex, loc bang $regex); phien cu khong co chu thi bo qua.
+  const due = { status: { $in: [...TERMINAL_STATUSES] }, userId: { $type: 'objectId' as const }, terminalAt: { $type: 'date' as const } };
   // Projection prevents the maintenance job from reading the content it purges.
   const candidates = await InterviewSessionModel.find({ ...due, $or: [
     { contentPurgeAt: { $lte: now }, contentPurgedAt: { $exists: false } }, { recordPurgeAt: { $lte: now } },

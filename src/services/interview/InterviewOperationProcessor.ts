@@ -167,7 +167,7 @@ export class InterviewOperationProcessor {
         const conversation = interview.setupData?.strategy === 'ADAPTIVE';
         selection = await this.questionSelectionService.selectForSession(
           interview.setupData,
-          interview.userId ?? '',
+          interview.userId?.toString() ?? '',
           operation.targetId.toString(),
           { conversation }
         );
@@ -221,7 +221,7 @@ export class InterviewOperationProcessor {
         }));
         // SCORE-1 (ADR 006): cung nguoi nop lai dung bai do -> dung lai ket qua cu, khong goi AI (cung diem, 0 token).
         const questionIds = evaluationQuestions.map((question) => question.id);
-        const ownerId = (await InterviewSessionModel.findById(operation.targetId).select('userId').lean())?.userId ?? '';
+        const ownerId = (await InterviewSessionModel.findById(operation.targetId).select('userId').lean())?.userId?.toString() ?? '';
         const cacheKey = evaluationCacheKey({
           promptVersion: PROMPT_VERSION,
           engine: this.evaluationEngine(),
@@ -413,7 +413,7 @@ export class InterviewOperationProcessor {
             toQuestionDoc(selection.questions[0], {
               id: firstId,
               sessionId: operation.targetId,
-              ownerId: interview?.userId ?? undefined,
+              ownerId: interview?.userId?.toString() ?? undefined,
               order: 1,
               answerVersion: operation.aggregateVersion,
               kind: 'MAIN',

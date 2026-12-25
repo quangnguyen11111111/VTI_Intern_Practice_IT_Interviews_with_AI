@@ -12,7 +12,8 @@ export interface IIntakeQuotaReservation {
 }
 
 export interface IIntakeQuota extends Document {
-  userId: string;
+  // DATA-1 (23/12/2026): ObjectId tham chieu users (truoc day luu String).
+  userId: mongoose.Types.ObjectId;
   quotaDate: string;
   timezone: string;
   used: number;
@@ -48,7 +49,8 @@ const intakeQuotaSchema =
   new Schema<IIntakeQuota>(
     {
       userId: {
-        type: String,
+        type: Schema.Types.ObjectId,
+        ref: 'User',
         required: true,
         index: true,
       },

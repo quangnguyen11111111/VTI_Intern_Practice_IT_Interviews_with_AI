@@ -77,7 +77,7 @@ export async function deleteAccount(userId: string, input: DeleteAccountInput): 
       // Bao toan khi withTransaction chay lai callback (loi tam thoi): dem lai tu dau.
       for (const key of Object.keys(counts)) delete counts[key];
 
-      const sessionIds = (await InterviewSessionModel.find({ userId: idString }).select('_id').session(session).lean()).map((s) => s._id);
+      const sessionIds = (await InterviewSessionModel.find({ userId: objectId }).select('_id').session(session).lean()).map((s) => s._id);
       const operationIds = (await OperationRecordModel.find({ actorId: objectId }).select('_id').session(session).lean()).map((o) => o._id);
 
       await del('interviewQuestions', InterviewQuestionModel, { sessionId: { $in: sessionIds } });
@@ -87,16 +87,16 @@ export async function deleteAccount(userId: string, input: DeleteAccountInput): 
       await del('providerUsageAttempts', ProviderUsageAttemptModel, { operationId: { $in: operationIds } });
       await del('quotaLedger', UserQuotaLedgerModel, { actorId: objectId });
       await del('operations', OperationRecordModel, { actorId: objectId });
-      await del('interviewSessions', InterviewSessionModel, { userId: idString });
-      await del('evaluationCache', EvaluationCacheModel, { userId: idString });
+      await del('interviewSessions', InterviewSessionModel, { userId: objectId });
+      await del('evaluationCache', EvaluationCacheModel, { userId: idString }); // evaluationCache van luu userId kieu String (bang ky thuat)
 
       await del('fitAssessments', FitAssessment, { userId: objectId });
       await del('candidateProfiles', CandidateProfile, { userId: objectId });
       await del('jobProfiles', JobRequirementProfile, { userId: objectId });
 
-      await del('interviewQuotas', InterviewQuotaModel, { userId: idString });
-      await del('intakeQuotas', IntakeQuotaModel, { userId: idString });
-      await del('sttQuotas', SttQuotaModel, { userId: idString });
+      await del('interviewQuotas', InterviewQuotaModel, { userId: objectId });
+      await del('intakeQuotas', IntakeQuotaModel, { userId: objectId });
+      await del('sttQuotas', SttQuotaModel, { userId: objectId });
       await del('refreshTokens', RefreshToken, { userId: objectId });
       await del('passwordResetOtps', PasswordResetOtp, { userId: objectId });
       await del('users', User, { _id: objectId });

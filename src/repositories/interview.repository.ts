@@ -2,6 +2,7 @@
 //   `forOwner(userId)` ép phạm vi chủ sở hữu; tạo/đọc phiên, history (lọc/sort/phân trang), analytics (aggregate).
 //   Ghi trạng thái/câu trả lời/điểm nằm ở luồng Outbox (transaction trên model, M1 25/11/2026). Đăng ký cho 3 token: IInterviewRepository,
 //   IInterviewHistoryRepository, IInterviewAnalyticsRepository.
+import { Types } from 'mongoose';
 import { keyPointReport } from '../services/conversation/AnswerAssessor';
 import { crossCheckScore } from '../services/interview/score-cross-check';
 import { LocalizedContent, ScoreCheckFlag } from '../domain/interview/types';
@@ -237,8 +238,12 @@ export class MongoInterviewRepository
     userId: string,
     query: InterviewAnalyticsQuery
   ): Promise<InterviewAnalyticsResult> {
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new AppError('Authentication required', 401, 'AUTH_UNAUTHORIZED');
+    }
     const match: Record<string, unknown> = {
-      userId,
+      // DATA-1: aggregate KHONG tu ep kieu nhu find(), phai doi chuoi sang ObjectId truoc khi $match.
+      userId: new Types.ObjectId(userId),
       status: 'COMPLETED',
       // M2: phien ket thuc som chi cham 2-4 cau, khong so sanh duoc voi phien du 5 cau -> khong tinh vao xu huong.
       endedEarly: { $ne: true },
@@ -544,7 +549,8 @@ export class MongoInterviewRepository
   private mapToEntity(doc: any): InterviewEntity {
     return {
       id: doc._id.toString(),
-      userId: doc.userId,
+      // DATA-1: model luu ObjectId, entity tra chuoi hex de tang service so sanh voi actorId.
+      userId: doc.userId?.toString(),
       status: doc.status as InterviewStatus,
       version: doc.version ?? 0,
       rubricVersion: doc.rubricVersion ?? 1,

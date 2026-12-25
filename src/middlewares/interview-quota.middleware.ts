@@ -85,7 +85,7 @@ export class InterviewQuotaMiddleware {
 
         if (
           !session.userId ||
-          session.userId !== currentUserId
+          session.userId.toString() !== currentUserId
         ) {
           next(
             new AppError(

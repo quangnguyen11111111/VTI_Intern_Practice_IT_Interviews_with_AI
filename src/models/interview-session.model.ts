@@ -23,7 +23,9 @@ export interface InterviewPromptVersion {
 
 export interface IInterviewSessionDocument
   extends Document {
-  userId: string;
+  // DATA-1 (23/12/2026): ObjectId tham chieu users (truoc day luu String, chuyen bang
+  // `npm run db:migrate-userid-objectid`). Tang service van dung chuoi hex qua mapToEntity.
+  userId: mongoose.Types.ObjectId;
   status: InterviewStatus;
   version: number;
   rubricVersion: number;
@@ -76,7 +78,8 @@ export interface IInterviewSessionDocument
 const InterviewSessionSchema = new Schema<IInterviewSessionDocument>(
   {
     userId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'User',
       required: false, // Legacy records remain readable; every repository create requires an authenticated owner.
     },
     status: {

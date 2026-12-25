@@ -598,7 +598,7 @@ export class InterviewWorkflowService {
   }
 
   private assertOwnedInterview(
-    interview: { userId?: string | null } | null,
+    interview: { userId?: { toString(): string } | string | null } | null,
     actorId: string
   ): void {
     if (!interview) {
