@@ -1,0 +1,35 @@
+{
+  "note": "FITJ-5: đề xuất học từ 30 cặp NHÂN TẠO. CHỈ CHẠY THỬ, không publish. Áp dụng: admin tạo bản nháp (POST /admin/fit-policy) rồi PATCH /admin/fit-policy/:id với \"patch\".",
+  "generatedAt": "2026-12-23T08:51:52.322Z",
+  "config": {
+    "id": "F1",
+    "name": "Công thức, học trọng số có sẵn",
+    "trainingSet": "ALL"
+  },
+  "requiresJudge": false,
+  "recommended": false,
+  "crossValidatedMae": {
+    "current": 9.7,
+    "proposed": 9.2
+  },
+  "patch": {
+    "groupWeights": {
+      "must": 0.7,
+      "nice": 0.15,
+      "domain": 0.15
+    },
+    "matchStrength": {
+      "EXACT": 1,
+      "HIERARCHY": 0.7,
+      "RELATED": 0.15
+    },
+    "seniorityFactor": {
+      "atOrAbove": 1,
+      "below1": 0.9,
+      "below2OrMore": 0.75
+    },
+    "plusBonusMax": 5,
+    "mustWeakestWeight": 0,
+    "blockerMode": "NONE"
+  }
+}

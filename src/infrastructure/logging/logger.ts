@@ -36,6 +36,10 @@ export const events = [
   'ai.probe_failed',
   // REDIRECT-1: AI kiem tra lac de loi / qua gio -> khong keo lai (luot di tiep). Chi ma ly do + thoi gian cho.
   'ai.redirect_check_failed',
+  // FITJ-1: model boc tach CV/JD rieng bi tu choi han -> thu lai bang model chung. Chi loai tai lieu + ma ly do.
+  'ai.extraction_model_fallback',
+  // FITJ-3: nguoi phan tung yeu cau Fit: xong (so lan goi dat / so yeu cau co phan quyet) hoac lui ve cong thuc (ma ly do).
+  'fit.judge_completed', 'fit.judge_failed',
   'ai.closing_reply_failed',
   // SCORE-1 (ADR 006): dem co lech giua diem AI va do phu y chinh luc cham xong. Chi so dem + id phien.
   'evaluation.score_check',
@@ -80,7 +84,11 @@ export interface LogFields {
   // TOKEN-1 (boc tach JD/CV)
   promptTokens?: number;
   candidatesTokens?: number;
-  extractionKind?: 'CV' | 'JD';
+  extractionKind?: 'CV' | 'JD' | 'FIT_JUDGE';
+  // FITJ-3: so lan goi nguoi phan / so lan dat / so yeu cau co phan quyet.
+  runs?: number;
+  validRuns?: number;
+  judgedCount?: number;
   extractionMode?: 'AI' | 'LEXICAL' | 'CACHE';
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -96,7 +104,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
     const scalar = (key: string): unknown => descriptors[key]?.value;
     const requestId = logContext.getStore()?.requestId ?? scalar('requestId');
     if (typeof requestId === 'string' && uuid.test(requestId)) safe.requestId = requestId;
-    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens', 'promptTokens', 'candidatesTokens', 'deleted', 'contentEligible', 'recordEligible', 'expired']) {
+    for (const key of ['status', 'durationMs', 'attempt', 'promptLength', 'scanned', 'created', 'updated', 'skippedKnown', 'audioBytes', 'audioMs', 'textLength', 'totalTokens', 'promptTokens', 'candidatesTokens', 'deleted', 'contentEligible', 'recordEligible', 'expired', 'runs', 'validRuns', 'judgedCount']) {
       const value = scalar(key);
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) safe[key] = value;
     }
@@ -114,7 +122,7 @@ export function createLogger(sink: (line: string) => void = line => { process.st
       provider: /^(gemini|whisper|mock|disabled|livetalking|google-cloud-tts)$/,
       promptVersion: /^[A-Z0-9]{1,12}-v[0-9]{1,4}$/,
       textHash: /^[a-f0-9]{16,64}$/,
-      extractionKind: /^(CV|JD)$/,
+      extractionKind: /^(CV|JD|FIT_JUDGE)$/,
       extractionMode: /^(AI|LEXICAL|CACHE)$/,
     };
     for (const [key, pattern] of Object.entries(patterns)) {

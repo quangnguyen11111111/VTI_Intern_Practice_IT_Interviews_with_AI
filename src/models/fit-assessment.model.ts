@@ -1,5 +1,5 @@
 // Tác dụng: Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế
-//   hoạch học, bản nháp CV theo JD.
+//   hoạch học, bản nháp CV theo JD, và (FITJ-3) phán quyết của người phán AI từng yêu cầu (mức, câu trích, lý do).
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IFitBreakdownItem {
@@ -10,6 +10,34 @@ export interface IFitBreakdownItem {
   matchStrength: number;
   contribution: number;
   reasonCode: string;
+  /** FITJ-3: có khi m của yêu cầu lấy từ phán quyết của người phán (xem `requirementJudgments`). */
+  judgeLevel?: FitJudgeLevel | null;
+}
+
+export type FitJudgeLevel = 'DU' | 'MOT_PHAN' | 'CHUYEN_DOI' | 'KHONG_CO';
+
+/**
+ * FITJ-3: phán quyết (trung vị của các lần gọi) cho một yêu cầu JD. `quote` là câu trích từ hồ sơ CV đã bóc tách (đã
+ * kiểm có thật); hiện trên báo cáo làm bằng chứng. Dùng lại khi tính điểm ước tính CV theo JD (0 token).
+ */
+export interface IRequirementJudgment {
+  requirementId: string;
+  level: FitJudgeLevel;
+  /** Câu trích chỉ nằm ở mục Kỹ năng: tính như kỹ năng chỉ liệt kê (F-05). */
+  listedOnly: boolean;
+  quote: string | null;
+  reason: string;
+  /** Mức của từng lần gọi hợp lệ, để xem độ đồng thuận. */
+  votes: FitJudgeLevel[];
+}
+
+/** FITJ-3: người phán có chạy không, chạy được mấy lần. mode OFF = tắt / đầu vào LEXICAL; FALLBACK = AI lỗi, dùng công thức. */
+export interface IFitJudgeMeta {
+  mode: 'AI' | 'FALLBACK' | 'OFF';
+  reasonCode: string | null;
+  runs: number;
+  validRuns: number;
+  promptVersion: string | null;
 }
 
 export interface ICvFinding {
@@ -122,6 +150,9 @@ export interface IFitAssessment extends Document {
   seniorityDelta: number;
   hasBlocker: boolean;
   breakdown: IFitBreakdownItem[];
+  /** FITJ-3: rỗng với báo cáo trước FIT-v3.0 hoặc khi người phán không chạy. */
+  requirementJudgments: IRequirementJudgment[];
+  judge: IFitJudgeMeta | null;
   extraStrengths: Types.ObjectId[];
   cvFindings: ICvFinding[];
   learningPlan: ILearningPlanItem[];
@@ -139,6 +170,19 @@ export interface IFitAssessment extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const FIT_JUDGE_LEVELS: FitJudgeLevel[] = ['DU', 'MOT_PHAN', 'CHUYEN_DOI', 'KHONG_CO'];
+
+const fitJudgeMetaSchema = new Schema<IFitJudgeMeta>(
+  {
+    mode: { type: String, enum: ['AI', 'FALLBACK', 'OFF'], required: true },
+    reasonCode: { type: String, maxlength: 60, default: null },
+    runs: { type: Number, required: true, default: 0 },
+    validRuns: { type: Number, required: true, default: 0 },
+    promptVersion: { type: String, maxlength: 40, default: null },
+  },
+  { _id: false }
+);
 
 const tailoredCvEntrySchema = new Schema<ITailoredCvEntry>(
   {
@@ -196,8 +240,21 @@ const fitAssessmentSchema = new Schema<IFitAssessment>(
         matchStrength: { type: Number, required: true },
         contribution: { type: Number, required: true },
         reasonCode: { type: String, required: true },
+        judgeLevel: { type: String, enum: [...FIT_JUDGE_LEVELS, null], default: null },
       },
     ],
+    requirementJudgments: [
+      {
+        _id: false,
+        requirementId: { type: String, required: true },
+        level: { type: String, enum: FIT_JUDGE_LEVELS, required: true },
+        listedOnly: { type: Boolean, required: true, default: false },
+        quote: { type: String, maxlength: 400, default: null },
+        reason: { type: String, maxlength: 400, default: '' },
+        votes: [{ type: String, enum: FIT_JUDGE_LEVELS }],
+      },
+    ],
+    judge: { type: fitJudgeMetaSchema, default: null },
     extraStrengths: [{ type: Schema.Types.ObjectId, ref: 'SkillNode' }],
     cvFindings: [
       {

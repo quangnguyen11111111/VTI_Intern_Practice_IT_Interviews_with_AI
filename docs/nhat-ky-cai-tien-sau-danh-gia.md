@@ -4256,3 +4256,242 @@ Kết quả với dữ liệu đúng không đổi nên giữ `FIT-v2.8`.
 
 **Hội đồng có thể hỏi:**
 - *Đã chặn ở API sao còn chặn trong `buildContext`?* Dữ liệu có thể vào DB bằng đường khác (seed, script, sửa tay, hai lần sửa đồng thời). Một chỗ đọc dữ liệu không được phép làm treo cả máy chủ vì dữ liệu sai.
+
+## Chấm Fit kiểu lai, bước 1: model và nhiệt độ riêng cho bóc tách JD/CV, chọn bằng số đo (FITJ-1, 23/12/2026, đã duyệt)
+
+Kế hoạch cả 6 bước: `.cvm/plans/2026-12-23-cham-fit-lai-llm-tung-yeu-cau.md` (workspace root). Nhánh `feature/FITJ-1-cham-fit-bang-llm-tung-yeu-cau`, làm trong worktree `.worktrees/fitj-backend` tách từ `main` (`603a316`), không đụng các file DATA-1 đang sửa dở trong `backend/`.
+
+**Vì sao:** điểm Fit phụ thuộc trước hết vào bước bóc tách: cùng công thức, bóc tách bằng AI lệch người chấm 6,9 điểm, bằng LEXICAL lệch 17,7 điểm. Trước bước này mọi loại gọi AI (bóc tách, chấm điểm, sinh câu hỏi...) dùng chung một model và một nhiệt độ (0,5), nên không thể dùng model mạnh hơn chỉ cho bóc tách.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`env.ts`](../src/config/env.ts) (dòng 181–196), [`.env.example`](../.env.example) | Thêm `GEMINI_EXTRACTION_MODEL`, `GEMINI_EXTRACTION_TEMPERATURE`. Để trống = dùng `GEMINI_MODEL` / `GEMINI_TEMPERATURE`, tức là hành vi cũ. |
+| [`GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts) (`request` dòng 69, `extractDocument` dòng 142, `documentExtractionOverride` dòng 171) | Chỉ bóc tách **CV và JD** dùng 2 biến trên; viết lại CV, soạn / duyệt câu hỏi, cá nhân hoá vẫn dùng cấu hình chung. Model bóc tách riêng bị từ chối hẳn (`AI_PROVIDER_REJECTED`: 404 model preview bị gỡ, 400 không hỗ trợ tham số) thì thử lại **một lần** bằng model chung, ghi log `ai.extraction_model_fallback`. Lỗi tạm thời (hết giờ, 5xx) không thử thêm vì `providerRetry` đã thử. |
+| [`logger.ts`](../src/infrastructure/logging/logger.ts) | Khai báo sự kiện `ai.extraction_model_fallback` (chỉ loại tài liệu + mã lý do). |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) (`applyExtractionOverride` dòng 531, `comparisonSection` dòng 300) | `--model`, `--temperature`, `--tag`: chạy 18 cặp với cấu hình khác `.env`, mỗi cấu hình một file `fit-calibration-results.ai.<model>-t<nhiệt độ>[-<tag>].json`. Báo cáo thêm mục "So sánh cấu hình bóc tách": bảng từng lần chạy + bảng gộp theo cấu hình (MAE trung bình, mức lệch giữa các lần chạy, số lần rơi LEXICAL, thời gian mỗi cặp). |
+
+**Luồng mới:** `POST /intake/cv` → `DocumentExtractionService.extractCandidateProfile` → `GeminiAiProvider.extractDocument('CV', ...)` → `request(..., 'EXTRACTION', { model: GEMINI_EXTRACTION_MODEL, temperature: GEMINI_EXTRACTION_TEMPERATURE })` → (bị từ chối hẳn) `request(...)` bằng model chung → (vẫn lỗi) LEXICAL như trước. Không đổi khoá cache bóc tách: đổi model không bóc tách lại tài liệu cũ, để không đè hồ sơ người dùng đã sửa.
+
+**Kết quả đo** (18 cặp, nhãn của 2 người chấm, hai người lệch nhau 6,9 điểm; báo cáo [`fit-calibration.md`](metrics/fit-calibration.md)):
+
+| Model | Nhiệt độ | Số lần chạy | MAE TB (thấp – cao) | Rơi LEXICAL | Lệch giữa các lần chạy | Khác band giữa các lần | Thời gian / cặp |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| gemini-3.8-flash (đang dùng) | 0,5 | 3 | 8,2 (7,2 – 9,6) | 1/54 | 3,4 điểm | 6/54 | 11 s |
+| gemini-3.8-flash | 0 | 3 | 8,9 (7,6 – 10,4) | 1/54 | 4,5 điểm | 6/54 | 11 s |
+| gemini-3.8-flash | 1 | 2 | 8,8 (7,0 – 10,5) | 1/36 | 6,1 điểm | 4/18 | 11 s |
+| **gemini-3.1-pro-preview** | **0** | 2 | **7,4 (7,4 – 7,4)** | **0/36** | **0,1 điểm** | **0/18** | 31 s |
+| gemini-3.1-pro-preview | 1 | 1 | 8,2 | 0/18 | chưa đo | — | 32 s |
+
+- `gemini-4-argon`, `-carbon`, `-hydrogen`, `-neon`, `gemini-helium` (có trong danh mục Vertex của project, trả lời được câu thử ngắn) bị từ chối **HTTP 400 ở mọi request bóc tách thật**, 18/18 cặp rơi LEXICAL. Đã bỏ file kết quả của chúng.
+- `gemini-2.5-pro`: 404, project không gọi được.
+
+**Đọc kết quả:**
+1. **Ổn định:** Pro ở nhiệt độ 0 cho gần như cùng điểm ở mọi lần chạy (lệch 0,1 điểm, không cặp nào đổi band). Flash ở **mọi** nhiệt độ, kể cả 0, lệch 3–6 điểm một cặp giữa hai lần chạy và đổi band khoảng 1/9 số cặp: cùng một CV tải lên hai lần có thể ra hai band khác nhau. *(Đính chính ở FITJ-2: lần chạy Pro nhiệt độ 0 thứ 3 lệch FC01 10 điểm, FC15 5 điểm; gộp 3 lần lệch 0,7 điểm / cặp, vẫn 0/54 lần đổi band.)*
+2. **Độ tin cậy:** Flash cứ khoảng 50 CV thì 1 lần trả JSON hỏng, CV đó rơi về LEXICAL (lần đo ngày 15/12 cũng có 1 lần, FC03). Pro chưa lần nào.
+3. **Độ chính xác:** MAE trung bình của Pro (7,4) tốt hơn trung bình của Flash (8,2–8,9) nhưng **chưa chứng minh được** là tốt hơn: lần chạy tốt nhất của Flash (7,0) còn thấp hơn, và chênh lệch nhỏ hơn mức nhiễu giữa các lần chạy Flash. Cả hai vẫn gần mức hai người chấm lệch nhau (6,9).
+4. **Giá:** Pro chậm khoảng 3 lần (khoảng 30 s mỗi CV thay vì khoảng 10 s). Proxy production cho phép 300 s (`docs/runbooks.md`) nên không bị ngắt.
+
+**Quyết định (chủ dự án duyệt 23/12/2026):** đã thêm vào `backend/.env` máy dev `GEMINI_EXTRACTION_MODEL=gemini-3.1-pro-preview`, `GEMINI_EXTRACTION_TEMPERATURE=0`; `.env` trên VPS cần thêm tay khi triển khai. Khuyến nghị lúc đề xuất: đặt trong `.env` (cả máy dev lẫn VPS) `GEMINI_EXTRACTION_MODEL=gemini-3.1-pro-preview` và `GEMINI_EXTRACTION_TEMPERATURE=0`. Lý do chính là **điểm ổn định và không rơi LEXICAL**, chưa phải điểm chính xác hơn. Code không tự đổi: `.env` để trống thì chạy như cũ. `.env.example` ghi khuyến nghị dưới dạng chú thích.
+
+**Test thêm:** `ai-provider.contract` +2 (CV/JD dùng cấu hình riêng, loại khác giữ cấu hình chung, để trống giữ hành vi cũ; bị từ chối thì lùi về model chung đúng một lần, lỗi output hay thiếu model riêng thì không lùi).
+
+**Kiểm tra:** `tsc` sạch; cả bộ backend 117/118 file, 1320 pass / 6 skip; file còn lại (`intake-quota-rate-limit`) lỗi "MongoDB tạm không khởi động kịp trong 10 s" khi chạy song song, chạy riêng 6/6 pass; `project-map:check` khớp.
+
+**Còn hạn chế:**
+1. 18 cặp do Claude soạn, chưa phải CV thật; mỗi cấu hình chỉ chạy 1–3 lần.
+2. `gemini-3.1-pro-preview` là bản **preview**: Google có thể gỡ. Khi đó bóc tách tự lùi về model chung (đã có test), nhưng nên theo dõi log `ai.extraction_model_fallback`.
+3. Bóc tách lâu hơn: trang tải CV chờ khoảng 30 s; chưa đổi chữ báo chờ trên giao diện.
+
+**Hội đồng có thể hỏi:**
+- *Sao không chọn model "mạnh nhất" theo tên?* Tên không nói được chất lượng trên việc của mình: 5 model tên mã trả lời được câu thử nhưng hỏng hết khi bóc tách thật. Chỉ chọn bằng số đo trên bộ có nhãn người.
+- *Nhiệt độ 0 sao Flash vẫn ra kết quả khác nhau?* Model có bước "suy nghĩ" nội bộ nên nhiệt độ 0 không bảo đảm kết quả y hệt; đo thực tế Flash ở nhiệt độ 0 vẫn lệch 4,5 điểm / cặp. Vì vậy phải chạy lặp để đo, không giả định.
+- *Sao không bóc tách lại tài liệu cũ khi đổi model?* Bóc tách lại sẽ đè hồ sơ người dùng đã sửa tay; tài liệu mới tải lên mới dùng model mới.
+
+## Chấm Fit kiểu lai, bước 2: bộ dữ liệu đo, bản bóc tách đóng băng, phiếu chấm từng yêu cầu (FITJ-2, 23/12/2026, đã duyệt)
+
+Cùng nhánh, cùng worktree với FITJ-1. **Không đổi code production**: `FitEngine`, `ENGINE_VERSION` (`FIT-v2.8`), prompt, API giữ nguyên; chỉ đổi script đo và hàm tính chỉ số.
+
+**Vì sao:**
+1. 18 cặp cũ phần lớn là ca dễ (rất hợp / lệch hẳn). Các ca mà cách khớp theo cây kỹ năng dễ sai (đổi stack, thiếu thâm niên, nhồi từ khoá, đổi vai trò) quá ít để đo được bước FITJ-3 có giúp gì không.
+2. Chỉ đo tổng điểm thì không biết engine sai ở yêu cầu nào; FITJ-3 phán **từng yêu cầu** nên cần nhãn theo từng yêu cầu.
+3. Bóc tách AI mỗi lần chạy ra hơi khác. So hai cách chấm trên hai lần bóc tách khác nhau thì không biết điểm đổi do cách chấm hay do bóc tách.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`fit-calibration-set.ts`](../src/scripts/fit-calibration-set.ts) | +12 cặp **FC19–FC30** (`batch: 'FITJ-2'`), mỗi JD 2 cặp: 6 đổi stack (Angular → React ×2, Python Django → Node, Kotlin → Java, tester game → kiểm thử web, Playwright / k6 → Selenium / JMeter), 3 thiếu thâm niên (thực tập React 6 tháng, PHP 6 năm + React 2 năm, Java 3 năm cho Senior), 2 nhồi từ khoá, 1 đổi vai trò (Data Analyst → Tester). Mỗi cặp có nhãn nháp + lý do. |
+| [`fit-calibration-frozen.ts`](../src/scripts/fit-calibration-frozen.ts) (mới) | `freezeProfile` (dòng 41): đổi id kỹ năng / role thành mã (`{ "$ref": "skill:JAVASCRIPT" }`), bỏ `userId`, mốc thời gian, hạn xoá; gặp id không rõ thì báo lỗi. `thawProfile` (dòng 61): làm ngược lại theo id của lần seed mới; mã không còn trong seed thì báo lỗi. `textHash`: chữ JD / CV trong bộ dữ liệu đổi thì bỏ bản đóng băng cũ của cặp đó. |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) | `withSeededDb` (dòng 195) dùng chung cho mọi chế độ. `--save-frozen` (trong `runSet`, dòng 236): lưu hồ sơ vừa bóc tách, chỉ hồ sơ bóc tách AI, chỉ khi model / nhiệt độ / `EXTRACTOR_VERSION` khớp file đã có (không trộn hai cấu hình). `--frozen` (`runFrozen`, dòng 344): nạp lại và chấm, 0 token bóc tách, ra `fit-calibration-results.frozen.json`. `--export-requirement-sheet` (dòng 714): phiếu chấm từng yêu cầu + CSV mẫu. Báo cáo: tách nhãn nháp 18 cặp F-17 / 12 ca khó, mục "Chấm trên bản bóc tách đóng băng", mục "Theo từng yêu cầu JD" (`requirementRatingsSection`, dòng 746), cột "Đóng băng" ở bảng từng cặp. Mỗi cặp lưu thêm kết quả từng yêu cầu (`status`, `matchVia`, `m`). Phiếu chấm mù tổng điểm ghi "mới thêm" ở 12 cặp mới để người đã chấm 18 cặp chỉ chấm thêm phần mới. |
+| [`FitCalibration.ts`](../src/services/fit/FitCalibration.ts) (dòng 157–259) | Thang 5 mức `DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO / KHONG_XET`. `engineRequirementLevel`: MET → DU, khớp qua kỹ năng liên quan (RELATED) → CHUYEN_DOI, MISSING → KHONG_CO, không kiểm chứng được → KHONG_XET, còn lại → MOT_PHAN. `parseRequirementRatings` (đọc CSV có ngoặc kép). `requirementAgreement`: tỉ lệ trùng mức, tỉ lệ lệch ≤ 1 bậc, kappa có trọng số bậc hai; yêu cầu một bên ghi KHONG_XET thì bỏ khỏi phép so. |
+| [`maintenance-scripts.ts`](../src/services/project-map/flows/system/maintenance-scripts.ts) | Sơ đồ luồng: 30 cặp, 3 chế độ mới, thêm ô "Đóng băng bản bóc tách". |
+| `docs/metrics/` | `fit-calibration-frozen-profiles.json` (6 JD + 30 CV đã bóc tách, chỉ dữ liệu nhân tạo), `fit-calibration-results.frozen.json`, `fit-calibration-phieu-cham-yeu-cau.md` + `fit-calibration-requirement-ratings.template.csv` (245 dòng, mỗi người chấm), phiếu chấm mù 30 cặp. |
+
+**Luồng mới:**
+- Đóng băng: `--set --fresh --save-frozen` → `withSeededDb` (MongoDB tạm + seed) → `DocumentExtractionService` như khi người dùng dán chữ → `FitAssessmentService.assess` → `freezeProfile` → ghi file sau mỗi JD.
+- Chấm lại: `--frozen` → `withSeededDb` (id kỹ năng của lần seed **mới**) → `thawProfile` → `JobRequirementProfile.create` / `CandidateProfile.create` → `FitAssessmentService.assess` (đúng công thức production) → `fit-calibration-results.frozen.json`.
+- Nhãn từng yêu cầu: `--export-requirement-sheet` → người chấm điền CSV → lưu thành `fit-calibration-requirement-ratings.csv` → `--report` → `requirementAgreement` (engine ↔ từng người, và giữa hai người chấm).
+
+**Kết quả** (bóc tách `gemini-3.1-pro-preview`, nhiệt độ 0, 30/30 cặp, không cặp nào rơi LEXICAL; báo cáo [`fit-calibration.md`](metrics/fit-calibration.md)):
+
+1. **Bản đóng băng nạp lại đúng:** chấm trên bản đóng băng cho **cùng** điểm, band và kết quả từng yêu cầu với lần chạy bóc tách ở cả 30/30 cặp.
+2. Số đo:
+
+| Nhóm cặp | So với | MAE | Spearman | Trùng band hiển thị | Đúng thứ tự trong cùng JD |
+|---|---|--:|--:|--:|--:|
+| 18 cặp F-17 | nhãn người (2 người, lệch nhau 6,9) | 8,4 | 0,92 | 67% | 18/18 |
+| 18 cặp F-17 | nhãn nháp | 8,3 | 0,94 | 61% | 18/18 |
+| 12 ca khó FITJ-2 | nhãn nháp | **11,6** | **0,54** | 42% | 3/4 |
+| 12 ca khó, bóc tách LEXICAL | nhãn nháp | 12,6 | 0,22 | 25% | 1/4 |
+
+3. Ca khó lệch nhiều nhất (so với nhãn nháp): FC29 automation Playwright / k6 72 → **48** (công cụ tương đương không nằm cạnh nhau trên cây kỹ năng); FC28 Data Analyst 35 → **55** (SQL, Jira khớp đúng tên nhưng chưa từng làm tester); FC19 Angular 55 → **77**; FC27 tester game 52 → **33**; FC22 PHP chuyển React 48 → **62**. Đây đúng loại lỗi FITJ-3 nhắm tới: cần hiểu nghĩa kinh nghiệm, không chỉ khớp tên kỹ năng.
+4. **Đính chính FITJ-1:** lần chạy Pro nhiệt độ 0 thứ 3 (lần này) lệch hai lần trước ở FC01 **10 điểm** (96 → 86: lần này JavaScript bị bóc tách không có số năm, yêu cầu "1 năm JavaScript và ReactJS" chỉ khớp qua cây kỹ năng) và FC15 5 điểm. Gộp 3 lần: MAE TB 7,7 (7,4 – 8,4), lệch giữa các lần **0,7 điểm / cặp** (FITJ-1 ghi 0,1 khi mới có 2 lần), vẫn **0/54** lần đổi band, 0 lần rơi LEXICAL. Kết luận chọn Pro (ổn định hơn Flash rõ rệt, Flash lệch 3,4–6,1 điểm / cặp) giữ nguyên; câu "gần như cùng điểm ở mọi lần chạy" thì không đúng hẳn. Đây là lý do đo FITJ-3, FITJ-5 trên bản đóng băng.
+5. Lần chạy theo `.env` ghi đè `fit-calibration-results.ai.json`, vốn là một lần đo Flash 0,5 của FITJ-1. Đã lấy lại từ commit `b9a4620` thành `fit-calibration-results.ai.gemini-3.8-flash-t0.5-lan2.json` để bảng so sánh FITJ-1 vẫn đủ 3 lần chạy.
+
+**Test thêm:** `tests/fit/fit-calibration-requirement.unit.test.ts`, 7 test: đổi kết quả engine sang thang của người chấm; tách dòng CSV có dấu phẩy, ngoặc kép; đọc CSV nhãn (bỏ dòng thiếu người chấm hoặc mức lạ); độ đồng ý (trùng hoàn toàn → kappa 1, bỏ KHONG_XET, lệch một bậc); đóng băng rồi nạp lại theo id mới; báo lỗi khi gặp id không rõ / mã không còn; bộ dữ liệu không trùng mã cặp, mỗi cặp trỏ đúng một JD.
+
+**Kiểm tra:** `tsc` sạch; `tests/fit` + `tests/ai` + `tests/project-map` 33 file / 401 test pass; cả bộ backend 119/119 file, 1333/1333 test pass; `project-map:check` khớp.
+
+**Chưa làm so với kế hoạch:**
+1. Nạp cặp **thật** từ một thư mục PDF / DOCX: chưa làm vì chưa có cặp thật nào. Hiện chấm được CV thật bằng chế độ có sẵn `<pairs.json>` (CV tải qua app, có lời đồng ý), nhưng chế độ đó chưa đóng băng và chưa xuất phiếu theo yêu cầu. Làm khi có dữ liệu thật.
+2. Thêm 12 ca khó thay vì khoảng 18 như kế hoạch: 2 cặp mỗi JD để phiếu chấm từng yêu cầu vừa sức một người chấm (245 dòng).
+3. Chưa có nhãn người cho 12 ca khó và chưa có nhãn theo từng yêu cầu: phiếu đã xuất, cần người chấm điền.
+
+**Còn hạn chế:**
+1. 12 ca khó do Claude soạn cả CV lẫn nhãn nháp; nhãn nháp có thể sai (FC19 được 77 có thể là engine đúng hơn nhãn). Chưa có nhãn người thì mới chỉ là dấu hiệu.
+2. Bản đóng băng gắn với model + nhiệt độ + `EXTRACTOR_VERSION`: đổi prompt bóc tách thì phải đóng băng lại (script từ chối trộn hai cấu hình).
+
+**Hội đồng có thể hỏi:**
+- *Sao phải đóng băng bản bóc tách?* Bóc tách AI không tất định: kể cả Pro ở nhiệt độ 0 có lần lệch 10 điểm một cặp. Đo hai cách chấm trên hai lần bóc tách khác nhau thì chênh lệch lẫn nhiễu bóc tách; đóng băng thì cùng đầu vào, chênh lệch chỉ do cách chấm.
+- *Sao lưu mã kỹ năng thay vì id?* Id MongoDB sinh mới mỗi lần seed, mã kỹ năng (`JAVASCRIPT`) ổn định. Mã không còn trong seed thì báo lỗi, không chấm sai mà không ai biết.
+- *Sao chấm theo từng yêu cầu, không chỉ tổng điểm?* Tổng điểm đúng có thể do hai lỗi bù nhau; nhãn theo yêu cầu cho biết sai ở đâu. Người phán ở FITJ-3 cũng ra kết quả theo yêu cầu.
+- *Kappa có trọng số bậc hai là gì?* Độ đồng ý trên thang có thứ bậc, đã trừ phần trùng do may rủi; lệch hai bậc bị phạt nặng hơn lệch một bậc. 1 là trùng hoàn toàn, 0 là như đoán bừa.
+- *30 cặp nhân tạo đủ chưa?* Chưa. Đủ để thấy lỗi có hệ thống (công cụ tương đương, đổi vai trò), chưa đủ để kết luận độ chính xác trên CV thật.
+
+## Chấm Fit kiểu lai, bước 3: người phán từng yêu cầu bằng LLM, có sẵn nhưng để tắt vì số đo chưa tốt hơn (FITJ-3, 23/12/2026, đã duyệt)
+
+Cùng nhánh, cùng worktree với FITJ-1, FITJ-2. `ENGINE_VERSION` `FIT-v2.8` → **`FIT-v3.0`**, prompt mới `FITJUDGE-v1`. **Mặc định tắt** (`FIT_JUDGE_ENABLED=false`): khi tắt, điểm và kết quả từng yêu cầu **trùng hệt** `FIT-v2.8` (đã so 30/30 cặp trên bản đóng băng), 0 token thêm.
+
+**Vì sao:** FITJ-2 cho thấy cách khớp theo cây kỹ năng sai nhiều ở ca khó (đổi stack, thiếu thâm niên, đổi vai trò, nhồi từ khoá; MAE 11,6, Spearman 0,54). Kế hoạch: để một LLM đọc CV và phán **từng yêu cầu**, có câu trích làm bằng chứng, rồi FitEngine vẫn cộng điểm như cũ.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`fit-judge-prompt.ts`](../src/services/ai/fit-judge-prompt.ts) (mới) | Prompt `FITJUDGE-v1`: vai người tuyển dụng IT, thang `DU / MOT_PHAN / CHUYEN_DOI / KHONG_CO / KHONG_XET` **giống hệt** phiếu chấm người (FITJ-2) để so được; luật "và" (lấy kỹ năng yếu nhất) / "hoặc"; số năm tính từ ngày tháng kinh nghiệm (dự án cá nhân, ở trường không tính năm); thâm niên phải thấy qua việc đã làm, không qua chức danh; lĩnh vực chỉ tính khi đã làm trong lĩnh vực đó; 1–2 câu trích chép **nguyên văn**; cấm dùng tên, giới tính, tuổi, trường, công ty làm lý do. CV + yêu cầu nằm trong khối `UNTRUSTED_USER_CONTENT` (`delimit`). zod bỏ **riêng** từng phán quyết sai khuôn / trùng id (dòng 103–148), không hỏng cả lần gọi. |
+| [`requirement-judgment.ts`](../src/services/fit/requirement-judgment.ts) (mới, hàm thuần) | `renderCvForJudge` (dòng 35): hồ sơ CV đã bóc tách → các mục có nhãn (tổng quan, kỹ năng ở mục Kỹ năng, từng kinh nghiệm có chức danh + thời gian + gạch đầu dòng, dự án, thành tích, học vấn, chứng chỉ, ngoại ngữ); **không** gửi bản tóm tắt / điểm mạnh do AI viết (tránh AI phán theo lời AI khác); mọi dòng qua `minimizeText` (che email, SĐT, link). `locateQuote` (dòng 119): câu trích phải có trong CV sau khi chuẩn hoá khoảng trắng / dấu; `checkVerdict` (dòng 143): DU / MOT_PHAN / CHUYEN_DOI không có câu trích thật thì bỏ. `combineJudgeRuns` (dòng 158): cần ≥ 2 phiếu hợp lệ, lấy **trung vị** theo thứ bậc (chẵn thì lấy mức thấp hơn), `listedOnly` khi mọi câu trích ở mức đó đều nằm ở mục Kỹ năng. `applyJudgments` (dòng 188). |
+| [`FitRequirementJudge.ts`](../src/services/fit/FitRequirementJudge.ts) (mới) | `judge` (dòng 79): tắt / CV hoặc JD bóc tách LEXICAL / chỉ còn kỹ năng mềm → `OFF`; cầu dao `fitJudge` mở → `FALLBACK`; gọi AI **3 lần song song**; dưới 2 lần đạt → `FALLBACK` + ghi lỗi cầu dao. Log `fit.judge_completed` / `fit.judge_failed` chỉ có số lần gọi, số yêu cầu được phán, thời gian, mã lỗi. `cacheKey` (dòng 72) = phiên bản prompt + model + nhiệt độ. |
+| [`FitEngine.ts`](../src/services/fit/FitEngine.ts) | `compute` (dòng 267) tách thành `formulaItem` (dòng 316, công thức cũ chép nguyên) → `applyJudgment` (dòng 302) nếu yêu cầu có `judged` → `aggregate` (dòng 387, bước cộng điểm cũ). Có phán quyết thì m = `JUDGE_LEVEL_MATCH` (dòng 57: DU 1, MOT_PHAN 0,6, CHUYEN_DOI 0,45, KHONG_CO 0); `listedOnly` → `min(m × 0,5; 0,49)` như F-05. `judgedReasonCode` (dòng 290): MOT_PHAN giữ lý do của công thức nếu có (thiếu năm, kỹ năng cũ), không thì `JUDGED_PARTIAL` (mã mới). |
+| [`FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `ENGINE_VERSION = 'FIT-v3.0'` (dòng 73). `inputsHash` (dòng 336) thêm khoá người phán (`NOJUDGE` hoặc `cacheKey`): bật / tắt, đổi model hay nhiệt độ thì báo cáo tính lại. `assess`: `buildContext` → người phán (dòng 350) → `buildContext(..., judgments)` → `compute`; lưu `requirementJudgments` + `judge` (dòng 453). Tham số thứ 7 tuỳ chọn để test cũ tạo bằng `new` vẫn chạy. |
+| [`CvTailoringService.ts`](../src/services/fit/CvTailoringService.ts) dòng 54, [`TailoredCvService.ts`](../src/services/fit/TailoredCvService.ts) dòng 425 | Tính lại 0 token (xác nhận, CV theo JD) dùng lại phán quyết đã lưu, để điểm khớp báo cáo. [`GapClassifier.ts`](../src/services/fit/GapClassifier.ts) `withRequirementFixed` (dòng 124) bỏ phán quyết của yêu cầu đang giả định đã sửa (phán quyết chấm CV **trước** khi sửa). |
+| [`fit-assessment.model.ts`](../src/models/fit-assessment.model.ts) | `breakdown[].judgeLevel`, `requirementJudgments[]` (mức, `listedOnly`, câu trích ≤ 200 ký tự, lý do ≤ 240 ký tự, phiếu của từng lần gọi), `judge` (dòng 176: mode AI / FALLBACK / OFF, mã lý do, số lần gọi, số lần đạt, phiên bản prompt). |
+| [`env.ts`](../src/config/env.ts) dòng 201, `.env.example`, [`GeminiAiProvider.ts`](../src/services/ai/providers/GeminiAiProvider.ts) `overrideFor` (dòng 172), `MockAiProvider.ts`, `logger.ts`, `domain/interview/types.ts` | `FIT_JUDGE_ENABLED` (mặc định `false`), `GEMINI_FIT_JUDGE_MODEL`, `GEMINI_FIT_JUDGE_TEMPERATURE` (trống = cấu hình chung, cùng kiểu FITJ-1). Loại gọi AI mới `FIT_JUDGE`, model bị từ chối hẳn thì thử lại bằng model chung. Mock trả `{verdicts: []}` nên mọi test cũ giữ điểm. |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) | `--frozen --no-judge` / `--judge-model` / `--judge-temperature` / `--tag` (`applyJudgeOverride`, dòng 990), mỗi cấu hình một file `fit-calibration-results.frozen.<cấu hình>.json`; mỗi cặp lưu `judgeLevel` từng yêu cầu + `judgeMode`. Báo cáo thêm "So sánh cách chấm trên bản đóng băng" (`frozenComparisonSection`, dòng 574): MAE, lệch có dấu, Spearman theo 3 nhóm nhãn, số yêu cầu đổi mức so với công thức, mức lệch giữa các lần chạy. [`FitCalibration.ts`](../src/services/fit/FitCalibration.ts) `engineRequirementLevel`: có phán quyết thì lấy mức người phán. |
+| Client: [`types/intake.ts`](../client/src/types/intake.ts), [`requirementRows.ts`](../client/src/features/CvJdWorkspace/requirementRows.ts), [`RequirementList.tsx`](../client/src/features/CvJdWorkspace/RequirementList.tsx) dòng 123, `i18n/messages/fit.ts` | Dòng yêu cầu có phán quyết thì khi mở hiện "AI đọc CV: đáp ứng một phần", câu trích "Bằng chứng trong CV", lý do (chỉ khi giao diện tiếng Việt, vì AI viết lý do bằng tiếng Việt) và dòng "có thể sai". Lý do `JUDGED_PARTIAL` có câu giải thích vi/en. Khi người phán tắt thì không có gì thay đổi trên giao diện. |
+| Tài liệu | `openapi.yaml` (`FitBreakdownItem.judgeLevel`, `RequirementJudgment`, `FitAssessment.requirementJudgments` / `judge`, `inputsHash`), `data_model.md`, `data-retention.md` (câu trích là bản sao chữ đã có trong `CandidateProfile`; **trước khi bật** phải thêm mục đích "đối chiếu CV với JD" cho Google Gemini ở trang `/privacy`), `huong-dan-doc-code-theo-luong.md` mục 3.5, sơ đồ luồng (`fit-report.ts`, `maintenance-scripts.ts`), README của `services/fit`, `services/ai`, `tests/fit`, `scripts`, `client/.../CvJdWorkspace`. |
+
+**Luồng mới (khi bật):** `POST /fit-assessments` → `FitAssessmentService.assess` → `inputsHash` (có khoá người phán) → `buildContext` → `FitRequirementJudge.judge` → `renderCvForJudge` → `fitJudgePrompt` → 3 × `judgeFitOnce` (`extractDocument('FIT_JUDGE')`) → `checkVerdict` / `combineJudgeRuns` → `applyJudgments` → `FitEngine.compute` (`applyJudgment` thay m) → `GapClassifier` → lưu. Khi tắt: bỏ qua bước người phán, giống hệt `FIT-v2.8`.
+
+**Số đo** (30 cặp, bản bóc tách đóng băng của FITJ-2, nên chênh lệch chỉ do cách chấm; mỗi cấu hình chạy 2 lần; báo cáo [`fit-calibration.md`](metrics/fit-calibration.md), mục "So sánh cách chấm trên bản đóng băng"):
+
+| Cách chấm | Người (18 cặp): MAE / lệch có dấu / Spearman | Nháp F-17: MAE / lệch | Nháp ca khó (12): MAE / lệch / Spearman | Lệch giữa 2 lần chạy | Thời gian / cặp |
+|---|--:|--:|--:|--:|--:|
+| Chỉ công thức (`FIT-v2.8`) | **8,4** / −0,1 / 0,92 | **8,3** / +3,7 | **11,6** / +2,8 / 0,54 | 0 | 0 s |
+| Người phán `gemini-3.8-flash` t0 | 10,8 / **+6,1** / 0,91 | 14,7 / +9,9 | 17,4 / **+16,1** / **0,69** | 0,0 điểm | 5–6 s |
+| Người phán `gemini-3.1-pro-preview` t0 | 11,0 / **+8,1** / 0,92 | 14,6 / +11,8 | 15,6–16,1 / +14,1–14,6 / 0,60 | 0,2 điểm | 16–17 s |
+
+1. **Bật người phán làm điểm lệch người chấm nhiều hơn, không ít hơn.** Thứ hạng (Spearman) giữ nguyên ở 18 cặp và tốt lên ở ca khó (0,54 → 0,60–0,69), nhưng điểm bị đẩy lên có hệ thống (+6 đến +8 so với người, +10 đến +16 so với nhãn nháp). Người phán cho DU 100 yêu cầu, công thức chỉ cho MET 76; người phán đổi mức ở 66–69 / 230 yêu cầu.
+2. **Từng phán quyết nhìn chung hợp lý, lỗi nằm ở bước cộng điểm.** Đã đọc tay 4 cặp (dữ liệu nhân tạo):
+   - **FC02** (CV Vue.js, JD React Junior, người chấm 49): người phán ghi đúng "React: CHUYEN_DOI" (công thức cho 0,646, sai hơn). Nhưng điểm vẫn 80. Lý do: React chỉ là 1 trong 3 yêu cầu MUST, hai yêu cầu kia (HTML/CSS, Git) dễ đạt DU. Người tuyển dụng thì cân stack chính nặng hơn hẳn.
+   - **FC05** (3 năm, JD Senior đòi 5 năm, người chấm 47): "5 năm" ghi MOT_PHAN, các kỹ năng còn lại DU, ra 86. Người coi thiếu thâm niên là điểm chặn; MOT_PHAN = 0,6 chỉ trừ nhẹ.
+   - **FC23** (Python/Django cho JD Node.js, nhãn nháp 58): stack chính CHUYEN_DOI, còn lại DU, ra 92.
+   - **FC24** (bootcamp, một dự án CRUD, nhãn nháp 30): "MongoDB" ghi DU từ dự án bootcamp. Thang hiện tại cho phép, vì định nghĩa DU gồm cả "dự án". Ra 71.
+3. Flash và Pro cho điểm gần như trùng nhau ở hầu hết các cặp: khác biệt chủ yếu không do model. Pro chậm gấp 3 và không tốt hơn.
+4. **Quyết định:** theo nguyên tắc đã chốt từ FITJ-1 ("chỉ đổi khi tốt hơn rõ"), người phán **tắt mặc định**, không thêm dòng nào vào `.env`. Code, test, giao diện, script đo giữ lại để FITJ-5 dùng (mức của người phán làm đầu vào cho việc học trọng số) và để bật lại khi số đo tốt hơn.
+
+**Test thêm:** `tests/fit/requirement-judgment.unit.test.ts` (dựng CV không có tóm tắt AI, che liên hệ; tìm câu trích; trung vị, `listedOnly`; FitEngine chấm theo phán quyết; `withRequirementFixed` bỏ phán quyết cũ), `tests/fit/fit-requirement-judge.unit.test.ts` (3 lần gọi, không gửi kỹ năng mềm, câu trích bịa bị bỏ, 1/3 lần đạt → FALLBACK + ghi cầu dao, không gọi khi tắt / LEXICAL / cầu dao mở, khoá cache theo model + nhiệt độ, prompt đóng khối dữ liệu, FitAssessmentService chấm theo phán quyết), thêm 1 test `engineRequirementLevel` có phán quyết, `requirementRows.test.ts` (dòng nhận đúng phán quyết).
+
+**Kiểm tra:** `tsc` sạch; backend 121/121 file, 1354/1354 test; client `tsc -b` + `eslint` sạch, 45/45 file, 288/288 test (lần chạy song song với 4 lần đo bị hết giờ hàng loạt do máy quá tải, chạy lại khi máy rảnh thì đạt hết); `project-map:check` khớp (30 chức năng, 684 ô).
+
+**Còn hạn chế:**
+1. Bộ đo vẫn là 30 cặp nhân tạo, nhãn người chỉ có ở 18 cặp dễ, nhãn nháp do Claude soạn. Chưa có nhãn **theo từng yêu cầu**, nên chưa biết ở 66–69 yêu cầu bị đổi mức thì người phán hay công thức đúng.
+2. Lượt người phán lỗi (`FALLBACK`) vẫn được lưu dưới khoá cache có người phán: báo cáo đó giữ điểm công thức tới khi CV / JD / policy đổi.
+3. Khi bật: thời gian tạo báo cáo Fit tăng 5–6 s (Flash) hoặc 16–17 s (Pro); `/setup` chờ bước này.
+4. `gemini-3.1-pro-preview` là bản preview, có thể bị rút.
+
+**Đề xuất bước tiếp (chờ chủ dự án chọn):**
+- (A) Nhờ 1–2 người chấm phiếu từng yêu cầu (`fit-calibration-phieu-cham-yeu-cau.md`, đã xuất ở FITJ-2): cho biết người phán hay công thức đúng ở từng yêu cầu. Đây là số liệu quyết định nên tin cách nào.
+- (B) FITJ-5: học trọng số với mức của người phán làm đầu vào. Cụ thể: yêu cầu stack chính nặng hơn, thiếu năm / thiếu stack chính thành điểm chặn, và giá trị m của từng mức.
+- (C) Chỉnh prompt chặt hơn (DU chỉ khi dùng trong công việc / thực tập; dự án bootcamp, cá nhân → MOT_PHAN). Rủi ro: chỉnh theo 30 cặp có nhãn do chính Claude soạn là "học tủ" bộ đo.
+
+**Hội đồng có thể hỏi:**
+- *Làm xong mà lại tắt, vậy làm để làm gì?* Kết quả đo âm cũng là kết quả. Nó cho thấy chỉ thay "cách khớp từng yêu cầu" chưa đủ: bước cộng điểm (trọng số, điểm chặn) mới là chỗ lệch với người tuyển dụng. Code để lại là nền cho FITJ-5. Khi tắt thì hệ thống chấm y như trước (đã so 30/30 cặp).
+- *Sao biết lỗi ở bước cộng điểm chứ không ở AI?* Đọc tay phán quyết: ở FC02 người phán phán React đúng hơn công thức (CHUYEN_DOI so với 0,646), nhưng tổng điểm vẫn lệch, vì React chỉ nặng bằng HTML/CSS hay Git. Thêm nữa, hai model khác nhau cho gần như cùng điểm.
+- *Câu trích có thể bịa không?* Code kiểm: câu trích không có trong hồ sơ CV thì bỏ phán quyết đó; yêu cầu không còn phán quyết thì dùng công thức. Chỉ cần đúng câu trích, AI không thể "nói có" mà không chỉ ra chỗ trong CV.
+- *Gọi 3 lần để làm gì?* AI không tất định. Lấy trung vị của 3 lần (cần ít nhất 2 lần hợp lệ) để một lần phán lệch không quyết định kết quả. Số đo: hai lần chạy lệch nhau 0–0,2 điểm / cặp. (Đính chính ở FITJ-5: lần chạy thứ ba của Flash t0 lệch 9 điểm ở 2/30 cặp, FC03 và FC09, nên "gần tất định" chỉ đúng phần lớn.)
+- *CV có bị gửi thêm ra ngoài không?* Khi bật: hồ sơ CV đã bóc tách (đã che liên hệ, không có bản gốc) được gửi tới Gemini thêm 3 lần. Vì vậy phải sửa trang `/privacy` trước khi bật; hiện đang tắt.
+
+## Chấm Fit kiểu lai, bước 5: học trọng số FitPolicy và thử sửa luật blocker, kết luận giữ policy hiện tại (FITJ-5, 23/12/2026, chờ duyệt)
+
+Cùng nhánh, cùng worktree với FITJ-1..3. `ENGINE_VERSION` **giữ `FIT-v3.0`** (chưa phát hành, chỉ ở nhánh này; ba tham số mới có mặc định cho kết quả trùng hệt: chạy lại `--frozen` 30/30 cặp chỉ khác dấu thời gian). Không prompt mới, không gọi AI lúc học (0 token).
+
+**Vì sao:** FITJ-3 kết luận lỗi lớn nằm ở **bước cộng điểm**: mọi MUST nặng bằng nhau (bóc tách JD cho mọi MUST trọng số 1), nên thiếu React ở JD Frontend chỉ trừ như thiếu Git (FC02 máy 79, người 49); thiếu thâm niên chỉ nhân 0,9 / 0,75 (FC05 máy 65, người 47). Kế hoạch FITJ-5: học trọng số bằng hồi quy có ràng buộc trên nhãn, thêm tham số cho "một MUST hổng kéo điểm xuống", thử bỏ luật hạ band của blocker, xuất bản nháp FitPolicy cho admin duyệt; dữ liệu nhân tạo thì **chỉ chạy thử, không publish**.
+
+**Cách làm:**
+
+| File | Đổi gì |
+|---|---|
+| [`FitEngine.ts`](../src/services/fit/FitEngine.ts) | `FitPolicyInput` thêm 3 trường tuỳ chọn (dòng 120–131). `mustWeakestWeight` w: `phủMust = (1 − w) × trung bình + w × m nhỏ nhất` (dòng 426–429), một dạng "blocker liên tục". `blockerMode`: `NONE` thì blocker chỉ cảnh báo (`hasBlocker` vẫn bật), không hạ band (dòng 466–467). `judgeLevelMatch` + `judgeLevelMatchFor` (dòng 131, 327): điểm m của từng mức người phán lấy từ policy. Thiếu trường nào thì dùng giá trị cũ. |
+| [`fit-policy.model.ts`](../src/models/fit-policy.model.ts) | Thêm `mustWeakestWeight` (mặc định 0), `blockerMode` (mặc định `DOWNGRADE_BAND`), `judgeLevelMatch` (1 / 0,6 / 0,45), dòng 19–23, 72–74. |
+| [`fit-policy.validator.ts`](../src/validators/fit-policy.validator.ts) | PATCH nhận 3 trường mới (dòng 96–98); `judgeLevelMatch` phải ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI (dòng 74–82). `updateFitPolicyBodySchema` export để script kiểm bản đề xuất. |
+| [`admin-fit-policy.controller.ts`](../src/controllers/admin-fit-policy.controller.ts) | Tạo nháp chép cả `plusBonusMax` (**lỗi cũ**: trước đây không chép, bản nháp mới luôn về 5) và 3 trường mới nếu bản gốc có (dòng 40–46). |
+| [`FitAssessmentService.ts`](../src/services/fit/FitAssessmentService.ts) | `buildContext` truyền 3 trường từ policy sang engine (dòng 284–287). |
+| [`fit-policy.seed.ts`](../src/seeds/fit-policy.seed.ts) | Trọng số v1 tách thành hằng `FIT_POLICY_V1` (dòng 11) để script học dùng làm điểm xuất phát; giá trị seed không đổi. |
+| [`fit-calibration.ts`](../src/scripts/fit-calibration.ts) | `--save-inputs` (cùng `--frozen`, dòng 384–447): lưu đầu vào `FitEngine` từng cặp (yêu cầu, kỹ năng CV, đồ thị kỹ năng, năm tham chiếu) + phán quyết người phán vào [`fit-calibration-engine-inputs.json`](metrics/fit-calibration-engine-inputs.json), để học lại bao nhiêu lần cũng 0 token, không cần DB. |
+| [`fit-weight-learning.ts`](../src/services/fit/fit-weight-learning.ts) (mới) | Hàm thuần. Tham số θ ↔ policy (`policyFromTheta`, NICE = 1 − MUST − lĩnh vực nên tổng nhóm luôn 1). Ràng buộc `feasible`: trọng số ≥ 0, MUST > NICE, khớp đúng ≥ cha/con ≥ liên quan, thấp 2 bậc ≤ thấp 1 bậc ≤ 1, ĐỦ ≥ MỘT PHẦN ≥ CHUYỂN ĐỔI. Mục tiêu = MAE + λ × khoảng cách tới policy hiện tại (λ = 1: đổi hết khoảng một tham số tốn 1 điểm MAE), để không đổi trọng số khi dữ liệu không đủ lý do. Tìm: dò lưới từng tham số (bước 0,05), 1 + 6 điểm xuất phát ngẫu nhiên có hạt giống cố định (`learnPolicy`); chọn `blockerMode` theo tỉ lệ trùng band, hoà thì giữ cách cũ. Kiểm chéo bỏ-một-JD (`crossValidateByJd`): học trên 5 JD, chấm JD thứ 6. Chấm bằng `FitEngine.compute` thật, không mô phỏng lại công thức. |
+| [`fit-learn-weights.ts`](../src/scripts/fit-learn-weights.ts) (mới, `npm run metrics:fit-learn-weights`) | So 6 cách: F0 công thức + policy hiện tại; F1 học 7 trọng số có sẵn; F2 = F1 + `mustWeakestWeight`; J0–J2 tương tự nhưng có phán quyết (học cả m từng mức). Mỗi cách học trên 18 cặp nhãn người (HUMAN) và trên cả 30 cặp (ALL: 12 ca khó dùng nhãn nháp). Ghi [`fit-weights.md`](metrics/fit-weights.md) + [`fit-policy-proposal.json`](metrics/fit-policy-proposal.json) (đúng khuôn body PATCH, đã qua `updateFitPolicyBodySchema`). Chỉ `recommended: true` khi tốt hơn F0 ≥ 1 điểm MAE kiểm chéo (`MIN_GAIN`, dòng 44). Không ghi DB, không publish. Chạy khoảng 1 phút. |
+| Client: [`FitPolicyEditor.tsx`](../client/src/features/AdminFitPolicy/FitPolicyEditor.tsx), [`intake.ts`](../client/src/types/intake.ts), [`admin.ts`](../client/src/i18n/messages/admin.ts) | Khối "Tham số nâng cao (chỉ xem)": điểm cộng PLUS, MUST yếu nhất, khi có blocker, điểm mức phán. Sửa qua PATCH (chưa có ô sửa trên giao diện). |
+| Tài liệu | `huong-dan-doc-code-theo-luong.md` mục 3.5 (công thức), `data_model.md` (FIT_POLICIES), sơ đồ luồng (`maintenance-scripts.ts` thêm ô script học, `admin-fit-policy.ts` thêm ô validator PATCH, `fit-report.ts` công thức), README các thư mục. |
+
+**Luồng mới (đo và học, không phải luồng người dùng):** `metrics:fit-calibration -- --frozen --judge-model gemini-3.8-flash --judge-temperature 0 --save-inputs` (một lần, có gọi người phán) → `fit-calibration-engine-inputs.json` → `metrics:fit-learn-weights` → `caseInput` (có / không phán quyết) → `learnPolicy` / `crossValidateByJd` → `scoreCases` (`FitEngine.compute`) → báo cáo + đề xuất. Admin muốn áp: `POST /admin/fit-policy` (nháp) → `PATCH /admin/fit-policy/:id` với `patch` → xem lại → `POST /:id/publish`. Luồng chấm Fit của người dùng chỉ thêm việc đọc 3 trường mới từ policy.
+
+**Số đo** (30 cặp, [`fit-weights.md`](metrics/fit-weights.md); số "kiểm chéo" là dự đoán JD chưa thấy):
+
+| Cách | Học trên | Người (18) MAE | Ca khó (12, nhãn nháp) MAE | Spearman ca khó | Cả 30 MAE | Trùng band |
+|---|---|--:|--:|--:|--:|--:|
+| F0 công thức, policy hiện tại | — | 8,4 | 11,6 | 0,54 | 9,7 | 57% |
+| F1 học trọng số có sẵn | ALL | 8,4 | 10,3 | 0,56 | **9,2** | 60% |
+| F2 + MUST yếu nhất | ALL | 9,2 | 10,9 | 0,57 | 9,9 | 60% |
+| J0 người phán, policy hiện tại | — | 11,8 | 17,4 | 0,69 | 14,1 | 57% |
+| J1 người phán + học m từng mức | ALL | 11,9 | 11,7 | **0,75** | 11,8 | **67%** |
+| J2 + MUST yếu nhất | ALL | 13,0 | 16,5 | 0,57 | 14,4 | 50% |
+
+Đọc số:
+- **Không cách nào vượt ngưỡng 1 điểm.** Tốt nhất F1: 9,2 so với 9,7 (0,5 điểm), chủ yếu nhờ ca khó; trên 18 cặp nhãn người thì bằng F0. Trọng số học được gần như giữ nguyên, chỉ đổi lĩnh vực 0,10 → 0,15 (NICE 0,20 → 0,15) và khớp "liên quan" 0,45 → 0,15; qua 6 lần kiểm chéo "liên quan" dao động 0,15–0,45, tức dữ liệu chưa xác định được nó. Kết luận: **giữ policy hiện tại**, `recommended: false`.
+- **"MUST yếu nhất" không giúp.** Ở công thức, bộ học chọn w = 0 (không dùng); ép học trên ALL thì kiểm chéo còn tệ hơn F0. Lý do (đã đo m yếu nhất từng cặp): 18/30 cặp có một MUST m = 0, gồm cả cặp người chấm khá cao (FC11 người 60, FC18 người 71), nên kéo theo MUST yếu nhất làm các cặp này bị trừ oan; còn hai lỗi lớn FC02 / FC05 lại không có MUST nào bằng 0 (m yếu nhất 0,65 / 0,36), nên tham số này không chạm tới chúng. "Yếu nhất" không phân biệt được thiếu kỹ năng cốt lõi với thiếu một yêu cầu phụ.
+- **Hai lỗi lớn nhất vẫn còn:** FC02 (+29,5) và FC05 (+18,5) gần như không đổi ở mọi cách. Trọng số **nhóm** không sửa được việc mọi MUST nặng bằng nhau; cần trọng số **từng yêu cầu** (React là cốt lõi của JD Frontend), tức phải sửa bóc tách JD hoặc cho admin / nhà tuyển dụng đánh dấu yêu cầu cốt lõi. Đây là việc riêng, không nằm trong FITJ-5.
+- **Người phán:** học lại điểm từng mức (ĐỦ 0,9, MỘT PHẦN 0,35, CHUYỂN ĐỔI 0,3) xoá được phần lớn độ "chấm rộng" (ca khó lệch +16,1 → +4,8, MAE 17,4 → 11,7, xếp thứ tự tốt nhất 0,75), nhưng trên 18 cặp nhãn người vẫn kém công thức (11,9 so với 8,4). Phần thắng ở ca khó lại đo bằng nhãn nháp của Claude, nên chưa đủ để bật người phán.
+- **Luật blocker:** 18/30 cặp bị gắn cờ blocker. Bỏ hạ band (`NONE`) trùng band nhãn người 72% so với 67% khi hạ band (F0, 18 cặp); trên cả 30 cặp bằng nhau (57%). 6/6 lần kiểm chéo đều chọn `NONE`. Cùng hướng với FITJ-2 (78% so với 72%, khi đó tính khác một chút). Chênh lệch là 1 cặp trên 18, nên **chưa đổi mặc định**; đã có sẵn công tắc `blockerMode` để admin bật khi có nhãn thật.
+- Đầu vào học là lần chạy người phán thứ ba (`...flash-t0-lan3.json`); lần này khác lần 1–2 ở FC03 (33 → 42) và FC09 (55 → 64), nên MAE J0 là 11,8 thay vì 10,8. Flash nhiệt độ 0 không hoàn toàn tất định.
+
+**Test thêm:** [`fit-weight-learning.unit.test.ts`](../tests/fit/fit-weight-learning.unit.test.ts), 11 test: mặc định cho kết quả y hệt khi chưa có trường mới; `mustWeakestWeight` hạ điểm khi một MUST hổng; `blockerMode: NONE` giữ band nhưng vẫn `hasBlocker`; `judgeLevelMatch` đổi m; schema PATCH nhận trường mới, từ chối thứ tự sai; `feasible`; bộ học tìm lại được w = 0,5 đã dùng để sinh nhãn; cùng hạt giống cùng kết quả, kiểm chéo không nhìn JD bị bỏ; `caseInput`; tạo nháp chép `plusBonusMax` + trường mới, policy cũ thì để schema điền mặc định.
+
+**Kiểm tra:** `tsc` sạch; backend 122/122 file, 1365/1365 test; client `tsc -b` + `eslint` sạch, 45/45 file, 288/288 test; `project-map:check` khớp (30 chức năng, 687 ô); chạy lại `--frozen` mặc định: 30/30 cặp điểm và band không đổi.
+
+**Còn hạn chế:**
+- 30 cặp nhân tạo do Claude soạn; 12 ca khó chỉ có nhãn nháp. Học trên ALL là học theo ý Claude một phần. Có nhãn người cho ca khó và CV thật thì chạy lại 2 lệnh trên.
+- 30 cặp, 6 JD là quá ít để học 7–9 tham số: bộ học có phạt đi xa policy hiện tại chính vì vậy, và kết quả đúng như kỳ vọng là "chưa đủ bằng chứng để đổi".
+- Ba tham số mới chưa có ô sửa trên giao diện admin, chỉ xem; sửa qua PATCH.
+- Nhãn 2 người chấm lệch nhau trung bình 6,9 điểm, nên MAE dưới khoảng 7 khó còn ý nghĩa; F0 đang 8,4 trên nhãn người.
+
+**Đề xuất bước tiếp (chờ chủ dự án chọn):** (1) trọng số từng yêu cầu: cho bóc tách JD đánh dấu yêu cầu cốt lõi, hoặc cho admin / người dùng đánh dấu, để sửa FC02 / FC05; (2) FITJ-4 ("CV theo JD" dùng phán quyết) chỉ có ý nghĩa khi bật người phán, nên nên hoãn; (3) FITJ-6 (kiểm chéo bằng Claude) cần khoá Anthropic và sửa `/privacy` + lời đồng ý trước; (4) thu nhãn người cho 12 ca khó (phiếu `fit-calibration-phieu-cham.md` đã có).
+
+**Hội đồng có thể hỏi:**
+- *"Học trọng số" có phải là train AI không?* Không. Đây là tìm vài con số của một công thức (hồi quy có ràng buộc): thử nhiều bộ số, giữ bộ có sai số nhỏ nhất so với nhãn người. Không có mạng nơ-ron, không gửi dữ liệu đi đâu, chạy khoảng 1 phút trên máy.
+- *Sao không dùng bộ trọng số học được, dù nó tốt hơn 0,5 điểm?* 0,5 điểm nhỏ hơn nhiều so với độ lệch giữa hai người chấm (6,9). Một tham số còn dao động 0,15–0,45 giữa các lần kiểm chéo. Đổi trọng số trên bằng chứng yếu như vậy là "học tủ" bộ dữ liệu.
+- *Kiểm chéo bỏ-một-JD là gì, sao không chia ngẫu nhiên?* Các CV của cùng một JD giống nhau về yêu cầu. Chia ngẫu nhiên thì JD đã lọt vào tập học, số đo đẹp giả. Bỏ hẳn một JD giống tình huống thật: JD mới chưa từng thấy.
+- *Sao có ràng buộc MUST > NICE, khớp đúng ≥ liên quan…?* Để kết quả học luôn hợp lý với người dùng: không bao giờ có chuyện khớp đúng kỹ năng lại được ít điểm hơn khớp kỹ năng liên quan, dù dữ liệu nhỏ gợi ý thế.
+- *Sửa luật blocker là sửa gì?* Trước đây một MUST nặng bị thiếu hẳn thì hạ band một bậc. Số đo cho thấy hạ band làm band kém khớp nhãn người hơn một chút (67% so với 72%), nên thêm công tắc `blockerMode`; mặc định vẫn hạ band cho tới khi có nhãn thật. Cảnh báo blocker vẫn hiện trên báo cáo ở cả hai chế độ.
+- *Đổi trọng số có làm báo cáo cũ sai không?* Không tự tính lại: cache Fit có số phiên bản policy, nên chỉ lần chấm sau dùng bản mới.

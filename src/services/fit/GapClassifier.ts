@@ -116,7 +116,11 @@ function locationsFor(skillIds: Set<string>, cv: GapCvContext): GapLocation[] {
   return locations;
 }
 
-/** Engine input as if the requirement were fully evidenced in the CV. */
+/**
+ * Engine input as if the requirement were fully evidenced in the CV.
+ * FITJ-3: phán quyết cũ của người phán cho yêu cầu này bị bỏ (nó chấm CV TRƯỚC khi sửa), công thức tính lại trên kỹ năng
+ * giả định đã có; các yêu cầu khác giữ phán quyết.
+ */
 export function withRequirementFixed(
   input: FitEngineInput,
   requirementId: string,
@@ -129,10 +133,13 @@ export function withRequirementFixed(
     return {
       ...input,
       requirements: input.requirements.map((r) =>
-        r.id === requirementId ? { ...r, presetMatch: 1, presetReasonCode: 'MATCHED' } : r
+        r.id === requirementId ? { ...r, presetMatch: 1, presetReasonCode: 'MATCHED', judged: null } : r
       ),
     };
   }
+  const requirements = requirement.judged
+    ? input.requirements.map((r) => (r.id === requirementId ? { ...r, judged: null } : r))
+    : input.requirements;
 
   const asOfYear = input.asOfYear ?? new Date().getFullYear();
   const existingYears = input.cvSkills
@@ -145,7 +152,7 @@ export function withRequirementFixed(
     lastUsedYear: asOfYear,
     strength: 1,
   };
-  return { ...input, cvSkills: [...input.cvSkills, fixedSkill] };
+  return { ...input, requirements, cvSkills: [...input.cvSkills, fixedSkill] };
 }
 
 export function classifyGaps(params: ClassifyGapsParams): GapAction[] {

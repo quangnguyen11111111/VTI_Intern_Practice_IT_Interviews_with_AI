@@ -15,7 +15,7 @@
 | [`audit-log.model.ts`](audit-log.model.ts) | Bảng nhật ký kiểm toán: ai làm hành động gì, lên tài nguyên nào, kết quả ra sao. |
 | [`candidate-profile.model.ts`](candidate-profile.model.ts) | Bảng hồ sơ ứng viên bóc tách từ CV (kỹ năng, kinh nghiệm, dự án, chất lượng file), cache theo sourceHash. |
 | [`fit-assessment.model.ts`](fit-assessment.model.ts) | Bảng kết quả đánh giá độ phù hợp CV ↔ JD: điểm, chi tiết từng yêu cầu, lỗ hổng, lỗi CV, kế hoạch học, bản nháp CV theo JD. |
-| [`fit-policy.model.ts`](fit-policy.model.ts) | Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản). |
+| [`fit-policy.model.ts`](fit-policy.model.ts) | Bảng bộ trọng số chấm độ phù hợp (admin sửa được, có phiên bản). FITJ-5 thêm `mustWeakestWeight`, `blockerMode`, `judgeLevelMatch` (mặc định như cũ). |
 | [`intake-quota.model.ts`](intake-quota.model.ts) | Bảng hạn mức tải JD/CV mỗi ngày của từng người dùng (giữ chỗ / xác nhận / trả lại). |
 | [`interview-blueprint.model.ts`](interview-blueprint.model.ts) | Bảng khung cấu trúc buổi phỏng vấn: số câu theo loại và độ khó cho từng vị trí + cấp độ. |
 | [`evaluation-cache.model.ts`](evaluation-cache.model.ts) | Bộ đệm kết quả AI chấm điểm theo mã băm nội dung (SCORE-1): nộp lại đúng bài đó → cùng điểm, 0 token; hạn 30 ngày, xoá cùng tài khoản. |

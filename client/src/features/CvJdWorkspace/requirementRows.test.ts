@@ -129,6 +129,14 @@ describe('buildRequirementRows', () => {
     expect(stepOf(quantify, 'MET')).toMatchObject({ step: 'DONE', extra: null });
   });
 
+  it('attaches the AI judgment (quote + reason) to its row, none for the others (FITJ-3)', () => {
+    const judgment = { requirementId: 'WEAK', level: 'MOT_PHAN', listedOnly: false, quote: 'Dùng PostgreSQL', reason: 'Mới dùng ở dự án nhỏ', votes: ['MOT_PHAN', 'MOT_PHAN', 'DU'] } as const;
+    const input = base({ assessment: { ...assessment, requirementJudgments: [{ ...judgment, votes: [...judgment.votes] }] } as FitAssessment });
+    expect(stepOf(input, 'WEAK')?.judgment).toMatchObject({ level: 'MOT_PHAN', quote: 'Dùng PostgreSQL' });
+    expect(stepOf(input, 'MET')?.judgment).toBeNull();
+    expect(stepOf(base(), 'WEAK')?.judgment).toBeNull();
+  });
+
   it('keeps an unfinished QUANTIFY tip as an extra on a met requirement', () => {
     const input = base({ inserts: [insert('MET', 'QUANTIFY', 0, 'Giảm [x]% thời gian')] });
     const row = stepOf(input, 'MET');

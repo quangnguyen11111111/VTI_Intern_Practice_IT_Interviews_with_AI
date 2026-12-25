@@ -1,14 +1,14 @@
 // Tác dụng: Luồng "Đối chiếu CV ↔ JD" trên sơ đồ: màn hình một trang /fit/:id, tạo đánh giá (chấm điểm 0 token,
 //   phân loại lỗ hổng, lint CV), xem, xác nhận đã đọc, xác nhận có / không có kỹ năng và so sánh với lần trước.
 import { FeatureFlowSpec } from '../../flow-types';
-import { apiClient, component, controller, group, model, page, repository, route, service, validator } from '../helpers';
+import { ai, apiClient, component, controller, group, model, page, repository, route, service, validator } from '../helpers';
 
 export const flow: FeatureFlowSpec = {
   id: 'fit-report',
   title: 'Đối chiếu CV ↔ JD (màn hình /fit/:id)',
   group: 'USER',
   summary:
-    'Màn hình /fit/:id (bước cuối của "Đối chiếu CV & JD"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Toàn bộ phép chấm là code thuần, không gọi AI (0 token).',
+    'Màn hình /fit/:id (bước cuối của "Đối chiếu CV & JD"): so CV với từng yêu cầu của JD để ra điểm 0–100, mức (STRONG / MODERATE / STRETCH / MISMATCH), các lỗ hổng kèm hành động sửa CV, lỗi chất lượng CV (11 luật) và chế độ luyện tập nên chọn. Mặc định toàn bộ phép chấm là code thuần, không gọi AI (0 token); người phán AI từng yêu cầu (FITJ-3) có sẵn nhưng đang tắt (FIT_JUDGE_ENABLED).',
   children: [
     group(
       'Giao diện',
@@ -47,7 +47,8 @@ export const flow: FeatureFlowSpec = {
               how: [
                 'Chỉ mở một dòng một lúc (trang giữ id dòng mở); mặc định mở dòng `?req=` hoặc dòng đầu tiên còn việc.',
                 'Hỏi "bạn có kỹ năng này chưa?" (Có / Chưa) nằm ngay trong dòng, không còn tab xác nhận riêng.',
-                'Dòng có câu gợi ý: "Áp dụng vào CV", "AI viết lại", "Viết lại từ câu của tôi"; dòng còn [..] nhắc điền thông tin thật.'
+                'Dòng có câu gợi ý: "Áp dụng vào CV", "AI viết lại", "Viết lại từ câu của tôi"; dòng còn [..] nhắc điền thông tin thật.',
+                'FITJ-3: yêu cầu có phán quyết của người phán AI thì dòng mở ra hiện mức, câu trích "Bằng chứng trong CV" và lý do (lý do chỉ có tiếng Việt).'
               ],
               children: [
                 component('Dựng dòng yêu cầu', 'features/CvJdWorkspace/requirementRows.ts', {
@@ -106,16 +107,17 @@ export const flow: FeatureFlowSpec = {
                   note: 'Phải đọc lại qua `findOwned` vì khi trúng cache, service trả bản ghi thô chưa có tên kỹ năng.',
                   children: [
                     service('Điều phối chấm Fit', 'services/fit/FitAssessmentService.ts', {
-                      symbols: ['assess', 'loadInputs', 'buildContext', 'ENGINE_VERSION', 'listedOnlySkillIds'],
+                      symbols: ['assess', 'loadInputs', 'buildContext', 'ENGINE_VERSION', 'listedOnlySkillIds', 'judgeCacheKey'],
                       does: 'Gom đầu vào (CV, JD, bộ trọng số), tra cache, gọi bộ chấm, phân loại lỗ hổng, lint CV, rồi lưu thành một `FitAssessment`.',
                       how: [
                         '`loadInputs`: lấy CV và JD đang ACTIVE của chính người dùng + `FitPolicy` đang công bố; thiếu → 404 / 500.',
-                        'Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION`), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; đã có đánh giá cùng hash → trả luôn.',
+                        'Tính `inputsHash` = sha256(hash CV + hash JD + phiên bản policy + `ENGINE_VERSION` + khoá người phán), hash mỗi bên là `editHash` (đã sửa) hoặc `sourceHash`; khoá người phán là `NOJUDGE` hoặc phiên bản prompt + model + nhiệt độ; đã có đánh giá cùng hash → trả luôn.',
                         '`buildContext`: dựng đồ thị kỹ năng (cha / liên quan; đi ngược lên cha có chặn vòng, dữ liệu lỗi không làm treo) và đổi CV, JD sang dạng đầu vào của `FitEngine`; yêu cầu không phải kỹ năng đi qua `RequirementEvidenceMatcher`.',
                         '`listedOnlySkillIds` (F-05): đánh dấu kỹ năng chỉ được liệt kê (không có trong kinh nghiệm, dự án, học vấn, chứng chỉ) để `FitEngine` tính giảm.',
-                        'Chạy `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.'
+                        'Người phán (nếu bật) chạy sau `buildContext`; phán quyết gắn vào yêu cầu bằng `applyJudgments` rồi mới `compute` → `classifyGaps` → `CvQualityLinter`, dựng kế hoạch học, ghi lại đánh giá trước đó của cùng JD (`previousAssessmentId`) để so sánh.',
+                        'Lưu kèm `requirementJudgments` (mức, câu trích, lý do) và `judge` (AI / FALLBACK / OFF + mã lý do).'
                       ],
-                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v2.8`), nếu không người dùng vẫn thấy kết quả cũ.',
+                      note: 'Cache theo `inputsHash`, nên đổi logic chấm thì PHẢI tăng `ENGINE_VERSION` (hiện `FIT-v3.0`), nếu không người dùng vẫn thấy kết quả cũ.',
                       children: [
                         repository('Bộ trọng số đang công bố', 'repositories/fit-policy.repository.ts', {
                           symbols: ['findPublished'],
@@ -125,6 +127,32 @@ export const flow: FeatureFlowSpec = {
                           symbols: ['findByUserAndInputsHash'],
                           does: 'Tìm đánh giá đã có của người dùng với cùng `inputsHash` (cùng CV, JD, policy, phiên bản bộ chấm).'
                         }),
+                        service('Người phán từng yêu cầu (FITJ-3)', 'services/fit/FitRequirementJudge.ts', {
+                          symbols: ['judge', 'cacheKey', 'FIT_JUDGE_RUNS'],
+                          does: 'AI đọc hồ sơ CV đã bóc tách và cho mỗi yêu cầu JD một mức (đủ / một phần / tương đương / không có) kèm câu trích từ CV. Mặc định tắt.',
+                          how: [
+                            'Không phán (mode OFF) khi `FIT_JUDGE_ENABLED=false`, CV hoặc JD bóc tách LEXICAL, hoặc JD chỉ còn kỹ năng mềm (kỹ năng mềm không gửi).',
+                            'Gọi AI 3 lần song song cùng một prompt; dưới 2 lần đạt hoặc cầu dao `fitJudge` mở → FALLBACK, mọi yêu cầu dùng công thức.',
+                            'Log chỉ có số lần gọi, số yêu cầu được phán, thời gian, mã lỗi; không log câu trích hay lý do.'
+                          ],
+                          note: 'Tắt vì đo 23/12/2026: với trọng số Fit policy hiện tại, bật người phán làm điểm lệch người chấm nhiều hơn (MAE 8,4 → 10,8–11,0). Bật lại sau khi học trọng số (FITJ-5).',
+                          children: [
+                            service('Dựng CV, kiểm câu trích, lấy trung vị', 'services/fit/requirement-judgment.ts', {
+                              symbols: ['renderCvForJudge', 'locateQuote', 'combineJudgeRuns', 'applyJudgments'],
+                              does: 'Hàm thuần: đổi hồ sơ CV thành các mục có nhãn, kiểm câu trích AI đưa có thật trong CV, gộp 3 lần gọi thành một phán quyết mỗi yêu cầu.',
+                              how: [
+                                'Mục CV: tổng quan, kỹ năng, từng kinh nghiệm (chức danh, thời gian, gạch đầu dòng), dự án, học vấn, chứng chỉ, ngoại ngữ; không gửi bản tóm tắt của AI.',
+                                'Phán quyết DU / MOT_PHAN / CHUYEN_DOI mà câu trích không tìm thấy trong CV thì bỏ; cần ít nhất 2 phiếu hợp lệ, lấy trung vị (chẵn thì lấy mức thấp hơn).',
+                                'Mọi câu trích ở mức đó đều thuộc mục Kỹ năng → `listedOnly`: chỉ tính một phần như F-05.'
+                              ]
+                            }),
+                            ai('Prompt người phán', 'services/ai/fit-judge-prompt.ts', {
+                              symbols: ['fitJudgePrompt', 'validateFitJudge', 'judgeFitOnce', 'FIT_JUDGE_PROMPT_VERSION'],
+                              does: 'Prompt `FITJUDGE-v1`: thang mức giống phiếu chấm của người, luật "và / hoặc", số năm tính từ ngày tháng kinh nghiệm, câu trích chép nguyên văn.',
+                              how: ['CV và yêu cầu nằm trong khối dữ liệu không tin cậy; phán quyết sai khuôn bị bỏ riêng lẻ, không hỏng cả lần gọi.']
+                            })
+                          ]
+                        }),
                         service('Chấm điểm thuần (0 token)', 'services/fit/FitEngine.ts', {
                           symbols: ['compute'],
                           does: 'Hàm thuần chấm từng yêu cầu của JD theo CV, ra điểm 0–100, mức (band) và chế độ luyện tập gợi ý. Cùng đầu vào luôn ra cùng kết quả.',
@@ -133,8 +161,10 @@ export const flow: FeatureFlowSpec = {
                             'FITAND-1: yêu cầu nhiều kỹ năng kiểu "và" (`skillMatch: ALL`, "JavaScript và ReactJS") chấm từng kỹ năng rồi lấy trung bình, mục báo cáo chỉ vào kỹ năng yếu nhất (`targetSkillId`); kiểu "hoặc" ("Redux hoặc Zustand") lấy kỹ năng khớp tốt nhất như cũ.',
                             'Độ khớp m = hệ số kiểu khớp × hệ số bằng chứng × độ mới (năm dùng gần nhất) × đủ số năm × (0.5 + 0.5 × độ mạnh). m ≥ 0.8 là MET, ≥ 0.5 PARTIAL, > 0 WEAK_EVIDENCE, 0 là MISSING.',
                             'F-05: kỹ năng chỉ được liệt kê ở mục Kỹ năng thì m × 0.5, tối đa 0.49 (nên tối đa WEAK_EVIDENCE, lý do `LISTED_ONLY`). Nhồi tên kỹ năng không còn được điểm như dùng thật.',
+                            'FITJ-3: yêu cầu có phán quyết của người phán thì m lấy theo mức (DU 1, MOT_PHAN 0.6, CHUYEN_DOI 0.45, KHONG_CO 0) thay cho công thức; các bước cộng điểm phía sau giữ nguyên. FITJ-5: ba số đầu lấy từ `FitPolicy.judgeLevelMatch` nếu có.',
                             'Điểm = (trọng số MUST × độ phủ MUST + trọng số NICE × độ phủ NICE + trọng số domain × khớp lĩnh vực) × hệ số cấp độ + điểm cộng PLUS, tối đa 100. JD không có MUST nào tính được thì độ phủ MUST lấy bằng độ phủ NICE (F-17.1), và ngược lại, không có NICE thì NICE lấy bằng độ phủ MUST (FITNICE-1); nhóm rỗng không còn tính là phủ đủ.',
-                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc.',
+                            'FITJ-5: độ phủ MUST = (1 − w) × trung bình + w × m nhỏ nhất, w = `mustWeakestWeight` (mặc định 0 là như cũ).',
+                            'Band theo ngưỡng của policy; thiếu hẳn một MUST nặng ký (hoặc MUST đó chỉ được liệt kê, F-05) thì hạ band một bậc, trừ khi `blockerMode` = NONE (chỉ cảnh báo).',
                             'Chế độ: MISMATCH → CALIBRATED; STRETCH hoặc chưa đạt một nửa số MUST → GAP_FOCUSED; còn lại → TARGET.'
                           ],
                           children: [

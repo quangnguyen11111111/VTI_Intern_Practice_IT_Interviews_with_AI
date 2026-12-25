@@ -77,6 +77,15 @@ const vi = {
   'fit.ws.learn': 'Bạn chưa có yêu cầu này. Đừng thêm vào CV; hãy luyện phần này trong buổi phỏng vấn thử.',
   'fit.ws.soft': 'Kỹ năng mềm không kiểm được qua CV; buổi phỏng vấn sẽ hỏi phần này.',
   'fit.ws.done': '✓ CV đã thể hiện yêu cầu này.',
+  // FITJ-3: phán quyết của người phán AI cho một yêu cầu (RequirementList)
+  'fit.ws.judge.title': 'AI đọc CV: {level}',
+  'fit.ws.judge.level.DU': 'đáp ứng',
+  'fit.ws.judge.level.MOT_PHAN': 'đáp ứng một phần',
+  'fit.ws.judge.level.CHUYEN_DOI': 'có kỹ năng tương đương',
+  'fit.ws.judge.level.KHONG_CO': 'chưa thấy trong CV',
+  'fit.ws.judge.quote': 'Bằng chứng trong CV',
+  'fit.ws.judge.listedOnly': 'Chỉ thấy ở mục Kỹ năng nên được tính một phần.',
+  'fit.ws.judge.note': 'Do AI đọc CV bạn tải lên (bản gốc, chưa tính phần đang sửa), có thể sai.',
   'fit.ws.extraQuantify': 'Gợi ý thêm: bổ sung số liệu (không đổi điểm, nhưng thuyết phục người đọc hơn)',
   'fit.ws.step.ASK': 'Cần bạn trả lời',
   'fit.ws.step.SUGGEST': 'Có gợi ý sửa',
@@ -109,6 +118,8 @@ const vi = {
   'fit.improve.reason.UNMAPPED_SKILL': 'Hệ thống chưa nhận diện được yêu cầu này trong CV.',
   'fit.improve.reason.YEARS_UNKNOWN': 'CV chưa ghi rõ tổng số năm kinh nghiệm.',
   'fit.improve.reason.TEXT_MATCH_ONLY': 'CV có nhắc tới nhưng chưa có bằng chứng sử dụng cụ thể.',
+  'fit.improve.reason.JUDGED_PARTIAL':
+    'CV mới cho thấy yêu cầu này ở mức một phần (chỉ học, dự án nhỏ hoặc chưa đủ số năm). Nếu thực tế bạn đã làm nhiều hơn, hãy ghi rõ đã dùng ở đâu, làm gì, bao lâu.',
   'fit.improve.reason.LISTED_ONLY':
     'Kỹ năng này chỉ được liệt kê ở mục Kỹ năng, chưa thấy dùng trong kinh nghiệm hay dự án nào nên chỉ được tính một phần. Nếu đã dùng thật, hãy ghi rõ bạn dùng nó ở đâu, làm gì.',
   'fit.improve.changeMind': 'Đổi ý: thực ra tôi có “{subject}”',
@@ -193,6 +204,14 @@ const en: Record<keyof typeof vi, string> = {
   'fit.ws.learn': 'You do not have this yet. Do not add it to the CV; practise it in a mock interview.',
   'fit.ws.soft': 'Soft skills cannot be checked from a CV; the interview will cover this.',
   'fit.ws.done': '✓ Your CV shows this requirement.',
+  'fit.ws.judge.title': 'AI reading of your CV: {level}',
+  'fit.ws.judge.level.DU': 'meets it',
+  'fit.ws.judge.level.MOT_PHAN': 'partly meets it',
+  'fit.ws.judge.level.CHUYEN_DOI': 'has an equivalent skill',
+  'fit.ws.judge.level.KHONG_CO': 'not found in your CV',
+  'fit.ws.judge.quote': 'Evidence in your CV',
+  'fit.ws.judge.listedOnly': 'Only found in the Skills section, so it counts partly.',
+  'fit.ws.judge.note': 'Based on an AI reading of the CV you uploaded (the original, not your edits); it may be wrong.',
   'fit.ws.extraQuantify': 'Extra tip: add numbers (does not change the score, but convinces readers)',
   'fit.ws.step.ASK': 'Needs your answer',
   'fit.ws.step.SUGGEST': 'Suggestion ready',
@@ -225,6 +244,8 @@ const en: Record<keyof typeof vi, string> = {
   'fit.improve.reason.UNMAPPED_SKILL': 'This requirement was not recognised in your CV.',
   'fit.improve.reason.YEARS_UNKNOWN': 'Your CV does not state your total years of experience.',
   'fit.improve.reason.TEXT_MATCH_ONLY': 'Your CV mentions it but has no concrete evidence of use.',
+  'fit.improve.reason.JUDGED_PARTIAL':
+    'Your CV only partly shows this requirement (study only, a small project or fewer years). If you have done more, write where you used it, what you did and for how long.',
   'fit.improve.reason.LISTED_ONLY':
     'This skill is only listed in the Skills section and not used in any experience or project, so it counts partly. If you really used it, say where and what you did.',
   'fit.improve.changeMind': 'Changed my mind: I do have “{subject}”',

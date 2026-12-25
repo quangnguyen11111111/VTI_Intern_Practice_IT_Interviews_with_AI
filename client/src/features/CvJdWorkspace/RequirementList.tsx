@@ -1,7 +1,8 @@
 // Tác dụng: Cột trái màn hình đối chiếu (MATCH-2): danh sách yêu cầu JD, mỗi dòng một màu và một bước tiếp theo. Mở
 //   một dòng để làm đúng việc đó ngay tại chỗ: trả lời có/chưa, áp dụng câu gợi ý vào CV, nhờ AI viết lại (có thể từ câu
 //   của mình), hoàn tác, đổi ý. Chỉ một dòng mở một lúc (trang giữ id dòng mở, để câu đề xuất trong CV mở được dòng của
-//   nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan.
+//   nó); bấm dòng thì CV bên phải cuộn tới chỗ liên quan. FITJ-3: dòng có phán quyết của AI hiện thêm mức, câu trích
+//   "Bằng chứng trong CV" và lý do (lý do chỉ có tiếng Việt nên chỉ hiện khi giao diện tiếng Việt).
 import React, { useState } from 'react';
 import type { ConfirmationAnswer, TailoredCvDraft, TailoredCvInsert } from '../../types/intake';
 import { isMessageKey, translate, useT, type MessageKey } from '../../i18n/translate';
@@ -118,6 +119,27 @@ export const RequirementList: React.FC<RequirementListProps> = ({
     );
   };
 
+  // Kỹ năng mềm không gửi cho người phán nên không bao giờ có phán quyết.
+  const judgmentBlock = (row: RequirementRow) => {
+    const j = row.judgment;
+    if (!j) return null;
+    return (
+      <div className="rounded-xl bg-surface-2 border border-line px-3 py-2 space-y-1" data-testid="requirement-judgment">
+        <p className="text-xs font-semibold text-fg-soft">
+          {t('fit.ws.judge.title', { level: t(`fit.ws.judge.level.${j.level}`) })}
+        </p>
+        {j.quote && (
+          <p className="text-xs text-fg-muted">
+            {t('fit.ws.judge.quote')}: <q className="text-fg">{j.quote}</q>
+          </p>
+        )}
+        {j.listedOnly && <p className="text-xs text-fg-muted">{t('fit.ws.judge.listedOnly')}</p>}
+        {lang === 'vi' && j.reason && <p className="text-xs text-fg-muted">{j.reason}</p>}
+        <p className="text-[11px] text-fg-subtle">{t('fit.ws.judge.note')}</p>
+      </div>
+    );
+  };
+
   const body = (row: RequirementRow) => {
     const busy = busyRequirement === row.id;
     const why = reasonKey(row);
@@ -221,7 +243,12 @@ export const RequirementList: React.FC<RequirementListProps> = ({
                 </span>
               )}
             </button>
-            {open && <div className="px-4 pb-4 pl-9">{body(row)}</div>}
+            {open && (
+              <div className="px-4 pb-4 pl-9 space-y-2">
+                {judgmentBlock(row)}
+                {body(row)}
+              </div>
+            )}
           </li>
         );
       })}

@@ -1,0 +1,171 @@
+{
+  "mode": "AI",
+  "model": "gemini-3.1-pro-preview",
+  "engineVersion": "FIT-v2.8",
+  "policyVersion": 1,
+  "pairs": {
+    "FC01": {
+      "score": 96,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9108333333333333,
+      "at": "2026-12-23T03:41:39.293Z"
+    },
+    "FC02": {
+      "score": 78,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8099305555555555,
+      "at": "2026-12-23T03:42:04.370Z"
+    },
+    "FC03": {
+      "score": 27,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.24125833333333335,
+      "at": "2026-12-23T03:42:26.594Z"
+    },
+    "FC04": {
+      "score": 93,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8958333333333334,
+      "at": "2026-12-23T03:43:17.969Z"
+    },
+    "FC05": {
+      "score": 65,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6654166666666665,
+      "at": "2026-12-23T03:43:40.208Z"
+    },
+    "FC06": {
+      "score": 10,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "at": "2026-12-23T03:44:01.329Z"
+    },
+    "FC07": {
+      "score": 99,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.95,
+      "at": "2026-12-23T03:44:45.682Z"
+    },
+    "FC08": {
+      "score": 61,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.66875,
+      "at": "2026-12-23T03:45:05.765Z"
+    },
+    "FC09": {
+      "score": 48,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.47763124999999995,
+      "at": "2026-12-23T03:45:26.603Z"
+    },
+    "FC10": {
+      "score": 90,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.86775,
+      "at": "2026-12-23T03:46:23.194Z"
+    },
+    "FC11": {
+      "score": 52,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5474499999999999,
+      "at": "2026-12-23T03:46:51.434Z"
+    },
+    "FC12": {
+      "score": 17,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.127875,
+      "at": "2026-12-23T03:47:14.244Z"
+    },
+    "FC13": {
+      "score": 94,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.898,
+      "at": "2026-12-23T03:47:58.258Z"
+    },
+    "FC14": {
+      "score": 12,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.055674999999999995,
+      "at": "2026-12-23T03:48:16.769Z"
+    },
+    "FC15": {
+      "score": 34,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.29500000000000004,
+      "at": "2026-12-23T03:48:38.319Z"
+    },
+    "FC16": {
+      "score": 97,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9425,
+      "at": "2026-12-23T03:49:48.541Z"
+    },
+    "FC17": {
+      "score": 31,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.34541666666666665,
+      "at": "2026-12-23T03:50:12.557Z"
+    },
+    "FC18": {
+      "score": 73,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.8083333333333335,
+      "at": "2026-12-23T03:50:32.794Z"
+    }
+  },
+  "temperature": 0
+}

@@ -50,7 +50,8 @@ export class CvTailoringService {
       assessment.candidateProfileId.toString(),
       assessment.jobProfileId.toString()
     );
-    return this.fitAssessmentService.buildContext(cv, jd, policy);
+    // FITJ-3: dùng lại phán quyết đã lưu để gợi ý / điểm "nếu sửa" tính trên đúng điểm của báo cáo (0 token).
+    return this.fitAssessmentService.buildContext(cv, jd, policy, assessment.requirementJudgments);
   }
 
   async confirm(userId: string, id: string, requirementId: string, answer: ConfirmationAnswer): Promise<IFitAssessment> {

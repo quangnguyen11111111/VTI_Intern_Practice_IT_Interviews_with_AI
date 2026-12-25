@@ -137,7 +137,9 @@ export type AiDocumentKind =
   | 'INTERVIEW_PROBE'
   | 'INTERVIEW_CLARIFY'
   | 'INTERVIEW_RELEVANCE'
-  | 'INTERVIEW_CLOSING';
+  | 'INTERVIEW_CLOSING'
+  // FITJ-3: nguoi phan tung yeu cau JD khi tao bao cao Fit (services/fit/FitRequirementJudge.ts).
+  | 'FIT_JUDGE';
 
 export interface IAiProvider {
   generateQuestions(

@@ -1,0 +1,171 @@
+{
+  "mode": "AI",
+  "model": "gemini-3.8-flash",
+  "engineVersion": "FIT-v2.8",
+  "policyVersion": 1,
+  "pairs": {
+    "FC01": {
+      "score": 97,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9249999999999999,
+      "at": "2026-12-23T03:41:04.764Z"
+    },
+    "FC02": {
+      "score": 79,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8099305555555555,
+      "at": "2026-12-23T03:41:12.204Z"
+    },
+    "FC03": {
+      "score": 26,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.2838333333333333,
+      "at": "2026-12-23T03:41:23.161Z"
+    },
+    "FC04": {
+      "score": 98,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.9425,
+      "at": "2026-12-23T03:41:46.754Z"
+    },
+    "FC05": {
+      "score": 60,
+      "band": "MODERATE",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.6654166666666665,
+      "at": "2026-12-23T03:41:55.666Z"
+    },
+    "FC06": {
+      "score": 11,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0,
+      "at": "2026-12-23T03:42:03.950Z"
+    },
+    "FC07": {
+      "score": 59,
+      "band": "MODERATE",
+      "cvMode": "LEXICAL",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.578053125,
+      "at": "2026-12-23T03:42:17.297Z"
+    },
+    "FC08": {
+      "score": 61,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.66875,
+      "at": "2026-12-23T03:42:23.622Z"
+    },
+    "FC09": {
+      "score": 50,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5555,
+      "at": "2026-12-23T03:42:31.594Z"
+    },
+    "FC10": {
+      "score": 91,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.86775,
+      "at": "2026-12-23T03:42:49.053Z"
+    },
+    "FC11": {
+      "score": 51,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.5432999999999999,
+      "at": "2026-12-23T03:42:59.536Z"
+    },
+    "FC12": {
+      "score": 12,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.127875,
+      "at": "2026-12-23T03:43:20.905Z"
+    },
+    "FC13": {
+      "score": 90,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.8476666666666667,
+      "at": "2026-12-23T03:43:38.318Z"
+    },
+    "FC14": {
+      "score": 12,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.055674999999999995,
+      "at": "2026-12-23T03:43:43.655Z"
+    },
+    "FC15": {
+      "score": 34,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.29500000000000004,
+      "at": "2026-12-23T03:43:53.840Z"
+    },
+    "FC16": {
+      "score": 89,
+      "band": "STRONG",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": false,
+      "mustCoverage": 0.855,
+      "at": "2026-12-23T03:44:12.632Z"
+    },
+    "FC17": {
+      "score": 26,
+      "band": "MISMATCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.2902777777777778,
+      "at": "2026-12-23T03:44:21.609Z"
+    },
+    "FC18": {
+      "score": 66,
+      "band": "STRETCH",
+      "cvMode": "AI",
+      "jdMode": "AI",
+      "hasBlocker": true,
+      "mustCoverage": 0.7291666666666666,
+      "at": "2026-12-23T03:44:29.599Z"
+    }
+  },
+  "temperature": 0
+}

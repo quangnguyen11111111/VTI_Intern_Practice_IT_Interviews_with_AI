@@ -125,6 +125,29 @@ export const FitPolicyEditor: React.FC<FitPolicyEditorProps> = ({ policy, isMuta
       </div>
 
       <div>
+        <h3 className="font-bold text-fg mb-1">{t('admin.fitPolicy.advanced')}</h3>
+        <p className="text-xs text-fg-muted mb-3">{t('admin.fitPolicy.advancedNote')}</p>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          {[
+            [t('admin.fitPolicy.plusBonusMax'), String(policy.plusBonusMax ?? 5)],
+            [t('admin.fitPolicy.mustWeakestWeight'), (policy.mustWeakestWeight ?? 0).toFixed(2)],
+            [t('admin.fitPolicy.blockerMode'), t(`admin.fitPolicy.blockerMode.${policy.blockerMode ?? 'DOWNGRADE_BAND'}`)],
+            [
+              t('admin.fitPolicy.judgeLevelMatch'),
+              policy.judgeLevelMatch
+                ? `${policy.judgeLevelMatch.DU} / ${policy.judgeLevelMatch.MOT_PHAN} / ${policy.judgeLevelMatch.CHUYEN_DOI}`
+                : '1 / 0.6 / 0.45',
+            ],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 p-3 rounded-xl bg-surface-2 border border-line">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd className="font-semibold text-fg-soft">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div>
         <h3 className="font-bold text-fg mb-3">{t('admin.fitPolicy.cvRules', { enabled: enabledCvRules.length, total: CV_RULE_CATALOG.length })}</h3>
         <div className="space-y-2">
           {CV_RULE_CATALOG.map((rule) => (

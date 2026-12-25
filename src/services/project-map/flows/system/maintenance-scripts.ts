@@ -29,21 +29,43 @@ export const flow: FeatureFlowSpec = {
       ]
     }),
     script('npm run metrics:fit-calibration', 'scripts/fit-calibration.ts', {
-      does: 'Đo độ chính xác điểm Fit: chấm 18 cặp CV – JD mẫu trên DB tạm (AI thật hoặc LEXICAL) rồi so với nhãn, xuất báo cáo và phiếu chấm mù.',
+      does: 'Đo độ chính xác điểm Fit: chấm 30 cặp CV – JD mẫu trên DB tạm (AI thật, LEXICAL, hoặc bản bóc tách đóng băng) rồi so với nhãn, xuất báo cáo và phiếu chấm.',
       how: [
-        '`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD.',
-        '`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù cho người tuyển dụng.'
+        '`-- --set`: dựng MongoDB tạm, seed kỹ năng + Fit policy, bóc tách JD / CV như khi người dùng dán chữ, gọi `FitAssessmentService.assess`; lưu kết quả sau mỗi JD. `--model` / `--temperature` (FITJ-1) thử cấu hình bóc tách khác `.env`.',
+        '`--save-frozen` (FITJ-2) lưu hồ sơ vừa bóc tách; `-- --frozen` nạp lại để chấm trên cùng đầu vào, 0 token bóc tách.',
+        'FITJ-3: `--frozen --no-judge` (chỉ công thức) hoặc `--judge-model` / `--judge-temperature` (thử người phán), mỗi cấu hình một file; báo cáo có bảng "So sánh cách chấm trên bản đóng băng".',
+        'FITJ-5: `--frozen ... --save-inputs` lưu đầu vào `FitEngine` của từng cặp (kèm phán quyết) vào `docs/metrics/fit-calibration-engine-inputs.json` cho script học trọng số.',
+        '`-- --report` dựng lại `docs/metrics/fit-calibration.md`; `-- --export-sheet` xuất phiếu chấm mù tổng điểm, `-- --export-requirement-sheet` phiếu chấm từng yêu cầu.'
       ],
-      note: 'Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv`.',
+      note: 'Nhãn `draftScore` trong bộ dữ liệu do Claude soạn, chưa phải nhãn người; nhãn người đọc từ `fit-calibration-human-ratings.csv` (tổng điểm) và `fit-calibration-requirement-ratings.csv` (từng yêu cầu).',
       children: [
-        script('Bộ 18 cặp JD – CV mẫu', 'scripts/fit-calibration-set.ts', {
+        script('Bộ 30 cặp JD – CV mẫu', 'scripts/fit-calibration-set.ts', {
           symbols: ['CALIBRATION_JDS', 'CALIBRATION_PAIRS'],
-          does: '6 JD (Frontend / Backend / Tester × Junior / Senior), mỗi JD 3 CV từ rất hợp đến lệch hẳn, kèm nhãn nháp và lý do.'
+          does: '6 JD (Frontend / Backend / Tester × Junior / Senior): 18 cặp từ rất hợp đến lệch hẳn + 12 ca khó (đổi stack, thiếu thâm niên, nhồi từ khoá), kèm nhãn nháp.'
+        }),
+        script('Đóng băng bản bóc tách', 'scripts/fit-calibration-frozen.ts', {
+          symbols: ['freezeProfile', 'thawProfile'],
+          does: 'Lưu hồ sơ JD / CV đã bóc tách ra file (id kỹ năng đổi thành mã) và nạp lại vào DB tạm, để so các cách chấm trên cùng đầu vào.'
         }),
         service('Tính sai số engine vs người chấm', 'services/fit/FitCalibration.ts', {
-          symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement'],
-          does: 'Tính sai số giữa điểm máy và điểm người, tương quan thứ hạng Spearman, tỉ lệ trùng band, và tỉ lệ xếp đúng thứ tự hai CV cùng một JD.',
+          symbols: ['calibrationReport', 'spearman', 'parseHumanRatings', 'withinJdOrderAgreement', 'requirementAgreement'],
+          does: 'Sai số điểm máy so với điểm người, tương quan Spearman, tỉ lệ trùng band, xếp đúng thứ tự hai CV cùng JD, độ đồng ý theo từng yêu cầu.',
           note: 'Dùng để kiểm chứng trước khi đổi trọng số trong Fit policy hoặc đổi logic `FitEngine`.'
+        })
+      ]
+    }),
+    script('npm run metrics:fit-learn-weights', 'scripts/fit-learn-weights.ts', {
+      does: 'Học trọng số Fit policy từ nhãn của bộ 30 cặp, 0 token, không cần DB: so 6 cách chấm, kiểm chéo bỏ-một-JD, xuất báo cáo và bản đề xuất.',
+      how: [
+        'Đọc `fit-calibration-engine-inputs.json` (cần chạy `metrics:fit-calibration -- --frozen --save-inputs` trước) và nhãn người / nhãn nháp.',
+        'Mỗi cách: dò từng tham số trên lưới có ràng buộc (MUST > NICE, khớp đúng ≥ cha/con ≥ liên quan…), mục tiêu MAE + phạt đi xa policy hiện tại, nhiều điểm xuất phát với hạt giống cố định.',
+        'Ghi `docs/metrics/fit-weights.md` và `docs/metrics/fit-policy-proposal.json` (bản vá dùng cho PATCH /admin/fit-policy/:id). Chỉ đề xuất khi tốt hơn policy hiện tại ≥ 1 điểm MAE kiểm chéo.'
+      ],
+      note: 'Không ghi DB, không publish. Dữ liệu hiện là nhân tạo và 12 ca khó chỉ có nhãn nháp do Claude soạn, nên đề xuất chỉ để chạy thử quy trình.',
+      children: [
+        service('Lõi học trọng số', 'services/fit/fit-weight-learning.ts', {
+          symbols: ['learnPolicy', 'crossValidateByJd', 'policyFromTheta', 'feasible', 'metricsOf'],
+          does: 'Hàm thuần: đổi tham số ↔ policy, kiểm ràng buộc, chấm lại bằng `FitEngine.compute` thật, dò lưới từng tham số và kiểm chéo bỏ-một-JD.'
         })
       ]
     }),

@@ -10,7 +10,7 @@
 
 | File | Tác dụng |
 |---|---|
-| [`fit-policy.seed.ts`](fit-policy.seed.ts) | Seed dữ liệu fit-policy. |
+| [`fit-policy.seed.ts`](fit-policy.seed.ts) | Seed dữ liệu fit-policy. FITJ-5: các trọng số v1 tách thành hằng `FIT_POLICY_V1` để script học trọng số dùng làm điểm xuất phát. |
 | [`index.ts`](index.ts) | `npm run db:seed`: xoá sạch và seed lại các collection. |
 | [`interview-blueprint.seed.ts`](interview-blueprint.seed.ts) | Blueprint mặc định cho mỗi cặp role/level, có slot DISCOVERY. |
 | [`level.seed.ts`](level.seed.ts) | Seed dữ liệu level. |
