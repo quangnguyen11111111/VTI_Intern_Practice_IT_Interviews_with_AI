@@ -1,0 +1,133 @@
+// Tác dụng: Kịch bản video thuyết minh H3.10 (trạng thái buổi phỏng vấn): từng mũi tên trên sơ đồ, lời đọc,
+//   đoạn code đối chiếu (trích nguyên văn theo số dòng lúc dựng) và kết luận khớp / lệch. Đối chiếu code 23/12/2026.
+//   nut: tên trạng thái trong .puml; duong / chay: 'NGUỒN>ĐÍCH' ('*' điểm đầu, '$' điểm kết thúc, '#2' mũi tên trùng thứ hai).
+const P = 'backend/src/services/interview/InterviewOperationProcessor.ts';
+const A = 'backend/src/services/interview/InterviewAbandonmentService.ts';
+
+export default {
+  ma: 'H3.10',
+  ten: 'Buổi phỏng vấn',
+  loai: 'Biểu đồ trạng thái',
+  svg: 'trang-thai/out/H3-10-trang-thai-buoi-phong-van.svg',
+  buoc: [
+    {
+      phan: 'Mở đầu',
+      noi: 'Video này giúp bạn kiểm tra biểu đồ H3.10, vòng đời của một buổi phỏng vấn. Phần tiếp theo đi lần lượt từng mũi tên trên sơ đồ. Với mỗi mũi tên, bạn nghe sơ đồ nói gì, rồi xem đoạn code thật trong dự án đang làm việc đó ra sao. Ô màu phía trên lời thuyết minh ghi kết luận: khớp với code, khớp một phần, hay sơ đồ chưa đúng.',
+    },
+    {
+      phan: 'Tổng quan',
+      noi: 'Sơ đồ có tám trạng thái. Trục chính đi từ trên xuống: chờ chuẩn bị, đang soạn câu hỏi, đang phỏng vấn, đang chấm điểm, rồi hoàn thành. Ba nhánh không thành công là lỗi soạn câu hỏi, lỗi chấm điểm và bỏ dở. Trong code, cả buổi chỉ có một cột trạng thái; hai loại lỗi dùng chung mã thất bại và phân biệt bằng trường giai đoạn lỗi. Ngay trong file kiểu dữ liệu có bảng ghi mỗi bước chuyển do hàm nào thực hiện.',
+      ket: 'khop',
+      code: { file: 'backend/src/domain/interview/types.ts', tu: 72, den: 80 },
+    },
+    {
+      phan: 'Tạo buổi',
+      noi: 'Mũi tên đầu tiên: ứng viên tạo buổi. Buổi mới ở trạng thái chờ chuẩn bị, chỉ lưu thông tin thiết lập như vị trí, cấp độ, JD và CV đã chọn. Chưa có câu hỏi nào và chưa trừ hạn mức trong ngày. Code tạo bản ghi đúng với trạng thái này và không đụng tới hạn mức.',
+      nut: ['PENDING'], duong: ['*>PENDING'], chay: '*>PENDING',
+      ket: 'khop',
+      code: { file: 'backend/src/repositories/interview.repository.ts', tu: 82, den: 86 },
+    },
+    {
+      phan: 'Bắt đầu soạn câu',
+      noi: 'Khi ứng viên bắt đầu, giao diện gửi yêu cầu soạn câu hỏi. Yêu cầu phải qua lớp kiểm tra hạn mức phỏng vấn trong ngày; hết lượt thì bị từ chối ngay. Qua được thì trong một giao dịch, hệ thống giữ chỗ một lượt, ghi lệnh soạn câu cho tiến trình nền, đổi trạng thái sang đang soạn câu hỏi, rồi trả lời ngay để ứng viên không phải chờ.',
+      nut: ['PENDING', 'GENERATING'], duong: ['PENDING>GENERATING'], chay: 'PENDING>GENERATING',
+      ket: 'khop',
+      code: { file: 'backend/src/routes/interview.route.ts', tu: 257, den: 266 },
+    },
+    {
+      phan: 'Soạn xong',
+      noi: 'Tiến trình nền nhận lệnh và chọn câu hỏi. Điểm quan trọng: câu hỏi lấy từ ngân hàng câu hỏi trước, AI chỉ là phương án dự phòng cuối cùng khi ngân hàng không đủ câu. Với buổi hội thoại, bước này chỉ lập kế hoạch và chuẩn bị câu đầu tiên. Soạn xong thì buổi chuyển sang đang phỏng vấn.',
+      nut: ['GENERATING', 'IN_PROGRESS'], duong: ['GENERATING>IN_PROGRESS'], chay: 'GENERATING>IN_PROGRESS',
+      ket: 'khop',
+      code: { file: P, tu: 164, den: 176 },
+    },
+    {
+      phan: 'Lỗi soạn câu',
+      noi: 'Nhánh lỗi khi soạn câu. Nhãn ghi soạn câu thất bại, không ghi AI lỗi, vì câu hỏi lấy từ ngân hàng trước và lỗi có thể đến từ bất kỳ khâu nào. Bên trong ô đang soạn câu hỏi có một dòng chuyển nội bộ: lỗi tạm thời, như dịch vụ AI quá tải hay hết thời gian chờ, được thử lại sau, tối đa ba lần, mỗi lần chờ lâu hơn, buổi vẫn ở nguyên trạng thái. Chỉ khi lỗi không thử lại được, hoặc đã thử đủ ba lần, buổi mới sang lỗi soạn câu hỏi. Code làm đúng như vậy.',
+      nut: ['GENERATING', 'FAILED_GEN'], duong: ['GENERATING>FAILED_GEN'], chay: 'GENERATING>FAILED_GEN',
+      ket: 'khop',
+      code: { file: P, tu: 641, den: 650 },
+    },
+    {
+      phan: 'Lỗi soạn câu',
+      noi: 'Phần hành động trên cùng mũi tên này, hoàn hạn mức, thì đúng. Khi buổi rơi vào lỗi soạn câu hỏi, lượt phỏng vấn trong ngày được trả lại cho ứng viên, vì lỗi thuộc về hệ thống. Code còn chặn việc hoàn hai lần nếu lệnh bị xử lý lại.',
+      nut: ['FAILED_GEN'], duong: ['GENERATING>FAILED_GEN'],
+      ket: 'khop',
+      code: { file: P, tu: 708, den: 722 },
+    },
+    {
+      phan: 'Trả lời lượt cuối',
+      noi: 'Trong lúc phỏng vấn, mỗi câu trả lời được đánh giá độ phủ ý chính ngay, không gọi AI, để quyết định hỏi nối tiếp, hỏi sâu hay sang câu mới. Khi bộ quyết định chọn kết thúc, lượt cuối được lưu cùng lệnh chấm điểm trong một giao dịch, và buổi chuyển sang đang chấm điểm. Đúng như mũi tên trả lời lượt cuối.',
+      nut: ['IN_PROGRESS', 'EVALUATING'], duong: ['IN_PROGRESS>EVALUATING'], chay: 'IN_PROGRESS>EVALUATING',
+      ket: 'khop',
+      code: { file: 'backend/src/services/conversation/turn-store.ts', tu: 240, den: 258 },
+    },
+    {
+      phan: 'Kết thúc sớm',
+      noi: 'Đường thứ hai vào đang chấm điểm là kết thúc sớm. Code chỉ cho chấm phần đã trả lời khi ứng viên đã trả lời ít nhất hai câu chính; ít hơn thì bị từ chối. Câu đang hỏi dở không được chấm. Buổi được đánh dấu kết thúc sớm và không tính vào thống kê tiến bộ. Khớp với điều kiện trên sơ đồ.',
+      nut: ['IN_PROGRESS', 'EVALUATING'], duong: ['IN_PROGRESS>EVALUATING#2'], chay: 'IN_PROGRESS>EVALUATING#2',
+      ket: 'khop',
+      code: { file: A, tu: 214, den: 227 },
+    },
+    {
+      phan: 'Bỏ buổi',
+      noi: 'Bỏ buổi. Sơ đồ chỉ cho bỏ từ chờ chuẩn bị và đang phỏng vấn. Code kiểm tra đúng hai trạng thái này. Buổi đang soạn câu hoặc đang chấm bị từ chối, vì tiến trình nền đang chạy, bỏ ngang sẽ để lại lệnh mồ côi. Khi bỏ buổi, lượt hạn mức đã trừ không được hoàn, vì hệ thống đã thật sự soạn câu.',
+      nut: ['PENDING', 'IN_PROGRESS', 'ABANDONED'], duong: ['PENDING>ABANDONED', 'IN_PROGRESS>ABANDONED'], chay: 'IN_PROGRESS>ABANDONED',
+      ket: 'khop',
+      code: { file: A, tu: 89, den: 95 },
+    },
+    {
+      phan: 'Quá 24 giờ',
+      noi: 'Trên hai mũi tên này còn có sự kiện thời gian: sau hai mươi bốn giờ. Code có một tác vụ chạy mỗi giờ, tìm các buổi chờ chuẩn bị hoặc đang phỏng vấn không có hoạt động quá hai mươi bốn giờ, rồi chuyển sang bỏ dở. Mỗi buổi được đổi có kiểm tra phiên bản, nên nếu ứng viên vừa trả lời đúng lúc tác vụ chạy thì buổi giữ nguyên.',
+      nut: ['ABANDONED'], duong: ['PENDING>ABANDONED', 'IN_PROGRESS>ABANDONED'], chay: 'PENDING>ABANDONED',
+      ket: 'khop',
+      code: { file: A, tu: 175, den: 191 },
+    },
+    {
+      phan: 'Chấm xong',
+      noi: 'Chấm điểm. Tiến trình nền lấy bản nộp và tra bộ đệm kết quả chấm trước: cùng người nộp lại đúng bài đó thì dùng lại kết quả cũ, không tốn token. Nếu không, AI chấm toàn buổi một lần. Kết quả được kiểm tra cấu trúc, câu bỏ trống tính không điểm, lộ trình học tính bằng quy tắc, rồi buổi chuyển sang hoàn thành.',
+      nut: ['EVALUATING', 'COMPLETED'], duong: ['EVALUATING>COMPLETED'], chay: 'EVALUATING>COMPLETED',
+      ket: 'khop',
+      code: { file: P, tu: 221, den: 238 },
+    },
+    {
+      phan: 'Lỗi chấm điểm',
+      noi: 'Chấm lỗi. Nhánh này dùng chung quy tắc thử lại với khâu soạn câu: ô đang chấm điểm cũng có dòng chuyển nội bộ thử lại lỗi tạm thời, và chỉ sang lỗi chấm điểm khi lỗi không thử lại được hoặc đã thử ba lần. Hành động lưu điểm tạm cũng đúng: hệ thống tính một điểm sơ bộ không dùng AI, giữ nguyên bản nộp, và không hoàn hạn mức, vì ứng viên còn quyền chấm lại.',
+      nut: ['EVALUATING', 'FAILED_EVAL'], duong: ['EVALUATING>FAILED_EVAL'], chay: 'EVALUATING>FAILED_EVAL',
+      ket: 'khop',
+      code: { file: P, tu: 683, den: 688 },
+    },
+    {
+      phan: 'Chấm lại',
+      noi: 'Chấm lại. Code chỉ nhận buổi đang lỗi ở bước chấm, và dùng lại bản nộp cũ nên ứng viên không phải trả lời lại. Giới hạn là ba lần trong hai mươi bốn giờ gần nhất, tính riêng cho từng buổi. Sơ đồ ghi dưới ba lần mỗi ngày: ý đúng, nhưng nên ghi rõ là hai mươi bốn giờ gần nhất, cho từng buổi.',
+      nut: ['FAILED_EVAL', 'EVALUATING'], duong: ['FAILED_EVAL>EVALUATING'], chay: 'FAILED_EVAL>EVALUATING',
+      ket: 'mot-phan', loi: 'L1',
+      code: { file: 'backend/src/services/interview/InterviewWorkflowService.ts', tu: 450, den: 462 },
+    },
+    {
+      phan: 'Trạng thái kết thúc',
+      noi: 'Ba trạng thái kết thúc là hoàn thành, lỗi soạn câu hỏi và bỏ dở. Lỗi chấm điểm không có đường kết thúc, với lý do luôn chấm lại được. Tuy nhiên code đã đặt mốc xoá nội dung buổi sau ba mươi ngày. Khi bật xoá thật, buổi lỗi chấm quá hạn sẽ không còn gì để chấm lại. Nên thêm ghi chú này vào sơ đồ.',
+      nut: ['COMPLETED', 'FAILED_GEN', 'ABANDONED', 'FAILED_EVAL'], duong: ['COMPLETED>$', 'FAILED_GEN>$', 'ABANDONED>$'],
+      ket: 'mot-phan', loi: 'L2',
+      code: { file: P, tu: 760, den: 768 },
+    },
+    {
+      phan: 'Kết luận',
+      noi: 'Tổng kết biểu đồ H3.10. Mười bước chuyển khớp với code, kể cả hai nhánh lỗi đã sửa theo lỗi S3. Hai chỗ khớp một phần: cách ghi giới hạn chấm lại, và lỗi chấm điểm không có đường kết thúc. Không có bước chuyển nào mà code chưa làm. Nếu nghiệp vụ bạn muốn khác, ví dụ cho phép bỏ buổi khi đang chấm, hãy ghi lại để sửa sơ đồ.',
+      bang: [
+        ['Tạo buổi → Chờ chuẩn bị', 'khop'],
+        ['Chờ chuẩn bị → Đang soạn câu hỏi', 'khop'],
+        ['Đang soạn → Đang phỏng vấn', 'khop'],
+        ['Đang soạn → Lỗi soạn câu (đã sửa S3)', 'khop'],
+        ['Lỗi soạn câu: hoàn hạn mức', 'khop'],
+        ['Trả lời lượt cuối → Đang chấm', 'khop'],
+        ['Kết thúc sớm [≥ 2 câu chính]', 'khop'],
+        ['Bỏ buổi / quá 24 giờ → Bỏ dở', 'khop'],
+        ['Đang chấm → Hoàn thành', 'khop'],
+        ['Đang chấm → Lỗi chấm (đã sửa S3)', 'khop'],
+        ['Chấm lại [< 3 lần]', 'mot-phan', 'L1'],
+        ['Lỗi chấm không có kết thúc', 'mot-phan', 'L2'],
+      ],
+    },
+  ],
+};

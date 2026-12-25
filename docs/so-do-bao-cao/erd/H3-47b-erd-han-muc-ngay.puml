@@ -1,0 +1,57 @@
+' Tac dung: H3.47b - ERD nhom Han muc ngay (buoi phong van, tai JD/CV, nhan dang giong noi).
+'   View: Design, doi chieu models/interview-quota, intake-quota, stt-quota. Ma nguon luu userId kieu String; ve muc logic la tham chieu toi User (kiem 22/12/2026).
+@startuml H3-47b-erd-han-muc-ngay
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "InterviewQuota\n<size:12><i>Hạn mức buổi phỏng vấn / ngày</i></size>" as IQ {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * quotaDate : String
+  * timezone : String
+  * used : Number
+}
+
+entity "IntakeQuota\n<size:12><i>Hạn mức tải JD/CV / ngày</i></size>" as KQ {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * quotaDate : String
+  * timezone : String
+  * used : Number
+}
+
+entity "SttQuota\n<size:12><i>Hạn mức nhận dạng giọng nói / ngày</i></size>" as SQ {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * quotaDate : String
+  * used : Number
+}
+
+entity "QuotaReservation\n<size:12><i>Lượt giữ chỗ</i></size>" as RSV <<nhúng>> #line.dashed {
+  * key : String
+  * status : RESERVED | COMMITTED | REFUNDED
+  * createdAt : Date
+}
+
+entity "User\n<size:12><i>Người dùng</i></size>" as User <<nhóm khác>> {
+}
+
+User ||--o{ IQ : userId
+User ||--o{ KQ : userId
+User ||--o{ SQ : userId
+IQ ||..o{ RSV : reservations
+KQ ||..o{ RSV : reservations
+
+legend right
+  <b>●</b> trường bắt buộc
+  Ô viền đứt «nhúng» + đường nét đứt: tài liệu nhúng, lưu trong tài liệu cha
+  Đường nét liền: tham chiếu, kiểm tra ở tầng ứng dụng · Ô nền xám: nhóm khác
+  Duy nhất: (userId, quotaDate) của mỗi hạn mức
+  IntakeQuota chỉ dùng RESERVED | COMMITTED
+  (lượt lỗi bị xoá khỏi mảng và trả lại 1 lượt)
+endlegend
+@enduml

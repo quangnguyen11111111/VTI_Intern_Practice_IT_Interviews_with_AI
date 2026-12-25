@@ -1,0 +1,70 @@
+' Tac dung: H3.42 - ERD nhom Nguoi dung va bao mat (muc logic, MongoDB).
+'   View: Design, doi chieu models/user, refresh-token, password-reset-otp, audit-log (kiem 22/12/2026).
+'   Tham chieu ObjectId khong co rang buoc khoa ngoai trong MongoDB: tinh toan ven dam bao o tang ung dung.
+@startuml H3-42-erd-nguoi-dung-bao-mat
+!include ../_style.iuml
+hide circle
+hide empty members
+skinparam linetype ortho
+
+entity "User\n<size:12><i>Người dùng</i></size>" as User {
+  * _id : ObjectId
+  --
+  * email : String <<unique>>
+  passwordHash : String
+  googleSubject : String
+  * fullName : String
+  * role : CANDIDATE | ADMIN
+  * status : ACTIVE | LOCKED
+  * authVersion : Number
+  cvConsentAt : Date
+}
+
+entity "RefreshToken\n<size:12><i>Phiên đăng nhập</i></size>" as RT {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * sessionId : String
+  * tokenHash : String <<unique>>
+  * jti : String <<unique>>
+  * isRevoked : Boolean
+  replacedByJti : String
+  * expiresAt : Date
+}
+
+entity "PasswordResetOtp\n<size:12><i>Mã khôi phục mật khẩu</i></size>" as OTP {
+  * _id : ObjectId
+  --
+  * emailHash : String
+  * otpHash : String
+  userId : ObjectId
+  * attempts : Number
+  * deliveryState : PENDING | SENT | FAILED
+  usedAt : Date
+  * expiresAt : Date
+}
+
+entity "AuditLog\n<size:12><i>Nhật ký kiểm toán</i></size>" as AUD {
+  * _id : ObjectId
+  --
+  * actor : ObjectId
+  target : ObjectId
+  * resourceType : String
+  * action : String
+  * outcome : SUCCESS | FAILURE
+  * requestId : String
+  * timestamp : Date
+}
+
+User ||--o{ RT : userId
+User |o--o{ OTP : userId
+User ||--o{ AUD : actor
+
+legend right
+  <b>●</b> trường bắt buộc
+  <b>||--o{</b> một – không hoặc nhiều
+  <b>|o--o{</b> không/một – không hoặc nhiều
+  Đường nối: tham chiếu ObjectId,
+  kiểm tra ở tầng ứng dụng
+endlegend
+@enduml

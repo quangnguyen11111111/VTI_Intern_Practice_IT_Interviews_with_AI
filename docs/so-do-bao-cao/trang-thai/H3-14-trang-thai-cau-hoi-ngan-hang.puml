@@ -1,0 +1,28 @@
+' Tac dung: H3.14 - Bieu do trang thai cua Cau hoi trong ngan hang (QuestionBankItem.status).
+'   View: Business (thiet ke; ma nguon di theo thiet ke). GAP-01: ma nguon chua co buoc gui duyet, ghi o
+'   bang chenh lech, khong danh dau trong hinh (quy uoc 23/12/2026). Nguon: services/question/QuestionBankAdminService.ts (update, publish, retire,
+'   assertPublishInvariants), QuestionReviewService.ts (kiem 22/12/2026).
+@startuml H3-14-trang-thai-cau-hoi-ngan-hang
+!include ../_style.iuml
+hide empty description
+
+state "<b>Bản nháp</b>" as DRAFT
+DRAFT : <font:Consolas>DRAFT</font>
+DRAFT : sửa nội dung / AI rà soát
+state "<b>Chờ duyệt</b>" as IN_REVIEW
+IN_REVIEW : <font:Consolas>IN_REVIEW</font>
+state "<b>Đã phát hành</b>" as PUBLISHED #FFFFFF;line:111111;line.bold
+PUBLISHED : <font:Consolas>PUBLISHED</font>
+state "<b>Ngừng sử dụng</b>" as RETIRED
+RETIRED : <font:Consolas>RETIRED</font>
+
+[*] --> DRAFT : soạn tay hoặc\nAI soạn nháp
+DRAFT --> IN_REVIEW : gửi duyệt
+IN_REVIEW --> DRAFT : yêu cầu sửa
+IN_REVIEW --> PUBLISHED : phát hành [tổng trọng\nsố ý chính = 1]
+IN_REVIEW --> RETIRED : từ chối
+DRAFT --> RETIRED : huỷ bản nháp
+PUBLISHED --> RETIRED : ngừng sử dụng
+RETIRED --> [*]
+
+@enduml

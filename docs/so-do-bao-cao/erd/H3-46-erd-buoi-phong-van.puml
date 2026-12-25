@@ -1,0 +1,113 @@
+' Tac dung: H3.46 - ERD nhom Buoi phong van (phien, cau hoi theo luot, bai nop va ket qua cham).
+'   View: Design, doi chieu models/interview-session, interview-question, interview-submission,
+'   interview-evaluation-result (kiem 22/12/2026). Chi ve luong hoi thoai theo luot (ADAPTIVE).
+'   InterviewSession.userId luu kieu String trong ma nguon; ve muc logic la tham chieu toi User.
+@startuml H3-46-erd-buoi-phong-van
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "InterviewSession\n<size:12><i>Buổi phỏng vấn</i></size>" as S {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * status : PENDING | GENERATING | IN_PROGRESS
+     | EVALUATING | COMPLETED | FAILED | ABANDONED
+  * version : Number
+  failedStage : GENERATION | EVALUATION
+  abandonReason : USER | INACTIVE
+  endedEarly : Boolean
+  * setupData : { language, mode, fitAssessmentId,
+     focusSkillIds, jdSnapshot }
+  overallScore : Number
+  dimensions : [ ]
+  learningPath : [ ]
+  provisionalEvaluation : { … }
+}
+
+entity "ConversationState\n<size:12><i>Trạng thái hội thoại</i></size>" as CS <<nhúng>> #line.dashed {
+  * stage : MAIN | CLOSING | DONE
+  * plan : [ ]
+  currentQuestionId : ObjectId
+  * mainAsked, followUpsUsed : Number
+  * difficultyShift : Number
+  * coverageHistory : Number[]
+  * usedBankItemIds : ObjectId[]
+}
+
+entity "InterviewQuestion\n<size:12><i>Câu hỏi trong buổi</i></size>" as Q {
+  * _id : ObjectId
+  --
+  * sessionId : ObjectId
+  * order : Number
+  kind : MAIN | FOLLOW_UP | CLOSING
+  phase : OPENING | CV_DEEP_DIVE | … | CLOSING
+  * content : { en, vi }
+  * difficulty : Number
+  bankItemId : ObjectId
+  parentQuestionId : ObjectId
+  * expectedKeyPoints : [ ]
+  candidateAnswer : String
+  answerInputMode : TEXT | VOICE | MIXED
+  localCoverage : Number
+  score : Number
+  feedback : { en, vi }
+}
+
+entity "Clarification\n<size:12><i>Lần hỏi lại / nhắc lại</i></size>" as CL <<nhúng>> #line.dashed {
+  * ask : String
+  * reply : { en, vi }
+  * outcome : CLARIFIED | DECLINED
+     | LIMIT | REDIRECTED
+  * source : AI | TEMPLATE
+  * at : Date
+}
+
+entity "InterviewSubmission\n<size:12><i>Bài nộp chấm điểm</i></size>" as SUB {
+  * _id : ObjectId
+  --
+  * sessionId : ObjectId
+  * submissionVersion : Number
+  * operationId : ObjectId
+  * answers : [ questionId, state ]
+  * status : ACCEPTED | EVALUATING
+     | COMPLETED | FAILED
+  resultRef : ObjectId
+}
+
+entity "InterviewEvaluationResult\n<size:12><i>Kết quả chấm</i></size>" as RES {
+  * _id : ObjectId
+  --
+  * sessionId : ObjectId
+  * submissionVersion : Number
+  * operationId : ObjectId <<unique>>
+  * evaluations : [ questionId, score, feedback ]
+  * overallScore : Number
+  * dimensions : [ ]
+}
+
+entity "User\n<size:12><i>Người dùng</i></size>" as User <<nhóm khác>> {
+}
+entity "FitAssessment\n<size:12><i>Kết quả đối chiếu</i></size>" as FA <<nhóm khác>> {
+}
+entity "QuestionBankItem\n<size:12><i>Câu hỏi trong ngân hàng</i></size>" as BANK <<nhóm khác>> {
+}
+
+User ||--o{ S : userId
+FA |o--o{ S : setupData.fitAssessmentId
+S ||..o| CS : conversation
+S ||--o{ Q : sessionId
+Q |o--o{ Q : parentQuestionId
+BANK |o--o{ Q : bankItemId
+Q ||..o{ CL : clarifications
+S ||--o{ SUB : sessionId
+SUB |o--o| RES : resultRef
+
+legend right
+  <b>●</b> trường bắt buộc · <b>[ ]</b> mảng tài liệu nhúng (chi tiết ở bảng mô tả)
+  Ô viền đứt «nhúng» + đường nét đứt: tài liệu nhúng, lưu trong tài liệu cha
+  Đường nét liền: tham chiếu giữa các collection, kiểm tra ở tầng ứng dụng
+  Ô nền xám: thực thể thuộc nhóm khác
+  Duy nhất: (sessionId, order) của câu hỏi; (sessionId, submissionVersion) của bài nộp
+endlegend
+@enduml

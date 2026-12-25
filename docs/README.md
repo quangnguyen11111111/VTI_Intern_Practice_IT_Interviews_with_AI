@@ -22,6 +22,7 @@
 | File | Nội dung |
 |---|---|
 | [pham-vi-du-an.md](pham-vi-du-an.md) | Phạm vi chức năng đã được người hướng dẫn duyệt (13/10/2026). |
+| [danh-sach-so-do-bao-cao-datn.md](danh-sach-so-do-bao-cao-datn.md) | Danh sách ~58 sơ đồ cần vẽ cho báo cáo ĐATN (theo nghiệp vụ, 22/12/2026): tác nhân, phần loại bỏ, sơ đồ theo chương, bảng chênh lệch nghiệp vụ ↔ code. Mã PlantUML + ảnh đã vẽ: [so-do-bao-cao/](so-do-bao-cao/README.md). |
 | [ke-hoach-phase-checklist.md](ke-hoach-phase-checklist.md) | Checklist tiến độ theo phase (P−1 … P6) + nhật ký cập nhật. **Nguồn chính thức về tiến độ.** |
 | [redesign-hybrid-ai-architecture.md](redesign-hybrid-ai-architecture.md) | Thiết kế tổng thể v2.1 (rất dài, ~1800 dòng). |
 | [danh-gia-de-xuat-vs-hien-trang.md](danh-gia-de-xuat-vs-hien-trang.md) | So sánh đề xuất đề tài ↔ hiện trạng ↔ thiết kế v2, các quyết định R1/R2. |

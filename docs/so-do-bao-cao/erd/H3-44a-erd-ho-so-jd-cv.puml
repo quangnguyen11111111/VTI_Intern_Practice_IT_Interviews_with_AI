@@ -1,0 +1,71 @@
+' Tac dung: H3.44a - ERD nhom Ho so JD va CV (ban boc tach co cau truc).
+'   View: Design, doi chieu models/job-requirement-profile, candidate-profile (kiem 22/12/2026).
+@startuml H3-44a-erd-ho-so-jd-cv
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "JobRequirementProfile\n<size:12><i>Hồ sơ JD</i></size>" as JD {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * label : String
+  * sourceHash : String
+  roleId : ObjectId
+  levelId : ObjectId
+  * responsibilities : String[]
+  * extractionMode : AI | LEXICAL
+  * status : ACTIVE
+}
+
+entity "JobRequirement\n<size:12><i>Yêu cầu JD</i></size>" as JR <<nhúng>> #line.dashed {
+  * id : String
+  * rawLabel : String
+  * skillIds : ObjectId[]
+  * necessity : MUST | NICE | PLUS
+  minYears : Number
+  * weight : Number
+}
+
+entity "CandidateProfile\n<size:12><i>Hồ sơ CV</i></size>" as CV {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * label : String
+  * sourceHash : String
+  totalYears : Number
+  * experiences, projects,
+     educations, certifications : [ ]
+  * cvQuality : { score, findings }
+  * status : ACTIVE
+}
+
+entity "CandidateSkill\n<size:12><i>Kỹ năng trong CV</i></size>" as CS <<nhúng>> #line.dashed {
+  * skillId : ObjectId
+  * evidence : EXPLICIT | INFERRED
+  * source : SKILL_SECTION | EXPERIENCE | …
+  yearsUsed : Number
+  lastUsedYear : Number
+}
+
+entity "User\n<size:12><i>Người dùng</i></size>" as User <<nhóm khác>> {
+}
+
+entity "SkillNode\n<size:12><i>Kỹ năng</i></size>" as Skill <<nhóm khác>> {
+}
+
+User ||--o{ JD : userId
+User ||--o{ CV : userId
+JD ||..o{ JR : requirements
+CV ||..o{ CS : skills
+JR }o--o{ Skill : skillIds
+CS }o--|| Skill : skillId
+
+legend right
+  <b>●</b> trường bắt buộc · <b>[ ]</b> mảng tài liệu nhúng (chi tiết ở bảng mô tả)
+  Ô viền đứt «nhúng» + đường nét đứt: tài liệu nhúng, lưu trong tài liệu cha
+  Đường nét liền: tham chiếu giữa các collection, kiểm tra ở tầng ứng dụng
+  Ô nền xám: thực thể thuộc nhóm khác
+  roleId, levelId trỏ tới Role, Level (Hình H3.43)
+endlegend
+@enduml

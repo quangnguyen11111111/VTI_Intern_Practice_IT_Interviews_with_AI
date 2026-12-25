@@ -1,0 +1,67 @@
+' Tac dung: H3.47a - ERD nhom Xu ly tin cay (chong gui lap, hang doi outbox, so cai han muc AI).
+'   View: Design, doi chieu models/operation-record, outbox-event, user-quota-ledger (kiem 22/12/2026).
+@startuml H3-47a-erd-xu-ly-tin-cay
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "OperationRecord\n<size:12><i>Thao tác (chống gửi lặp)</i></size>" as OP {
+  * _id : ObjectId
+  --
+  * actorId : ObjectId
+  * route : String
+  * action : GENERATE_QUESTIONS | ANSWER_TURN
+     | CLARIFY_TURN | ABANDON_SESSION | …
+  * targetId : ObjectId
+  * idempotencyKeyHash : String
+  * requestFingerprint : String
+  * status : PENDING | PROCESSING | SUCCEEDED | FAILED
+  * attempts : Number
+  leaseExpiresAt : Date
+}
+
+entity "OutboxEvent\n<size:12><i>Sự kiện chờ xử lý</i></size>" as OB {
+  * _id : ObjectId
+  --
+  * businessKey : String <<unique>>
+  * eventType : GENERATION_REQUESTED
+     | EVALUATION_REQUESTED
+  * aggregateId : ObjectId
+  * aggregateVersion : Number
+  * operationId : ObjectId
+  * status : PENDING | LEASED | PUBLISHED | FAILED
+  * attempts : Number
+  * nextAttemptAt : Date
+}
+
+entity "UserQuotaLedger\n<size:12><i>Sổ cái hạn mức AI</i></size>" as LED {
+  * _id : ObjectId
+  --
+  * actorId : ObjectId
+  * operationId : ObjectId
+  * quotaType : AI_GENERATION | AI_EVALUATION
+  * reservedUnits : Number
+  * status : RESERVED | SETTLED | RELEASED
+  usage : { promptTokens, totalTokens, … }
+}
+
+entity "User\n<size:12><i>Người dùng</i></size>" as User <<nhóm khác>> {
+}
+entity "InterviewSession\n<size:12><i>Buổi phỏng vấn</i></size>" as S <<nhóm khác>> {
+}
+
+User ||--o{ OP : actorId
+S ||--o{ OP : targetId
+OP ||--o{ OB : operationId
+S ||--o{ OB : aggregateId
+OP ||--o{ LED : operationId
+User ||--o{ LED : actorId
+
+legend right
+  <b>●</b> trường bắt buộc
+  Đường nét liền: tham chiếu giữa các collection, kiểm tra ở tầng ứng dụng
+  Ô nền xám: thực thể thuộc nhóm khác
+  Duy nhất: (actorId, route, idempotencyKeyHash) của thao tác;
+  (actorId, operationId, quotaType) của sổ cái
+endlegend
+@enduml

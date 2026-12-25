@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="605" height="472" viewBox="5 8 605 472" role="img" aria-labelledby="H3-07-use-case-ket-qua-tien-bo-title">
+<title id="H3-07-use-case-ket-qua-tien-bo-title">H3-07-use-case-ket-qua-tien-bo</title>
+<rect x="5" y="8" width="605" height="472" fill="#FFFFFF"/>
+<rect x="120" y="20" width="395" height="448" rx="8" fill="none" stroke="#B0B0B0" stroke-width="1"/>
+<!--link Candidate to U1-->
+<g class="link" id="l-1">
+<line x1="65" y1="248" x2="140.5" y2="203.1" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link Candidate to U5-->
+<g class="link" id="l-2">
+<line x1="65" y1="269" x2="140.7" y2="308.1" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link Candidate to U6-->
+<g class="link" id="l-3">
+<line x1="65" y1="290" x2="156" y2="398.7" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link AI to U4-->
+<g class="link" id="l-4">
+<line x1="545" y1="345" x2="489.8" y2="345" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link U1 to U2-->
+<g class="link" id="l-5">
+<line x1="242.3" y1="168.9" x2="388.4" y2="95.8" stroke="#4A4A4A" stroke-width="1" stroke-dasharray="6,4"/>
+<path d="M378.4,96.1 L388.4,95.8 L382.2,103.6" fill="none" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link U3 to U1-->
+<g class="link" id="l-6">
+<line x1="368.5" y1="190" x2="268" y2="190" stroke="#4A4A4A" stroke-width="1" stroke-dasharray="6,4"/>
+<path d="M277.1,194.2 L268,190 L277.1,185.8" fill="none" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<!--link U4 to U1-->
+<g class="link" id="l-7">
+<line x1="404.5" y1="327.8" x2="234.5" y2="213.3" stroke="#4A4A4A" stroke-width="1" stroke-dasharray="6,4"/>
+<path d="M239.7,221.8 L234.5,213.3 L244.4,214.8" fill="none" stroke="#4A4A4A" stroke-width="1"/>
+</g>
+<g class="entity" id="e-U1" data-qualified-name="U1">
+<ellipse cx="200" cy="190" rx="68" ry="27" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="200" y="186.8">Xem kết quả buổi</tspan><tspan x="200" y="202.8">phỏng vấn</tspan></text>
+</g>
+<g class="entity" id="e-U2" data-qualified-name="U2">
+<ellipse cx="430" cy="75" rx="65.1" ry="27" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="430" y="71.8">Xem lộ trình học</tspan><tspan x="430" y="87.8">đề xuất</tspan></text>
+</g>
+<g class="entity" id="e-U3" data-qualified-name="U3">
+<ellipse cx="430" cy="190" rx="61.5" ry="27" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="430" y="186.8">Xem đối chiếu</tspan><tspan x="430" y="202.8">kỹ năng với CV</tspan></text>
+</g>
+<g class="entity" id="e-U4" data-qualified-name="U4">
+<ellipse cx="430" cy="345" rx="59.8" ry="19" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="430" y="349.8">Yêu cầu chấm lại</tspan></text>
+</g>
+<g class="entity" id="e-U5" data-qualified-name="U5">
+<ellipse cx="200" cy="320" rx="66" ry="27" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="200" y="316.8">Xem lịch sử buổi</tspan><tspan x="200" y="332.8">phỏng vấn</tspan></text>
+</g>
+<g class="entity" id="e-U6" data-qualified-name="U6">
+<ellipse cx="200" cy="415" rx="55.2" ry="27" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle"><tspan x="200" y="411.8">Xem thống kê</tspan><tspan x="200" y="427.8">tiến bộ</tspan></text>
+</g>
+<text font-family="'Times New Roman', Times, serif" font-size="13" fill="#5C5C5C" text-anchor="middle"><tspan x="317.5" y="39.4">Xem kết quả và theo dõi tiến bộ</tspan></text>
+<g class="lbl" data-link="l-5">
+<rect x="277.8" y="100.5" width="51.3" height="16" fill="#FFFFFF"/>
+<text font-family="'Times New Roman', Times, serif" font-size="12" fill="#4A4A4A" text-anchor="middle"><tspan x="303.5" y="112.6">«include»</tspan></text>
+</g>
+<g class="lbl" data-link="l-6">
+<rect x="295.6" y="198" width="55.3" height="44" fill="#FFFFFF"/>
+<text font-family="'Times New Roman', Times, serif" font-size="12" fill="#4A4A4A" text-anchor="middle"><tspan x="323.3" y="210.1">«extend»</tspan><tspan x="323.3" y="224.1">[buổi theo</tspan><tspan x="323.3" y="238.1">JD và CV]</tspan></text>
+</g>
+<g class="lbl" data-link="l-7">
+<rect x="272.6" y="311.2" width="93" height="30" fill="#FFFFFF"/>
+<text font-family="'Times New Roman', Times, serif" font-size="12" fill="#4A4A4A" text-anchor="middle"><tspan x="319.1" y="323.3">«extend»</tspan><tspan x="319.1" y="337.3">[chấm điểm bị lỗi]</tspan></text>
+</g>
+<g class="entity" id="e-Candidate" data-qualified-name="Candidate">
+<g stroke="#2B2B2B" stroke-width="1.2" fill="none" stroke-linecap="round">
+<circle cx="45" cy="248" r="8" fill="#FFFFFF"/>
+<path d="M45,256 V278 M32,262 H58 M33,294 L45,278 L57,294"/>
+</g>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle" font-weight="bold"><tspan x="45" y="310.8">Ứng viên</tspan></text>
+</g>
+<g class="entity" id="e-AI" data-qualified-name="AI">
+<g stroke="#2B2B2B" stroke-width="1.2" fill="none" stroke-linecap="round">
+<circle cx="565" cy="326" r="8" fill="#FFFFFF"/>
+<path d="M565,334 V356 M552,340 H578 M553,372 L565,356 L577,372"/>
+</g>
+<text font-family="'Times New Roman', Times, serif" font-size="14" fill="#2B2B2B" text-anchor="middle" font-weight="bold"><tspan x="565" y="388.8">Dịch vụ AI</tspan></text>
+<text font-family="Consolas, monospace" font-size="11" fill="#5C5C5C" text-anchor="middle"><tspan x="565" y="312.7">«system»</tspan></text>
+</g>
+</svg>

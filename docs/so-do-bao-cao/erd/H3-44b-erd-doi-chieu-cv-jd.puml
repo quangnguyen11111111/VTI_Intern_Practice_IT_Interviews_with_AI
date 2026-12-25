@@ -1,0 +1,79 @@
+' Tac dung: H3.44b - ERD nhom Doi chieu CV va JD (FitAssessment, CV theo JD, chinh sach cham).
+'   View: Design, doi chieu models/fit-assessment, fit-policy (kiem 22/12/2026).
+@startuml H3-44b-erd-doi-chieu-cv-jd
+!include ../_style.iuml
+hide circle
+hide empty members
+
+entity "FitAssessment\n<size:12><i>Kết quả đối chiếu</i></size>" as FA {
+  * _id : ObjectId
+  --
+  * userId : ObjectId
+  * jobProfileId : ObjectId
+  * candidateProfileId : ObjectId
+  * fitPolicyVersion : Number
+  * inputsHash : String
+  * score : Number
+  * band : STRONG | MODERATE | STRETCH | MISMATCH
+  * recommendedMode : TARGET | CALIBRATED | GAP_FOCUSED
+  * confirmations : [ ]
+  previousAssessmentId : ObjectId
+  * engineVersion : String
+}
+
+entity "FitBreakdownItem\n<size:12><i>Kết quả từng yêu cầu</i></size>" as FB <<nhúng>> #line.dashed {
+  * requirementId : String
+  * status : MET | PARTIAL | MISSING | …
+  matchedSkillId : ObjectId
+  * matchVia : EXACT | HIERARCHY | RELATED | NONE
+  * contribution : Number
+}
+
+entity "GapAction\n<size:12><i>Gợi ý xử lý lỗ hổng</i></size>" as GA <<nhúng>> #line.dashed {
+  * requirementId : String
+  * type : SURFACE | RENAME | QUANTIFY | CONFIRM | LEARN
+  * estimatedGain : Number
+  confirmation : HAVE | NOT_HAVE
+}
+
+entity "TailoredCv\n<size:12><i>CV theo JD</i></size>" as TC <<nhúng>> #line.dashed {
+  * headline, summary : String
+  * skills : String[]
+  * experiences, projects : [ ]
+  * pending : [ ]
+  * updatedAt : Date
+}
+
+entity "FitPolicy\n<size:12><i>Chính sách chấm độ phù hợp</i></size>" as FP {
+  * _id : ObjectId
+  --
+  * version : Number <<unique>>
+  * status : DRAFT | PUBLISHED | ARCHIVED
+  * groupWeights : { must, nice, domain }
+  * bands : { STRONG, MODERATE, STRETCH }
+  * enabledCvRules : String[]
+  publishedAt : Date
+}
+
+entity "JobRequirementProfile\n<size:12><i>Hồ sơ JD</i></size>" as JD <<nhóm khác>> {
+}
+
+entity "CandidateProfile\n<size:12><i>Hồ sơ CV</i></size>" as CV <<nhóm khác>> {
+}
+
+JD ||--o{ FA : jobProfileId
+CV ||--o{ FA : candidateProfileId
+FP ||--o{ FA : fitPolicyVersion
+FA |o--o| FA : previousAssessmentId
+FA ||..o{ FB : breakdown
+FA ||..o{ GA : gapActions
+FA ||..o| TC : tailoredCv
+
+legend right
+  <b>●</b> trường bắt buộc · <b>[ ]</b> mảng tài liệu nhúng (chi tiết ở bảng mô tả)
+  Ô viền đứt «nhúng» + đường nét đứt: tài liệu nhúng, lưu trong tài liệu cha
+  Đường nét liền: tham chiếu giữa các collection, kiểm tra ở tầng ứng dụng
+  Ô nền xám: thực thể thuộc nhóm khác · userId trỏ tới User (Hình H3.42)
+  requirementId: mã yêu cầu trong JobRequirement (Hình H3.44a)
+endlegend
+@enduml

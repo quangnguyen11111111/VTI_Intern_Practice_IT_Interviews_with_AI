@@ -1,0 +1,65 @@
+' Tac dung: H3.43 - ERD nhom Danh muc va ky nang (vi tri, cap do, cong nghe, cay ky nang).
+'   View: Design, doi chieu models/role, level, technology, skill-node (kiem 22/12/2026).
+@startuml H3-43-erd-danh-muc-ky-nang
+!include ../_style.iuml
+hide circle
+hide empty members
+left to right direction
+
+entity "Role\n<size:12><i>Vị trí công việc</i></size>" as Role {
+  * _id : ObjectId
+  --
+  * code : String <<unique>>
+  * name : String
+  description : String
+  * status : ACTIVE | INACTIVE
+}
+
+entity "Level\n<size:12><i>Cấp độ</i></size>" as Level {
+  * _id : ObjectId
+  --
+  * code : String <<unique>>
+  * name : String
+  description : String
+  * status : ACTIVE | INACTIVE
+}
+
+entity "Technology\n<size:12><i>Công nghệ</i></size>" as Tech {
+  * _id : ObjectId
+  --
+  * code : String <<unique>>
+  * name : String
+  * roles : ObjectId[]
+  * status : ACTIVE | INACTIVE
+}
+
+entity "SkillNode\n<size:12><i>Kỹ năng</i></size>" as Skill {
+  * _id : ObjectId
+  --
+  * code : String <<unique>>
+  * name : { en, vi }
+  * kind : LANGUAGE | FRAMEWORK | …
+  * aliases : String[]
+  parentId : ObjectId
+  * relatedIds : ObjectId[]
+  technologyId : ObjectId
+  * roleIds : ObjectId[]
+  * marketWeight : Number
+  * status : ACTIVE | PENDING_REVIEW | INACTIVE
+  reviewedBy : ObjectId
+}
+
+Role }o--o{ Tech : roles
+Role }o--o{ Skill : roleIds
+Tech |o--o{ Skill : technologyId
+Skill |o--o{ Skill : parentId
+Skill }o--o{ Skill : relatedIds
+
+legend right
+  <b>●</b> trường bắt buộc
+  <b>}o--o{</b> nhiều – nhiều (mảng ObjectId)
+  <b>|o--o{</b> không/một – không hoặc nhiều
+  Level không có tham chiếu trong nhóm,
+  được QuestionBankItem, InterviewBlueprint dùng
+endlegend
+@enduml

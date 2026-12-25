@@ -1,0 +1,32 @@
+' Tac dung: H3.11 - Bieu do trang thai cua Cau hoi trong mot buoi phong van (moi luot hoi-dap).
+'   View: Business. Khong co cot status trong InterviewQuestion: trang thai suy ra tu askedAt, answeredAt,
+'   skipped va ket qua cham. Nguon: services/conversation/* (pre-answer-checks, clarification-responder,
+'   off-topic-redirect, turn-store), AnswerAssessor (cau bo qua = SKIPPED, 0 diem), constants.ts (kiem 22/12/2026).
+'   Cau dao sau la mot cau hoi moi co cau cha (parentQuestionId) va co cung vong doi nay. Cau ket khong cham.
+@startuml H3-11-trang-thai-cau-hoi-trong-buoi
+!include ../_style.iuml
+hide empty description
+
+state "<b>Đang hỏi</b>" as ASKING #FFFFFF;line:111111;line.bold
+ASKING : hỏi lại [≤ 2 lần/câu] / trả lời làm rõ
+ASKING : trả lời lạc đề [lần đầu] / nhắc lại câu hỏi
+
+state "<b>Chờ chấm</b>" as WAITING {
+  state "Đã trả lời" as ANSWERED
+  ANSWERED : entry / đánh giá độ phủ ý chính
+  state "Đã bỏ qua" as SKIPPED
+  SKIPPED : entry / ghi 0 điểm
+}
+
+state "<b>Đã chấm</b>" as GRADED
+state "<b>Không chấm</b>" as DROPPED
+
+[*] --> ASKING : người phỏng vấn\nđặt câu hỏi
+ASKING --> ANSWERED : ứng viên trả lời
+ASKING --> SKIPPED : ứng viên bỏ qua
+ASKING --> DROPPED : buổi kết thúc sớm\nhoặc bị bỏ dở
+WAITING --> GRADED : buổi chấm xong\n[không phải câu kết]
+WAITING --> DROPPED : buổi bị bỏ dở hoặc\nchấm xong [là câu kết]
+GRADED --> [*]
+DROPPED --> [*]
+@enduml
